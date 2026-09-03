@@ -1,0 +1,36 @@
+# Copy this file to config.yaml and fill in your real values
+# config.yaml is NOT committed to git
+
+adzuna:
+  app_id: YOUR_APP_ID
+  app_key: YOUR_APP_KEY
+
+email:
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  sender: your@gmail.com
+  password: YOUR_APP_PASSWORD  # Gmail App Password (not your main password)
+  alert_recipient: your@gmail.com
+
+search:
+  keywords:
+    - "Product Operations"
+    - "Agile Coach"
+    - "Scrum Master"
+    - "RTE"
+    - "Delivery Manager"
+    - "Process Improvement"
+    - "Jira"
+    - "EazyBI"
+    - "SAFe"
+  languages:
+    - en
+    - fr
+    - es
+  locations:
+    - Barcelona
+    - Remote Spain
+  salary_min_employee: 50000
+  salary_min_independent: 70000
+
+followup_reminder_days: 7
