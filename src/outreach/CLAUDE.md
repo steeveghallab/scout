@@ -12,7 +12,7 @@
 
 - Jinja2 environment: `StrictUndefined` — any missing variable raises an error **before** sending anything.
 - Template path: `templates/<lang>/<template_name>.j2`
-- Language selected from `contact.linkedin_url` country or explicitly passed.
+- Language selected by this priority: (1) explicit `--lang` flag, (2) `contact.posting_language` from the linked job, (3) profile `languages[0]` default. Never infer language from LinkedIn URL — a linkedin.com/in/ URL has no country signal.
 - Renderer is always called before send — never send an unrendered template.
 - `--test` flag: renderer runs, output printed to stdout, nothing sent, nothing logged.
 

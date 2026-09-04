@@ -39,12 +39,18 @@ Detailed implementation rules live in module-level files. Load them when working
 
 | Folder | CLAUDE.md covers |
 |---|---|
+| `config/` | File safety rules, profile fields, API quota reference, how to add a key |
 | `src/db/` | Schema rules, Alembic migrations, raw_data column, session management |
-| `src/discovery/` | Fetcher interface, cache TTL, normalization, dedup_hash, timeouts, soft-fail |
+| `src/discovery/` | Fetcher interface, plugin pattern, cache TTL, normalization, dedup_hash, per-source limits |
 | `src/discovery/active/` | Active source rules, company upsert, 7d TTL |
-| `src/contacts/` | Verification layers, quota rules, Apollo/QuickEnrich triggers, last_lookup |
+| `src/contacts/` | Verification layers, quota rules, Apollo/QuickEnrich triggers, last_contact_lookup |
 | `src/outreach/` | Jinja2 StrictUndefined, Gmail SMTP, LinkedIn flow, log-reply rules |
 | `src/pipeline/` | Stage transitions, history logging, CHECK constraints |
+| `src/intelligence/` | Hiring signal computation — per profile, at query time |
+| `src/notifications/` | Post-run email alert rules |
+| `src/reminders/` | Follow-up checker — both pipeline tracks |
+| `src/export/` | CSV export rules, column exclusions |
+| `src/sources/` | Source discovery agent — web search, report format, output path |
 | `templates/` | Naming conventions, language folders, required variables per template |
 
 ---
@@ -65,7 +71,7 @@ scout/
 │
 ├── data/
 │   ├── scout.db                           # SQLite DB — NOT in git
-│   └── source_reports/                    # Output of `job sources discover` — NOT in git
+│   └── source_reports/                    # Output of `scout sources discover` — NOT in git
 │
 ├── migrations/                            # Alembic migration scripts
 │   ├── env.py
@@ -97,25 +103,39 @@ scout/
     │   ├── CLAUDE.md
     │   ├── __init__.py
     │   ├── base.py                        # Abstract base: fetch(), normalize(), compute_dedup_hash()
-    │   ├── adzuna.py                      # Adzuna API (1,000 calls/month, 24 months history)
-    │   ├── jooble.py                      # Jooble API (500 requests LIFETIME — use sparingly)
-    │   ├── arbeitnow.py                   # Arbeitnow API (unlimited, EU remote + UK)
-    │   ├── remotive.py                    # Remotive API (free, max 4 calls/day, attribution required)
-    │   ├── tecnoempleo.py                 # Scraper — Spain IT in Spanish, 300+ Agile listings
-    │   ├── manfred.py                     # Scraper — Spain tech market
-    │   ├── wellfound.py                   # Scraper — Barcelona startups
-    │   ├── startup_jobs.py                # Scraper — Barcelona startups, daily updates
-    │   ├── wttj.py                        # Scraper — Spain + France (WTTJ)
-    │   ├── landing_jobs.py                # Scraper — Spain + Portugal
-    │   ├── freelancermap.py               # Scraper — EU IT freelance, Agile Coach contracts
-    │   └── deduplicator.py                # Cross-source dedup via dedup_hash UNIQUE constraint
+    │   ├── deduplicator.py                # Cross-source dedup via dedup_hash UNIQUE constraint
+    │   └── sources/
+    │       ├── passive/                   # Plugin folder — each .py = one source, auto-loaded
+    │       │   ├── adzuna.py
+    │       │   ├── jooble.py
+    │       │   ├── arbeitnow.py
+    │       │   ├── remotive.py
+    │       │   ├── france_travail.py
+    │       │   ├── infojobs.py
+    │       │   ├── jobfluent.py
+    │       │   ├── working_nomads.py
+    │       │   ├── jobgether.py
+    │       │   ├── tecnoempleo.py
+    │       │   ├── manfred.py
+    │       │   ├── wellfound.py
+    │       │   ├── startup_jobs.py
+    │       │   ├── wttj.py
+    │       │   ├── landing_jobs.py
+    │       │   ├── freelancermap.py
+    │       │   ├── linkedin_jobs.py
+    │       │   ├── dice.py
+    │       │   ├── remoteok.py
+    │       │   ├── indeed_ca.py
+    │       │   ├── bayt.py
+    │       │   ├── gulftalent.py
+    │       │   └── naukrigulf.py
+    │       └── active/                    # Plugin folder — each .py = one company source
+    │           ├── remote_es.py
+    │           ├── wellfound_active.py
+    │           └── curated_list.py
     │
-    ├── discovery/active/                  # ACTIVE TRACK — company discovery sources
-    │   ├── CLAUDE.md
-    │   ├── __init__.py
-    │   ├── remote_es.py                   # Parse remote-es/remotes GitHub list (400+ companies)
-    │   ├── wellfound_active.py            # Wellfound Barcelona company list (company mode)
-    │   └── curated_list.py                # Static curated Agile consulting firms
+    ├── discovery/active/                  # ACTIVE TRACK — company discovery (legacy path, kept for CLAUDE.md)
+    │   └── CLAUDE.md
     │
     ├── intelligence/                      # SIGNAL SCORING
     │   ├── __init__.py
@@ -143,6 +163,10 @@ scout/
     │   ├── email.py                       # Gmail SMTP: compose, send, auto-log
     │   ├── linkedin.py                    # Draft + open browser + confirm + log
     │   └── renderer.py                    # Jinja2 StrictUndefined template renderer
+    │
+    ├── sources/                           # SOURCE DISCOVERY AGENT
+    │   ├── __init__.py
+    │   └── discover.py                    # Claude web search → evaluate → save report
     │
     ├── notifications/
     │   ├── __init__.py
@@ -172,9 +196,11 @@ profiles:
   SG:                        # Profile name — rename to anything (initials, role, etc.)
     sender_name: ""          # Full name used in outreach templates
     sender_email: ""         # Email address used to send outreach
+    profile_summary: ""      # One-line pitch used in outreach templates ({{ profile_summary }})
     keywords: []             # Search terms for job boards
     languages: []            # Language codes, e.g. [en, fr, es]
     locations: []            # e.g. ["Your City", "Remote"]
+    target_regions: []       # Country codes to search in, e.g. [es, fr, us, ca, ae]
     salary_min_employee: 0   # EUR/year minimum (employee)
     salary_min_independent: 0  # EUR/year minimum (freelance/contract)
     salary_currency: EUR
@@ -226,6 +252,7 @@ email:
 network:
   timeout_api: 10          # seconds
   timeout_scraper: 15      # seconds
+  max_concurrent: 5        # max parallel source fetchers
 
 cache:
   ttl_passive_hours: 24
@@ -247,11 +274,13 @@ Always update `config.example.yaml` when new config keys are added.
 id, name, domain, size, industry, remote_friendly,
 source TEXT,              -- comma-separated if found via multiple sources
 date_added, last_job_posted, jobs_seen_count,
+last_contact_lookup DATE, -- when we last ran contact lookup for this company (any signal level)
 signal_last_calculated, notes,
 raw_data JSON             -- complete payload from first discovery source
 ```
 - Global — no profile_id. Shared across all profiles.
 - `hiring_signal` is NOT stored — computed at query time via JOIN through jobs filtered by profile.
+- `last_contact_lookup` used to skip re-lookup when < 30 days — checked at company level before any API call.
 
 ### jobs
 ```
@@ -273,9 +302,10 @@ raw_data JSON             -- complete original API/scraper payload, never trimme
 ```
 id, company_id (FK → companies), profile_id,
 status,    -- Target / Outreach sent / Reply received / Meeting / Opportunity
-date_added, date_status_changed, notes
+date_added, date_status_changed, notes,
+raw_data JSON    -- payload from source that triggered this target (if any)
 ```
-- Created by `job promote <job_id>` or `job active add <company_id>`
+- Created by `scout promote <job_id>` or `scout active add <company_id>`
 - Stage transitions logged in pipeline_history via active_target_id
 
 ### pipeline_history
@@ -295,11 +325,12 @@ name, role, email, linkedin_url,
 source,              -- apollo / snov / quickenrich / manual / hunter / zerobounce / pattern
 email_verified BOOLEAN,
 last_lookup DATE,
-outreach_status, notes,
+outreach_status,     -- none / pending / sent / replied / unresponsive
+notes,
 raw_data JSON        -- complete payload from lookup source
 ```
 - Global — no profile_id. Contacts belong to company, not profile.
-- `last_lookup` prevents redundant API calls (skip if < 30 days)
+- `last_lookup` = date this specific contact was last verified or updated
 
 ### outreach_log
 ```
@@ -308,7 +339,8 @@ job_id (nullable FK → jobs),
 active_target_id (nullable FK → active_targets),
 channel (email / linkedin),
 subject TEXT,
-date_sent, date_replied, message_used, notes
+date_sent, date_replied, message_used, notes,
+raw_data JSON    -- rendered message + metadata snapshot at send time
 ```
 - One row per outreach attempt. Multi-round = multiple rows.
 - `scout log-reply` targets outreach_log_id, not contact_id.
@@ -374,22 +406,46 @@ Every response is written to `cache/` as-is before any processing. If DB write f
 
 ### Passive — job postings
 
+**Spain / EU / France:**
+
 | Source | Type | Credentials | Cache TTL | Limits / Notes |
 |---|---|---|---|---|
 | Adzuna | API | App ID + Key | 24h | 1,000 calls/month · 24 months history · primary source |
 | Jooble | API | Key per country | 24h | **500 req LIFETIME per key** — Spain key only · use sparingly |
 | Arbeitnow | API | None | 24h | EU + UK remote · unlimited |
-| Remotive | API | None | 24h | Remote-only · max 4 calls/day · attribution required |
+| Remotive | API | None | 24h | Remote-only · max 4 calls/day · ~0.4% coverage · attribution required |
+| France Travail | API | OAuth client | 24h | France's official job board API — largest French source |
+| InfoJobs | Scrape (Apify) | Apify token | 24h | Spain's largest job board · Apify actor |
+| JobFluent | Scrape | None | 24h | Spain + Portugal tech roles |
+| Working Nomads | RSS | None | 24h | Remote-only · parsed from RSS feed |
+| Jobgether | Scrape | None | 24h | Global remote · scrapeable listing pages |
 | Tecnoempleo | Scrape | None | 24h | Spain IT in Spanish · 300+ Agile listings |
 | Manfred | Scrape | None | 24h | Spain tech market |
-| Wellfound | Scrape | None | 24h | Barcelona startups |
+| Wellfound | Scrape | None | 24h | Barcelona startups · UI scraping only — no public API |
 | startup.jobs | Scrape | None | 24h | Barcelona startups · daily updates |
 | WTTJ | Scrape | None | 24h | Spain + France in one scraper |
 | Landing.jobs | Scrape | None | 24h | Spain + Portugal |
 | Freelancermap | Scrape | None | 24h | EU IT freelance · Agile Coach contracts |
 
+**US / Canada:**
+
+| Source | Type | Credentials | Cache TTL | Notes |
+|---|---|---|---|---|
+| LinkedIn Jobs | Scrape | None | 24h | Global · filter by country — US + Canada |
+| Dice | Scrape | None | 24h | US tech + IT roles |
+| RemoteOK | API | None | 24h | Remote worldwide · US-heavy |
+| Indeed CA | Scrape | None | 24h | Canada — Toronto, Vancouver, Montreal |
+
+**Gulf / Middle East:**
+
+| Source | Type | Credentials | Cache TTL | Notes |
+|---|---|---|---|---|
+| Bayt.com | Scrape | None | 24h | UAE, Saudi, Kuwait, Qatar — largest Gulf board |
+| GulfTalent | Scrape | None | 24h | UAE, Saudi, Qatar — professional roles |
+| Naukrigulf | Scrape | None | 24h | Gulf-wide · India diaspora heavy |
+
 **Manual / niche (periodic check, no automation):**
-AgileCareers · APEC (France senior) · Jobgether · ClearHub
+AgileCareers · APEC (France senior) · ClearHub
 
 ### Active — company discovery
 
@@ -407,7 +463,7 @@ AgileCareers · APEC (France senior) · Jobgether · ClearHub
 
 | Signal | Trigger | Tool |
 |---|---|---|
-| **High** | Auto at search time (last_lookup > 30d) | Apollo.io — 100 credits/month |
+| **High** | Auto at search time (companies.last_contact_lookup > 30d or null) | Apollo.io — 100 credits/month |
 | **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich — 300/month |
 | **Low / Unknown** | Manual only | Lusha Chrome extension or `scout contact add` |
 | **Apollo exhausted** | Warn + skip auto-lookup | User triggers QuickEnrich manually |
@@ -432,6 +488,8 @@ AgileCareers · APEC (France senior) · Jobgether · ClearHub
 | France | Dropcontact, Societeinfo, Corporama, Pappers.fr, Manageo, Kompass, Verif.com, Kaspr |
 | Spain | SABI, Axesor, Empresia, einforma, Infobel España |
 | EU broad | Kaspr, Cognism, Findymail, Kendo |
+| Gulf / Middle East | LinkedIn (primary — most Gulf professionals are there) + pattern generation + SMTP probe. No dedicated Gulf email DB tools; Apollo covers some UAE/Saudi companies. Use `scout sources discover --country gulf` to find regional tools. |
+| US / Canada | Apollo + Hunter + LinkedIn. Strong coverage. |
 
 ### Source discovery agent
 

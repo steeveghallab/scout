@@ -2,7 +2,13 @@
 
 ## What this module does
 
-Fetches job postings from 11 sources (4 APIs + 7 scrapers), normalizes them, deduplicates, and writes to the `jobs` table. All fetchers run in parallel during `scout search`.
+Fetches job postings from multiple sources (APIs + scrapers), normalizes them, deduplicates, and writes to the `jobs` table. All fetchers run in parallel during `scout search`.
+
+## Plugin pattern
+
+Sources live in `src/discovery/sources/passive/`. Every `.py` file in that folder is auto-loaded at startup — no manual registration needed. To add a new source: drop a file in `sources/passive/`, implement `BaseSource`, set `SOURCE_NAME`. It will be picked up automatically.
+
+Active track sources live in `src/discovery/sources/active/` — same pattern.
 
 ## base.py — interface every fetcher must implement
 
@@ -31,14 +37,26 @@ class BaseSource:
 | Adzuna | API | 1,000 calls/month | Primary. 24 months history via `--historical`. |
 | Jooble | API | **500 LIFETIME per key** | Spain key only. Never use in `--historical`. Warn on every call. |
 | Arbeitnow | API | Unlimited | EU + UK remote. |
-| Remotive | API | 4 calls/day max | Attribution required in output. |
+| Remotive | API | 4 calls/day max | ~0.4% coverage. Attribution required. |
+| France Travail | API | OAuth rate limits | France's largest board. OAuth client required. |
+| InfoJobs | Scrape (Apify) | Apify credits | Spain's largest. Requires Apify token. |
+| JobFluent | Scrape | None | Spain + Portugal tech. |
+| Working Nomads | RSS | None | Remote-only RSS feed. Parse directly. |
+| Jobgether | Scrape | None | Global remote. Scrapeable listing pages. |
 | Tecnoempleo | Scrape | None | Spain IT. Keywords in Spanish. |
 | Manfred | Scrape | None | Spain tech. |
-| Wellfound | Scrape | None | Barcelona startups. |
+| Wellfound | Scrape | None | Barcelona startups. UI scraping — no public API. |
 | startup.jobs | Scrape | None | Barcelona. |
 | WTTJ | Scrape | None | Spain + France in one scraper. |
 | Landing.jobs | Scrape | None | Spain + Portugal. |
 | Freelancermap | Scrape | None | EU IT freelance. |
+| LinkedIn Jobs | Scrape | None | US + Canada filter. |
+| Dice | Scrape | None | US tech roles. |
+| RemoteOK | API | None | Remote worldwide. |
+| Indeed CA | Scrape | None | Canada — Toronto, Vancouver, Montreal. |
+| Bayt.com | Scrape | None | Gulf — UAE, Saudi, Kuwait, Qatar. |
+| GulfTalent | Scrape | None | UAE, Saudi, Qatar — professional roles. |
+| Naukrigulf | Scrape | None | Gulf-wide. |
 
 ## Failure mode
 

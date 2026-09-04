@@ -13,12 +13,15 @@ profiles:
   SG:                          # Rename to anything — initials, role name, etc.
     sender_name: ""            # Full name used in outreach email/LinkedIn templates
     sender_email: ""           # Email address outreach is sent from
+    profile_summary: ""        # One-line pitch used in templates: {{ profile_summary }}
     keywords:                  # Search terms for job boards
       - ""
     languages:                 # Language codes to search in, e.g. en / fr / es
       - ""
     locations:                 # On-site city and/or Remote
       - ""
+    target_regions:            # Country codes — activates region-specific sources
+      - ""                     # e.g. es / fr / us / ca / ae / sa / global
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR
@@ -37,11 +40,14 @@ profiles:
   # profileB:
   #   sender_name: ""
   #   sender_email: ""
+  #   profile_summary: ""
   #   keywords:
   #     - ""
   #   languages:
   #     - ""
   #   locations:
+  #     - ""
+  #   target_regions:
   #     - ""
   #   salary_min_employee: 0
   #   salary_min_independent: 0
@@ -96,9 +102,10 @@ email:
 
 # ── NETWORK ─────────────────────────────────────────────────────────────────
 
-timeouts:
-  api_seconds: 10       # Timeout for all API calls
-  scraper_seconds: 15   # Timeout for all scrapers
+network:
+  timeout_api: 10       # Timeout for all API calls (seconds)
+  timeout_scraper: 15   # Timeout for all scrapers (seconds)
+  max_concurrent: 5     # Max parallel source fetchers
 
 # ── CACHE + DATABASE ─────────────────────────────────────────────────────────
 

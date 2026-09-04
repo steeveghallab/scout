@@ -10,9 +10,10 @@
 ## Schema rules
 
 - **6 tables:** `companies`, `jobs`, `active_targets`, `pipeline_history`, `contacts`, `outreach_log`
-- Every table has a `raw_data JSON` column — stores the complete source payload verbatim. Never trimmed, never optional.
+- Every table has a `raw_data JSON` column — stores the complete source payload verbatim. Never trimmed, never optional. Includes `active_targets` and `outreach_log`.
 - `companies` and `contacts` have no `profile_id` — they are global across all profiles.
 - `jobs` and `active_targets` have `profile_id`.
+- `companies.last_contact_lookup DATE` — updated after every successful contact lookup run for that company. Used to skip re-lookup at company level.
 
 ## Alembic — mandatory
 

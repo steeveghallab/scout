@@ -8,11 +8,13 @@ Finds contacts (name, role, email, LinkedIn) at companies. Verifies email delive
 
 | File | Role |
 |---|---|
-| `base.py` | Abstract base all contact finders implement |
+| `base.py` | Abstract base for contact *finders* — `lookup()` only |
 | `apollo.py` | Apollo.io — 100 credits/month (High-signal auto-lookup) |
 | `quickenrich.py` | QuickEnrich — 300/month (on-demand Medium/Low) |
-| `snov.py` | Snov.io — 50-credit one-time trial (verification only) |
-| `verifier.py` | Multi-layer email verification orchestrator |
+| `hunter.py` | Hunter.io — 50/month free (email finder + verification) |
+| `zerobounce.py` | ZeroBounce — 100/month free (email verification only) |
+| `snov.py` | Snov.io — 50-credit one-time trial (**verification only** — does NOT implement BaseContactFinder) |
+| `verifier.py` | Multi-layer email verification orchestrator — calls hunter, zerobounce, snov, DNS, SMTP |
 
 ## base.py interface
 
@@ -21,13 +23,16 @@ class BaseContactFinder:
     def lookup(self, company_domain: str) -> list[dict]   # returns raw contact records
 ```
 
+Implements: `apollo.py`, `quickenrich.py`, `hunter.py`.
+Does NOT implement: `snov.py` (verification only), `zerobounce.py` (verification only).
+
 Every finder saves the raw API response to `cache/contacts/<source>_<domain>_<YYYY-MM-DD>.json` before returning. Cache TTL: 30 days.
 
 ## Lookup triggers
 
 | Signal | When | Tool |
 |---|---|---|
-| High | Auto at search time — if `companies.last_lookup` is null or > 30 days | `apollo.py` |
+| High | Auto at search time — if `companies.last_contact_lookup` is null or > 30 days | `apollo.py` |
 | Medium / Low | On-demand only: `scout contact lookup <company_id>` | `quickenrich.py` |
 | Any | Manual: `scout contact add` | User entry |
 
@@ -55,13 +60,14 @@ Set `contacts.source` to the tool that found the contact (e.g. `apollo`, `hunter
 ## Storage rules
 
 - Every contact record: `raw_data JSON` = complete API response for this contact.
-- `contacts.last_lookup` = date of most recent lookup for this company. Used to skip re-lookup.
+- `contacts.last_lookup` = date this specific contact was last verified or updated.
+- `companies.last_contact_lookup` = date we last ran any lookup for this company — used to skip the whole company before making any API call.
 - A contact belongs to a company (`company_id`), optionally to a job (`job_id`). If the job is deleted, contact survives (ON DELETE SET NULL).
 - Contacts are global — no `profile_id`.
 
 ## Quota rules
 
 - Never call Apollo for Medium/Low-signal companies — QuickEnrich only.
-- Always check `companies.last_lookup` before any API call — skip if < 30 days.
+- Always check `companies.last_contact_lookup` before any API call — skip the whole company if < 30 days.
 - If Apollo quota appears exhausted (no results returned despite valid company): warn user, skip.
 - Snov.io: 50 one-time credits only. Reserve for highest-value contacts. Do not use in bulk.
