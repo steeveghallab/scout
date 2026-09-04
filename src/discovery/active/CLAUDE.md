@@ -6,6 +6,8 @@ Finds companies to target directly (not job postings). Runs in parallel with pas
 
 ## Sources
 
+Source files live in `src/discovery/sources/active/` (plugin folder, auto-loaded).
+
 | File | Source | Type | Cache TTL |
 |---|---|---|---|
 | `remote_es.py` | github.com/remote-es/remotes | Parse GitHub README | 7 days |
@@ -32,8 +34,8 @@ Each source returns a list of companies. For each company:
 - Update this list manually when new firms are identified.
 - Each entry: `name, domain, notes` — minimal, enough to upsert a company record.
 
-## Contact lookup — triggered here
+## After upsert — what happens next
 
-After company upsert, for each **new** High-signal company (signal computed by `intelligence/signal.py`):
-- Trigger Apollo contact lookup if `companies.last_lookup` is null or > 30 days.
-- This is the only place auto-lookup is triggered. Medium/Low signal = skip, wait for on-demand.
+Active track upserts companies only. It does **not** trigger contact lookup directly.
+
+Contact lookup happens in step 4 of the main `scout search` flow — after signal has been computed (step 3). `intelligence/signal.py` runs first, then the main flow checks `companies.last_contact_lookup` for all High-signal companies. See root `CLAUDE.md` data flow for the full sequence.

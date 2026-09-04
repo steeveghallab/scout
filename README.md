@@ -195,11 +195,11 @@ scout promote 42
 ## Source management
 
 ```bash
-# Find new contact/email lookup sources for a country
+# Find new job boards or contact tools for a country
 scout sources discover --country fr
-scout sources discover --country es
-scout sources discover --country global
-scout sources discover --country us
+scout sources discover --country fr --type contacts
+scout sources discover --country us --type jobs
+scout sources discover --country global --type all
 ```
 
 ---

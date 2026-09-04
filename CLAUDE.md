@@ -49,6 +49,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `src/reminders/` | Follow-up checker — both pipeline tracks |
 | `src/export/` | CSV export rules, column exclusions |
 | `src/sources/` | Source discovery agent — web search, report format, output path |
+| `src/tracker/` | Placeholder — empty, no defined purpose yet |
 | `templates/` | Naming conventions, language folders, required variables per template |
 
 ---
@@ -136,9 +137,11 @@ scout/
     ├── reminders/
     │   ├── CLAUDE.md
     │   └── checker.py
-    └── export/
-        ├── CLAUDE.md
-        └── csv_export.py
+    ├── export/
+    │   ├── CLAUDE.md
+    │   └── csv_export.py
+    └── tracker/
+        └── CLAUDE.md              # Placeholder — empty, no defined purpose yet
 ```
 
 ---
@@ -223,7 +226,7 @@ Full source list, limits, credentials, and per-source rules → `src/discovery/C
 
 **To find new sources for a country:**
 ```
-scout sources discover [--country fr|es|us|ca|ae|global]
+scout sources discover [--country fr|es|us|ca|ae|global] [--type jobs|contacts|all]
 ```
 Runs a Claude web search, evaluates tools, saves report to `data/source_reports/`. → `src/sources/CLAUDE.md`
 
@@ -274,7 +277,7 @@ scout search --source adzuna                 # One source only
 scout search --refresh                       # Bypass cache, force re-fetch
 
 # ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
-scout sources discover [--country fr|es|us|ca|ae|global]
+scout sources discover [--country fr|es|us|ca|ae|global] [--type jobs|contacts|all]
 
 # ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
 scout list [--profile SG] [--status saved]
@@ -371,7 +374,7 @@ No pytest. Testing = run the CLI in `--test` mode, verify output manually.
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
 8. **Store everything** — `raw_data JSON` on every table; cache every response before processing
 9. **Dates matter** — timestamps on every stage change, outreach action, contact lookup
-10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`
 11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
 13. **Run sources in parallel** — max_concurrent from config; no redundant calls

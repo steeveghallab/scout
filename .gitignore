@@ -1,6 +1,7 @@
 config/config.yaml
-data/jobsearch.db
+data/scout.db
 data/source_reports/
+data/exports/
 cache/
 __pycache__/
 *.pyc

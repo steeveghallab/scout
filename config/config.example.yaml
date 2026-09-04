@@ -62,7 +62,7 @@ profiles:
   #       - ""
 
 # ── PASSIVE TRACK: Job board APIs ───────────────────────────────────────────
-# Arbeitnow and Remotive: no credentials needed (open APIs)
+# Arbeitnow, Remotive, RemoteOK, Working Nomads: no credentials needed (open APIs)
 # Remotive: max 4 calls/day — enforced automatically
 
 adzuna:
@@ -72,6 +72,13 @@ adzuna:
 jooble:
   api_key: ""      # Register at jooble.org/api/about
   # WARNING: Jooble free tier = 500 requests LIFETIME per key. Use sparingly.
+
+france_travail:
+  client_id: ""    # OAuth client ID — register at francetravail.io/partenaires
+  client_secret: ""
+
+apify:
+  api_key: ""      # Used for InfoJobs scraper — register at apify.com (free tier available)
 
 # ── ACTIVE TRACK: Contact finding ───────────────────────────────────────────
 

@@ -39,6 +39,8 @@ Each profile under `profiles:` must have:
 |---|---|---|
 | Adzuna | 1,000 calls/month | Primary passive source |
 | Jooble | **500 LIFETIME per key** | Use sparingly — never in `--historical` |
+| France Travail | OAuth rate limits | Register at francetravail.io/partenaires |
+| Apify | Free tier credits | Used for InfoJobs actor only |
 | Apollo | 100 email credits/month | High-signal only — monitor at apollo.io |
 | Snov | 50 credits one-time | Verification only — not bulk |
 | Hunter | 50 verifications/month | Free tier |

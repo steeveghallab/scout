@@ -18,7 +18,7 @@
 
 ## email.py rules
 
-- Gmail SMTP only. Credentials from `config.yaml` (smtp section).
+- Gmail SMTP only. Credentials from `config.yaml` (`email:` section — `smtp_host`, `smtp_port`, `password`).
 - Compose = render template → show preview → ask "Send? [y/N]" → on Y: send + log.
 - Always log to `outreach_log` after send: `channel=email, date_sent=now, message_used=<rendered body>`.
 - `--test`: print rendered email to stdout, skip SMTP, skip log.
