@@ -1,36 +1,109 @@
 # Copy this file to config.yaml and fill in your real values
 # config.yaml is NOT committed to git
 
+# ── PASSIVE TRACK: Job board APIs ──────────────────────────────────────
+
 adzuna:
-  app_id: YOUR_APP_ID
+  app_id: YOUR_APP_ID       # Register free at developer.adzuna.com
   app_key: YOUR_APP_KEY
+
+jooble:
+  api_key: YOUR_JOOBLE_ES_KEY   # Register at es.jooble.org/api/about (Spain-specific key)
+  # WARNING: Jooble free tier = 500 requests LIFETIME per key. Use sparingly.
+
+# Arbeitnow and Remotive: no credentials needed (open APIs)
+# Remotive: max 4 calls/day — tool enforces this automatically
+
+# ── ACTIVE TRACK: Contact finding ──────────────────────────────────────
+
+apollo:
+  api_key: YOUR_APOLLO_KEY    # Register free at apollo.io (100 email credits/month)
+  # Used automatically only for High-signal companies. Monitor quota on Apollo dashboard.
+
+# Snov.io: 50-credit one-time trial only (not recurring)
+snov:
+  client_id: YOUR_SNOV_CLIENT_ID
+  client_secret: YOUR_SNOV_SECRET
+
+# QuickEnrich: no credentials needed (300 lookups/month, no login)
+# Lusha: Chrome extension only — not integrated in CLI
+
+# ── EMAIL OUTREACH ──────────────────────────────────────────────────────
 
 email:
   smtp_host: smtp.gmail.com
   smtp_port: 587
   sender: your@gmail.com
-  password: YOUR_APP_PASSWORD  # Gmail App Password (not your main password)
+  password: YOUR_APP_PASSWORD    # Gmail App Password (not your main password)
   alert_recipient: your@gmail.com
 
-search:
-  keywords:
-    - "Product Operations"
-    - "Agile Coach"
-    - "Scrum Master"
-    - "RTE"
-    - "Delivery Manager"
-    - "Process Improvement"
-    - "Jira"
-    - "EazyBI"
-    - "SAFe"
-  languages:
-    - en
-    - fr
-    - es
-  locations:
-    - Barcelona
-    - Remote Spain
-  salary_min_employee: 50000
-  salary_min_independent: 70000
+# ── NETWORK ────────────────────────────────────────────────────────────
 
-followup_reminder_days: 7
+timeouts:
+  api_seconds: 10        # Timeout for all API calls
+  scraper_seconds: 15    # Timeout for all scrapers
+
+# ── SEARCH PROFILES ────────────────────────────────────────────────────
+# Use --profile <name> on any CLI command. Default is agile.
+
+default_profile: agile
+
+profiles:
+
+  agile:
+    keywords:
+      - "Product Operations"
+      - "Agile Coach"
+      - "Scrum Master"
+      - "RTE"
+      - "Release Train Engineer"
+      - "Delivery Manager"
+      - "Process Improvement"
+      - "Jira"
+      - "EazyBI"
+      - "SAFe"
+    languages:
+      - en
+      - fr
+      - es
+    locations:
+      - Barcelona              # on-site or hybrid
+      - Remote                 # remote from Spain — any country that allows it
+    salary_min_employee: 50000
+    salary_min_independent: 70000
+    salary_currency: EUR
+    followup_reminder_days: 7
+    outreach_targets:
+      titles:
+        - "CEO"
+        - "CTO"
+        - "VP Engineering"
+        - "Head of Product"
+        - "Head of Agile"
+        - "Chief of Staff"
+        - "Head of Delivery"
+      company_size_min: 50
+      company_size_max: 500
+      industries:
+        - "Software"
+        - "SaaS"
+        - "Agile Consulting"
+        - "IT Consulting"
+
+  # Example second profile — uncomment and adapt
+  # data:
+  #   keywords:
+  #     - "Data Analyst"
+  #     - "Business Intelligence"
+  #     - "EazyBI"
+  #   languages: [en, fr]
+  #   locations: [Remote Spain]
+  #   salary_min_employee: 45000
+  #   salary_min_independent: 65000
+  #   salary_currency: EUR
+  #   followup_reminder_days: 7
+  #   outreach_targets:
+  #     titles: ["Head of Data", "CTO", "VP Analytics"]
+  #     company_size_min: 50
+  #     company_size_max: 500
+  #     industries: ["Analytics", "SaaS", "Fintech"]
