@@ -1,8 +1,6 @@
-# Job Search CLI
+# Scout
 
-Personal command-line tool to find and track job opportunities across two tracks:
-- **Passive** — automated job board scanning
-- **Active** — direct outreach to companies
+Personal Python CLI tool for market research and pipeline tracking. Two tracks run on every `scout search` call.
 
 ---
 
@@ -21,7 +19,7 @@ Run these commands once, in order:
 
 ```bash
 # 1. Go into the project folder
-cd job-search
+cd scout
 
 # 2. Install all required Python packages
 pip install -r requirements.txt
@@ -33,11 +31,11 @@ pip install -e .
 copy config\config.example.yaml config\config.yaml
 ```
 
-Then open `config\config.yaml` in any text editor and fill in your API keys (Adzuna, Apollo, etc.).
+Then open `config\config.yaml` in any text editor and fill in your API keys.
 
 ```bash
 # 5. Initialize the database and test all API keys
-job init
+scout init
 ```
 
 If everything is green, you're ready to go.
@@ -48,16 +46,16 @@ If everything is green, you're ready to go.
 
 ```bash
 # Check everything is healthy before running
-job status
+scout status
 
-# Run a full search (job boards + company discovery)
-job search
+# Run a full search
+scout search
 
 # Run a quick test first (3 results per source, nothing saved)
-job search --test
+scout search --test
 
 # Check for overdue follow-ups
-job reminders
+scout reminders
 ```
 
 ---
@@ -66,24 +64,24 @@ job reminders
 
 ```bash
 # Full search — all sources, all tracks
-job search
+scout search
 
 # Test run — 3 results per source, no database writes
-job search --test
+scout search --test
 
-# Search one specific source only (good for testing a new source)
-job search --source adzuna --test
-job search --source france_travail --test
-job search --source infojobs --test
+# Search one specific source only
+scout search --source adzuna --test
+scout search --source france_travail --test
+scout search --source infojobs --test
 
 # Force re-fetch even if cache is still fresh
-job search --refresh
+scout search --refresh
 
 # Fetch historical data (up to 24 months back — will ask for confirmation)
-job search --historical
+scout search --historical
 
 # Search for a specific profile
-job search --profile agile
+scout search --profile SG
 ```
 
 ---
@@ -91,22 +89,22 @@ job search --profile agile
 ## Viewing results
 
 ```bash
-# List all jobs
-job list
+# List all entries
+scout list
 
-# List jobs with filters
-job list --status saved
-job list --profile agile --status applied
+# List with filters
+scout list --status saved
+scout list --profile SG --status applied
 
-# See full details of one job (use the ID from job list)
-job view 42
+# See full details of one entry (use the ID from scout list)
+scout view 42
 
-# Update a job's status or notes
-job update 42
+# Update status or notes
+scout update 42
 
 # List active pipeline (companies you're targeting)
-job active list
-job active list --status target
+scout active list
+scout active list --status target
 ```
 
 ---
@@ -115,16 +113,16 @@ job active list --status target
 
 ```bash
 # List all companies
-job companies list
+scout companies list
 
-# Top 10 companies by hiring signal
-job companies top
+# Top 10 companies by signal
+scout companies top
 
 # High-signal companies only
-job companies list --signal high
+scout companies list --signal high
 
 # See all details for one company
-job companies view 15
+scout companies view 15
 ```
 
 ---
@@ -133,25 +131,25 @@ job companies view 15
 
 ```bash
 # List all contacts
-job contact list
+scout contact list
 
 # Contacts for a specific company
-job contact list --company 15
+scout contact list --company 15
 
 # See full contact history
-job contact view 8
+scout contact view 8
 
 # Look up contacts for a company on demand
-job contact lookup 15
+scout contact lookup 15
 
 # Add a contact manually
-job contact add
+scout contact add
 
 # Edit a contact
-job contact update 8
+scout contact update 8
 
 # Full interaction history for a contact
-job contact timeline 8
+scout contact timeline 8
 ```
 
 ---
@@ -160,19 +158,19 @@ job contact timeline 8
 
 ```bash
 # Send an email to a contact (will show preview before sending)
-job outreach email 8
+scout outreach email 8
 
 # Test mode — shows the email without sending
-job outreach email 8 --test
+scout outreach email 8 --test
 
 # LinkedIn message (drafts it and opens your browser)
-job outreach linkedin 8
+scout outreach linkedin 8
 
 # Test mode — shows the draft without opening browser
-job outreach linkedin 8 --test
+scout outreach linkedin 8 --test
 
 # Log a reply you received
-job log-reply 24
+scout log-reply 24
 ```
 
 ---
@@ -181,15 +179,15 @@ job log-reply 24
 
 ```bash
 # Move a company to the next stage
-job active move 5 "Outreach sent"
-job active move 5 "Reply received"
-job active move 5 "Meeting"
+scout active move 5 "Outreach sent"
+scout active move 5 "Reply received"
+scout active move 5 "Meeting"
 
 # Add a company to the active pipeline manually
-job active add 15
+scout active add 15
 
-# Promote a job's company into the active pipeline
-job promote 42
+# Promote a record's company into the active pipeline
+scout promote 42
 ```
 
 ---
@@ -198,10 +196,10 @@ job promote 42
 
 ```bash
 # Find new contact/email lookup sources for a country
-job sources discover --country fr
-job sources discover --country es
-job sources discover --country global
-job sources discover --country us
+scout sources discover --country fr
+scout sources discover --country es
+scout sources discover --country global
+scout sources discover --country us
 ```
 
 ---
@@ -210,17 +208,17 @@ job sources discover --country us
 
 ```bash
 # Export everything to CSV files
-job export
+scout export
 
 # Export for a specific profile only
-job export --profile agile
+scout export --profile SG
 
 # List CV versions available
-job cv list
+scout cv list
 
 # Check overdue follow-ups
-job reminders
-job reminders --profile agile
+scout reminders
+scout reminders --profile SG
 ```
 
 ---
@@ -245,18 +243,18 @@ This will:
 
 | Flag | What it does |
 |---|---|
-| `--profile agile` | Filter to the agile job profile |
+| `--profile SG` | Filter to the agile profile |
 | `--test` | Dry run — shows output but saves nothing |
 | `--source <name>` | Run one specific source only |
 | `--refresh` | Ignore cache, re-fetch everything |
 | `--status <value>` | Filter by pipeline status |
-| `--signal high` | Filter companies by hiring signal |
+| `--signal high` | Filter companies by signal |
 
 ---
 
 ## Pipeline status values
 
-**Passive jobs:** `saved` → `applied` → `interview` → `offer` → `rejected`
+**Passive:** `saved` → `applied` → `interview` → `offer` → `rejected`
 
 **Active targets:** `target` → `outreach sent` → `reply received` → `meeting` → `opportunity`
 
@@ -264,17 +262,17 @@ This will:
 
 ## Troubleshooting
 
-**"command not found: job"**
-Run `pip install -e .` again from inside the `job-search/` folder.
+**"command not found: scout"**
+Run `pip install -e .` again from inside the `scout/` folder.
 
 **"config.yaml not found"**
 Run `copy config\config.example.yaml config\config.yaml` and fill in your API keys.
 
 **"database not initialized"**
-Run `job init` first.
+Run `scout init` first.
 
 **A source returns 0 results**
-Run `job search --source <name> --test` to test that source alone. Check if the API key is set in config.yaml.
+Run `scout search --source <name> --test` to test that source alone. Check if the API key is set in config.yaml.
 
 **Something looks wrong with results**
 Stop, do not re-run. Check the output carefully and ask Claude before doing anything else.

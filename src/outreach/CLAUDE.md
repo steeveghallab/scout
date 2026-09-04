@@ -32,6 +32,6 @@
 
 - Every outreach attempt = one row in `outreach_log`.
 - Multi-round follow-ups = new rows (do not update existing rows).
-- `job log-reply <outreach_log_id>` → sets `outreach_log.date_replied = today` and records reply notes.
+- `scout log-reply <outreach_log_id>` → sets `outreach_log.date_replied = today` and records reply notes.
 - Log targets `outreach_log_id`, never `contact_id` — a contact can have multiple open outreach entries simultaneously.
 - Never delete outreach_log rows.

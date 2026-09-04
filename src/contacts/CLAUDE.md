@@ -28,8 +28,8 @@ Every finder saves the raw API response to `cache/contacts/<source>_<domain>_<YY
 | Signal | When | Tool |
 |---|---|---|
 | High | Auto at search time — if `companies.last_lookup` is null or > 30 days | `apollo.py` |
-| Medium / Low | On-demand only: `job contact lookup <company_id>` | `quickenrich.py` |
-| Any | Manual: `job contact add` | User entry |
+| Medium / Low | On-demand only: `scout contact lookup <company_id>` | `quickenrich.py` |
+| Any | Manual: `scout contact add` | User entry |
 
 After every Apollo call: print "Apollo used: this run. Monitor remaining quota at apollo.io dashboard."
 Never track Apollo quota in DB — user checks the dashboard.

@@ -2,7 +2,7 @@
 
 ## What this module does
 
-Fetches job postings from 11 sources (4 APIs + 7 scrapers), normalizes them, deduplicates, and writes to the `jobs` table. All fetchers run in parallel during `job search`.
+Fetches job postings from 11 sources (4 APIs + 7 scrapers), normalizes them, deduplicates, and writes to the `jobs` table. All fetchers run in parallel during `scout search`.
 
 ## base.py — interface every fetcher must implement
 

@@ -2,7 +2,7 @@
 
 ## What this module does
 
-Finds companies to target directly (not job postings). Runs in parallel with passive fetchers during `job search`. Results are upserted into the `companies` table.
+Finds companies to target directly (not job postings). Runs in parallel with passive fetchers during `scout search`. Results are upserted into the `companies` table.
 
 ## Sources
 

@@ -1,9 +1,9 @@
-# Job Search CLI — Claude Instructions
+# Scout — Claude Instructions
 
 ## Project overview
 
-Personal Python CLI tool for Steeve Ghallab to find and track job opportunities.
-Two tracks run simultaneously in every `job search` call:
+Personal Python CLI tool for the user.
+Two tracks run simultaneously in every `scout search` call:
 
 | Track | What it does | DB entity | Pipeline |
 |---|---|---|---|
@@ -14,17 +14,22 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 
 ---
 
-## Profile context
+## Profile system
 
-**Target roles:** Product Operations, Agile Coach, Scrum Master, RTE, Delivery Manager, Process Improvement
-**Skills:** Jira, EazyBI, SAFe, Scrum, OKR, Kanban, GxP regulated environments
-**Location:** Barcelona (on-site/hybrid) — OR remote from Spain, no country restriction on remote roles
-**Languages:** English, French, Spanish (search all three)
-**Salary:**
-- Employee: min €45,000/year, no upper cap
-- Contract: min €300/day, no upper cap
-**CV:** stored in `config/cv_versions/` — track which version was sent per application
-**Default profile:** `agile`
+All personal data lives in `config.yaml` under `profiles:`. **Nothing personal is hardcoded in CLAUDE.md.**
+
+Each profile is a fully self-contained search configuration for one person or one search strategy. Fields:
+- `sender_name`, `sender_email` — who is sending outreach from this profile
+- `keywords` — search terms for job boards
+- `languages` — language codes to search in
+- `locations` — on-site city + "Remote" for any country that allows it
+- `salary_min_employee`, `salary_min_independent`, `salary_currency`
+- `followup_reminder_days`
+- `outreach_targets` — titles, company_size_min/max, industries
+
+Profiles can represent different people or different search strategies. Use `--profile <name>` on any command. Default profile is set in `config.yaml` under `default_profile:`.
+
+CVs stored in `config/cv_versions/` — one file per version, referenced per application in the `jobs` table.
 
 ---
 
@@ -47,7 +52,7 @@ Detailed implementation rules live in module-level files. Load them when working
 ## Folder structure
 
 ```
-job-search/
+scout/
 ├── CLAUDE.md                              # This file — project-level rules
 ├── .gitignore
 ├── requirements.txt
@@ -59,7 +64,7 @@ job-search/
 │   └── cv_versions/                       # CV PDF files — in git (private repo)
 │
 ├── data/
-│   ├── jobsearch.db                       # SQLite DB — NOT in git
+│   ├── scout.db                           # SQLite DB — NOT in git
 │   └── source_reports/                    # Output of `job sources discover` — NOT in git
 │
 ├── migrations/                            # Alembic migration scripts
@@ -157,33 +162,44 @@ job-search/
 ## Configuration — config/config.example.yaml
 
 ```yaml
-# Job Search CLI — copy to config/config.yaml and fill in your values
+# Scout — copy to config/config.yaml and fill in your values
+# config.yaml is NOT committed to git
+
+default_profile: SG          # Name of the profile to use when --profile is not specified
 
 profiles:
-  agile:
-    keywords:
-      - "Agile Coach"
-      - "Scrum Master"
-      - "RTE"
-      - "Release Train Engineer"
-      - "Delivery Manager"
-      - "Product Operations"
-      - "Process Improvement"
-    salary:
-      employee:
-        min: 45000        # EUR/year — no upper cap
-        max: null
-        currency: EUR
-      contract:
-        daily_rate_min: 300   # EUR/day
-        daily_rate_max: null
-        currency: EUR
-    location: "Barcelona"
-    languages: ["en", "fr", "es"]
-    remote_ok: true       # no country restriction for remote roles
 
-notification:
-  email: "steeve.ghallab@gmail.com"
+  SG:                        # Profile name — rename to anything (initials, role, etc.)
+    sender_name: ""          # Full name used in outreach templates
+    sender_email: ""         # Email address used to send outreach
+    keywords: []             # Search terms for job boards
+    languages: []            # Language codes, e.g. [en, fr, es]
+    locations: []            # e.g. ["Your City", "Remote"]
+    salary_min_employee: 0   # EUR/year minimum (employee)
+    salary_min_independent: 0  # EUR/year minimum (freelance/contract)
+    salary_currency: EUR
+    followup_reminder_days: 7
+    outreach_targets:
+      titles: []             # Decision-maker titles to look for
+      company_size_min: 0
+      company_size_max: 0
+      industries: []         # Target industries
+
+  # profileB:                # Second profile — different person or different strategy
+  #   sender_name: ""
+  #   sender_email: ""
+  #   keywords: []
+  #   languages: []
+  #   locations: []
+  #   salary_min_employee: 0
+  #   salary_min_independent: 0
+  #   salary_currency: EUR
+  #   followup_reminder_days: 7
+  #   outreach_targets:
+  #     titles: []
+  #     company_size_min: 0
+  #     company_size_max: 0
+  #     industries: []
 
 api_keys:
   adzuna:
@@ -192,24 +208,24 @@ api_keys:
   jooble:
     spain: ""             # 500-request LIFETIME — use sparingly
   apollo:
-    api_key: ""
+    api_key: ""           # 100 email credits/month — High-signal only
   snov:
     client_id: ""
-    client_secret: ""     # one-time 50-credit trial — reserve for high-value contacts
+    client_secret: ""     # 50-credit one-time trial — verification only
   hunter:
     api_key: ""           # 50 verifications/month free
   zerobounce:
     api_key: ""           # 100 verifications/month free
 
-smtp:
-  host: "smtp.gmail.com"
-  port: 587
-  user: ""
-  password: ""            # Gmail App Password — NOT your Gmail login password
+email:
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  alert_recipient: ""      # Where to send run-summary alerts
+  password: ""             # Gmail App Password — NOT your main password
 
 network:
-  timeout_api: 10         # seconds
-  timeout_scraper: 15     # seconds
+  timeout_api: 10          # seconds
+  timeout_scraper: 15      # seconds
 
 cache:
   ttl_passive_hours: 24
@@ -217,7 +233,7 @@ cache:
   ttl_contacts_days: 30
 
 database:
-  path: "data/jobsearch.db"
+  path: "data/scout.db"
 ```
 
 Always update `config.example.yaml` when new config keys are added.
@@ -295,11 +311,11 @@ subject TEXT,
 date_sent, date_replied, message_used, notes
 ```
 - One row per outreach attempt. Multi-round = multiple rows.
-- `job log-reply` targets outreach_log_id, not contact_id.
+- `scout log-reply` targets outreach_log_id, not contact_id.
 
 ---
 
-## Data flow — `job search` (both tracks, every run)
+## Data flow — `scout search` (both tracks, every run)
 
 ```
 1. Load profile config
@@ -328,7 +344,7 @@ date_sent, date_replied, message_used, notes
 
 ### `--historical` flag — filter-first flow
 
-`job search --historical` can exhaust the Adzuna 1,000/month quota in one run. Required steps:
+`scout search --historical` can exhaust the Adzuna 1,000/month quota in one run. Required steps:
 
 ```
 1. Prompt: "How many months back? [1–24]:"
@@ -338,7 +354,7 @@ date_sent, date_replied, message_used, notes
 5. On N → abort. On Y → fetch with date range filter.
 ```
 - Jooble always excluded from `--historical`
-- `--historical` implies `--refresh` (bypass cache)
+- `--historical` implies `--refresh` (bypass cache — `scout search --historical` always re-fetches)
 
 ---
 
@@ -392,8 +408,8 @@ AgileCareers · APEC (France senior) · Jobgether · ClearHub
 | Signal | Trigger | Tool |
 |---|---|---|
 | **High** | Auto at search time (last_lookup > 30d) | Apollo.io — 100 credits/month |
-| **Medium** | On-demand: `job contact lookup <company_id>` | QuickEnrich — 300/month |
-| **Low / Unknown** | Manual only | Lusha Chrome extension or `job contact add` |
+| **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich — 300/month |
+| **Low / Unknown** | Manual only | Lusha Chrome extension or `scout contact add` |
 | **Apollo exhausted** | Warn + skip auto-lookup | User triggers QuickEnrich manually |
 
 ### Email verification — layered, no country limit
@@ -408,7 +424,7 @@ AgileCareers · APEC (France senior) · Jobgether · ClearHub
 | 6 | Country-specific tools (see below) | Regional depth | Varies |
 | 7 | Pattern generation + SMTP | Any country with no DB coverage | Free |
 
-**Country-specific tools (starting list — run `job sources discover` to expand):**
+**Country-specific tools (starting list — run `scout sources discover` to expand):**
 
 | Region | Tools |
 |---|---|
@@ -422,7 +438,7 @@ AgileCareers · APEC (France senior) · Jobgether · ClearHub
 The contact source list is never frozen. Run on demand:
 
 ```
-job sources discover [--country fr|es|de|uk|us|global]
+scout sources discover [--country fr|es|de|uk|us|global]
 ```
 
 1. Claude web search for contact/email finder services matching the country
@@ -445,7 +461,7 @@ Low:     ≥1 job seen, all older than 90 days
 Unknown: no jobs seen for this profile (active-only company)
 ```
 
-Recalculated after every `job search` run. `companies.signal_last_calculated` updated each time.
+Recalculated after every `scout search` run. `companies.signal_last_calculated` updated each time.
 
 ---
 
@@ -453,54 +469,54 @@ Recalculated after every `job search` run. `companies.signal_last_calculated` up
 
 ```
 # ── SETUP ──────────────────────────────────────────────────────────────────
-job init                               # Create DB, validate config, test all API keys
-job status                             # Health check: DB, config, API quotas, signal freshness
-job cv list                            # List CV versions in config/cv_versions/
+scout init                               # Create DB, validate config, test all API keys
+scout status                             # Health check: DB, config, API quotas, signal freshness
+scout cv list                            # List CV versions in config/cv_versions/
 
 # ── DISCOVERY (passive + active run together) ───────────────────────────────
-job search [--profile agile]           # Run all sources (passive + active) + signal + contacts
-job search --test                      # Dry run — 3 results per source, no DB writes
-job search --historical                # Filter-first flow — see --historical section above
-job search --source adzuna             # One source only
-job search --refresh                   # Bypass cache, force re-fetch
+scout search [--profile SG]           # Run all sources (passive + active) + signal + contacts
+scout search --test                      # Dry run — 3 results per source, no DB writes
+scout search --historical                # Filter-first flow — see --historical section above
+scout search --source adzuna             # One source only
+scout search --refresh                   # Bypass cache, force re-fetch
 
 # ── SOURCE MANAGEMENT ──────────────────────────────────────────────────────
-job sources discover [--country fr|es|global]   # Agent: find + evaluate new contact sources
+scout sources discover [--country fr|es|global]   # Agent: find + evaluate new contact sources
 
 # ── PASSIVE PIPELINE ───────────────────────────────────────────────────────
-job list [--profile agile] [--status saved]
-job view <id>                          # Full detail + contacts + history
-job update <id>                        # Change status, notes, CV version
-job promote <id>                       # Create active_target for this job's company
+scout list [--profile SG] [--status saved]
+scout view <id>                          # Full detail + contacts + history
+scout update <id>                        # Change status, notes, CV version
+scout promote <id>                       # Create active_target for this job's company
 
 # ── ACTIVE PIPELINE ────────────────────────────────────────────────────────
-job active list [--profile agile] [--status target]
-job active view <id>                   # Full detail + contacts + history
-job active add <company_id>            # Manually add a company to active pipeline
-job active move <id> <new_status>      # Advance stage → logs to pipeline_history
+scout active list [--profile SG] [--status target]
+scout active view <id>                   # Full detail + contacts + history
+scout active add <company_id>            # Manually add a company to active pipeline
+scout active move <id> <new_status>      # Advance stage → logs to pipeline_history
 
 # ── COMPANY LIBRARY ────────────────────────────────────────────────────────
-job companies list [--profile agile] [--signal high]
-job companies top [--profile agile]    # Top 10 by signal
-job companies view <id>                # All jobs + all contacts + signal history
+scout companies list [--profile SG] [--signal high]
+scout companies top [--profile SG]    # Top 10 by signal
+scout companies view <id>                # All jobs + all contacts + signal history
 
 # ── CONTACTS ──────────────────────────────────────────────────────────────
-job contact list [--company <id>]
-job contact view <id>                  # Detail + full outreach history
-job contact add
-job contact update <id>
-job contact delete <id>
-job contact lookup <company_id>        # On-demand via QuickEnrich (Medium/Low signal)
-job contact timeline <id>              # Full interaction history
+scout contact list [--company <id>]
+scout contact view <id>                  # Detail + full outreach history
+scout contact add
+scout contact update <id>
+scout contact delete <id>
+scout contact lookup <company_id>        # On-demand via QuickEnrich (Medium/Low signal)
+scout contact timeline <id>              # Full interaction history
 
 # ── OUTREACH ──────────────────────────────────────────────────────────────
-job outreach email <contact_id>        # Compose + send + log  (--test: print only)
-job outreach linkedin <contact_id>     # Draft + open browser + confirm + log  (--test: print only)
-job log-reply <outreach_log_id>        # Log a received reply
+scout outreach email <contact_id>        # Compose + send + log  (--test: print only)
+scout outreach linkedin <contact_id>     # Draft + open browser + confirm + log  (--test: print only)
+scout log-reply <outreach_log_id>        # Log a received reply
 
 # ── REMINDERS + EXPORT ────────────────────────────────────────────────────
-job reminders [--profile agile]        # Overdue follow-ups across both tracks
-job export [--profile agile]           # CSV export of all tables
+scout reminders [--profile SG]        # Overdue follow-ups across both tracks
+scout export [--profile SG]           # CSV export of all tables
 ```
 
 ---
@@ -551,13 +567,13 @@ No pytest. Testing = run the CLI in test mode, verify output manually.
 
 | What | How |
 |---|---|
-| New source or module | `job search --source <name> --test` — 3 results, no DB writes |
-| Full search | `job search --test` before first real run |
-| DB state | `job status` after any run |
-| Outreach | `job outreach email <id> --test` — stdout only |
+| New source or module | `scout search --source <name> --test` — 3 results, no DB writes |
+| Full search | `scout search --test` before first real run |
+| DB state | `scout status` after any run |
+| Outreach | `scout outreach email <id> --test` — stdout only |
 | Scrapers | Spot-check 5–10 results from `--test` output per source |
 
-**Rule:** Never run a new source without `--test` first. Wrong output → stop, discuss, do not auto-fix.
+**Rule:** Never run a new source without `--test` first (`scout search --source <name> --test`). Wrong output → stop, discuss, do not auto-fix.
 
 ---
 
@@ -568,12 +584,12 @@ No pytest. Testing = run the CLI in test mode, verify output manually.
 3. **Always update memory files** in `~/.claude/projects/.../memory/` when new decisions are made
 4. **Always update `config/config.example.yaml`** when new config keys are added
 5. **Never build a feature without confirming the approach first** — propose → confirm → implement
-6. **`job search` runs both tracks** — passive (job boards) and active (company discovery) in parallel
+6. **`scout search` runs both tracks** — passive (job boards) and active (company discovery) in parallel
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
 8. **Store everything** — `raw_data JSON` on every table; cache every API/scraper response before processing
 9. **Dates matter** — timestamps on every stage change, outreach action, contact lookup
-10. **Never commit:** `config/config.yaml`, `data/jobsearch.db`, `cache/`, `data/source_reports/`
-11. **Reply logging targets `outreach_log_id`** — not contact_id; a contact can have multiple open entries
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`
+11. **Reply logging targets `outreach_log_id`** — not contact_id; a contact can have multiple open entries (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
 13. **Run sources in parallel** — no redundant calls, batch where possible
 14. **Cache first** — check cache before any fetch; re-process from cache before re-fetching

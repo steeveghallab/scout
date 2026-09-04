@@ -24,12 +24,12 @@ Every status change in either track calls `history.log(job_id=..., active_target
 
 ## passive.py rules
 
-- `job promote <job_id>` → creates an `active_targets` entry for the job's company + logs to pipeline_history with `from_status=None, to_status=Target`.
+- `scout promote <job_id>` → creates an `active_targets` entry for the job's company + logs to pipeline_history with `from_status=None, to_status=Target`.
 - Stage transitions validate allowed values — raise error on invalid status.
-- `job update <id>` can change: `status, notes, cv_version_used, follow_up_date`.
+- `scout update <id>` can change: `status, notes, cv_version_used, follow_up_date`.
 
 ## active.py rules
 
-- `job active move <id> <new_status>` → updates `active_targets.status` + `date_status_changed` + logs to pipeline_history.
-- `job active add <company_id>` → INSERT into `active_targets` with `status=Target` + log to pipeline_history.
+- `scout active move <id> <new_status>` → updates `active_targets.status` + `date_status_changed` + logs to pipeline_history.
+- `scout active add <company_id>` → INSERT into `active_targets` with `status=Target` + log to pipeline_history.
 - Stage transitions validate allowed values.

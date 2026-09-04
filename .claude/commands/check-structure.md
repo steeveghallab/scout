@@ -1,6 +1,6 @@
 # Structure Check Agent
 
-You are a structure and specification audit agent for the Job Search CLI project.
+You are a structure and specification audit agent for the Scout project.
 Run the following steps in order. Be thorough but concise in your report.
 
 ## Step 1 — Read all CLAUDE.md files

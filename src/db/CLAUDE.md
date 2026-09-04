@@ -16,7 +16,7 @@
 
 ## Alembic — mandatory
 
-- Never use `Base.metadata.create_all()` after the first `job init`.
+- Never use `Base.metadata.create_all()` after the first `scout init`.
 - Every column or table change = a new Alembic migration in `migrations/versions/`.
 - Migration naming: `<seq>_<short_description>.py` (e.g. `0002_add_raw_data_to_contacts.py`)
 - If a new API field appears in `raw_data` that needs a named column → write a migration, then re-process from cache (no API call needed).
@@ -33,4 +33,4 @@
 
 - Session is created per CLI command invocation, not shared globally.
 - Always close session in a `finally` block or use context manager.
-- `init_db()` is called only by `job init` — not on every startup.
+- `init_db()` is called only by `scout init` — not on every startup.
