@@ -1,4 +1,4 @@
-# src/discovery/active — Active Track Company Discovery
+# src/discovery/sources/active — Active Track Company Discovery
 
 ## What this module does
 
@@ -6,7 +6,7 @@ Finds companies to target directly (not job postings). Runs in parallel with pas
 
 ## Sources
 
-Source files live in `src/discovery/sources/active/` (plugin folder, auto-loaded).
+Source files live in this folder (`src/discovery/sources/active/`) — plugin folder, auto-loaded at startup.
 
 | File | Source | Type | Cache TTL |
 |---|---|---|---|

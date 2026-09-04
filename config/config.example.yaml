@@ -98,6 +98,12 @@ hunter:
 zerobounce:
   api_key: ""      # 100 verifications/month free — zerobounce.net
 
+dropcontact:
+  api_key: ""      # France-focused B2B enrichment — dropcontact.com (layer 6 verification for FR)
+
+kaspr:
+  api_key: ""      # EU-focused contact enrichment — kaspr.io (layer 6 verification for EU)
+
 # ── EMAIL OUTREACH ───────────────────────────────────────────────────────────
 # Note: sender address per outreach is taken from the active profile's sender_email
 

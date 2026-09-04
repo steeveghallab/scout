@@ -49,7 +49,7 @@ Verification runs on all new contacts after lookup. Layered approach, no country
 3. Apollo built-in              → already part of Apollo lookup.
 4. Hunter.io API                → 50/month free. Global.
 5. ZeroBounce API               → 100/month free. Global.
-6. Country-specific APIs        → from config (Dropcontact for FR, Kaspr for EU, etc.)
+6. Country-specific APIs        → Dropcontact (FR) and Kaspr (EU) — keys in config under dropcontact: and kaspr:
 7. Pattern generation + SMTP    → guess firstname.lastname@domain, verify via SMTP.
                                    Fallback for any country with no database coverage.
 ```

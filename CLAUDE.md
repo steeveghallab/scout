@@ -40,7 +40,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `config/` | File safety rules, profile fields, API quota reference, how to add a key |
 | `src/db/` | Schema rules, Alembic migrations, raw_data column, session management |
 | `src/discovery/` | Plugin pattern, fetcher interface, cache TTL, normalization, dedup_hash, per-source limits |
-| `src/discovery/active/` | Active source rules, company upsert, 7-day TTL |
+| `src/discovery/sources/active/` | Active source rules, company upsert, 7-day TTL |
 | `src/contacts/` | Verification layers, quota rules, Apollo/QuickEnrich triggers, last_contact_lookup |
 | `src/outreach/` | Jinja2 StrictUndefined, Gmail SMTP, LinkedIn flow, log-reply rules |
 | `src/pipeline/` | Stage transitions, history logging, CHECK constraints |
@@ -49,7 +49,6 @@ Detailed implementation rules live in module-level files. Load them when working
 | `src/reminders/` | Follow-up checker — both pipeline tracks |
 | `src/export/` | CSV export rules, column exclusions |
 | `src/sources/` | Source discovery agent — web search, report format, output path |
-| `src/tracker/` | Placeholder — empty, no defined purpose yet |
 | `templates/` | Naming conventions, language folders, required variables per template |
 
 ---
@@ -72,7 +71,8 @@ scout/
 │
 ├── data/
 │   ├── scout.db                  # SQLite DB — NOT in git
-│   └── source_reports/           # Output of `scout sources discover` — NOT in git
+│   ├── source_reports/           # Output of `scout sources discover` — NOT in git
+│   └── exports/                  # CSV exports from `scout export` — NOT in git
 │
 ├── migrations/                   # Alembic migration scripts
 │   ├── env.py
@@ -104,8 +104,7 @@ scout/
     │   └── sources/
     │       ├── passive/          # Plugin folder — each .py auto-loaded (23 sources)
     │       └── active/           # Plugin folder — each .py auto-loaded (3 sources)
-    ├── discovery/active/
-    │   └── CLAUDE.md
+    │           └── CLAUDE.md
     ├── intelligence/
     │   ├── CLAUDE.md
     │   └── signal.py
@@ -137,11 +136,9 @@ scout/
     ├── reminders/
     │   ├── CLAUDE.md
     │   └── checker.py
-    ├── export/
-    │   ├── CLAUDE.md
-    │   └── csv_export.py
-    └── tracker/
-        └── CLAUDE.md              # Placeholder — empty, no defined purpose yet
+    └── export/
+        ├── CLAUDE.md
+        └── csv_export.py
 ```
 
 ---
@@ -226,7 +223,7 @@ Full source list, limits, credentials, and per-source rules → `src/discovery/C
 
 **To find new sources for a country:**
 ```
-scout sources discover [--country fr|es|us|ca|ae|global] [--type jobs|contacts|all]
+scout sources discover [--country fr|es|de|uk|us|ca|ae|sa|global] [--type jobs|contacts|all]
 ```
 Runs a Claude web search, evaluates tools, saves report to `data/source_reports/`. → `src/sources/CLAUDE.md`
 
@@ -277,7 +274,7 @@ scout search --source adzuna                 # One source only
 scout search --refresh                       # Bypass cache, force re-fetch
 
 # ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
-scout sources discover [--country fr|es|us|ca|ae|global] [--type jobs|contacts|all]
+scout sources discover [--country fr|es|de|uk|us|ca|ae|sa|global] [--type jobs|contacts|all]
 
 # ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
 scout list [--profile SG] [--status saved]

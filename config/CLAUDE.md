@@ -45,6 +45,8 @@ Each profile under `profiles:` must have:
 | Snov | 50 credits one-time | Verification only — not bulk |
 | Hunter | 50 verifications/month | Free tier |
 | ZeroBounce | 100 verifications/month | Free tier |
+| Dropcontact | Varies (paid) | FR-specific — layer 6 verification only |
+| Kaspr | Varies (paid) | EU-specific — layer 6 verification only |
 
 ## Adding a new API key
 

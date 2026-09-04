@@ -14,6 +14,7 @@
 - `companies` and `contacts` have no `profile_id` — they are global across all profiles.
 - `jobs` and `active_targets` have `profile_id`.
 - `companies.last_contact_lookup DATE` — updated after every successful contact lookup run for that company. Used to skip re-lookup at company level.
+- `companies.signal_last_calculated DATE` — updated after every `scout search` run. Tracks when hiring signal was last recalculated for this company.
 
 ## Alembic — mandatory
 
