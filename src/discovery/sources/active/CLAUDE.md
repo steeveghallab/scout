@@ -7,8 +7,8 @@ Finds companies to target directly (not job postings). Runs in parallel with pas
 ## Sources
 
 Source files live in this folder (`src/discovery/sources/active/`) — plugin folder, auto-loaded
-at startup. Same attributes as passive sources (`SOURCE_NAME`, `SOURCE_TIER`, `SOURCE_REGIONS`,
-`NEEDS_BROWSER`) — see `src/discovery/CLAUDE.md`.
+at startup. Same attributes as passive sources (`SOURCE_NAME`, `SOURCE_TIER`, `NEEDS_BROWSER`)
+— see `src/discovery/CLAUDE.md`.
 
 | File | Source | Type | Tier | Cache TTL |
 |---|---|---|---|---|

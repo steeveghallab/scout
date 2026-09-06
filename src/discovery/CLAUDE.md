@@ -14,7 +14,6 @@ at startup — no manual registration. To add a source: drop a file in `sources/
 |---|---|---|
 | `SOURCE_NAME` | `str` | Unique id used by `--source`, cache filenames, logs |
 | `SOURCE_TIER` | `"core" \| "best_effort" \| "experimental"` | `core` + `best_effort` run by default; `experimental` needs `--include-experimental` |
-| `SOURCE_REGIONS` | `list[str]` | e.g. `["es", "remote"]` or `["global"]`. Loader skips the source unless it intersects the profile's `target_regions` (empty `target_regions` = no filter). `--source <name>` ignores this. |
 | `MIN_EXPECTED_RESULTS` | `int` (default 1) | A normal run returning fewer → logged `SUSPECT` (see Failure mode) |
 | `NEEDS_BROWSER` | `bool` (default `False`) | Requires Playwright (`scout[browser]`); skipped with a warning if unavailable |
 
@@ -110,5 +109,8 @@ Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + bes
 - Salary: extract min/max/currency from free-text if necessary. `null` if not parseable — never guess.
 - `posting_language`: detect from title/description — `en`, `fr`, `es`.
 - `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
+- **Keep filter:** after normalizing, drop the job unless `remote is True` **or** its `location`
+  matches a profile `locations` entry (e.g. "Barcelona"). Every non-experimental source runs
+  regardless of country — the filter is per-job, not per-source.
 - `date_posted`: source date if available. `date_found` = today's **local calendar date**.
 - `raw_data`: always the complete original record dict, set before normalization.

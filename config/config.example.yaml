@@ -18,10 +18,8 @@ profiles:
       - ""
     languages:                 # Language codes to search in, e.g. en / fr / es
       - ""
-    locations:                 # On-site city and/or Remote
+    locations:                 # On-site city and/or "Remote" — a job is kept only if remote or matching one of these
       - ""
-    target_regions:            # Country codes — activates region-specific sources
-      - ""                     # e.g. es / fr / us / ca / ae / sa / global
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR
@@ -46,8 +44,6 @@ profiles:
   #   languages:
   #     - ""
   #   locations:
-  #     - ""
-  #   target_regions:
   #     - ""
   #   salary_min_employee: 0
   #   salary_min_independent: 0

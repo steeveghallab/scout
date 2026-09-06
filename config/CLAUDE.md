@@ -27,8 +27,7 @@ Each profile under `profiles:` must have:
 | `profile_summary` | Yes | One-line pitch used in templates as `{{ profile_summary }}` |
 | `keywords` | Yes | List of job board search terms |
 | `languages` | Yes | Language codes: en, fr, es |
-| `locations` | Yes | On-site cities + "Remote" |
-| `target_regions` | No | Country codes (es, fr, us, ca, ae, sa) matched against each source's `SOURCE_REGIONS`. Empty list = run every region. `--source <name>` ignores this filter. |
+| `locations` | Yes | On-site cities + `"Remote"`. A job is kept only if it is remote or matches one of these. |
 | `salary_min_employee` | Yes | Annual minimum in `salary_currency` |
 | `salary_min_independent` | Yes | Annual minimum for freelance/contract |
 | `salary_currency` | Yes | e.g. EUR, USD, GBP |

@@ -37,7 +37,7 @@ Produce a three-column report:
 
 Check `src/discovery/sources/passive/` and `src/discovery/sources/active/`.
 For each `.py` file found:
-1. Check it declares `SOURCE_NAME`, `SOURCE_TIER`, and `SOURCE_REGIONS`
+1. Check it declares `SOURCE_NAME` and `SOURCE_TIER`
 2. Check it implements the `BaseSource` interface (`fetch`, `normalize`, `compute_dedup_hash`)
 3. Check its source and tier match the per-source table in `src/discovery/CLAUDE.md`
 

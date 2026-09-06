@@ -20,7 +20,7 @@ All personal data lives in `config.yaml` under `profiles:`. **Nothing personal i
 
 Each profile is a fully self-contained search configuration for one person or one search strategy:
 - `sender_name`, `sender_email`, `profile_summary` — who is sending outreach, one-line pitch for templates
-- `keywords`, `languages`, `locations`, `target_regions` — what to search for and where
+- `keywords`, `languages`, `locations` — what to search for and where (`locations` includes `"Remote"`)
 - `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
 - `followup_reminder_days`, `outreach_targets` — follow-up cadence and decision-maker targeting
 
@@ -163,7 +163,7 @@ Full schema rules and Alembic constraints → `src/db/CLAUDE.md`
 ## Data flow — `scout search` (both tracks, every run)
 
 ```
-1. Load profile config (resolves active source set from profile.target_regions + tier)
+1. Load profile config (active source set = all core + best_effort; + experimental with --include-experimental)
 
 2. Fetch in parallel (network.max_concurrent), but ALL DB writes run on one
    writer thread — SQLite has no concurrent writers. See src/db/CLAUDE.md.
@@ -345,6 +345,7 @@ scout export [--profile SG]
 - **Concurrency:** fetch in parallel (`network.max_concurrent`, default 5); **all DB writes serialized on one writer thread**; SQLite in WAL mode with `busy_timeout=5000`
 - **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
 - **Page cap:** normal runs fetch at most `network.max_pages_per_source` (default 5) per source; only `--historical` (with its confirm gate) exceeds it
+- **Keep filter:** at normalization, discard a job unless `remote` is true **or** its location matches a profile `locations` entry (e.g. "Barcelona"). Scanning many countries' boards is for their remote listings — on-site roles far from Barcelona are dropped here, not by disabling sources
 - **Scraper failure:** soft — warn per source, continue the run
 - **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses
 - **Silent-breakage:** a source returning 0 records on an OK response is logged `SUSPECT` (≠ `OK: 0 new`); a persisted per-source consecutive-SUSPECT counter prints `⚠ <source> may be broken` after 3 runs
@@ -396,6 +397,17 @@ in the first coding session, before writing any module logic:
   `alembic upgrade head`. `Base.metadata.create_all()` is never used, not even on first init.
 - **`.pre-commit-config.yaml`** — add a hook that blocks committing `config/config.yaml` and
   `*.db` (a single bad `git add .` leaks every key).
+
+### Open questions — pending source research (external agent)
+
+Not to be guessed. Resolve once the source-API research pass is done:
+
+1. **Company domain resolution** — how a scraped company *name* (no domain) becomes a domain for
+   Apollo lookup. Depends on what each source's payload actually contains.
+2. **Quota-counter storage** — where per-source call counts persist between runs (Remotive/day,
+   Jooble/lifetime, Apollo/month). Depends on how each limit is reported.
+3. **Per-source verification** — confirm every source's live endpoint, auth, rate limit,
+   free-tier status, pagination, and date-range support against current docs.
 
 ---
 
