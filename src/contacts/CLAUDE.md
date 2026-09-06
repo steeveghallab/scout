@@ -6,14 +6,16 @@ Finds contacts (name, role, email, LinkedIn) at companies. Verifies email delive
 
 ## files
 
+Quotas for all of these → `config/CLAUDE.md` (single reference, provisional pending research).
+
 | File | Role |
 |---|---|
 | `base.py` | Abstract base for contact *finders* — `lookup()` only |
-| `apollo.py` | Apollo.io — 100 credits/month (High-signal auto-lookup) |
-| `quickenrich.py` | QuickEnrich — 300/month (on-demand Medium/Low) |
-| `hunter.py` | Hunter.io — 50/month free (email finder + verification) |
-| `zerobounce.py` | ZeroBounce — 100/month free (email verification only) |
-| `snov.py` | Snov.io — 50-credit one-time trial (**verification only** — does NOT implement BaseContactFinder) |
+| `apollo.py` | Apollo.io — High-signal auto-lookup |
+| `quickenrich.py` | QuickEnrich — on-demand Medium/Low lookup |
+| `hunter.py` | Hunter.io — email finder + verification |
+| `zerobounce.py` | ZeroBounce — email verification only |
+| `snov.py` | Snov.io — one-time trial, **verification only** — does NOT implement BaseContactFinder |
 | `verifier.py` | Multi-layer email verification orchestrator — DNS, (opt-in SMTP), hunter, zerobounce, snov, country APIs |
 
 ## base.py interface

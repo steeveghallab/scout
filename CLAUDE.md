@@ -71,7 +71,7 @@ scout/
 │
 ├── data/
 │   ├── scout.db                  # SQLite DB — NOT in git
-│   ├── source_reports/           # Output of `scout sources discover` — NOT in git
+│   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
 │   └── exports/                  # CSV exports from `scout export` — NOT in git
 │
 ├── migrations/                   # Alembic migration scripts
@@ -105,8 +105,8 @@ scout/
     │   ├── base.py               # Abstract base: fetch(), normalize(), compute_dedup_hash()
     │   ├── deduplicator.py
     │   └── sources/
-    │       ├── passive/          # Plugin folder — each .py auto-loaded (23 sources)
-    │       └── active/           # Plugin folder — each .py auto-loaded (3 sources)
+    │       ├── passive/          # Plugin folder — one .py per source, auto-loaded
+    │       └── active/           # Plugin folder — one .py per source, auto-loaded
     │           └── CLAUDE.md
     ├── intelligence/
     │   ├── CLAUDE.md
@@ -242,7 +242,7 @@ Full cache rules → `src/discovery/CLAUDE.md`
 Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`
 
 **Finding new sources** (`scout sources discover`) is **deferred to post-v1** — see `src/source_finder/CLAUDE.md`.
-Until then, extend sources manually from the country-tool tables in `src/contacts/CLAUDE.md`.
+Until then, add a source by hand: one plugin file per source in `src/discovery/sources/{passive,active}/`.
 
 ---
 
@@ -250,9 +250,11 @@ Until then, extend sources manually from the country-tool tables in `src/contact
 
 | Signal | Trigger | Tool |
 |---|---|---|
-| **High** | Auto at search time — `companies.last_contact_lookup` > 30d or null | Apollo — 100 credits/month |
-| **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich — 300/month |
+| **High** | Auto at search time — `companies.last_contact_lookup` > 30d or null | Apollo |
+| **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich |
 | **Low / Unknown** | Manual only | `scout contact add` |
+
+Quotas for every tool → `config/CLAUDE.md` (the single reference; all figures provisional pending source research).
 
 Verification: 7 layers — DNS/MX → *(SMTP probe, opt-in)* → Apollo → Hunter → ZeroBounce → country-specific → *(pattern + SMTP, opt-in)*.
 Layers 2 and 7 do live SMTP probing and are **off by default** (`verification.smtp_probe: false`) — they hurt sender reputation and are unreliable against Google/Microsoft.
@@ -263,16 +265,10 @@ Full verification chain, quota rules, country tools → `src/contacts/CLAUDE.md`
 
 ## Hiring signal
 
-Computed at query time via JOIN — never stored on `companies`.
+Per profile, computed at query time via JOIN — never stored on `companies`.
+Roughly: **High** = job in 30d · **Medium** = job in 90d or ≥2 in 12mo · **Low** = only jobs older than 90d · **Unknown** = none.
 
-```
-High:    ≥1 job posted in last 30 days
-Medium:  ≥1 job posted in last 90 days  OR  ≥2 jobs in last 12 months
-Low:     ≥1 job seen, all older than 90 days
-Unknown: no jobs seen for this profile
-```
-
-→ `src/intelligence/CLAUDE.md`
+Authoritative thresholds and edge cases → `src/intelligence/CLAUDE.md`
 
 ---
 
@@ -288,7 +284,7 @@ scout cv list                                # List CV versions
 scout search [--profile SG]                  # Run core + best_effort sources (passive + active)
 scout search --test                          # Dry run — 3 results per source, no DB writes
 scout search --historical                    # Filter-first flow — quota warning required
-scout search --source adzuna                 # One source only (bypasses tier + region filter)
+scout search --source adzuna                 # One source only (bypasses the tier filter)
 scout search --include-experimental          # Also run experimental-tier sources
 scout search --refresh                       # Bypass cache, force re-fetch
 
@@ -363,7 +359,7 @@ scout export [--profile SG]
 - **Scraper failure:** soft — warn per source, continue the run
 - **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses
 - **Silent-breakage:** a source returning 0 records on an OK response is logged `SUSPECT` (≠ `OK: 0 new`); a persisted per-source consecutive-SUSPECT counter prints `⚠ <source> may be broken` after 3 runs
-- **Dedup hash:** `SHA256(normalize(title) + key)` where `key` = `company_domain`, or `normalize(company_name)` if domain is null, plus `source:external_id` when the source supplies a stable id. `normalize` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
+- **Dedup hash:** SHA256 of normalized title + a company key (domain, else normalized name, plus source id when available). Exact formula → `src/discovery/CLAUDE.md`
 - **Dedup action on hit:** skip silently + increment counter; print total at end of run
 - **Dates:** timestamps stored in UTC; every date-only comparison (reminders, TTLs, `date_found`, export folders) uses the **local calendar date**
 - **raw_data:** on every externally-sourced table row — complete payload, never trimmed (`pipeline_history` excluded)

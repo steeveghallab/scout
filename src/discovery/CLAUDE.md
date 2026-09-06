@@ -25,7 +25,7 @@ Active track sources live in `src/discovery/sources/active/` — same pattern.
 class BaseSource:
     def fetch(self, profile: dict) -> list[dict]   # returns raw records
     def normalize(self, raw: dict) -> dict          # returns normalized job dict
-    def compute_dedup_hash(self, title: str, domain: str) -> str
+    def compute_dedup_hash(self, title: str, key: str) -> str
 ```
 
 - `fetch()` saves the raw response to cache before returning — always, even on partial results.
@@ -56,6 +56,10 @@ Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + bes
   brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
 
 ## Per-source table
+
+The candidate list. Every row — tier, type, limit, and whether it even has a usable
+feed — is **provisional until the source-research pass confirms it**. Quotas mirror
+`config/CLAUDE.md` (the single reference); keep the two in sync.
 
 | Source | Tier | Type | Limit | Notes |
 |---|---|---|---|---|
