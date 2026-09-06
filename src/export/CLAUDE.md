@@ -9,7 +9,7 @@
 ## csv_export.py rules
 
 - Called by `scout export [--profile <name>]`.
-- Exports to `data/exports/YYYY-MM-DD/` — one CSV per table.
+- Exports to `data/exports/YYYY-MM-DD/` (`YYYY-MM-DD` = local calendar date) — one CSV per table.
 - Tables exported: `jobs`, `active_targets`, `companies`, `contacts`, `outreach_log`, `pipeline_history`.
 - `--profile <name>`: filters `jobs` and `active_targets` by `profile_id`. Companies and contacts are global — always exported in full.
 - `raw_data JSON` column excluded from CSV (too large, not human-readable). All other columns included.

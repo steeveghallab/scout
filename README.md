@@ -194,13 +194,8 @@ scout promote 42
 
 ## Source management
 
-```bash
-# Find new job boards or contact tools for a country
-scout sources discover --country fr
-scout sources discover --country fr --type contacts
-scout sources discover --country us --type jobs
-scout sources discover --country global --type all
-```
+> **Deferred (post-v1).** `scout sources discover` is designed but not built yet.
+> Add new sources manually for now — see `src/discovery/CLAUDE.md`.
 
 ---
 
@@ -243,9 +238,10 @@ This will:
 
 | Flag | What it does |
 |---|---|
-| `--profile SG` | Filter to the agile profile |
+| `--profile SG` | Use the `SG` profile (the default profile) |
 | `--test` | Dry run — shows output but saves nothing |
 | `--source <name>` | Run one specific source only |
+| `--include-experimental` | Also run experimental-tier sources (off by default) |
 | `--refresh` | Ignore cache, re-fetch everything |
 | `--status <value>` | Filter by pipeline status |
 | `--signal high` | Filter companies by signal |

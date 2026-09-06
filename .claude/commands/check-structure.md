@@ -7,12 +7,18 @@ Run the following steps in order. Be thorough but concise in your report.
 
 Read every CLAUDE.md in the project:
 - `CLAUDE.md` (root)
+- `config/CLAUDE.md`
 - `src/db/CLAUDE.md`
 - `src/discovery/CLAUDE.md`
-- `src/discovery/active/CLAUDE.md`
+- `src/discovery/sources/active/CLAUDE.md`
 - `src/contacts/CLAUDE.md`
-- `src/outreach/CLAUDE.md`
+- `src/intelligence/CLAUDE.md`
 - `src/pipeline/CLAUDE.md`
+- `src/outreach/CLAUDE.md`
+- `src/notifications/CLAUDE.md`
+- `src/reminders/CLAUDE.md`
+- `src/export/CLAUDE.md`
+- `src/sources/CLAUDE.md` (deferred — flag if its DEFERRED banner is gone)
 - `templates/CLAUDE.md`
 
 If any of these files is missing, flag it immediately.
@@ -31,17 +37,20 @@ Produce a three-column report:
 
 Check `src/discovery/sources/passive/` and `src/discovery/sources/active/`.
 For each `.py` file found:
-1. Check it has a `SOURCE_NAME` attribute
+1. Check it declares `SOURCE_NAME`, `SOURCE_TIER`, and `SOURCE_REGIONS`
 2. Check it implements the `BaseSource` interface (`fetch`, `normalize`, `compute_dedup_hash`)
-3. Check its source is listed in root `CLAUDE.md` data sources table
+3. Check its source and tier match the per-source table in `src/discovery/CLAUDE.md`
 
-Report any source file that is missing from the spec, or any spec source that has no file yet.
+Report any source file missing from the spec, any spec source with no file yet, and any tier
+mismatch between the file and the table.
 
 ## Step 4 — Check config completeness
 
 Read `config/config.example.yaml`.
 Cross-reference every API key and setting referenced across all CLAUDE.md files.
 Flag any key mentioned in a CLAUDE.md that is absent from `config.example.yaml`, and vice versa.
+Also confirm the root `CLAUDE.md` "Build notes" section still matches reality — once a build-note
+item is done (e.g. `requirements.txt` pinned, `env.py` wired), it should move out of that section.
 
 ## Step 5 — Check sub-CLAUDE.md completeness
 

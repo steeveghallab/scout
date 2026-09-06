@@ -110,15 +110,28 @@ kaspr:
 email:
   smtp_host: smtp.gmail.com
   smtp_port: 587
-  password: ""         # Gmail App Password — NOT your main Gmail password
-  alert_recipient: ""  # Address to receive run-summary alerts
+  password: ""            # Gmail App Password — NOT your main Gmail password
+  alert_recipient: ""     # Address to receive run-summary alerts
+  send_max_per_run: 20    # Hard cap on real outreach sends per `scout` invocation
+  send_gap_seconds: [45, 90]  # Random pause between sends — [min, max]
+  # sender_email per outreach comes from the active profile; it MUST be the
+  # authenticated Gmail account or a verified Gmail "Send As" alias, or mail is spam-filed.
+
+# ── VERIFICATION ────────────────────────────────────────────────────────────
+
+verification:
+  smtp_probe: false   # Email-verifier layers 2 and 7 (live SMTP probing). Off by default —
+                      # SMTP probes hurt sender reputation and fail against Google/Microsoft.
+                      # Enable only from a throwaway IP.
 
 # ── NETWORK ─────────────────────────────────────────────────────────────────
 
 network:
-  timeout_api: 10       # Timeout for all API calls (seconds)
-  timeout_scraper: 15   # Timeout for all scrapers (seconds)
-  max_concurrent: 5     # Max parallel source fetchers
+  timeout_api: 10           # Timeout for all API calls (seconds)
+  timeout_scraper: 15       # Timeout for all scrapers (seconds)
+  max_concurrent: 5         # Max parallel source fetchers
+  max_pages_per_source: 5   # Page cap per source on a normal run (only --historical exceeds it)
+  scraper_delay_seconds: 2  # Politeness delay between requests to the same scraped domain
 
 # ── CACHE + DATABASE ─────────────────────────────────────────────────────────
 

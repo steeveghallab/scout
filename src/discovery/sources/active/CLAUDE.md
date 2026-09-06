@@ -6,13 +6,19 @@ Finds companies to target directly (not job postings). Runs in parallel with pas
 
 ## Sources
 
-Source files live in this folder (`src/discovery/sources/active/`) — plugin folder, auto-loaded at startup.
+Source files live in this folder (`src/discovery/sources/active/`) — plugin folder, auto-loaded
+at startup. Same attributes as passive sources (`SOURCE_NAME`, `SOURCE_TIER`, `SOURCE_REGIONS`,
+`NEEDS_BROWSER`) — see `src/discovery/CLAUDE.md`.
 
-| File | Source | Type | Cache TTL |
-|---|---|---|---|
-| `remote_es.py` | github.com/remote-es/remotes | Parse GitHub README | 7 days |
-| `wellfound_active.py` | Wellfound Barcelona | Scrape (company list mode) | 7 days |
-| `curated_list.py` | Static curated list | Hardcoded | N/A (always loaded) |
+| File | Source | Type | Tier | Cache TTL |
+|---|---|---|---|---|
+| `remote_es.py` | github.com/remote-es/remotes | Parse GitHub README | best_effort | 7 days |
+| `curated_list.py` | Static curated list | Hardcoded | core | N/A (always loaded) |
+| `wellfound_active.py` | Wellfound Barcelona | Scrape (browser) | experimental | 7 days |
+
+`wellfound_active.py` is `experimental` + `NEEDS_BROWSER` — JS-rendered, bot-blocked. Off by
+default; runs only with `--include-experimental`. `remote_es.py` parses a Markdown table in a
+GitHub README — expected to break on format changes; the 7-day TTL absorbs most of that.
 
 ## Cache rules
 
@@ -24,9 +30,11 @@ Source files live in this folder (`src/discovery/sources/active/`) — plugin fo
 ## Output — what gets written to DB
 
 Each source returns a list of companies. For each company:
-1. Check if `companies.domain` already exists in DB.
+1. Match against the DB on normalized `domain`; if `domain` is null, match on `normalize(name)`.
+   Never create a second row for a null-domain name that already exists.
 2. If new → INSERT with `source=<source_name>`, `raw_data=<full record>`.
-3. If existing → UPDATE `source` field (append new source name if not already there), update `last_job_posted` if relevant. Do not overwrite existing fields with nulls.
+3. If existing → append `source` (if not already listed), refresh `last_job_posted` if relevant.
+   Never overwrite an existing non-null field with a null.
 
 ## curated_list.py
 

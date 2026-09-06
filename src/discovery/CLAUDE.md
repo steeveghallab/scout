@@ -6,7 +6,17 @@ Fetches job postings from multiple sources (APIs + scrapers), normalizes them, d
 
 ## Plugin pattern
 
-Sources live in `src/discovery/sources/passive/`. Every `.py` file in that folder is auto-loaded at startup — no manual registration needed. To add a new source: drop a file in `sources/passive/`, implement `BaseSource`, set `SOURCE_NAME`. It will be picked up automatically.
+Sources live in `src/discovery/sources/passive/`. Every `.py` file in that folder is auto-loaded
+at startup — no manual registration. To add a source: drop a file in `sources/passive/`, implement
+`BaseSource`, and set these module-level attributes:
+
+| Attribute | Type | Meaning |
+|---|---|---|
+| `SOURCE_NAME` | `str` | Unique id used by `--source`, cache filenames, logs |
+| `SOURCE_TIER` | `"core" \| "best_effort" \| "experimental"` | `core` + `best_effort` run by default; `experimental` needs `--include-experimental` |
+| `SOURCE_REGIONS` | `list[str]` | e.g. `["es", "remote"]` or `["global"]`. Loader skips the source unless it intersects the profile's `target_regions` (empty `target_regions` = no filter). `--source <name>` ignores this. |
+| `MIN_EXPECTED_RESULTS` | `int` (default 1) | A normal run returning fewer → logged `SUSPECT` (see Failure mode) |
+| `NEEDS_BROWSER` | `bool` (default `False`) | Requires Playwright (`scout[browser]`); skipped with a warning if unavailable |
 
 Active track sources live in `src/discovery/sources/active/` — same pattern.
 
@@ -20,50 +30,73 @@ class BaseSource:
 ```
 
 - `fetch()` saves the raw response to cache before returning — always, even on partial results.
+  Honours `network.max_pages_per_source` on normal runs.
 - `normalize()` must extract: `title, url, location, remote, salary_min, salary_max, salary_currency, posting_language, date_posted`.
-- `compute_dedup_hash()`: `SHA256(normalize(title) + company_domain)` where normalize = lowercase + strip punctuation + strip city suffixes.
+- `compute_dedup_hash(title, key)` → `SHA256(_norm(title) + "|" + key)` where:
+  - `_norm` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
+  - `key` = `company_domain` if known, else `_norm(company_name)`
+  - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
+    so two genuinely different postings can never collide on a null domain + shared title.
 
 ## Cache rules
 
 - Cache path: `cache/passive/<source_name>_<YYYY-MM-DD>.json`
 - Check cache first. If file exists and is < 24h old → load from file, no API call.
-- Write to cache only on HTTP 2xx with valid body. Never write errors or empty responses.
+- Write to cache only on **HTTP 2xx AND a body that parses to ≥ 1 record**. Never write errors,
+  empty bodies, or a 200 that yields 0 parseable records (that path is flagged, not cached).
 - `--refresh` flag bypasses cache for this run only.
 
-## Per-source limits
+## Source tiers
 
-| Source | Type | Limit | Special rules |
-|---|---|---|---|
-| Adzuna | API | 1,000 calls/month | Primary. 24 months history via `--historical`. |
-| Jooble | API | **500 LIFETIME per key** | Spain key only. Never use in `--historical`. Warn on every call. |
-| Arbeitnow | API | Unlimited | EU + UK remote. |
-| Remotive | API | 4 calls/day max | ~0.4% coverage. Attribution required. |
-| France Travail | API | OAuth rate limits | France's largest board. OAuth client required. |
-| InfoJobs | Scrape (Apify) | Apify credits | Spain's largest. Requires Apify token. |
-| JobFluent | Scrape | None | Spain + Portugal tech. |
-| Working Nomads | RSS | None | Remote-only RSS feed. Parse directly. |
-| Jobgether | Scrape | None | Global remote. Scrapeable listing pages. |
-| Tecnoempleo | Scrape | None | Spain IT. Keywords in Spanish. |
-| Manfred | Scrape | None | Spain tech. |
-| Wellfound | Scrape | None | Barcelona startups. UI scraping — no public API. |
-| startup.jobs | Scrape | None | Barcelona. |
-| WTTJ | Scrape | None | Spain + France in one scraper. |
-| Landing.jobs | Scrape | None | Spain + Portugal. |
-| Freelancermap | Scrape | None | EU IT freelance. |
-| LinkedIn Jobs | Scrape | None | US + Canada filter. |
-| Dice | Scrape | None | US tech roles. |
-| RemoteOK | API | None | Remote worldwide. |
-| Indeed CA | Scrape | None | Canada — Toronto, Vancouver, Montreal. |
-| Bayt.com | Scrape | None | Gulf — UAE, Saudi, Kuwait, Qatar. |
-| GulfTalent | Scrape | None | UAE, Saudi, Qatar — professional roles. |
-| Naukrigulf | Scrape | None | Gulf-wide. |
+Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + best_effort**.
+
+- **core** — APIs, stable contracts, low breakage risk. Expected to work every run.
+- **best_effort** — scrapers/RSS with reasonable stability. Allowed to fail or return 0 often;
+  failures are warnings, not errors.
+- **experimental** — **off by default**, `--include-experimental` to run. Aggressive anti-bot,
+  brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
+
+## Per-source table
+
+| Source | Tier | Type | Limit | Notes |
+|---|---|---|---|---|
+| Adzuna | core | API | 1,000 calls/month | Primary. 24 months history via `--historical`. |
+| Arbeitnow | core | API | Unlimited | EU + UK remote. |
+| Remotive | core | API | 4 calls/day max | ~0.4% coverage. Attribution required. |
+| France Travail | core | API | OAuth rate limits | France's largest board. OAuth client required. |
+| RemoteOK | core | API | None | Remote worldwide. |
+| InfoJobs | best_effort | Scrape (Apify) | Apify credits | Spain's largest. Requires Apify token; third-party actor can break. |
+| JobFluent | best_effort | Scrape | None | Spain + Portugal tech. |
+| Working Nomads | best_effort | RSS (feedparser) | None | Remote-only feed. |
+| Jobgether | best_effort | Scrape | None | Global remote. |
+| Tecnoempleo | best_effort | Scrape | None | Spain IT. Keywords in Spanish. |
+| Manfred | best_effort | Scrape | None | Spain tech. |
+| startup.jobs | best_effort | Scrape | None | Barcelona. |
+| WTTJ | best_effort | Scrape | None | Spain + France in one scraper. |
+| Landing.jobs | best_effort | Scrape | None | Spain + Portugal. |
+| Freelancermap | best_effort | Scrape | None | EU IT freelance. |
+| Jooble | experimental | API | **500 LIFETIME per key** | Manual use only. Never in a default run, never in `--historical`. Warn on every call. |
+| Wellfound | experimental | Scrape (browser) | None | JS-rendered, aggressive bot-blocking. `NEEDS_BROWSER`. |
+| LinkedIn Jobs | experimental | Scrape (browser) | None | Fast IP bans, ToS-restricted. `NEEDS_BROWSER`. |
+| Indeed CA | experimental | Scrape (browser) | None | Cloudflare + anti-scraper. `NEEDS_BROWSER`. |
+| Dice | experimental | Scrape | None | US tech roles. Unstable markup. |
+| Bayt.com | experimental | Scrape | None | Gulf — UAE, Saudi, Kuwait, Qatar. |
+| GulfTalent | experimental | Scrape | None | UAE, Saudi, Qatar. |
+| Naukrigulf | experimental | Scrape | None | Gulf-wide. |
 
 ## Failure mode
 
-- **Soft fail per source.** If a source fails (timeout, HTTP error, parse error): log a clear warning, continue with the rest.
-- Never abort the whole run because one source failed.
-- Timeouts: 10s for APIs, 15s for scrapers — from config, never hardcoded.
-- Print a per-source status line at the end of each run.
+- **Soft fail per source.** Timeout, HTTP error, parse error, missing browser → clear warning,
+  continue with the rest. Never abort the whole run for one source.
+- Timeouts: 10s APIs / 15s scrapers — from config, never hardcoded.
+- **Retries:** APIs — 1 retry with exponential backoff on timeout/5xx only. Scrapers — no retry;
+  wait `network.scraper_delay_seconds` between requests to the same domain.
+- **Silent-breakage detection:** a source that returns 0 records on an otherwise-OK response
+  (or fewer than `MIN_EXPECTED_RESULTS` on a normal run) is logged `SUSPECT`, distinct from
+  `OK: 0 new`. A per-source consecutive-`SUSPECT` counter is persisted; after 3 consecutive
+  runs the end-of-run summary prints `⚠ <source> may be broken`.
+- Print a per-source status line at the end of every run: `OK: N new` / `OK: 0 new` /
+  `SUSPECT: 0 records` / `FAIL: <reason>` / `SKIPPED: <reason>`.
 
 ## deduplicator.py
 
@@ -76,6 +109,6 @@ class BaseSource:
 
 - Salary: extract min/max/currency from free-text if necessary. `null` if not parseable — never guess.
 - `posting_language`: detect from title/description — `en`, `fr`, `es`.
-- `remote`: `True` if posting explicitly says remote. `False` otherwise — never assume.
-- `date_posted`: use source date if available. `date_found` = today (when tool fetched it).
-- `raw_data`: always set to the complete original record dict before normalization.
+- `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
+- `date_posted`: source date if available. `date_found` = today's **local calendar date**.
+- `raw_data`: always the complete original record dict, set before normalization.

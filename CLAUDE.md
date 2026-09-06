@@ -48,7 +48,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `src/notifications/` | Post-run email alert rules |
 | `src/reminders/` | Follow-up checker — both pipeline tracks |
 | `src/export/` | CSV export rules, column exclusions |
-| `src/sources/` | Source discovery agent — web search, report format, output path |
+| `src/sources/` | Source discovery agent — **DEFERRED, post-v1** (spec retained, not built) |
 | `templates/` | Naming conventions, language folders, required variables per template |
 
 ---
@@ -90,9 +90,9 @@ scout/
 │   ├── fr/
 │   └── es/
 │
-└── src/
-    ├── cli.py                    # Click entry point
-    ├── config.py                 # Config loader + profile resolver + startup validation
+└── src/                         # every subpackage has an __init__.py (see Build notes)
+    ├── cli.py                    # Click entry point — Click group named `main`
+    ├── config.py                # Config loader + profile resolver + startup validation
     ├── db/
     │   ├── CLAUDE.md
     │   ├── models.py
@@ -127,7 +127,7 @@ scout/
     │   ├── renderer.py
     │   ├── email.py
     │   └── linkedin.py
-    ├── sources/
+    ├── sources/                  # DEFERRED (post-v1) — placeholder only, not wired to CLI
     │   ├── CLAUDE.md
     │   └── discover.py
     ├── notifications/
@@ -151,28 +151,30 @@ Full schema rules and Alembic constraints → `src/db/CLAUDE.md`
 |---|---|---|
 | `companies` | Global company registry — shared across all profiles | `last_contact_lookup DATE` — skip re-lookup if < 30 days; `hiring_signal` NOT stored |
 | `jobs` | Job postings from passive track | `dedup_hash UNIQUE NOT NULL`; `raw_data JSON` mandatory |
-| `active_targets` | Companies in active outreach pipeline | Status: Target → … → Opportunity; `raw_data JSON` |
-| `pipeline_history` | Permanent audit log of all stage changes | CHECK: exactly one FK non-null; never deleted |
-| `contacts` | People at companies — global, no profile_id | `outreach_status`: none/pending/sent/replied/unresponsive; `last_lookup DATE` per contact |
-| `outreach_log` | Every outreach attempt — email or LinkedIn | One row per attempt; `raw_data JSON`; never deleted |
+| `active_targets` | Companies in active outreach pipeline | Status: Target → … → Opportunity; `raw_data JSON` = job/company context snapshot at promotion |
+| `pipeline_history` | Permanent audit log of all stage changes | CHECK: exactly one of `job_id` / `active_target_id` non-null; **no `raw_data`**; never deleted |
+| `contacts` | People at companies — global, no profile_id | `outreach_status` (none/pending/sent/replied/unresponsive) — maintained by `outreach` + `log-reply`; `last_lookup DATE` per contact |
+| `outreach_log` | Every outreach attempt — email or LinkedIn | One row per attempt; `contact_id` NOT NULL; `job_id` / `active_target_id` both optional; `raw_data JSON`; never deleted |
 
-**Rule:** Every table has a `raw_data JSON` column. Never trimmed, never optional.
+**Rule:** Every table **populated from an external source** carries a `raw_data JSON` column — `companies`, `jobs`, `contacts`, `outreach_log`. `active_targets.raw_data` snapshots the triggering job/company. `pipeline_history` has none (pure internal audit log). Where present, `raw_data` is never trimmed, never optional.
 
 ---
 
 ## Data flow — `scout search` (both tracks, every run)
 
 ```
-1. Load profile config
+1. Load profile config (resolves active source set from profile.target_regions + tier)
 
-2. Run in parallel:
-   2a. PASSIVE — for each source in sources/passive/:
-       - Check cache (TTL 24h) → fetch if stale → save raw file immediately
-       - Normalize → compute dedup_hash → skip known jobs → write to DB
+2. Fetch in parallel (network.max_concurrent), but ALL DB writes run on one
+   writer thread — SQLite has no concurrent writers. See src/db/CLAUDE.md.
 
-   2b. ACTIVE — for each source in sources/active/:
+   2a. PASSIVE — for each enabled source in sources/passive/:
+       - Check cache (TTL 24h) → fetch if stale (max_pages_per_source cap) → save raw file immediately
+       - Normalize → compute dedup_hash → skip known jobs → hand records to the writer
+
+   2b. ACTIVE — for each enabled source in sources/active/:
        - Check cache (TTL 7d) → fetch if stale → save raw file immediately
-       - Upsert companies to DB
+       - Hand company records to the writer (upsert)
 
 3. signal.py — recalculate hiring_signal for all companies touched this run
 
@@ -191,13 +193,15 @@ Full schema rules and Alembic constraints → `src/db/CLAUDE.md`
 
 ```
 1. Prompt: "How many months back? [1–24]:"
-2. Dry-count each source — no DB writes, no cache writes
-3. Print quota estimate per source
+2. Dry-count the quota'd APIs (Adzuna) — first-page call returns a total; no DB/cache writes.
+   Scrapers and free APIs are not dry-counted — they just run.
+3. Print the estimate: "Adzuna: ~180 results (~12 calls)".
 4. "This run will use ~X of your 1,000 Adzuna calls this month. Proceed? [y/N]:"
-5. On N → abort. On Y → fetch with date range filter.
+5. On N → abort. On Y → fetch with date-range filter.
 ```
 
-Jooble always excluded from `--historical`. `--historical` implies `--refresh`.
+`--historical` runs **core + best_effort only** (never experimental, so never Jooble) and
+implies `--refresh`.
 
 ---
 
@@ -216,16 +220,15 @@ Full cache rules → `src/discovery/CLAUDE.md`
 
 ## Data sources
 
-23 passive sources across Spain, France, EU, US, Canada, Gulf.
+23 passive sources across Spain, France, EU, US, Canada, Gulf — organised in three tiers
+(**core** runs by default · **best_effort** runs by default, allowed to fail often ·
+**experimental** off by default, fragile / anti-bot / some ToS-restricted).
 3 active sources (company discovery).
 
-Full source list, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`
+Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`
 
-**To find new sources for a country:**
-```
-scout sources discover [--country fr|es|de|uk|us|ca|ae|sa|global] [--type jobs|contacts|all]
-```
-Runs a Claude web search, evaluates tools, saves report to `data/source_reports/`. → `src/sources/CLAUDE.md`
+**Finding new sources** (`scout sources discover`) is **deferred to post-v1** — see `src/sources/CLAUDE.md`.
+Until then, extend sources manually from the country-tool tables in `src/contacts/CLAUDE.md`.
 
 ---
 
@@ -237,7 +240,8 @@ Runs a Claude web search, evaluates tools, saves report to `data/source_reports/
 | **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich — 300/month |
 | **Low / Unknown** | Manual only | `scout contact add` |
 
-Verification: 7 layers — DNS/MX → SMTP probe → Apollo → Hunter → ZeroBounce → country-specific → pattern generation.
+Verification: 7 layers — DNS/MX → *(SMTP probe, opt-in)* → Apollo → Hunter → ZeroBounce → country-specific → *(pattern + SMTP, opt-in)*.
+Layers 2 and 7 do live SMTP probing and are **off by default** (`verification.smtp_probe: false`) — they hurt sender reputation and are unreliable against Google/Microsoft.
 
 Full verification chain, quota rules, country tools → `src/contacts/CLAUDE.md`
 
@@ -267,14 +271,15 @@ scout status                                 # Health check: DB, config, quotas,
 scout cv list                                # List CV versions
 
 # ── DISCOVERY ────────────────────────────────────────────────────────────────
-scout search [--profile SG]                  # Run all sources (passive + active)
+scout search [--profile SG]                  # Run core + best_effort sources (passive + active)
 scout search --test                          # Dry run — 3 results per source, no DB writes
 scout search --historical                    # Filter-first flow — quota warning required
-scout search --source adzuna                 # One source only
+scout search --source adzuna                 # One source only (bypasses tier + region filter)
+scout search --include-experimental          # Also run experimental-tier sources
 scout search --refresh                       # Bypass cache, force re-fetch
 
 # ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
-scout sources discover [--country fr|es|de|uk|us|ca|ae|sa|global] [--type jobs|contacts|all]
+# scout sources discover ...   # DEFERRED (post-v1) — not wired to the CLI yet
 
 # ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
 scout list [--profile SG] [--status saved]
@@ -319,12 +324,16 @@ scout export [--profile SG]
 | Layer | Technology |
 |---|---|
 | Language | Python 3.11+ |
-| CLI | Click |
-| Database | SQLite + SQLAlchemy ORM |
-| Migrations | Alembic — mandatory from day one |
-| Config validation | Pydantic or custom — named errors at startup |
+| CLI | Click — group named `main` |
+| Database | SQLite + SQLAlchemy ORM — WAL mode, single writer thread |
+| Migrations | Alembic only — `0001_initial` from day one, never `create_all()` |
+| Config validation | Pydantic v2 — named errors at startup |
+| HTML parsing | BeautifulSoup + lxml |
+| RSS | feedparser (Working Nomads) |
+| DNS | dnspython (verifier layer 1) |
+| Browser (optional) | Playwright — experimental JS-rendered sources only, `pip install scout[browser]` |
 | Templates | Jinja2 (StrictUndefined) |
-| Email | Gmail SMTP — App Password required |
+| Email | Gmail SMTP — App Password required; sends throttled (see constraints) |
 | Scheduling | Manual (1–2x/day) |
 | Version control | Git — daily branch strategy (day/YYYY-MM-DD → main) |
 
@@ -333,23 +342,30 @@ scout export [--profile SG]
 ## Technical constraints
 
 - **Timeouts:** 10s API / 15s scrapers — from config, never hardcoded
+- **Concurrency:** fetch in parallel (`network.max_concurrent`, default 5); **all DB writes serialized on one writer thread**; SQLite in WAL mode with `busy_timeout=5000`
+- **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
+- **Page cap:** normal runs fetch at most `network.max_pages_per_source` (default 5) per source; only `--historical` (with its confirm gate) exceeds it
 - **Scraper failure:** soft — warn per source, continue the run
-- **Cache write:** 2xx + valid body only — never cache errors or partial responses
-- **Dedup hash:** `SHA256(normalize(title) + company_domain)` — lowercase, strip punctuation
+- **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses
+- **Silent-breakage:** a source returning 0 records on an OK response is logged `SUSPECT` (≠ `OK: 0 new`); a persisted per-source consecutive-SUSPECT counter prints `⚠ <source> may be broken` after 3 runs
+- **Dedup hash:** `SHA256(normalize(title) + key)` where `key` = `company_domain`, or `normalize(company_name)` if domain is null, plus `source:external_id` when the source supplies a stable id. `normalize` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
 - **Dedup action on hit:** skip silently + increment counter; print total at end of run
-- **raw_data:** every table row stores the complete source payload — never trimmed
+- **Dates:** timestamps stored in UTC; every date-only comparison (reminders, TTLs, `date_found`, export folders) uses the **local calendar date**
+- **raw_data:** on every externally-sourced table row — complete payload, never trimmed (`pipeline_history` excluded)
 - **Jinja2:** StrictUndefined — missing template variable raises error before sending
+- **Email throttle:** ≤ `email.send_max_per_run` (default 20) real sends per invocation; random `email.send_gap_seconds` (default `[45, 90]`) between sends; on cap → stop, report unsent count
 - **`--test` on outreach:** prints rendered output to stdout, no send, no log
-- **max_concurrent:** 5 parallel source fetchers — from config
 
 ---
 
 ## Testing strategy
 
-No pytest. Testing = run the CLI in `--test` mode, verify output manually.
+Integration = run the CLI in `--test` mode, verify output manually.
+The **only** automated tests are a small `pytest tests/` suite over pure functions.
 
 | What | How |
 |---|---|
+| Pure functions — `normalize()`, `compute_dedup_hash()`, salary parsing, `posting_language` detection, signal thresholds | `pytest tests/` — fast, no network, no DB |
 | New source | `scout search --source <name> --test` — 3 results, no DB writes |
 | Full search | `scout search --test` before first real run |
 | DB state | `scout status` after any run |
@@ -357,6 +373,29 @@ No pytest. Testing = run the CLI in `--test` mode, verify output manually.
 | Scrapers | Spot-check 5–10 results from `--test` output per source |
 
 **Rule:** Never run a new source without `--test` first. Wrong output → stop, discuss, do not auto-fix.
+
+---
+
+## Build notes — scaffolding to complete before coding
+
+These are spec decisions the current placeholder files do **not** yet reflect. Apply them
+in the first coding session, before writing any module logic:
+
+- **`setup.py`** — `find_packages(where="src")` misses top-level modules, so the entry point
+  `scout=cli:main` will `ModuleNotFoundError`. Either add `py_modules=["cli", "config"]`, or
+  (preferred) restructure to a real package `src/scout/` with entry point `scout.cli:main`.
+- **`__init__.py`** — add one to every `src/` subpackage or imports and `find_packages` break.
+- **`requirements.txt`** — pin exact versions (single source of truth; `setup.py` reads from it).
+  Add `beautifulsoup4`, `lxml`, `dnspython`, `feedparser`. Remove `anthropic` until
+  `sources discover` is built. Add an optional extra `scout[browser]` → `playwright` for
+  experimental JS-rendered sources.
+- **`migrations/env.py`** — load `database.path` from `config.yaml`, set
+  `sqlalchemy.url = sqlite:///<path>` at runtime, and `target_metadata = db.models.Base.metadata`.
+  `alembic.ini` has no URL today, so `alembic upgrade` fails as-is.
+- **`migrations/versions/0001_initial.py`** — ship the full 6-table schema. `scout init` runs
+  `alembic upgrade head`. `Base.metadata.create_all()` is never used, not even on first init.
+- **`.pre-commit-config.yaml`** — add a hook that blocks committing `config/config.yaml` and
+  `*.db` (a single bad `git add .` leaks every key).
 
 ---
 
@@ -369,14 +408,16 @@ No pytest. Testing = run the CLI in `--test` mode, verify output manually.
 5. **Never build a feature without confirming the approach first** — propose → confirm → implement
 6. **`scout search` runs both tracks** — passive and active in parallel, every time
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
-8. **Store everything** — `raw_data JSON` on every table; cache every response before processing
-9. **Dates matter** — timestamps on every stage change, outreach action, contact lookup
+8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
+9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
 10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`
 11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
-13. **Run sources in parallel** — max_concurrent from config; no redundant calls
+13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
 14. **Cache first** — check cache before any fetch; re-process from cache before re-fetching
-15. **No silent failures** — every error printed clearly; soft-fail per source, not whole run
+15. **No silent failures** — every error printed clearly; soft-fail per source; 0 rows on an OK response = `SUSPECT`
 16. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
 17. **Apollo is quota-sensitive** — 100/month; warn after each call; High-signal only
-18. **Alembic for all schema changes** — never `create_all()` after first init
+18. **Alembic only** — `0001_initial` from day one; never `create_all()`
+19. **Outreach is throttled** — ≤ `email.send_max_per_run`; random gap between sends; never send from an unverified sender identity
+20. **Experimental sources are opt-in** — `--include-experimental` only; never in the default run

@@ -18,7 +18,8 @@
 Every status change in either track calls `history.log(job_id=..., active_target_id=..., from_status=..., to_status=..., notes=...)`.
 
 - Exactly one of `job_id` or `active_target_id` must be non-null (enforced by DB CHECK constraint).
-- `changed_at` = UTC timestamp, set by `history.py`, not by the caller.
+- `changed_at` = UTC timestamp, set by `history.py`, not by the caller. Any date-only comparison
+  downstream (reminders, TTLs) converts to the local calendar date first — see root CLAUDE.md.
 - Never delete pipeline_history rows — permanent audit log.
 - `notes` is optional but encouraged: why the stage changed.
 

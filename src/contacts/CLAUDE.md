@@ -14,7 +14,7 @@ Finds contacts (name, role, email, LinkedIn) at companies. Verifies email delive
 | `hunter.py` | Hunter.io — 50/month free (email finder + verification) |
 | `zerobounce.py` | ZeroBounce — 100/month free (email verification only) |
 | `snov.py` | Snov.io — 50-credit one-time trial (**verification only** — does NOT implement BaseContactFinder) |
-| `verifier.py` | Multi-layer email verification orchestrator — calls hunter, zerobounce, snov, DNS, SMTP |
+| `verifier.py` | Multi-layer email verification orchestrator — DNS, (opt-in SMTP), hunter, zerobounce, snov, country APIs |
 
 ## base.py interface
 
@@ -44,15 +44,21 @@ Never track Apollo quota in DB — user checks the dashboard.
 Verification runs on all new contacts after lookup. Layered approach, no country restriction:
 
 ```
-1. DNS/MX check (dns.resolver)  → eliminates dead domains. Free, unlimited, instant.
-2. SMTP probe                   → ask mail server if inbox exists. Free, ~70% of servers allow it.
+1. DNS/MX check (dnspython)     → eliminates dead domains. Free, unlimited, instant.
+2. SMTP probe          [OPT-IN] → ask the mail server if the inbox exists.
 3. Apollo built-in              → already part of Apollo lookup.
 4. Hunter.io API                → 50/month free. Global.
 5. ZeroBounce API               → 100/month free. Global.
-6. Country-specific APIs        → Dropcontact (FR) and Kaspr (EU) — keys in config under dropcontact: and kaspr:
-7. Pattern generation + SMTP    → guess firstname.lastname@domain, verify via SMTP.
-                                   Fallback for any country with no database coverage.
+6. Country-specific APIs        → Dropcontact (FR), Kaspr (EU) — keys under dropcontact:/kaspr:
+7. Pattern gen + SMTP [OPT-IN]  → guess firstname.lastname@domain, verify via SMTP.
 ```
+
+- **Layers 2 and 7 are off by default** (`verification.smtp_probe: false`). Live SMTP probes from a
+  residential IP or your sending domain harm sender reputation and are unreliable against
+  Google/Microsoft (they greylist or blanket-accept). Enable only from a throwaway IP.
+- With `smtp_probe: false`, a contact can still be verified by layers 3–6; if none confirm, leave
+  `email_verified = False` rather than probing.
+- Layer 1 requires the `dnspython` package (see root CLAUDE.md Build notes).
 
 Set `contacts.email_verified = True` only when a verification layer confirms deliverability.
 Set `contacts.source` to the tool that found the contact (e.g. `apollo`, `hunter`, `pattern`).

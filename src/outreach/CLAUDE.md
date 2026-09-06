@@ -12,7 +12,10 @@
 
 - Jinja2 environment: `StrictUndefined` — any missing variable raises an error **before** sending anything.
 - Template path: `templates/<lang>/<template_name>.j2`
-- Language selected by this priority: (1) explicit `--lang` flag, (2) `contact.posting_language` from the linked job, (3) profile `languages[0]` default. Never infer language from LinkedIn URL — a linkedin.com/in/ URL has no country signal.
+- Language selected by this priority: (1) explicit `--lang` flag; (2) `posting_language` of the
+  contact's linked job (`jobs.posting_language` via `contacts.job_id`), when a job is linked;
+  (3) profile `languages[0]`. Never infer language from a LinkedIn URL — `linkedin.com/in/…` has
+  no country signal.
 - Renderer is always called before send — never send an unrendered template.
 - `--test` flag: renderer runs, output printed to stdout, nothing sent, nothing logged.
 
@@ -21,7 +24,13 @@
 - Gmail SMTP only. Credentials from `config.yaml` (`email:` section — `smtp_host`, `smtp_port`, `password`).
 - Compose = render template → show preview → ask "Send? [y/N]" → on Y: send + log.
 - Always log to `outreach_log` after send: `channel=email, date_sent=now, message_used=<rendered body>`.
-- `--test`: print rendered email to stdout, skip SMTP, skip log.
+- **Send throttle:** at most `email.send_max_per_run` (default 20) real sends per `scout`
+  invocation. Between sends, sleep a random interval within `email.send_gap_seconds`
+  (default `[45, 90]`). On hitting the cap: stop, print how many recipients remain unsent, exit 0.
+- **Sender identity:** the active profile's `sender_email` must be the authenticated Gmail account
+  or a verified Gmail "Send As" alias — otherwise SPF fails and the mail is spam-filed. `scout init`
+  warns if `email.password`'s account and a profile's `sender_email` don't match a known identity.
+- `--test`: print rendered email to stdout, skip SMTP, skip log, skip the throttle.
 
 ## linkedin.py rules
 

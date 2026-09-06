@@ -11,8 +11,10 @@
 ## Rules
 
 - **Never commit `config.yaml`** — it contains API keys and personal data. It is in `.gitignore`.
+  A pre-commit hook also blocks it (see root CLAUDE.md Build notes).
 - `config.example.yaml` is the source of truth for config structure. Update it whenever a new key is added.
-- `config.py` (in `src/`) loads `config.yaml`, validates all required fields at startup, and raises named errors for anything missing — not generic Python KeyErrors.
+- `config.py` (in `src/`) loads `config.yaml`, validates all required fields at startup with
+  Pydantic v2, and raises named errors for anything missing — not generic Python KeyErrors.
 
 ## Profile fields
 
@@ -26,7 +28,7 @@ Each profile under `profiles:` must have:
 | `keywords` | Yes | List of job board search terms |
 | `languages` | Yes | Language codes: en, fr, es |
 | `locations` | Yes | On-site cities + "Remote" |
-| `target_regions` | No | Country codes to activate region-specific sources: es, fr, us, ca, ae, sa |
+| `target_regions` | No | Country codes (es, fr, us, ca, ae, sa) matched against each source's `SOURCE_REGIONS`. Empty list = run every region. `--source <name>` ignores this filter. |
 | `salary_min_employee` | Yes | Annual minimum in `salary_currency` |
 | `salary_min_independent` | Yes | Annual minimum for freelance/contract |
 | `salary_currency` | Yes | e.g. EUR, USD, GBP |
@@ -47,6 +49,18 @@ Each profile under `profiles:` must have:
 | ZeroBounce | 100 verifications/month | Free tier |
 | Dropcontact | Varies (paid) | FR-specific — layer 6 verification only |
 | Kaspr | Varies (paid) | EU-specific — layer 6 verification only |
+
+No `anthropic` key: `scout sources discover` (the only Claude-powered feature) is deferred post-v1.
+
+## Global (non-profile) keys of note
+
+| Key | Default | Purpose |
+|---|---|---|
+| `email.send_max_per_run` | 20 | Outreach send cap per invocation |
+| `email.send_gap_seconds` | `[45, 90]` | Random pause between sends |
+| `verification.smtp_probe` | `false` | Enables verifier layers 2 & 7 (live SMTP) |
+| `network.max_pages_per_source` | 5 | Page cap on normal (non-`--historical`) runs |
+| `network.scraper_delay_seconds` | 2 | Per-domain politeness delay for scrapers |
 
 ## Adding a new API key
 

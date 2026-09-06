@@ -1,5 +1,10 @@
 # src/sources — Source Discovery Agent
 
+> **STATUS: DEFERRED — not in v1.** Designed, not built. Not wired to the CLI, not in the default
+> folder walk, and `anthropic` must stay out of `requirements.txt` until this ships. The spec
+> below is retained for whenever it is picked up. Do not implement `discover.py` without
+> re-confirming the approach first.
+
 ## Files
 
 | File | Role |

@@ -21,3 +21,12 @@ Unknown: no jobs seen for this profile (active-only company)
 - Signal is recalculated for all companies touched in the current run.
 - Called in step 3 of the data flow — after passive and active tracks complete, before contact lookup.
 - Signal result gates Apollo lookup: only `High` triggers automatic contact enrichment.
+
+## Correctness
+
+- Windows are measured against the **local calendar date**, not UTC.
+- The 30 / 90 / 365-day windows overlap at the edges — classification is a pure function and is
+  the main thing covered by `pytest tests/`. Cases to keep right:
+  - exactly 1 job at 91 days → `Low` (not `Medium`)
+  - 2 jobs, both older than 365 days → `Low` (the "≥2 in 12 months" clause fails)
+  - job dated in the future (bad source data) → clamp to today, do not count as "last 30 days" only

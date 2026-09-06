@@ -16,3 +16,5 @@
 - Body: plain-text table — source name / count / errors.
 - Never blocks the run — if email fails, log warning and continue.
 - No HTML, no template — plain-text only. This is a system alert, not an outreach message.
+- Not subject to the outreach send throttle — it is one system mail per run.
+- Body includes the per-source status lines from the run (`OK` / `SUSPECT` / `FAIL` / `SKIPPED`).
