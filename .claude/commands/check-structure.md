@@ -18,7 +18,7 @@ Read every CLAUDE.md in the project:
 - `src/notifications/CLAUDE.md`
 - `src/reminders/CLAUDE.md`
 - `src/export/CLAUDE.md`
-- `src/sources/CLAUDE.md` (deferred — flag if its DEFERRED banner is gone)
+- `src/source_finder/CLAUDE.md` (deferred — flag if its DEFERRED banner is gone)
 - `templates/CLAUDE.md`
 
 If any of these files is missing, flag it immediately.

@@ -1,4 +1,7 @@
-# src/sources — Source Discovery Agent
+# src/source_finder — Source Discovery Agent
+
+<!-- Renamed from src/sources/ to avoid confusion with src/discovery/sources/ (the actual plugins). -->
+
 
 > **STATUS: DEFERRED — not in v1.** Designed, not built. Not wired to the CLI, not in the default
 > folder walk, and `anthropic` must stay out of `requirements.txt` until this ships. The spec

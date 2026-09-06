@@ -48,7 +48,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `src/notifications/` | Post-run email alert rules |
 | `src/reminders/` | Follow-up checker — both pipeline tracks |
 | `src/export/` | CSV export rules, column exclusions |
-| `src/sources/` | Source discovery agent — **DEFERRED, post-v1** (spec retained, not built) |
+| `src/source_finder/` | Source discovery agent — **DEFERRED, post-v1** (spec retained, not built) |
 | `templates/` | Naming conventions, language folders, required variables per template |
 
 ---
@@ -90,8 +90,11 @@ scout/
 │   ├── fr/
 │   └── es/
 │
+├── tests/                       # pytest — pure-function tests only (normalize, dedup_hash, signal…)
+│
 └── src/                         # every subpackage has an __init__.py (see Build notes)
-    ├── cli.py                    # Click entry point — Click group named `main`
+    ├── cli.py                   # Click entry point (group `main`) — thin: wires command groups only
+    ├── run.py                   # `scout search` orchestrator — parallel fetch → single writer → signal → alerts
     ├── config.py                # Config loader + profile resolver + startup validation
     ├── db/
     │   ├── CLAUDE.md
@@ -127,7 +130,7 @@ scout/
     │   ├── renderer.py
     │   ├── email.py
     │   └── linkedin.py
-    ├── sources/                  # DEFERRED (post-v1) — placeholder only, not wired to CLI
+    ├── source_finder/            # DEFERRED (post-v1) — placeholder only, not wired to CLI
     │   ├── CLAUDE.md
     │   └── discover.py
     ├── notifications/
@@ -140,6 +143,17 @@ scout/
         ├── CLAUDE.md
         └── csv_export.py
 ```
+
+### CLI & orchestration — direction set, wiring decided at coding time
+
+- **`cli.py` stays thin.** It defines the `main` Click group and attaches one sub-group per
+  module. Each module owns its own commands: `pipeline/` → `list`/`view`/`update`/`promote`,
+  `pipeline/active.py` → `active *`, `contacts/` → `contact *`, `outreach/` → `outreach *`,
+  `export/` → `export`, `reminders/` → `reminders`. Exact function/file split is a coding detail.
+- **`run.py` is the one orchestrator** for `scout search`: load profile → fan out fetchers in
+  parallel (`max_concurrent`) → funnel all writes through a single writer → `signal.py` →
+  `notifications/alerts.py` → print summary. No other module runs a search loop.
+- `scout init`, `scout status`, `scout cv list` live directly on the `main` group.
 
 ---
 
@@ -227,7 +241,7 @@ Full cache rules → `src/discovery/CLAUDE.md`
 
 Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`
 
-**Finding new sources** (`scout sources discover`) is **deferred to post-v1** — see `src/sources/CLAUDE.md`.
+**Finding new sources** (`scout sources discover`) is **deferred to post-v1** — see `src/source_finder/CLAUDE.md`.
 Until then, extend sources manually from the country-tool tables in `src/contacts/CLAUDE.md`.
 
 ---
@@ -383,7 +397,7 @@ These are spec decisions the current placeholder files do **not** yet reflect. A
 in the first coding session, before writing any module logic:
 
 - **`setup.py`** — `find_packages(where="src")` misses top-level modules, so the entry point
-  `scout=cli:main` will `ModuleNotFoundError`. Either add `py_modules=["cli", "config"]`, or
+  `scout=cli:main` will `ModuleNotFoundError`. Either add `py_modules=["cli", "config", "run"]`, or
   (preferred) restructure to a real package `src/scout/` with entry point `scout.cli:main`.
 - **`__init__.py`** — add one to every `src/` subpackage or imports and `find_packages` break.
 - **`requirements.txt`** — pin exact versions (single source of truth; `setup.py` reads from it).
