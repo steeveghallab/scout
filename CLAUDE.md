@@ -28,6 +28,7 @@ Use `--profile <name>` on any command. Default profile set in `config.yaml` unde
 CVs stored in `config/cv_versions/` — one file per version, referenced per application in `jobs`.
 
 Full field reference → `config/CLAUDE.md`
+Draft values for the `SG` profile (keywords EN/FR/ES, salary, industries, outreach titles) → `docs/career-plan.md`
 
 ---
 
@@ -83,6 +84,16 @@ scout/
 │   ├── passive/                  # TTL 24h
 │   ├── active/                   # TTL 7 days
 │   └── contacts/                 # TTL 30 days
+│
+├── docs/                         # Planning & research — reference only, not read at runtime
+│   ├── Profile.pdf               # Steeve's LinkedIn profile export (source for the SG profile)
+│   ├── career-plan.md            # Role targeting, cert plan, draft SG-profile inputs
+│   └── source-research/          # Manual source discovery (precedes src/source_finder/)
+│       ├── MASTER.md             # Consolidated ~130-source list — input to the per-source files
+│       ├── spain.md              # ES market research
+│       ├── france.md             # FR + French-Swiss research
+│       ├── global-remote.md      # Worldwide remote + niche Agile/Product boards + ATS patterns
+│       └── bcn-500-companies.md  # Barcelona 500+ employers hiring Scrum Masters (active-track seed)
 │
 ├── templates/
 │   ├── CLAUDE.md
@@ -240,9 +251,12 @@ Full cache rules → `src/discovery/CLAUDE.md`
 3 active sources (company discovery).
 
 Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`
+Candidate source catalogue (~130 sources, ES/FR/global research) → `docs/source-research/MASTER.md`.
+Barcelona 500+ company seed list (active track) → `docs/source-research/bcn-500-companies.md`.
 
 **Finding new sources** (`scout sources discover`) is **deferred to post-v1** — see `src/source_finder/CLAUDE.md`.
-Until then, add a source by hand: one plugin file per source in `src/discovery/sources/{passive,active}/`.
+Until then, add a source by hand: one plugin file per source in `src/discovery/sources/{passive,active}/`,
+working from `docs/source-research/MASTER.md`.
 
 ---
 
