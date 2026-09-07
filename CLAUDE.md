@@ -39,6 +39,7 @@ Detailed implementation rules live in module-level files. Load them when working
 |---|---|
 | `config/` | File safety rules, profile fields, API quota reference, how to add a key |
 | `docs/` | Planning & research artefacts — career plan, profile source, source-research catalogue, BCN company seed |
+| `scripts/` | Standalone repo utilities (not in the `scout` package) — e.g. the source feasibility prober |
 | `src/db/` | Schema rules, Alembic migrations, raw_data column, session management |
 | `src/discovery/` | Plugin pattern, fetcher interface, cache TTL, normalization, dedup_hash, per-source limits |
 | `src/discovery/sources/active/` | Active source rules, company upsert, 7-day TTL |
@@ -89,7 +90,11 @@ scout/
 │   ├── CLAUDE.md
 │   ├── Profile.pdf
 │   ├── career-plan.md
-│   └── source-research/
+│   └── source-research/          # incl. sources.csv (prober input) + feasibility.{md,csv}
+│
+├── scripts/                      # Standalone repo utilities — see scripts/CLAUDE.md
+│   ├── CLAUDE.md
+│   └── check_sources.py          # source feasibility prober (to build)
 │
 ├── templates/
 │   ├── CLAUDE.md

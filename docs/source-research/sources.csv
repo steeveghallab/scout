@@ -1,0 +1,54 @@
+name,kind,region,url,ease_hint,tos_flag,status,notes
+adzuna,api,global,https://api.adzuna.com/v1/api/jobs/es/search/1,E2,amber,unchecked,free key; 2500/mo; ToS permits personal research
+france_travail,api,fr,https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search,E2,green,unchecked,OAuth2 client_credentials free
+remoteok,api,global,https://remoteok.com/api,E1,amber,partial,live but probe IP 403 (cloudflare); attribution required
+remotive,api,global,https://remotive.com/api/remote-jobs,E1,amber,verified,<=4 pulls/day; no republishing to 3rd parties
+himalayas,api,global,https://himalayas.app/jobs/api,E1,amber,verified,cursor pagination; salary+timezone metadata
+jobicy,api,global,https://jobicy.com/api/v2/remote-jobs,E1,green,verified,geo=europe filter; open-source repo
+arbeitnow,api,dach,https://www.arbeitnow.com/api/job-board-api,E1,green,verified,only genuinely free DACH/EU feed
+themuse,api,global,https://www.themuse.com/api/public/jobs,E2,green,verified,ENDPOINT MOVED from /v2/jobs; 3600/hr with free key
+reed,api,uk,https://www.reed.co.uk/api/1.0/search,E2,green,verified,UK only; free HTTP-Basic key
+findwork,api,global,https://findwork.dev/api/jobs/,E2,green,verified,tech-only; free token header
+bundesagentur,api,dach,https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs,E2,amber,unchecked,static header X-API-Key: jobboerse-jobsuche; ~1000/hr
+landing_jobs,api,es,https://landing.jobs/api/v1/jobs,E1,amber,verified,alive & free; Iberia + remote
+jooble,api,global,https://jooble.org/api/,E2,amber,unchecked,~500 requests LIFETIME per key; one per country
+france_travail_rss,rss,fr,https://recrute.francetravail.org/handlers/offerRss.ashx?LCID=1036,E3,green,verified,Rss_JobFamily/Rss_SalaryRange filters; FT own vacancies only
+weworkremotely_product,rss,global,https://weworkremotely.com/categories/remote-product-jobs.rss,E3,green,verified,also remote-management-and-finance-jobs.rss
+jobspresso,rss,global,https://jobspresso.co/feed/?post_type=job_listing,E3,green,verified,WP feed; low volume
+nodesk,rss,global,https://nodesk.co/remote-jobs/index.xml,E3,green,partial,feed maintained; probe IP 403
+tecnoempleo,rss,es,https://www.tecnoempleo.com/ofertas-empleo-rss.php,E3,green,partial,landing page only; need role-city feed URL
+infojobs_feed,rss,es,https://www.infojobs.net/trabajos.feed,E6,red,dead,HTTP 456 bot-block reproduced; use OAuth REST API instead
+working_nomads,api,global,https://www.workingnomads.com/api/exposed_jobs/,X,,dead,no response; no feed link on site
+greenhouse,ats-pattern,global,https://boards-api.greenhouse.io/v1/boards/{token}/jobs,E1,amber,verified,confirmed via stripe; token != always obvious slug
+lever,ats-pattern,global,https://api.lever.co/v0/postings/{token}?mode=json,E1,amber,verified,confirmed via leverdemo
+ashby,ats-pattern,global,https://api.ashbyhq.com/posting-api/job-board/{token},E1,amber,verified,confirmed via ramp; no filtering
+recruitee,ats-pattern,global,https://{token}.recruitee.com/api/offers/,E1,amber,verified,confirmed via vandebron
+personio,ats-pattern,dach,https://{token}.jobs.personio.de/xml,E1,amber,verified,confirmed; language= param
+teamtailor,ats-pattern,global,https://{token}.teamtailor.com/jobs.rss,E3,amber,verified,free per-company RSS; no token
+workable,ats-pattern,global,https://apply.workable.com/api/v1/widget/accounts/{token},E1,amber,verified,confirmed via huggingface; no filtering
+smartrecruiters,ats-pattern,global,https://api.smartrecruiters.com/v1/companies/{token}/postings,E1,amber,partial,envelope ok; returns 0 to probe IP; tier-dependent
+typeform,ats-company,es,https://boards-api.greenhouse.io/v1/boards/typeform/jobs,E1,amber,verified,BCN; greenhouse token typeform
+wallapop,ats-company,es,https://boards-api.greenhouse.io/v1/boards/wallapop/jobs,E1,amber,verified,BCN; greenhouse token wallapop; all Barcelona
+newrelic,ats-company,es,https://boards-api.greenhouse.io/v1/boards/newrelic/jobs,E1,amber,verified,BCN eng hub; greenhouse token newrelic
+glovo_deliveryhero,ats-company,es,https://api.smartrecruiters.com/v1/companies/DeliveryHero/postings,E1,amber,verified,Glovo folded into Delivery Hero; 983 postings
+travelperk_perk,ats-company,es,https://api.ashbyhq.com/posting-api/job-board/perk,E1,amber,verified,TravelPerk rebranded Perk; ashby slug perk
+remote_es_list,scrape,es,https://raw.githubusercontent.com/remote-es/remotes/master/README.md,E4,green,verified,~400 companies; plain markdown; parse careers links
+mindtheproduct_jobs,scrape,global,https://www.mindtheproduct.com/jobs/,E5,amber,verified,JS-rendered; no RSS/feed/sitemap
+scrumalliance_agilecareers,scrape,global,https://scrumalliance.careerwebsite.com/jobseeker/search/results/,E4,amber,partial,YM Careers platform; DNS blocked from probe IP; find real RSS URL
+agilealliance_careers,scrape,global,https://careers.agilealliance.org/,E4,amber,verified,ColdFusion server-rendered; no RSS visible
+4dayweek,scrape,global,https://4dayweek.io/remote-jobs,E4,amber,verified,~7500 jobs; no anti-bot; no API/RSS
+remoterocketship,scrape,global,https://www.remoterocketship.com/,E6,amber,dead,403 bot-block; partial paywall
+productops_jobboard,scrape,global,https://jennywanger.com/job-board/,X,,dead,"The Product Ops Job Board Has Closed"
+pallet_meta,scrape,global,https://pallet.com,X,,dead,Pallet shut job-board product 2024-04-27
+scrum_org_board,scrape,global,https://www.scrum.org/careers/job-board,X,,dead,Scrum.org has no job board
+scrum_league,community,fr,https://scrum-league.org/tribune/a-la-une/vivier-demplois-agile/,E4,,unchecked,FR agile community job pool
+frenchproduit,community,fr,https://www.frenchproduit.com,E4,,unchecked,FR product community; check job channel
+reforge_jobs,community,global,https://www.reforge.com,E7,,unchecked,membership-gated; free laid-off community board exists
+linkedin_jobs,scrape,global,https://www.linkedin.com/jobs/,E6,red,unchecked,no public API; anti-bot; ToS prohibits
+indeed_es,scrape,es,https://es.indeed.com,E6,red,unchecked,Publisher API killed 2023; cloudflare
+wttj,scrape,fr,https://www.welcometothejungle.com/fr,E6,amber,unchecked,no official API; JS SPA + anti-bot
+apec,scrape,fr,https://www.apec.fr,E4,amber,unchecked,~60k cadre offers; server-rendered; XML export partner-only
+jobs_ch,scrape,dach,https://www.jobs.ch,E6,amber,unchecked,JobCloud; partner/paid feed; anti-bot
+sepe_empleate,scrape,es,https://www.empleate.gob.es,E4,amber,unchecked,no API; rumoured unauthenticated Solr endpoint - verify
+manfred,scrape,es,https://www.getmanfred.com,E4,amber,unchecked,salary always shown; SPA but crawlable
+jobfluent,scrape,es,https://www.jobfluent.com/jobs-barcelona,E4,amber,unchecked,curated BCN/Madrid startups

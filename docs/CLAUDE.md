@@ -12,11 +12,23 @@ later becomes config and source plugins. All files are committed (private repo).
 | `source-research/MASTER.md` | Consolidated ~130-source catalogue, tiered by how usable each is (free API → RSS → ATS endpoint → scrape → manual) | One plugin file per source in `src/discovery/sources/{passive,active}/` |
 | `source-research/spain.md` · `france.md` · `global-remote.md` | The per-region research the MASTER list was built from. `global-remote` = worldwide remote boards + niche Agile/Product communities + ATS patterns, **not a country** | `MASTER.md` |
 | `source-research/bcn-500-companies.md` | ~70 Barcelona-metro employers (500+) that run Agile/SAFe and hire Scrum Masters, with size band, likely ATS, priority | The active-track company watch list → `active_targets` + `outreach_targets` (phase 2) |
+| `source-research/sources.csv` | Structured candidate list — **input** to `scripts/check_sources.py`. Columns: `name,kind,region,url,ease_hint,tos_flag,status,notes`. Extend it from `MASTER.md` | the prober |
+| `source-research/feasibility.md` | Human-readable feasibility summary (ease scale, per-source status ✅/⚠️/❌/⬜, what's left to verify). Table regenerable from `feasibility.csv` | which sources to build first |
+| `source-research/feasibility.csv` | Machine-readable prober **output** — one result row per source | `feasibility.md` |
+| `source-research/_log_*.md` · `_feasibility_*.md` | Raw fetch logs + partial agent outputs from the manual verification passes (kept as the audit trail) | superseded by `feasibility.md` |
+
+## How verification works now
+
+`scripts/check_sources.py` (see `scripts/CLAUDE.md`) probes each row of `sources.csv` with **one
+lightweight request**, writes the result to `feasibility.csv` **and** `_log_probe.md` immediately
+(append-per-row, resumable), and classifies each to the ease scale. **Feasibility only — it never
+harvests listings.** LLM agents proved unreliable for this (rate limits + stream stalls); the
+script replaces them.
 
 ## Status of the numbers
 
 Everything in `source-research/` is **provisional pending verification** — API limits,
-ATS tokens, company headcounts. The open-questions sections in each file are the checklist.
+ATS tokens, company headcounts. `feasibility.md` §"What's left to verify" is the live checklist.
 
 ## When to load this
 
