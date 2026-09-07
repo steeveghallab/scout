@@ -1,6 +1,5 @@
 config/config.yaml
 data/scout.db
-data/*.json
 data/source_reports/
 data/exports/
 cache/
