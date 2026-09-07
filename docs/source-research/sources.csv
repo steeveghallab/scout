@@ -52,3 +52,113 @@ jobs_ch,scrape,dach,https://www.jobs.ch,E6,amber,unchecked,JobCloud; partner/pai
 sepe_empleate,scrape,es,https://www.empleate.gob.es,E4,amber,unchecked,no API; rumoured unauthenticated Solr endpoint - verify
 manfred,scrape,es,https://www.getmanfred.com,E4,amber,unchecked,salary always shown; SPA but crawlable
 jobfluent,scrape,es,https://www.jobfluent.com/jobs-barcelona,E4,amber,unchecked,curated BCN/Madrid startups
+infojobs_api,api,es,https://api.infojobs.net/api/7/offer,E2,red,unchecked,REST API; replaces dead RSS; OAuth approval-gated - 2026 status unverified
+keljob,rss,fr,https://www.keljob.com,E3,green,unchecked,FR Figaro group; thematic RSS by job family + region - need to find exact feed URL from site
+jobatus,rss,es,https://www.jobatus.es,E3,green,unchecked,ES aggregator; per-search RSS; heavy overlap with InfoJobs/Tecnoempleo - dedupe hard
+pmi_career_central,scrape,global,https://careers.pmi.org,E4,amber,unchecked,Naylor/YM platform; feed may exist; DNS-blocked from probe IP in prior pass
+lennys_jobs,scrape,global,https://www.lennysjobs.com,E6,amber,unchecked,Formerly Pallet; now TrueUp-powered; bot-blocked from probe IP per prior pass
+dailyremote,scrape,global,https://dailyremote.com/remote-product-jobs,E4,amber,unchecked,Has dedicated Product Operations category; server-rendered; no API/RSS
+braintrust_agile,scrape,global,https://www.usebraintrust.com/job-boards/agile,E5,amber,unchecked,JS-rendered; remote Agile contracts; app API may exist at app.usebraintrust.com
+remotefr,scrape,fr,https://www.remotefr.com,E4,green,unchecked,100% remote French tech roles; newsletter + site; RSS to verify
+jobs_makesense,scrape,fr,https://jobs.makesense.org,E4,green,unchecked,Impact/social orgs; transformation category; server-rendered
+dynamite_jobs,scrape,global,https://www.dynamitejobs.com,E4,amber,unchecked,Remote jobs board; server-rendered; no API/RSS known
+product_school_jobs,scrape,global,https://productschool.com/jobs,E4,amber,unchecked,Product community; Product Ops roles appear; scrape listing page
+glassdoor,scrape,global,https://www.glassdoor.com/Job/jobs.htm,E6,red,unchecked,API closed; aggressive anti-bot; browse/alerts only
+wellfound,scrape,global,https://wellfound.com/jobs,E6,amber,unchecked,Login wall + Cloudflare; startup Product Ops; NEEDS_BROWSER
+hellowork,scrape,fr,https://www.hellowork.com,E4,amber,unchecked,FR generalist board; HelloWork Group; server-rendered; check for legacy RSS
+cadremploi,scrape,fr,https://www.cadremploi.fr,E4,amber,unchecked,FR cadres board; HelloWork Group; check for legacy RSS
+job_room_swiss,api,ch,https://api.job-room.ch/jobAdvertisements/v1,E2,amber,unchecked,Swiss gov board; credentials on request; test if read/search endpoint is public
+malt_es,scrape,es,https://www.malt.es,E4,amber,unchecked,Primary ES freelance platform; independent track
+malt_fr,scrape,fr,https://www.malt.fr,E4,amber,unchecked,Primary FR freelance platform; independent track
+free_work_fr,scrape,fr,https://fr.free-work.com,E4,green,unchecked,FR freelance; dedicated Agile Scrum category; strong for independent track
+shakers,scrape,es,https://www.shakers.eu,E4,green,unchecked,ES freelance/remote platform; independent track
+freelancermap_rss,rss,global,https://www.freelancermap.com/project-feed.xml,E3,amber,unchecked,EU IT freelance; RSS on project search; verify feed URL
+thiga,ats-company,fr,https://api.lever.co/v0/postings/thiga,E1,amber,unchecked,FR Agile consultancy; Lever - slug thiga noted in MASTER.md
+hubvisory,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/hubvisory/jobs,E1,amber,unchecked,FR Agile/product consultancy; Greenhouse - slug hubvisory noted in MASTER.md
+trovit,rss,es,https://empleo.trovit.es,E3,green,unchecked,ES aggregator; per-search RSS; overlaps InfoJobs/Tecnoempleo
+jobgether,scrape,global,https://jobgether.com,E4,amber,unchecked,Remote+hybrid EU incl. Spain/Portugal; AI-matching; no API/RSS confirmed
+ticjob,scrape,es,https://ticjob.es,E4,amber,unchecked,Spain IT board; Gestión segment surfaces delivery/PM roles
+working_nomads_rss,rss,global,https://www.workingnomads.com/jobs?category=management&format=rss,E3,amber,unchecked,Remote Management category RSS; distinct from dead API endpoint
+kairosds,ats-company,es,https://jobs.kairosds.com,E1,amber,unchecked,BCN Agile consultancy; continuous SM/Coach hiring; ATS slug unconfirmed
+paradigma_digital,scrape,es,https://www.paradigmadigital.com/empleo/ofertas/agile-coach/,E4,green,unchecked,Madrid Agile consultancy; recurrent Agile Coach Senior postings
+sngular,scrape,es,https://www.sngular.com/careers/,E4,amber,unchecked,Spain consultancy; delivery/SM demand; ATS unknown
+preply,ats-company,es,https://boards-api.greenhouse.io/v1/boards/preply/jobs,E1,amber,unchecked,BCN edtech hub; Greenhouse slug preply - unconfirmed
+cabify,ats-company,es,https://api.lever.co/v0/postings/cabify,E1,amber,unchecked,Madrid mobility; Lever slug cabify - unconfirmed
+red_points,ats-company,es,https://boards-api.greenhouse.io/v1/boards/redpoints/jobs,E1,amber,unchecked,BCN B2B SaaS; Greenhouse slug redpoints - unconfirmed
+wallbox,ats-company,es,https://api.smartrecruiters.com/v1/companies/Wallbox/postings,E1,amber,unchecked,BCN EV/mobility; SmartRecruiters slug Wallbox - unconfirmed
+gitlab,ats-company,global,https://boards-api.greenhouse.io/v1/boards/gitlab/jobs,E1,green,unchecked,Fully remote-first; hires in Spain; Greenhouse slug gitlab
+automattic,ats-company,global,https://boards-api.greenhouse.io/v1/boards/automattic/jobs,E1,green,unchecked,Fully remote-first; hires in Spain; Greenhouse slug automattic
+remote_com,ats-company,global,https://boards-api.greenhouse.io/v1/boards/remotecom/jobs,E1,green,unchecked,Remote.com; remote-first; Greenhouse slug remotecom - unconfirmed
+deel,ats-company,global,https://boards-api.greenhouse.io/v1/boards/deel/jobs,E1,green,unchecked,Remote-first; hires in Spain; Greenhouse slug deel - unconfirmed
+n26,ats-company,global,https://boards-api.greenhouse.io/v1/boards/n26/jobs,E1,amber,unchecked,Fintech; remote-from-Spain friendly; Greenhouse slug n26 - unconfirmed
+revolut,ats-company,global,https://boards-api.greenhouse.io/v1/boards/revolut/jobs,E1,amber,unchecked,Fintech; remote-from-Spain; Greenhouse slug revolut - unconfirmed
+qonto,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/qonto/jobs,E1,green,unchecked,FR fintech; Product Ops/Agile Delivery; Greenhouse slug qonto - unconfirmed
+dataiku,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/dataiku/jobs,E1,green,unchecked,FR SaaS/AI; Greenhouse slug dataiku - unconfirmed
+contentsquare,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/contentsquare/jobs,E1,green,unchecked,FR SaaS; Greenhouse slug contentsquare - unconfirmed
+aircall,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/aircall/jobs,E1,green,unchecked,FR SaaS; Greenhouse slug aircall - unconfirmed
+back_market,ats-company,fr,https://api.lever.co/v0/postings/back-market,E1,green,unchecked,FR marketplace; Lever slug back-market - unconfirmed
+doctolib,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/doctolib/jobs,E1,green,unchecked,FR health SaaS; Greenhouse slug doctolib - unconfirmed
+blablacar,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/blablacar/jobs,E1,green,unchecked,FR mobility; Greenhouse slug blablacar - unconfirmed
+mirakl,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/mirakl/jobs,E1,green,unchecked,FR marketplace SaaS; Greenhouse slug mirakl - unconfirmed
+payfit,ats-company,fr,https://boards-api.greenhouse.io/v1/boards/payfit/jobs,E1,green,unchecked,FR HR SaaS; Greenhouse slug payfit - unconfirmed
+comet,scrape,fr,https://www.comet.co,E4,green,unchecked,FR freelance platform; Agile/Product independents
+lehibou,scrape,fr,https://www.lehibou.com,E4,green,unchecked,FR freelance marketplace; IT contracting incl. agile/PM
+talent_com_fr,scrape,fr,https://www.talent.com/fr,E7,amber,unchecked,publisher XML/API via CPC/partner programme; not a free key; aggregates FR boards
+jobijoba,scrape,fr,https://www.jobijoba.com,E7,amber,unchecked,partner/contact only; was Pole Emploi tech partner; no self-serve dev API
+jobrapido_fr,scrape,fr,https://fr.jobrapido.com,E4,amber,unchecked,aggregator; employer partner integration; no dev API; check scrape feasibility
+indeed_fr,scrape,fr,https://fr.indeed.com,E6,red,unchecked,Publisher API dead 2023; aggressive anti-bot + Cloudflare; same situation as indeed_es
+regionsjob,scrape,fr,https://www.regionsjob.com,E4,amber,unchecked,FR regional board; now under HelloWork group; check for legacy regional RSS
+chooseyourboss,scrape,fr,https://www.chooseyourboss.com,E4,amber,unchecked,Figaro group IT board; Agile/Delivery in eng orgs; check for RSS
+lesjeudis,scrape,fr,https://www.lesjeudis.com,E4,amber,unchecked,HelloWork group IT board; SM/Agile Coach roles in eng teams; recruiter feeds
+meteojob,scrape,fr,https://www.meteojob.com,E4,amber,unchecked,CleverConnect platform; generalist matching-based; blog RSS; job RSS unclear
+jobteaser,scrape,fr,https://www.jobteaser.com,E4,amber,unchecked,grads + young professionals; partner API for universities; mostly junior SM/PMO
+les_pepites_tech,scrape,fr,https://lespepitestech.com,E4,green,unchecked,curated FR startup jobs aggregator; company discovery layer; good for active track
+la_french_tech,community,fr,https://lafrenchtech.com,E4,green,unchecked,gov-backed startup community; fragmented regional boards; startup jobs portal
+collective_work,scrape,fr,https://www.collective.work,E4,amber,unchecked,FR freelancer collectives bidding on projects; occasional delivery-lead/agile roles
+404works,scrape,fr,https://www.404works.com,E4,green,unchecked,FR freelance; 0% freelancer commission; lighter on Agile/Product; keyword watch
+cremedelacreme,scrape,fr,https://www.cremedelacreme.io,E5,amber,unchecked,premium FR freelance tech/product; some product/delivery missions; auth wall suspected
+scrum_fr,community,fr,https://www.scrum.fr,E4,green,unchecked,FR Scrum community hub; limited job board; jobs mostly via events/newsletter/partners
+agile_france,community,fr,https://agile-france.org,E4,green,unchecked,FR agile conference + year-round network; coaching/SM opportunities via Slack/mailing list
+meetup_cara_lyon,community,fr,https://www.meetup.com/cara-lyon/,E4,amber,unchecked,Meetup group; Lyon/Auvergne-Rhone-Alpes Agile community; hiring signal via events
+meetup_agile_paris,community,fr,https://www.meetup.com/agileparismeetup/,E4,amber,unchecked,Meetup group; large Paris Agile community since 2009; recruiter role sharing at events
+meetup_scrum_paris,community,fr,https://www.meetup.com/Scrum-et-Agilite-a-Paris-Scrum-Alliance-User-group/,E4,amber,unchecked,Meetup; SM/PO/Coach; Scrum Alliance user group Paris; job shout-outs common
+meetup_safe_paris,community,fr,https://www.meetup.com/Paris-Scaled-Agile-Framework-SAFe-Meetup,E4,amber,unchecked,Meetup; SAFe/RTE/scaled agile Paris; directly relevant for RTE/Delivery roles
+licorne_society,agency,fr,https://www.licornesociety.com/recrutement/product,E4,green,unchecked,FR product-specialist recruiter; all Product roles incl. Product Ops; Paris/Lyon/remote
+lity,agency,fr,https://lity.so/cabinet/product/,E4,green,unchecked,FR product recruitment + consulting; Paris; candidate pool model; monitor live roles
+wefiit,agency,fr,https://www.wefiit.com,E4,green,unchecked,FR product specialist; explicit Product Ops practice; priority to monitor
+monsieur_guiz,agency,fr,https://www.monsieurguiz.com,E4,green,unchecked,FR product/design/agile recruiter; DesignOps + agile coaching + ops-flavoured product roles
+millenials_io,agency,fr,https://www.millenials.io,E4,green,unchecked,FR digital agency; explicitly recruits Agile Coaches + Scrum Masters + POs; on-target
+ageelink,agency,fr,https://ageelink.com,E4,green,unchecked,FR Agile-first recruiter; name says it; explicitly recruits the target Agile roles
+hibyrd,agency,fr,https://www.hibyrd.fr/nos-expertises/agilite.html,E4,green,unchecked,FR org-agility consultancy; hires employee agile-coach positions; med-high relevance
+urban_linker,agency,fr,https://www.urbanlinker.com,E4,amber,unchecked,FR digital/tech agency; Paris/Lyon/Toulouse/Bordeaux; SM/Delivery roles among dev listings
+aravati,agency,fr,https://www.aravati.fr,E4,amber,unchecked,FR digital project mgmt/product/acquisition recruitment agency
+getpro,scrape,fr,https://www.getpro.co,E4,amber,unchecked,FR tech-enabled recruiter; product + ops roles; possible internal API unverified
+hays_fr,agency,fr,https://www.hays.fr,E4,amber,unchecked,FR generalist agency; Agile/Delivery/PMO/Transformation contract + perm roles
+robert_walters_fr,agency,fr,https://www.robertwalters.fr,E4,amber,unchecked,FR generalist agency; transformation/delivery/PMO/agile coaching contract roles
+pagepersonnel_fr,agency,fr,https://www.pagepersonnel.fr,E4,amber,unchecked,FR PageGroup Technology; Agile/delivery contractor roles; also hays/fed-it adjacent
+jobscout24_ch,scrape,ch,https://www.jobscout24.ch,E6,amber,unchecked,JobCloud network; overlapping inventory with jobs.ch/jobup.ch; same anti-bot
+joinup_ch,scrape,ch,https://joinup.ch,E4,amber,unchecked,Swiss startup platform; Lausanne + Geneva; no public API; smaller site
+swissdevjobs_ch,scrape,ch,https://swissdevjobs.ch,E4,amber,unchecked,CH salary-transparent tech; some SM/Agile/PM; Next.js; sister site to germantechjobs.de
+emploi_romandie,scrape,ch,https://www.emploi-romandie.ch,E4,amber,unchecked,Romandie generalist board; Vaud/Geneve/Neuchatel; no public API
+epfl_jobs,scrape,ch,https://jobs.epfl.ch,E4,green,unchecked,EPFL career centre; Lausanne; occasional delivery/agile in spin-offs; low-med relevance
+startupticker_ch,scrape,ch,https://www.startupticker.ch/en/jobs,E4,green,unchecked,Swiss startup jobs + funding news; good for active-track company discovery
+tietalent,scrape,ch,https://tietalent.com,E6,amber,unchecked,CH+EU tech matching; more dev than agile/product; partner API employers only; auth wall
+jobtic_ch,scrape,ch,https://www.jobtic.ch,E4,amber,unchecked,CH generalist board; secondary; long-tail coverage; some legacy RSS
+jobup_ch,scrape,ch,https://www.jobup.ch,E6,amber,unchecked,JobCloud Romandie primary; partner/paid feed; anti-bot; Geneva/Lausanne coverage
+jooble_fr,api,fr,https://fr.jooble.org/api/,E2,amber,unchecked,Jooble FR-domain key; separate from global key (one key per country); ~500 req LIFETIME
+usajobs,api,global,https://data.usajobs.gov/api/search,E2,green,unchecked,US federal only; free key; low relevance — requires US work authorization
+careerjet,api,global,http://public.api.careerjet.net/search,E7,amber,unchecked,partner/affiliate account required; must pass user IP+UA+URL; CPC affiliate model
+whatjobs,scrape,global,https://www.whatjobs.com,E7,amber,unchecked,FeedAPI via publisher/affiliate account only; CPC-affiliate model; not a dev API
+talroo,scrape,global,https://www.talroo.com,E7,amber,unchecked,publisher program approval; US/frontline/hourly skew; wrong geo and seniority
+product_hunt_jobs,scrape,global,https://www.producthunt.com,X,,dead,Product Hunt shut its jobs board years ago; not retrievable
+pangian,scrape,global,https://pangian.com,X,,dead,site redirects to farewell page; defunct community remote board
+remote_co,scrape,global,https://remote.co,E4,amber,unchecked,editorially curated remote board; WordPress-style listing pages; modest volume
+agileeducation_org,scrape,global,https://agileeducation.org/scrum-careers-jobs/,E4,amber,unchecked,niche Agile/SM board tied to training org; direct role match; modest volume; verify RSS
+thescrummaster_uk,community,uk,https://thescrummaster.co.uk,E4,green,unchecked,UK Scrum community blog; occasional job sharing; small and UK-focused; low priority
+hands_on_agile,community,global,https://age-of-product.com/hands-on-agile-on-slack/,E4,amber,unchecked,Slack 15k+ + newsletter 42k (Stefan Wolpers); job sharing in channels; manual monitoring only
+agile_uprising,community,global,https://agileuprising.com,E4,green,unchecked,global Agile community/podcast; occasional role sharing; low structured value
+product_led_alliance,scrape,global,https://productledalliance.com,E4,amber,unchecked,PLG/product-led roles; some Product Ops/RevOps-adjacent; no API/RSS confirmed
+women_in_product,scrape,global,https://womeninproduct.com,E4,amber,unchecked,Product roles at D&I-focused employers; Product Ops appears; posting paid; browsing free
+germantechjobs_de,scrape,dach,https://germantechjobs.de,E4,amber,unchecked,DE salary-transparent tech; Agile/PM/SM; same platform as swissdevjobs; /en/ locale
+roche_careers,ats-company,ch,https://careers.roche.com,E5,amber,unchecked,Workday-backed; pharma GxP; Roche Informatics hires Agile/SAFe/RTE; Basel HQ
+novartis_careers,ats-company,ch,https://novartis.com/careers,E5,amber,unchecked,Workday-backed; DDIT Barcelona hub directly relevant; pharma GxP; Agile/Scrum/Product Ops
