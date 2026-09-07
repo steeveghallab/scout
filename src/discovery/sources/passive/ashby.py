@@ -1,0 +1,84 @@
+"""Ashby ATS pattern — E1 unauthenticated JSON per company token.
+
+Add tokens to config.yaml under ashby.tokens or extend DEFAULT_TOKENS.
+"""
+
+import requests
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "ashby"
+SOURCE_TIER = "core"
+MIN_EXPECTED_RESULTS = 0
+NEEDS_BROWSER = False
+
+_API_URL = "https://api.ashbyhq.com/posting-api/job-board/{token}"
+
+DEFAULT_TOKENS: dict[str, str] = {
+    "perk": "TravelPerk",
+    "preply": "Preply",
+    "docplanner": "Docplanner",
+    "alan": "Alan",
+    "spendesk": "Spendesk",
+    "pennylane": "Pennylane",
+    "backmarket": "Back Market",
+    "voodoo": "Voodoo",
+    "sorare": "Sorare",
+    "kaizen": "Kaizen Gaming",
+}
+
+
+class AshbySource(BaseSource):
+
+    def _tokens(self) -> dict[str, str]:
+        extra = self.config.get("ashby", {}).get("tokens", {})
+        return {**DEFAULT_TOKENS, **extra}
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        records = []
+        headers = {"User-Agent": "scout-job-tool/1.0"}
+        for token, company_name in self._tokens().items():
+            try:
+                resp = requests.get(
+                    _API_URL.format(token=token),
+                    headers=headers,
+                    timeout=self.timeout_api,
+                    verify=False,
+                )
+                if resp.status_code == 404:
+                    continue
+                resp.raise_for_status()
+                for job in resp.json().get("jobPostings", []):
+                    job["_company_name"] = company_name
+                    job["_token"] = token
+                    records.append(job)
+            except Exception as exc:
+                print(f"  WARN [ashby/{token}]: {exc}")
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        return {
+            "source": SOURCE_NAME,
+            "external_id": raw.get("id", ""),
+            "title": raw.get("title", ""),
+            "company_name": raw.get("_company_name", ""),
+            "company_domain": None,
+            "url": raw.get("jobUrl", ""),
+            "location": raw.get("locationName", ""),
+            "remote": bool(raw.get("isRemote")),
+            "salary_min": None,
+            "salary_max": None,
+            "salary_currency": None,
+            "posting_language": self._detect_language(raw.get("title", "")),
+            "date_posted": (raw.get("publishedDate") or "")[:10] or None,
+            "date_found": date.today().isoformat(),
+            "tags": [],
+            "raw_data": raw,
+        }

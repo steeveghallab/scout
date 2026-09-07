@@ -16,6 +16,7 @@ later becomes config and source plugins. All files are committed (private repo).
 | `source-research/feasibility.md` | Human-readable feasibility summary (ease scale, per-source status ✅/⚠️/❌/⬜, what's left to verify). Table regenerable from `feasibility.csv` | which sources to build first |
 | `source-research/feasibility.csv` | Machine-readable prober **output** — one result row per source | `feasibility.md` |
 | `source-research/_log_*.md` · `_feasibility_*.md` | Raw fetch logs + partial agent outputs from the manual verification passes (kept as the audit trail) | superseded by `feasibility.md` |
+| `api-registrations.md` | Registration checklist for all E2 sources that need a free API key — URLs, what credentials you get, exact `config.yaml` snippets | `config/config.yaml` → paste credentials there |
 
 ## How verification works now
 

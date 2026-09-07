@@ -1,0 +1,70 @@
+"""Himalayas — E1 free JSON API, no auth."""
+
+import requests
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "himalayas"
+SOURCE_TIER = "core"
+MIN_EXPECTED_RESULTS = 5
+NEEDS_BROWSER = False
+
+_API_URL = "https://himalayas.app/jobs/api"
+
+
+class HimalayasSource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        records = []
+        headers = {"User-Agent": "scout-job-tool/1.0"}
+        keywords = " ".join((profile.get("keywords") or [])[:3])
+
+        for page in range(self.max_pages):
+            resp = requests.get(
+                _API_URL,
+                params={"q": keywords, "limit": 100, "offset": page * 100},
+                headers=headers,
+                timeout=self.timeout_api,
+                verify=False,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            batch = data.get("jobs", [])
+            records.extend(batch)
+            if len(records) >= data.get("totalCount", 0) or not batch:
+                break
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        pub_date = raw.get("pubDate")
+        if isinstance(pub_date, int):
+            from datetime import datetime
+            date_posted = datetime.fromtimestamp(pub_date).date().isoformat()
+        else:
+            date_posted = None
+
+        return {
+            "source": SOURCE_NAME,
+            "external_id": raw.get("guid", ""),
+            "title": raw.get("title", ""),
+            "company_name": raw.get("companyName", ""),
+            "company_domain": None,
+            "url": raw.get("applicationLink") or raw.get("guid", ""),
+            "location": ", ".join(raw.get("locationRestrictions") or []) or "Remote",
+            "remote": True,
+            "salary_min": raw.get("minSalary"),
+            "salary_max": raw.get("maxSalary"),
+            "salary_currency": raw.get("currency"),
+            "posting_language": "en",
+            "date_posted": date_posted,
+            "date_found": date.today().isoformat(),
+            "tags": list(raw.get("categories") or []),
+            "raw_data": raw,
+        }

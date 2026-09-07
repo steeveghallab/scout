@@ -9,12 +9,12 @@ import requests
 from bs4 import BeautifulSoup
 from datetime import date
 
-from scout.discovery.base import BaseSource
+from discovery.base import BaseSource
 
 SOURCE_NAME = "wttj"
-SOURCE_TIER = "best_effort"
+SOURCE_TIER = "experimental"  # Next.js SPA — no public API, needs Playwright to render listings
 MIN_EXPECTED_RESULTS = 5
-NEEDS_BROWSER = False
+NEEDS_BROWSER = True
 
 _SEARCH_URL = "https://www.welcometothejungle.com/en/jobs"
 

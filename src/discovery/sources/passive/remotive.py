@@ -1,0 +1,59 @@
+"""Remotive — E1 free JSON API, no auth. Max 4 calls/day enforced by us."""
+
+import requests
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "remotive"
+SOURCE_TIER = "core"
+MIN_EXPECTED_RESULTS = 5
+NEEDS_BROWSER = False
+
+_API_URL = "https://remotive.com/api/remote-jobs"
+_CATEGORIES = ["product", "management-finance"]
+
+
+class RemotiveSource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        records = []
+        headers = {"User-Agent": "scout-job-tool/1.0"}
+        for category in _CATEGORIES:
+            resp = requests.get(
+                _API_URL,
+                params={"category": category, "limit": 100},
+                headers=headers,
+                timeout=self.timeout_api,
+                verify=False,
+            )
+            resp.raise_for_status()
+            records.extend(resp.json().get("jobs", []))
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        location = raw.get("candidate_required_location") or "Remote"
+        return {
+            "source": SOURCE_NAME,
+            "external_id": str(raw.get("id", "")),
+            "title": raw.get("title", ""),
+            "company_name": raw.get("company_name", ""),
+            "company_domain": None,
+            "url": raw.get("url", ""),
+            "location": location,
+            "remote": True,
+            "salary_min": None,
+            "salary_max": None,
+            "salary_currency": None,
+            "posting_language": self._detect_language(raw.get("title", "")),
+            "date_posted": (raw.get("publication_date") or "")[:10] or None,
+            "date_found": date.today().isoformat(),
+            "tags": list(raw.get("tags") or []),
+            "raw_data": raw,
+        }

@@ -246,7 +246,7 @@ Full cache rules → `src/discovery/CLAUDE.md`
 
 ## Data sources
 
-23 passive sources across Spain, France, EU, US, Canada, Gulf — organised in three tiers
+24 passive source plugins built (E1 + E2) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
 3 active sources (company discovery).
@@ -435,6 +435,8 @@ Not to be guessed. Resolve once the source-API research pass is done:
 ---
 
 ## Standing rules for Claude
+
+**After every task: run through `docs/update-checklist.md` before reporting done.**
 
 1. **Always update this CLAUDE.md** when architecture, CLI commands, or decisions change
 2. **Always update the relevant sub-CLAUDE.md** when implementation rules change in a module

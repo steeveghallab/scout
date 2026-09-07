@@ -73,6 +73,18 @@ france_travail:
   client_id: ""    # OAuth client ID — register at francetravail.io/partenaires
   client_secret: ""
 
+# themuse: no key needed — public API, rate-limited but sufficient for daily use
+
+reed:
+  api_key: ""      # Free — register at reed.co.uk/developers
+
+findwork:
+  api_key: ""      # Free — register at findwork.dev/developers
+
+usajobs:
+  api_key: ""      # Free — register at developer.usajobs.gov
+  user_agent: ""   # Your email address — required by USAJobs API
+
 apify:
   api_key: ""      # Used for InfoJobs scraper — register at apify.com (free tier available)
 

@@ -1,0 +1,96 @@
+"""The Muse — global job board, mostly tech/creative roles.
+
+Public API — no key required. Rate-limited but sufficient for daily runs.
+Category-based search (no keyword search). No salary data.
+"""
+
+import requests
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "themuse"
+SOURCE_TIER = "best_effort"
+MIN_EXPECTED_RESULTS = 5
+NEEDS_BROWSER = False
+
+_BASE = "https://www.themuse.com/api/public/jobs"
+
+# Categories that best overlap with product/agile roles
+_CATEGORIES = ["Product Management", "Project Management", "Operations", "Business Operations"]
+
+# The Muse returns 20 results per page; pages are 1-indexed
+_PAGE_SIZE = 20
+
+
+class TheMuseSource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        records: list[dict] = []
+
+        for category in _CATEGORIES:
+            for page in range(1, self.max_pages + 1):
+                params: dict = {
+                    "category": category,
+                    "page": page,
+                    "descending": "true",
+                }
+
+                try:
+                    resp = requests.get(
+                        _BASE,
+                        params=params,
+                        timeout=self.timeout_api,
+                        verify=False,
+                    )
+                    resp.raise_for_status()
+                    data = resp.json()
+                    batch = data.get("results", [])
+                    if not batch:
+                        break
+                    records.extend(batch)
+                    # The Muse reports page_count
+                    if page >= data.get("page_count", 1):
+                        break
+                except requests.RequestException as exc:
+                    print(f"  WARN [themuse/{category} p{page}]: {exc}")
+                    break
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        company = raw.get("company") or {}
+        refs = raw.get("refs") or {}
+        locations = raw.get("locations") or []
+        levels = raw.get("levels") or []
+        categories = raw.get("categories") or []
+
+        location_str = locations[0]["name"] if locations else ""
+        is_remote = any("remote" in (loc.get("name") or "").lower() for loc in locations) or \
+                    "remote" in (raw.get("name") or "").lower()
+
+        pub_date = (raw.get("publication_date") or "")[:10] or None
+
+        return {
+            "source": SOURCE_NAME,
+            "external_id": str(raw.get("id", "")),
+            "title": raw.get("name", ""),
+            "company_name": company.get("name", ""),
+            "company_domain": None,
+            "url": refs.get("landing_page", ""),
+            "location": location_str,
+            "remote": is_remote,
+            "salary_min": None,
+            "salary_max": None,
+            "salary_currency": None,
+            "posting_language": self._detect_language(raw.get("name", "") + " " + (raw.get("contents") or "")),
+            "date_posted": pub_date,
+            "date_found": date.today().isoformat(),
+            "tags": [c["name"] for c in categories if c.get("name")],
+            "raw_data": raw,
+        }

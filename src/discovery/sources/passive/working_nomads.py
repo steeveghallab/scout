@@ -6,12 +6,12 @@ Pattern: RSS skeleton. Copy this for any feedparser-based source.
 import feedparser
 from datetime import date
 
-from scout.discovery.base import BaseSource
+from discovery.base import BaseSource
 
 SOURCE_NAME = "working_nomads"
-SOURCE_TIER = "best_effort"
+SOURCE_TIER = "experimental"  # site is now a JS SPA — RSS endpoint returns HTML, not XML
 MIN_EXPECTED_RESULTS = 5
-NEEDS_BROWSER = False
+NEEDS_BROWSER = True
 
 # Tag-filtered RSS feeds — one per relevant category
 _RSS_FEEDS = [
@@ -31,6 +31,9 @@ class WorkingNomadsSource(BaseSource):
         seen_ids = set()
         for feed_url in _RSS_FEEDS:
             feed = feedparser.parse(feed_url)
+            if feed.get("status", 0) not in (200, 301, 302):
+                print(f"  WARN [working_nomads]: feed returned status {feed.get('status')} for {feed_url}")
+                continue
             for entry in feed.entries:
                 entry_id = entry.get("id") or entry.get("link", "")
                 if entry_id in seen_ids:
@@ -57,6 +60,6 @@ class WorkingNomadsSource(BaseSource):
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("published") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [t.get("term", "") for t in (raw.get("tags") or [])],
+            "tags": [t.get("term", "") if isinstance(t, dict) else str(t) for t in (raw.get("tags") or [])],
             "raw_data": raw,
         }

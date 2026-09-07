@@ -6,7 +6,7 @@ Pattern: API skeleton. Copy this for any source with a clean JSON endpoint.
 import requests
 from datetime import date
 
-from scout.discovery.base import BaseSource
+from discovery.base import BaseSource
 
 SOURCE_NAME = "remoteok"
 SOURCE_TIER = "core"

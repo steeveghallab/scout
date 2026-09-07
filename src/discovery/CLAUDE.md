@@ -55,37 +55,43 @@ Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + bes
 - **experimental** — **off by default**, `--include-experimental` to run. Aggressive anti-bot,
   brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
 
-## Per-source table
+## Per-source table — E1 plugins (built as of 2026-09-07)
 
-The candidate list. Every row — tier, type, limit, and whether it even has a usable
-feed — is **provisional until the source-research pass confirms it**. Quotas mirror
-`config/CLAUDE.md` (the single reference); keep the two in sync.
+E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY-MM-DD.json`.
 
-| Source | Tier | Type | Limit | Notes |
+| Plugin file | Tier | Status | Verified results | Notes |
 |---|---|---|---|---|
-| Adzuna | core | API | 1,000 calls/month | Primary. 24 months history via `--historical`. |
-| Arbeitnow | core | API | Unlimited | EU + UK remote. |
-| Remotive | core | API | 4 calls/day max | ~0.4% coverage. Attribution required. |
-| France Travail | core | API | OAuth rate limits | France's largest board. OAuth client required. |
-| RemoteOK | core | API | None | Remote worldwide. |
-| InfoJobs | best_effort | Scrape (Apify) | Apify credits | Spain's largest. Requires Apify token; third-party actor can break. |
-| JobFluent | best_effort | Scrape | None | Spain + Portugal tech. |
-| Working Nomads | best_effort | RSS (feedparser) | None | Remote-only feed. |
-| Jobgether | best_effort | Scrape | None | Global remote. |
-| Tecnoempleo | best_effort | Scrape | None | Spain IT. Keywords in Spanish. |
-| Manfred | best_effort | Scrape | None | Spain tech. |
-| startup.jobs | best_effort | Scrape | None | Barcelona. |
-| WTTJ | best_effort | Scrape | None | Spain + France in one scraper. |
-| Landing.jobs | best_effort | Scrape | None | Spain + Portugal. |
-| Freelancermap | best_effort | Scrape | None | EU IT freelance. |
-| Jooble | experimental | API | **500 LIFETIME per key** | Manual use only. Never in a default run, never in `--historical`. Warn on every call. |
-| Wellfound | experimental | Scrape (browser) | None | JS-rendered, aggressive bot-blocking. `NEEDS_BROWSER`. |
-| LinkedIn Jobs | experimental | Scrape (browser) | None | Fast IP bans, ToS-restricted. `NEEDS_BROWSER`. |
-| Indeed CA | experimental | Scrape (browser) | None | Cloudflare + anti-scraper. `NEEDS_BROWSER`. |
-| Dice | experimental | Scrape | None | US tech roles. Unstable markup. |
-| Bayt.com | experimental | Scrape | None | Gulf — UAE, Saudi, Kuwait, Qatar. |
-| GulfTalent | experimental | Scrape | None | UAE, Saudi, Qatar. |
-| Naukrigulf | experimental | Scrape | None | Gulf-wide. |
+| remoteok.py | core | **OK** | ~100 | Public JSON API, no auth |
+| remotive.py | core | **OK** | ~34 | Fetches product + management-finance categories |
+| himalayas.py | core | **OK** | ~100 | Fields: `companyName`, `applicationLink`, `guid`, `pubDate` (unix ts) |
+| jobicy.py | core | **OK** | ~10 | Public JSON API |
+| arbeitnow.py | core | **OK** | ~113 | `created_at` is unix timestamp |
+| greenhouse.py | core | **OK** | ~441 | ATS pattern — tokens: typeform, wallapop, newrelic, gitlab, remotecom, n26, dataiku, doctolib, mirakl |
+| smartrecruiters.py | core | **OK** | ~22 | ATS pattern — tokens: DeliveryHero, Wallbox |
+| landing_jobs.py | best_effort | **OK** | ~11 | API returns plain list (not dict); company from URL slug; salary: `gross_salary_low/high` |
+| recruitee.py | best_effort | **OK** | ~9 | ATS pattern — token: holded (Barcelona HR SaaS) |
+| workable.py | best_effort | **OK (0 jobs)** | 0 | ATS pattern, POST to v3 API — tokens Skyscanner/Factorial/GFT valid, no current openings |
+| careerjet.py | best_effort | **SKIPPED** | — | Needs free `affid` — register at careerjet.com/partners/ |
+| personio.py | best_effort | **OK** | 1 | Tokens: fever, preply; XML uses `<position>` tags, `.com` domain first |
+| lever.py | core | **OK** | 19 | Tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
+| ashby.py | core | **OK (0 jobs)** | 0 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen |
+| wttj.py | experimental | **NEEDS_BROWSER** | — | Next.js SPA — no data in server HTML |
+| working_nomads.py | experimental | **NEEDS_BROWSER** | — | AngularJS SPA — RSS URL returns HTML not XML |
+
+## E2 plugins — built 2026-09-07 (8 sources)
+
+E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_YYYY-MM-DD.json`.
+
+| Plugin file | Tier | Status | Key(s) needed | Notes |
+|---|---|---|---|---|
+| adzuna.py | core | **UNVERIFIED** | `adzuna.app_id` + `adzuna.app_key` | Multi-country (15 countries); 1,000 calls/month; salary not currency-tagged |
+| france_travail.py | core | **UNVERIFIED** | `france_travail.client_id` + `client_secret` | OAuth2 client_credentials; Content-Range pagination; always `posting_language=fr` |
+| themuse.py | best_effort | **UNVERIFIED** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination |
+| reed.py | best_effort | **UNVERIFIED** | `reed.api_key` | UK board; Basic auth (key as username); date_posted = expiry date (no post date in search) |
+| findwork.py | best_effort | **UNVERIFIED** | `findwork.api_key` | Remote-focused global; DRF pagination (`next` link); fields: `role`, `company_name`, `keywords` |
+| infojobs_api.py | best_effort | **UNVERIFIED** | `apify.api_key` | Spain's largest; Apify actor `nomad-agent~infojobs-scraper`; 120s actor timeout |
+| usajobs.py | best_effort | **UNVERIFIED** | `usajobs.api_key` + `usajobs.user_agent` | US federal only; `RemoteIndicator=True` filter; date_posted = close date |
+| job_room_swiss.py | best_effort | **UNVERIFIED** | `apify.api_key` | Official API requires SECO approval — uses Apify actor `studio-amba~job-room-ch-scraper` instead; no salary |
 
 ## Failure mode
 

@@ -36,12 +36,26 @@ Each profile under `profiles:` must have:
 
 ## API key quotas (reference)
 
+Full registration guide with URLs → `docs/api-registrations.md`
+
+### Passive sources (E2)
+
+| Key | Quota | Config path | Registration |
+|---|---|---|---|
+| Adzuna | 1,000 calls/month | `adzuna.app_id` + `adzuna.app_key` | developer.adzuna.com |
+| France Travail | OAuth rate limits | `france_travail.client_id` + `france_travail.client_secret` | francetravail.io/partenaires |
+| Reed | No stated cap | `reed.api_key` | reed.co.uk/developers |
+| Findwork | No stated cap | `findwork.api_key` | findwork.dev/developers |
+| USAJobs | No stated cap | `usajobs.api_key` + `usajobs.user_agent` (email) | developer.usajobs.gov |
+| Apify | Free tier credits | `apify.api_key` | apify.com — covers InfoJobs + Swiss Job Room |
+| Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — never in `--historical` |
+| Careerjet | Unlimited | `careerjet.affid` | careerjet.com/partners/ — currently SKIPPED |
+| The Muse | Public (no key) | — | No registration needed |
+
+### Contact enrichment / verification
+
 | Key | Quota | Notes |
 |---|---|---|
-| Adzuna | 1,000 calls/month | Primary passive source |
-| Jooble | **500 LIFETIME per key** | Use sparingly — never in `--historical` |
-| France Travail | OAuth rate limits | Register at francetravail.io/partenaires |
-| Apify | Free tier credits | Used for InfoJobs actor only |
 | Apollo | 100 email credits/month | High-signal only — monitor at apollo.io |
 | Snov | 50 credits one-time | Verification only — not bulk |
 | Hunter | 50 verifications/month | Free tier |
