@@ -20,10 +20,10 @@ NEEDS_BROWSER = False
 
 _BASE = "https://api.adzuna.com/v1/api/jobs"
 
-# Countries to search — profile-relevant EU markets (Barcelona/Remote profile).
-# Quota: 6 countries × 5 pages max = 30 calls per run. At 1 run/day × 30 days = 900 calls
-# — safely inside the 1,000/month free-tier limit.
-_COUNTRIES = ["es", "gb", "fr", "de", "nl", "at"]
+# Fallback country list — override via adzuna.countries in config.yaml.
+# Quota guide: N countries × 5 pages max = N×5 calls/run. At 1 run/day × 30 days
+# = N×150 calls/month. Keep N×150 ≤ 1,000 → at most 6 countries is safe for daily runs.
+_DEFAULT_COUNTRIES = ["es", "gb", "fr", "de", "nl", "at"]
 
 
 class AdzunaSource(BaseSource):
@@ -39,10 +39,11 @@ class AdzunaSource(BaseSource):
             print("  SKIPPED [adzuna]: no app_id/app_key — register at developer.adzuna.com")
             return []
 
+        countries = self.config.get("adzuna", {}).get("countries") or _DEFAULT_COUNTRIES
         keywords = " OR ".join(profile.get("keywords") or [])
         records: list[dict] = []
 
-        for country in _COUNTRIES:
+        for country in countries:
             for page in range(1, self.max_pages + 1):
                 try:
                     resp = requests.get(
