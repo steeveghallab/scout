@@ -1,4 +1,9 @@
-"""indeed_fr — NEEDS_BROWSER: anti-bot/ToS restricted. Probe date: 2026-09-08."""
+"""indeed_fr — NEEDS_BROWSER: ToS risk + strong anti-bot. Do not scrape.
+
+Probe 2026-09-08: Same findings as indeed_es. Publisher API returns 403.
+No public job search API. ToS prohibits automated access.
+Status: confirmed NEEDS_BROWSER. ToS risk — do not scrape even with Playwright.
+"""
 from datetime import date
 from discovery.base import BaseSource
 

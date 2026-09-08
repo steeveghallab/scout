@@ -1,4 +1,10 @@
-"""glassdoor — NEEDS_BROWSER: anti-bot/ToS restricted. Probe date: 2026-09-08."""
+"""glassdoor — NEEDS_BROWSER: ToS risk + auth-walled GraphQL. Do not scrape.
+
+Probe 2026-09-08: Developer partner API (glassdoor.com/developer/index.htm) returns 404 — dead.
+Internal search uses a GraphQL API requiring CSRF tokens from an authenticated session.
+Scraping violates Glassdoor's ToS. Owned by Recruit Holdings (same as Indeed).
+Status: confirmed NEEDS_BROWSER. ToS risk — do not scrape even with Playwright.
+"""
 from datetime import date
 from discovery.base import BaseSource
 

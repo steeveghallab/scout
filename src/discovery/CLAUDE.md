@@ -159,7 +159,17 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | tietalent.py | **NEEDS_BROWSER** | Candidate job listings require account login; no public access. Platform pivoted heavily to B2B data intelligence. No public API. |
 | wellfound.py | **NEEDS_BROWSER** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. |
 
-**P6 — Remaining (skeletons only, not yet investigated):** indeed_es, indeed_fr, glassdoor, lennys_jobs, jobup_ch, talent_com_fr. Also: remote_es_list (two-approach: parse list page OR scrape individual boards listed).
+**P6 — E9 results (2026-09-08):**
+
+| Plugin | Status | Notes |
+|---|---|---|
+| jobup_ch.py | **OK (scraper built)** | Identical HTML structure to jobs.ch (same JobCloud parent): `data-cy="job-link"`, UUID `/en/jobs/detail/{uuid}/`, same text fragment sequence. Reused `_parse_card_texts` logic. 107 records fetched in test. Keep filter drops non-remote Swiss jobs not in profile locations. |
+| remote_es_list.py | **OK (API plugin built)** | Public JSON API at `/api/jobs?page=N` returns `{html, page, hasMore, total}`. HTML contains `<article class="job-row">` with `h3>a` (title), `.company`, `.chip-green` (remote), `.posted` (date). Client-side keyword filter applied since API has no search param. ~12/page. |
+| talent_com_fr.py | **OK (scraper built)** | Server-rendered, 20 cards per page via `data-job-id`. CSS selectors `[class*="JobCard_title"]` / `[class*="JobCard_company"]` / `[class*="JobCard_location"]` (class prefixes stable; hash suffixes may change on redeploys). No server-side pagination — all tested params return same first page. |
+| lennys_jobs.py | **NEEDS_BROWSER** | SPA: `__NEXT_DATA__` has only `{partner, _clerkSatellite, heroLogos}`, no job data. Only 2 links on the page. Jobs loaded client-side after hydration. |
+| indeed_es.py | **NEEDS_BROWSER + ToS risk** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. |
+| indeed_fr.py | **NEEDS_BROWSER + ToS risk** | Same as indeed_es. |
+| glassdoor.py | **NEEDS_BROWSER + ToS risk** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. |
 
 ## Failure mode
 

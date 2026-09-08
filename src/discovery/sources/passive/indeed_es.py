@@ -1,4 +1,10 @@
-"""indeed_es — NEEDS_BROWSER: anti-bot/ToS restricted. Probe date: 2026-09-08."""
+"""indeed_es — NEEDS_BROWSER: ToS risk + strong anti-bot. Do not scrape.
+
+Probe 2026-09-08: Indeed publisher API (ads.indeed.com/jobroll/xmlfeed) returns 403.
+No public job search API exists. Page uses Next.js but __NEXT_DATA__ is anti-bot gated.
+Indeed's ToS prohibits automated access. Owned by Recruit Holdings (same as Glassdoor).
+Status: confirmed NEEDS_BROWSER. ToS risk — do not scrape even with Playwright.
+"""
 from datetime import date
 from discovery.base import BaseSource
 

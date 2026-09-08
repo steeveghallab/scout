@@ -40,4 +40,4 @@ Keep it precise and literal. Claude follows the prompt exactly — ambiguity bec
 | [e6-session-prompt.md](e6-session-prompt.md) | `scripts/consolidate_jobs.py` — merge daily JSON files into `jobs_master.json` |
 | [e7-session-prompt.md](e7-session-prompt.md) | P5 community sources investigation — probe 8 skeletons, build real scrapers where server-rendered |
 | [e8-session-prompt.md](e8-session-prompt.md) | P6 API investigation — jobs_ch, tietalent, wellfound: check for public APIs before browser |
-| [e9-session-prompt.md](e9-session-prompt.md) | P6 remaining — lennys_jobs, jobup_ch, remote_es_list, talent_com_fr, indeed_es, indeed_fr, glassdoor |
+| [e9-session-prompt.md](e9-session-prompt.md) | P6 remaining — 3 scrapers built (jobup_ch, remote_es_list API, talent_com_fr); 4 NEEDS_BROWSER confirmed (lennys_jobs, indeed_es, indeed_fr, glassdoor + ToS risk) |
