@@ -77,13 +77,8 @@ profiles:
 adzuna:
   app_id: ""       # Register free at developer.adzuna.com
   app_key: ""
-  countries:       # Adzuna country codes to search. Quota: N countries × 5 pages × days ≤ 1,000/month.
-    - es           # At 1 run/day × 30 days, keep to ≤ 6 countries.
-    - gb
-    - fr
-    - de
-    - nl
-    - at
+  countries:       # Adzuna country codes to search (e.g. es, gb, fr, de, nl, at).
+    - ""           # Quota: N countries × 5 pages × 30 days ≤ 1,000/month → max 6 for daily runs.
 
 jooble:
   api_key: ""      # Register at jooble.org/api/about
