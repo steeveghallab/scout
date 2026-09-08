@@ -15,7 +15,20 @@ profiles:
     sender_email: ""           # Email address outreach is sent from
     profile_summary: ""        # One-line pitch used in templates: {{ profile_summary }}
     keywords:                  # Search terms for job boards
-      - ""
+      - "Product Operations"
+      - "Delivery Manager"
+      - "Delivery Operations"
+      - "Delivery Excellence"
+      - "Scrum Master"
+      - "Senior Scrum Master"
+      - "Agile Coach"
+      - "Agile Project Manager"
+      - "Process Improvement"
+      - "Continuous Improvement"
+      - "Jira"
+      - "SAFe"
+      - "RTE"
+      - "Release Train Engineer"
     languages:                 # Language codes to search in, e.g. en / fr / es
       - ""
     locations:                 # On-site city and/or "Remote" — a job is kept only if remote or matching one of these
