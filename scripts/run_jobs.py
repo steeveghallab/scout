@@ -1,0 +1,172 @@
+"""
+scripts/run_jobs.py — DB-free full run.
+
+Runs all working passive plugins and writes data/jobs_YYYY-MM-DD.json.
+Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
+
+Usage:
+    python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]
+"""
+
+import argparse
+import importlib
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from config import load_config, get_profile  # noqa: E402
+
+PROJECT_ROOT = Path(__file__).parent.parent
+PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
+DATA_DIR = PROJECT_ROOT / "data"
+CACHE_DIR = PROJECT_ROOT / "cache" / "passive"
+
+
+def load_plugins() -> list[tuple]:
+    plugins = []
+    for path in sorted(PASSIVE_DIR.glob("*.py")):
+        if path.name.startswith("_"):
+            continue
+        mod_name = f"discovery.sources.passive.{path.stem}"
+        try:
+            mod = importlib.import_module(mod_name)
+        except Exception as e:
+            print(f"  WARNING: could not import {path.stem}: {e}")
+            continue
+        cls_name = next(
+            (name for name in dir(mod) if name.endswith("Source") and name != "BaseSource"),
+            None,
+        )
+        if not cls_name:
+            continue
+        plugins.append((mod, getattr(mod, cls_name)))
+    return plugins
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run passive plugins — no DB required.")
+    parser.add_argument("--profile", help="Profile name from config.yaml")
+    parser.add_argument("--include-experimental", action="store_true",
+                        help="Also run experimental-tier sources")
+    parser.add_argument("--refresh", action="store_true",
+                        help="Bypass cache — force re-fetch all sources")
+    parser.add_argument("--source", metavar="NAME",
+                        help="Run only this one source (bypasses tier/browser filters)")
+    args = parser.parse_args()
+
+    # Config + profile
+    try:
+        config = load_config()
+    except FileNotFoundError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+
+    try:
+        profile = get_profile(config, args.profile)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+
+    profile_name = profile.get("_name", args.profile or config.get("default_profile", "?"))
+    print(f"Profile:   {profile_name}")
+    print(f"Keywords:  {profile.get('keywords', [])}")
+    print(f"Locations: {profile.get('locations', [])}")
+    print()
+
+    # Point cache at absolute path so plugins resolve it correctly wherever cwd is
+    config["cache_dir"] = str(CACHE_DIR)
+
+    all_plugins = load_plugins()
+
+    sources_run = 0
+    sources_skipped = 0
+    sources_failed = 0
+    all_jobs: list[dict] = []
+    seen_hashes: set[str] = set()
+    duplicates = 0
+
+    for mod, cls in all_plugins:
+        source_name = getattr(mod, "SOURCE_NAME", "") or cls.__name__
+        needs_browser = getattr(mod, "NEEDS_BROWSER", False)
+        source_tier = getattr(mod, "SOURCE_TIER", "best_effort")
+
+        if args.source:
+            # Single-source mode: skip everything else, ignore tier/browser filters
+            if source_name != args.source:
+                continue
+            if needs_browser:
+                print(f"  NOTE: {source_name} has NEEDS_BROWSER=True — may fail without Playwright")
+        else:
+            if needs_browser:
+                sources_skipped += 1
+                continue
+            if source_tier == "experimental" and not args.include_experimental:
+                sources_skipped += 1
+                continue
+
+        # Instantiate
+        try:
+            source = cls(config)
+        except Exception as e:
+            print(f"  ✗ {source_name}: failed to instantiate — {e}")
+            sources_failed += 1
+            continue
+
+        # Clear cache if --refresh
+        if args.refresh:
+            try:
+                cache_path = source._cache_path()
+                if cache_path.exists():
+                    cache_path.unlink()
+            except Exception:
+                pass
+
+        # Run
+        try:
+            jobs = source.run(profile)
+            count = len(jobs)
+            if count == 0:
+                print(f"  SUSPECT {source_name}: 0 records returned")
+            else:
+                print(f"  ✓ {source_name}: {count} jobs")
+            sources_run += 1
+
+            for job in jobs:
+                h = job.get("dedup_hash")
+                if h and h in seen_hashes:
+                    duplicates += 1
+                else:
+                    if h:
+                        seen_hashes.add(h)
+                    all_jobs.append(job)
+
+        except Exception as e:
+            print(f"  ✗ {source_name}: {e}")
+            sources_failed += 1
+
+    # Write output
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat()
+    out_path = DATA_DIR / f"jobs_{today}.json"
+    out_path.write_text(
+        json.dumps(all_jobs, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+
+    jobs_fetched = len(all_jobs) + duplicates
+    print()
+    print("─" * 45)
+    print(f"Sources run:        {sources_run:>6}")
+    print(f"Sources skipped:    {sources_skipped:>6}  (NEEDS_BROWSER or experimental)")
+    print(f"Sources failed:     {sources_failed:>6}")
+    print(f"Jobs fetched:       {jobs_fetched:>6,}")
+    print(f"Duplicates removed: {duplicates:>6,}")
+    print(f"Jobs written:       {len(all_jobs):>6,}  →  {out_path}")
+    print("─" * 45)
+
+
+if __name__ == "__main__":
+    main()
