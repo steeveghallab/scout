@@ -1,4 +1,5 @@
-"""talroo — NEEDS_BROWSER: aggregator — needs keyword API. Probe date: 2026-09-08."""
+"""talroo — SKIPPED: B2B employer ad platform for frontline/hourly workers, not a browsable job board.
+Only /careers links in server HTML are for Talroo's own company jobs. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 

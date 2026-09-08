@@ -1,4 +1,5 @@
-"""agile_france — NEEDS_BROWSER: no job board on site. Probe date: 2026-09-08."""
+"""agile_france — SKIPPED: domain agilefrance.fr is for sale (Dovendi domain broker).
+No longer a real organisation website. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 

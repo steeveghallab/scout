@@ -1,4 +1,5 @@
-"""la_french_tech — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""la_french_tech — SKIPPED: jobs.lafrenchtech.com DNS dead (NameResolutionError).
+Main site redirects to lafrenchtech.gouv.fr (French govt org), no job board present. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 

@@ -147,7 +147,9 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 
 **P4 — French agencies/freelance (all NEEDS_BROWSER, probe 2026-09-08):** licorne_society (connection error), wefiit (404), urban_linker (connection error), aravati (404), ageelink (JS listings), millenials_io (404), hibyrd (connection error), robert_walters_fr (404 on listing URL), pagepersonnel_fr (200 but 0 job links in HTML), getpro (connection error), comet (job page 404), lehibou (404), collective_work (Next.js SPA 793KB), cremedelacreme (404).
 
-**P5 — Community boards (all NEEDS_BROWSER or unverified, skeletons only):** scrum_league, frenchproduit, agile_france, la_french_tech, product_led_alliance, women_in_product, reforge_jobs, talroo.
+**P5 — Community boards (probed 2026-09-08, E7):**
+- NEEDS_BROWSER (confirmed): scrum_league (AWS WAF bot-challenge, HTTP 202), frenchproduit (SPA, /jobs/ HTTP 404 server-side), women_in_product (React SPA shell, likely member-gated)
+- SKIPPED — not a job board or site gone: agile_france (domain for sale, Dovendi), la_french_tech (jobs.lafrenchtech.com DNS dead; main site is French govt org, no board), product_led_alliance (/jobs HTTP 404), reforge_jobs (/jobs → /not-found HTTP 404), talroo (B2B employer ad platform for frontline workers, not browsable)
 
 **P6 — High-risk (all NEEDS_BROWSER, ToS/anti-bot, skeletons only):** indeed_es, indeed_fr, glassdoor, wellfound, lennys_jobs, jobs_ch, tietalent, jobup_ch, talent_com_fr. Also: remote_es_list (two-approach: parse list page OR scrape individual boards listed).
 

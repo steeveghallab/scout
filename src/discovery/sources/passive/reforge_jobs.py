@@ -1,4 +1,5 @@
-"""reforge_jobs — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""reforge_jobs — SKIPPED: reforge.com/jobs redirects to /not-found (HTTP 404).
+No public job board exists on this site. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 

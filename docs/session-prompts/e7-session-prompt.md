@@ -37,7 +37,10 @@ scraper, or confirm the skeleton is correct and document why.
 
 ```python
 import requests
+import urllib3
 from bs4 import BeautifulSoup
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 resp = requests.get(URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=15, verify=False)
 print(resp.status_code, len(resp.content))
@@ -64,7 +67,7 @@ print(text[:500])
 | `__NEXT_DATA__` with job listings in JSON | Extract from `__NEXT_DATA__` (no Playwright needed) |
 | `__NEXT_DATA__` config-only / ROOT_QUERY only | Confirm `NEEDS_BROWSER = True` |
 | SPA shell (< 5KB, no content) | Confirm `NEEDS_BROWSER = True` |
-| Not a job board / no jobs listed | Mark SKIPPED — set `SOURCE_TIER = "experimental"`, add docstring note, keep skeleton |
+| Not a job board / no jobs listed | Mark SKIPPED — set `SOURCE_TIER = "experimental"` **and** keep `NEEDS_BROWSER = True` (both gates), add docstring note, keep skeleton |
 | HTTP error / connection failure | Note in docstring, keep skeleton |
 
 ### Step 3 — Build or confirm
@@ -77,12 +80,12 @@ print(text[:500])
 - Must return ≥ 3 results to be considered working
 
 **If confirming NEEDS_BROWSER:**
-- Update the docstring with the specific reason (e.g. "Next.js SPA, ROOT_QUERY only in __NEXT_DATA__, probe 2026-09-XX")
+- Update the docstring with the specific reason (e.g. "Next.js SPA, ROOT_QUERY only in __NEXT_DATA__, probe 2026-09-08")
 - No other changes needed
 
 **If SKIPPED:**
-- Update the docstring: "Not a job board — [reason]. Probe date: 2026-09-XX."
-- Keep the file, keep NEEDS_BROWSER = True (so it's never auto-loaded)
+- Update the docstring: "Not a job board — [reason]. Probe date: 2026-09-08."
+- Keep the file, keep `SOURCE_TIER = "experimental"` and `NEEDS_BROWSER = True` (both gates prevent auto-loading)
 
 ---
 
@@ -91,6 +94,8 @@ print(text[:500])
 Every working scraper must have:
 
 ```python
+from datetime import date
+
 SOURCE_NAME = "source_name"
 SOURCE_TIER = "experimental"       # or best_effort if reliable
 MIN_EXPECTED_RESULTS = 3

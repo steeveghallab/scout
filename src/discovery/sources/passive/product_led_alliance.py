@@ -1,4 +1,5 @@
-"""product_led_alliance — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""product_led_alliance — SKIPPED: productled.com/jobs returns HTTP 404 (page removed or moved).
+Not a job board. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 

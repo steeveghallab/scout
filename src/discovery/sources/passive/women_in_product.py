@@ -1,4 +1,5 @@
-"""women_in_product — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""women_in_product — NEEDS_BROWSER: React SPA shell (14KB, identical for /jobs and /job-board).
+No job data in server HTML; job listings are likely member-gated. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -15,7 +16,7 @@ class WomenInProductSource(BaseSource):
     def fetch(self, profile: dict) -> list[dict]:
         raise NotImplementedError(
             "women_in_product requires a browser (NEEDS_BROWSER=True). "
-            "Install scout[browser] and implement Playwright fetch."
+            "SPA shell, likely member-gated. Install scout[browser] and implement Playwright fetch."
         )
 
     def normalize(self, raw: dict) -> dict:

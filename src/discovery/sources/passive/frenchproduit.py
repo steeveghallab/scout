@@ -1,4 +1,5 @@
-"""frenchproduit — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""frenchproduit — NEEDS_BROWSER: React SPA (JS required message in server HTML). /jobs/ returns HTTP
+404 server-side but is likely a valid client-side route — requires JS to render. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -15,7 +16,7 @@ class FrenchproduitSource(BaseSource):
     def fetch(self, profile: dict) -> list[dict]:
         raise NotImplementedError(
             "frenchproduit requires a browser (NEEDS_BROWSER=True). "
-            "Install scout[browser] and implement Playwright fetch."
+            "SPA — JS required; /jobs/ is HTTP 404 server-side. Install scout[browser] and implement Playwright fetch."
         )
 
     def normalize(self, raw: dict) -> dict:

@@ -1,4 +1,5 @@
-"""scrum_league — NEEDS_BROWSER: need to verify. Probe date: 2026-09-08."""
+"""scrum_league — NEEDS_BROWSER: AWS WAF bot-challenge page (HTTP 202, "verify you're not a robot").
+Server returns a CloudFront WAF challenge that requires JavaScript to solve. Probe date: 2026-09-08."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -15,7 +16,7 @@ class ScrumLeagueSource(BaseSource):
     def fetch(self, profile: dict) -> list[dict]:
         raise NotImplementedError(
             "scrum_league requires a browser (NEEDS_BROWSER=True). "
-            "Install scout[browser] and implement Playwright fetch."
+            "AWS WAF challenge blocks non-JS clients. Install scout[browser] and implement Playwright fetch."
         )
 
     def normalize(self, raw: dict) -> dict:
