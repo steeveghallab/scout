@@ -35,4 +35,6 @@ Keep it precise and literal. Claude follows the prompt exactly — ambiguity bec
 
 | File | What was built |
 |---|---|
+| [e4-session-prompt.md](e4-session-prompt.md) | HTML scraper plugins — passive sources requiring BeautifulSoup |
+| [e5-session-prompt.md](e5-session-prompt.md) | Contact & apply fields surfaced from every passive source plugin |
 | [e6-session-prompt.md](e6-session-prompt.md) | `scripts/consolidate_jobs.py` — merge daily JSON files into `jobs_master.json` |
