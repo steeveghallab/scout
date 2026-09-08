@@ -151,7 +151,15 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 - NEEDS_BROWSER (confirmed): scrum_league (AWS WAF bot-challenge, HTTP 202), frenchproduit (SPA, /jobs/ HTTP 404 server-side), women_in_product (React SPA shell, likely member-gated)
 - SKIPPED — not a job board or site gone: agile_france (domain for sale, Dovendi), la_french_tech (jobs.lafrenchtech.com DNS dead; main site is French govt org, no board), product_led_alliance (/jobs HTTP 404), reforge_jobs (/jobs → /not-found HTTP 404), talroo (B2B employer ad platform for frontline workers, not browsable)
 
-**P6 — High-risk (all NEEDS_BROWSER, ToS/anti-bot, skeletons only):** indeed_es, indeed_fr, glassdoor, wellfound, lennys_jobs, jobs_ch, tietalent, jobup_ch, talent_com_fr. Also: remote_es_list (two-approach: parse list page OR scrape individual boards listed).
+**P6 — High-risk — E8 results (2026-09-08):**
+
+| Plugin | Status | Notes |
+|---|---|---|
+| jobs_ch.py | **OK (scraper built)** | Server-rendered HTML; `data-cy="job-link"` selector; `?term=&page=N`; ~20/page; fields: title, company, location, date (relative). No public API — robots.txt blocks `/api/`. Tested: 2 remote results from page 1. |
+| tietalent.py | **NEEDS_BROWSER** | Candidate job listings require account login; no public access. Platform pivoted heavily to B2B data intelligence. No public API. |
+| wellfound.py | **NEEDS_BROWSER** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. |
+
+**P6 — Remaining (skeletons only, not yet investigated):** indeed_es, indeed_fr, glassdoor, lennys_jobs, jobup_ch, talent_com_fr. Also: remote_es_list (two-approach: parse list page OR scrape individual boards listed).
 
 ## Failure mode
 
