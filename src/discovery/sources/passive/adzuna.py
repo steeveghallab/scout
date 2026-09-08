@@ -20,9 +20,10 @@ NEEDS_BROWSER = False
 
 _BASE = "https://api.adzuna.com/v1/api/jobs"
 
-# Countries to search — covers EU, US, CA, AU, UK and others with active listings.
-# Remote jobs appear across all these; on-site filtering happens in _matches_profile().
-_COUNTRIES = ["gb", "us", "ca", "au", "fr", "es", "de", "at", "nl", "nz", "sg", "za", "pl", "in", "br"]
+# Countries to search — profile-relevant EU markets (Barcelona/Remote profile).
+# Quota: 6 countries × 5 pages max = 30 calls per run. At 1 run/day × 30 days = 900 calls
+# — safely inside the 1,000/month free-tier limit.
+_COUNTRIES = ["es", "gb", "fr", "de", "nl", "at"]
 
 
 class AdzunaSource(BaseSource):
@@ -38,7 +39,7 @@ class AdzunaSource(BaseSource):
             print("  SKIPPED [adzuna]: no app_id/app_key — register at developer.adzuna.com")
             return []
 
-        keywords = " OR ".join((profile.get("keywords") or [])[:5])
+        keywords = " OR ".join(profile.get("keywords") or [])
         records: list[dict] = []
 
         for country in _COUNTRIES:

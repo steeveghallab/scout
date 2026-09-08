@@ -21,23 +21,29 @@ class HimalayasSource(BaseSource):
             return cached
 
         records = []
+        seen_ids: set[str] = set()
         headers = {"User-Agent": "scout-job-tool/1.0"}
-        keywords = " ".join((profile.get("keywords") or [])[:3])
+        keywords = profile.get("keywords") or []
 
-        for page in range(self.max_pages):
-            resp = requests.get(
-                _API_URL,
-                params={"q": keywords, "limit": 100, "offset": page * 100},
-                headers=headers,
-                timeout=self.timeout_api,
-                verify=False,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            batch = data.get("jobs", [])
-            records.extend(batch)
-            if len(records) >= data.get("totalCount", 0) or not batch:
-                break
+        for keyword in keywords:
+            for page in range(self.max_pages):
+                resp = requests.get(
+                    _API_URL,
+                    params={"q": keyword, "limit": 100, "offset": page * 100},
+                    headers=headers,
+                    timeout=self.timeout_api,
+                    verify=False,
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                batch = data.get("jobs", [])
+                if not batch:
+                    break
+                new = [r for r in batch if r.get("guid") not in seen_ids]
+                seen_ids.update(r["guid"] for r in new if r.get("guid"))
+                records.extend(new)
+                if len(batch) < 100:
+                    break
 
         self._save_cache(records)
         return records

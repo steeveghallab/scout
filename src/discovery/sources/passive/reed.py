@@ -35,35 +35,39 @@ class ReedSource(BaseSource):
             return []
 
         auth = HTTPBasicAuth(api_key, "")
-        keywords = " ".join((profile.get("keywords") or [])[:3])
+        keywords = profile.get("keywords") or []
         records: list[dict] = []
+        seen_ids: set[str] = set()
 
-        for page in range(self.max_pages):
-            skip = page * _PAGE_SIZE
-            try:
-                resp = requests.get(
-                    _SEARCH_URL,
-                    params={
-                        "keywords": keywords,
-                        "resultsToTake": _PAGE_SIZE,
-                        "resultsToSkip": skip,
-                    },
-                    auth=auth,
-                    timeout=self.timeout_api,
-                    verify=False,
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                batch = data.get("results", [])
-                if not batch:
+        for keyword in keywords:
+            for page in range(self.max_pages):
+                skip = page * _PAGE_SIZE
+                try:
+                    resp = requests.get(
+                        _SEARCH_URL,
+                        params={
+                            "keywords": keyword,
+                            "resultsToTake": _PAGE_SIZE,
+                            "resultsToSkip": skip,
+                        },
+                        auth=auth,
+                        timeout=self.timeout_api,
+                        verify=False,
+                    )
+                    resp.raise_for_status()
+                    data = resp.json()
+                    batch = data.get("results", [])
+                    if not batch:
+                        break
+                    new = [r for r in batch if str(r.get("jobId", "")) not in seen_ids]
+                    seen_ids.update(str(r.get("jobId", "")) for r in new)
+                    records.extend(new)
+                    total = data.get("totalResults", 0)
+                    if skip + _PAGE_SIZE >= total:
+                        break
+                except requests.RequestException as exc:
+                    print(f"  WARN [reed/{keyword} p{page}]: {exc}")
                     break
-                records.extend(batch)
-                total = data.get("totalResults", 0)
-                if skip + _PAGE_SIZE >= total:
-                    break
-            except requests.RequestException as exc:
-                print(f"  WARN [reed p{page}]: {exc}")
-                break
 
         self._save_cache(records)
         return records

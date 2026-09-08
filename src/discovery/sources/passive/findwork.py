@@ -33,8 +33,9 @@ class FindworkSource(BaseSource):
             return []
 
         headers = {"Authorization": f"Token {api_key}"}
-        keywords = (profile.get("keywords") or [])[:3]
+        keywords = profile.get("keywords") or []
         records: list[dict] = []
+        seen_ids: set[str] = set()
 
         for keyword in keywords:
             for page in range(1, self.max_pages + 1):
@@ -54,7 +55,9 @@ class FindworkSource(BaseSource):
                     batch = data.get("results", [])
                     if not batch:
                         break
-                    records.extend(batch)
+                    new = [r for r in batch if str(r.get("id", "")) not in seen_ids]
+                    seen_ids.update(str(r.get("id", "")) for r in new)
+                    records.extend(new)
                     if not data.get("next"):
                         break
                 except requests.RequestException as exc:
