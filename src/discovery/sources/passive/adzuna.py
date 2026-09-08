@@ -20,12 +20,6 @@ NEEDS_BROWSER = False
 
 _BASE = "https://api.adzuna.com/v1/api/jobs"
 
-# Fallback country list — override via adzuna.countries in config.yaml.
-# Quota guide: N countries × 5 pages max = N×5 calls/run. At 1 run/day × 30 days
-# = N×150 calls/month. Keep N×150 ≤ 1,000 → at most 6 countries is safe for daily runs.
-_DEFAULT_COUNTRIES = ["es", "gb", "fr", "de", "nl", "at"]
-
-
 class AdzunaSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -39,7 +33,10 @@ class AdzunaSource(BaseSource):
             print("  SKIPPED [adzuna]: no app_id/app_key — register at developer.adzuna.com")
             return []
 
-        countries = self.config.get("adzuna", {}).get("countries") or _DEFAULT_COUNTRIES
+        countries = self.config.get("adzuna", {}).get("countries") or []
+        if not countries:
+            print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config.yaml")
+            return []
         keywords = " OR ".join(profile.get("keywords") or [])
         records: list[dict] = []
 
