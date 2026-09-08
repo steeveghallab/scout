@@ -93,6 +93,19 @@ E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_Y
 | usajobs.py | best_effort | **UNVERIFIED** | `usajobs.api_key` + `usajobs.user_agent` | US federal only; `RemoteIndicator=True` filter; date_posted = close date |
 | job_room_swiss.py | best_effort | **UNVERIFIED** | `apify.api_key` | Official API requires SECO approval — uses Apify actor `studio-amba~job-room-ch-scraper` instead; no salary |
 
+## E3 plugins — built + tested 2026-09-08 (5 sources; 1 deleted)
+
+E3 = RSS feeds + one new ATS pattern (TeamTailor). No API keys required.
+
+| Plugin file | Tier | Status | Kind | Notes |
+|---|---|---|---|---|
+| weworkremotely.py | best_effort | **OK (91)** | RSS | Single all-jobs feed (category feeds all return 301); title format "Company: Title"; always remote=True |
+| teamtailor.py | best_effort | **OK (3+)** | ATS | JSON Feed format (not JSON:API); default slugs: schibsted, softonic; config key `teamtailor.company_slugs` |
+| jobspresso.py | experimental | **BROKEN — RSS dead** | RSS | Site has ~20 live jobs but WordPress RSS returns 0 items; needs HTML scraper (E4) to be useful |
+| nodesk.py | experimental | **BROKEN — no RSS** | RSS | All RSS paths return 404; site likely JS-rendered; needs Playwright scraper (E4/E5) |
+| tecnoempleo.py | experimental | **BROKEN — no RSS** | RSS | All RSS URL patterns return 404; no public API; needs HTML scraper (E4) |
+| ~~france_travail_rss.py~~ | — | **DELETED** | RSS | Redundant — france_travail.py (E2) already returns FT's own vacancies as employer via their job board API |
+
 ## Failure mode
 
 - **Soft fail per source.** Timeout, HTTP error, parse error, missing browser → clear warning,

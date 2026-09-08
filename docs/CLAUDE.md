@@ -17,6 +17,7 @@ later becomes config and source plugins. All files are committed (private repo).
 | `source-research/feasibility.csv` | Machine-readable prober **output** — one result row per source | `feasibility.md` |
 | `source-research/_log_*.md` · `_feasibility_*.md` | Raw fetch logs + partial agent outputs from the manual verification passes (kept as the audit trail) | superseded by `feasibility.md` |
 | `api-registrations.md` | Registration checklist for all E2 sources that need a free API key — URLs, what credentials you get, exact `config.yaml` snippets | `config/config.yaml` → paste credentials there |
+| `e4-session-prompt.md` | Session prompt for E4 — ~60 HTML scraper sources from `feasibility.csv`, organized into 6 priority groups; paste as opening message to start an E4 coding session | `src/discovery/sources/passive/` |
 
 ## How verification works now
 

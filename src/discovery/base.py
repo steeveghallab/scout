@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import sys
 from abc import ABC, abstractmethod
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -47,19 +48,34 @@ class BaseSource(ABC):
             results.append(normalized)
         return results
 
+    # ── source name resolution ────────────────────────────────────────────────
+
+    def _src_name(self) -> str:
+        """Get SOURCE_NAME from the concrete plugin module.
+
+        Plugins define SOURCE_NAME at module level (not as a class attribute),
+        so self.SOURCE_NAME always resolves to BaseSource.SOURCE_NAME = "".
+        This method looks it up from the plugin's own module instead.
+        """
+        cls_val = type(self).__dict__.get("SOURCE_NAME")
+        if cls_val:
+            return cls_val
+        mod = sys.modules.get(type(self).__module__)
+        return (getattr(mod, "SOURCE_NAME", "") or "").strip() or type(self).__name__.lower()
+
     # ── dedup hash ────────────────────────────────────────────────────────────
 
     def compute_dedup_hash(self, title: str, key: str, external_id: str = "") -> str:
         payload = f"{self._norm(title)}|{self._norm(key)}"
         if external_id:
-            payload += f"|{self.SOURCE_NAME}:{external_id}"
+            payload += f"|{self._src_name()}:{external_id}"
         return hashlib.sha256(payload.encode()).hexdigest()
 
     # ── cache ─────────────────────────────────────────────────────────────────
 
     def _cache_path(self) -> Path:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        return self.cache_dir / f"{self.SOURCE_NAME}_{date.today().isoformat()}.json"
+        return self.cache_dir / f"{self._src_name()}_{date.today().isoformat()}.json"
 
     def _load_cache(self) -> list[dict] | None:
         path = self._cache_path()

@@ -88,6 +88,12 @@ usajobs:
 apify:
   api_key: ""      # Used for InfoJobs scraper — register at apify.com (free tier available)
 
+teamtailor:
+  company_slugs:   # List of TeamTailor company slugs (subdomain of <slug>.teamtailor.com)
+    - schibsted    # Built-in defaults: schibsted, softonic (verified 2026-09-08)
+    - softonic     # factorial + travelperk return 404 — they don't use TeamTailor
+                   # typeform excluded (already covered by greenhouse.py)
+
 # ── ACTIVE TRACK: Contact finding ───────────────────────────────────────────
 
 apollo:

@@ -1,0 +1,86 @@
+"""We Work Remotely — E3 RSS feeds. Two categories: product + management-finance."""
+
+import feedparser
+import requests
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "weworkremotely"
+SOURCE_TIER = "best_effort"
+MIN_EXPECTED_RESULTS = 5
+NEEDS_BROWSER = False
+
+# Single all-jobs RSS (91 entries, includes Product + Management and Finance).
+# Category-specific URLs (/categories/remote-<name>-jobs.rss) all return 301 with
+# no Location header as of 2026-09 — the all-jobs feed is the only reliable endpoint.
+_FEEDS = [
+    "https://weworkremotely.com/remote-jobs.rss",
+]
+_HEADERS = {"User-Agent": "scout-job-tool/1.0"}
+
+
+def _parse_rss_date(s: str) -> str | None:
+    if not s:
+        return None
+    try:
+        from email.utils import parsedate_to_datetime
+        return parsedate_to_datetime(s).date().isoformat()
+    except Exception:
+        return s[:10] if len(s) >= 10 else None
+
+
+class WeworkremotelySource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        records = []
+        for url in _FEEDS:
+            resp = requests.get(
+                url,
+                headers=_HEADERS,
+                timeout=self.timeout_scraper,
+                verify=False,
+            )
+            resp.raise_for_status()
+            feed = feedparser.parse(resp.content)
+            for entry in feed.entries:
+                records.append(dict(entry))
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        # WWR title format: "Company: Job Title" (confirmed live: "Reddit: Director, IP")
+        title_raw = raw.get("title", "")
+        company = raw.get("company", "")
+        if not company:
+            parts = title_raw.split(": ", 1)
+            if len(parts) == 2:
+                company = parts[0]
+                title_raw = parts[1]
+
+        location = raw.get("region", "") or "Remote"
+        tags = [t.get("term", "") for t in (raw.get("tags") or []) if t.get("term")]
+
+        return {
+            "source": SOURCE_NAME,
+            "external_id": str(raw.get("id") or raw.get("link", "")),
+            "title": title_raw.strip(),
+            "company_name": company.strip(),
+            "company_domain": None,
+            "url": raw.get("link", ""),
+            "location": location,
+            "remote": True,
+            "salary_min": None,
+            "salary_max": None,
+            "salary_currency": None,
+            "posting_language": self._detect_language(title_raw),
+            "date_posted": _parse_rss_date(raw.get("published") or raw.get("updated", "")),
+            "date_found": date.today().isoformat(),
+            "tags": tags,
+            "raw_data": raw,
+        }
