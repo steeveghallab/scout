@@ -1,5 +1,17 @@
 # scripts — Standalone repo utilities (NOT part of the `scout` package)
 
+## consolidate_jobs.py — daily-file merger
+
+**Purpose:** Scan `data/jobs_YYYY-MM-DD.json` files, deduplicate on `source + external_id`
+(earliest occurrence wins), and write `data/jobs_master.json` sorted by `date_found` descending.
+
+- No flags. Run: `python scripts/consolidate_jobs.py`
+- Prints: files read, total records, duplicates removed, written count, top 5 sources by count
+- Skips unparseable files with a warning; overwrites `jobs_master.json` silently
+- Idempotent — same output on repeated runs
+
+---
+
 Helper scripts run on their own (`python scripts/<name>.py`), depend only on `requests` +
 `PyYAML` (+ stdlib), and are **never imported by `src/`**. If the `scout` CLI later needs one,
 it can graduate into a subcommand.
