@@ -41,3 +41,4 @@ Keep it precise and literal. Claude follows the prompt exactly — ambiguity bec
 | [e7-session-prompt.md](e7-session-prompt.md) | P5 community sources investigation — probe 8 skeletons, build real scrapers where server-rendered |
 | [e8-session-prompt.md](e8-session-prompt.md) | P6 API investigation — jobs_ch, tietalent, wellfound: check for public APIs before browser |
 | [e9-session-prompt.md](e9-session-prompt.md) | P6 remaining — 3 scrapers built (jobup_ch, remote_es_list API, talent_com_fr); 4 NEEDS_BROWSER confirmed (lennys_jobs, indeed_es, indeed_fr, glassdoor + ToS risk) |
+| [e10-session-prompt.md](e10-session-prompt.md) | DB-free full run script — `scripts/run_jobs.py` fetches all working plugins → `data/jobs_YYYY-MM-DD.json` → compatible with consolidate_jobs.py |
