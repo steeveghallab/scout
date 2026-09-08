@@ -16,7 +16,7 @@ later becomes config and source plugins. All files are committed (private repo).
 | `source-research/feasibility.md` | Human-readable feasibility summary (ease scale, per-source status ✅/⚠️/❌/⬜, what's left to verify). Table regenerable from `feasibility.csv` | which sources to build first |
 | `source-research/feasibility.csv` | Machine-readable prober **output** — one result row per source | `feasibility.md` |
 | `source-research/_log_*.md` · `_feasibility_*.md` | Raw fetch logs + partial agent outputs from the manual verification passes (kept as the audit trail) | superseded by `feasibility.md` |
-| `e6-session-prompt.md` | Session prompt for E6 — consolidation script build (`scripts/consolidate_jobs.py`); merge daily JSON files into `jobs_master.json` | `scripts/consolidate_jobs.py` |
+| `session-prompts/` | One `.md` per coding session — the exact prompt pasted to start it. See `session-prompts/README.md` for naming convention and structure guide | Reference / how-to |
 | `api-registrations.md` | Registration checklist for all E2 sources that need a free API key — URLs, what credentials you get, exact `config.yaml` snippets | `config/config.yaml` → paste credentials there |
 | `e4-session-prompt.md` | Session prompt for E4 — ~60 HTML scraper sources from `feasibility.csv`, organized into 6 priority groups; paste as opening message to start an E4 coding session | `src/discovery/sources/passive/` |
 
