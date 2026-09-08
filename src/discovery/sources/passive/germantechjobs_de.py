@@ -1,0 +1,46 @@
+"""GermanTechJobs — German tech jobs board.
+
+NEEDS_BROWSER: JS shell — server response is ~4.7KB with no job data.
+Probe date: 2026-09-08.
+"""
+
+from datetime import date
+
+from discovery.base import BaseSource
+
+SOURCE_NAME = "germantechjobs_de"
+SOURCE_TIER = "experimental"
+MIN_EXPECTED_RESULTS = 10
+NEEDS_BROWSER = True
+
+_JOBS_URL = "https://germantechjobs.de"
+
+
+class GermantechjobsDeSource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        raise NotImplementedError(
+            "germantechjobs_de requires a browser (NEEDS_BROWSER=True). "
+            "Install scout[browser] and implement Playwright fetch."
+        )
+
+    def normalize(self, raw: dict) -> dict:
+        title = raw.get("title", "")
+        return {
+            "source": SOURCE_NAME,
+            "external_id": raw.get("external_id", ""),
+            "title": title,
+            "company_name": raw.get("company_name") or "",
+            "company_domain": None,
+            "url": raw.get("url") or "",
+            "location": raw.get("location") or "Germany",
+            "remote": raw.get("remote", False),
+            "salary_min": None,
+            "salary_max": None,
+            "salary_currency": None,
+            "posting_language": "de",
+            "date_posted": None,
+            "date_found": date.today().isoformat(),
+            "tags": [],
+            "raw_data": raw,
+        }

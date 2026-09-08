@@ -1,36 +1,40 @@
-"""Tecnoempleo — Spain's largest tech job board. No accessible RSS or API (2026-09-08).
+"""Tecnoempleo — Spain's largest tech job board.
 
-All RSS URL patterns return 404. No RSS link found on their site. No public JSON API.
-Job listings are likely dynamically rendered — needs HTML scraping (E4) to be useful.
-Kept as experimental placeholder until a scraper is built.
+No RSS or public JSON API exists. Server-rendered HTML returns 200 OK.
+Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
+Job URLs end with /rf-[hex]; company URLs end with /re-[digits].
+Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date</span>.
+Pagination via ?pagina=N.
 """
 
-import feedparser
+import re
+import time
 import requests
 from datetime import date
 
+from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 
 SOURCE_NAME = "tecnoempleo"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 1
+MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
-NEEDS_VERIFICATION = True
-
-# NEEDS_VERIFICATION: replace with confirmed URL before enabling.
-_RSS_URL = "https://www.tecnoempleo.com/rss/ofertas-trabajo.rss"
+_SEARCH_URL = "https://www.tecnoempleo.com/ofertas-trabajo/"
 _HEADERS = {"User-Agent": "scout-job-tool/1.0"}
 
+_JOB_HREF_RE = re.compile(r"/rf-[0-9a-f]+$")
+_COMPANY_HREF_RE = re.compile(r"/re-\d+$")
+_DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
+_RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
 
-def _parse_rss_date(s: str) -> str | None:
-    if not s:
+
+def _parse_date(text: str) -> str | None:
+    m = _DATE_RE.search(text)
+    if not m:
         return None
-    try:
-        from email.utils import parsedate_to_datetime
-        return parsedate_to_datetime(s).date().isoformat()
-    except Exception:
-        return s[:10] if len(s) >= 10 else None
+    d, mo, y = m.group(1).split("/")
+    return f"{y}-{mo}-{d}"
 
 
 class TecnoempleoSource(BaseSource):
@@ -40,44 +44,106 @@ class TecnoempleoSource(BaseSource):
         if cached is not None:
             return cached
 
-        resp = requests.get(
-            _RSS_URL,
-            headers=_HEADERS,
-            timeout=self.timeout_scraper,
-            verify=False,
-        )
-        resp.raise_for_status()
-        feed = feedparser.parse(resp.content)
-        records = [dict(entry) for entry in feed.entries]
+        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        records = []
+
+        for page in range(1, self.max_pages + 1):
+            url = _SEARCH_URL if page == 1 else f"{_SEARCH_URL}?pagina={page}"
+            try:
+                resp = requests.get(
+                    url,
+                    headers=_HEADERS,
+                    timeout=self.timeout_scraper,
+                    verify=False,
+                )
+            except requests.exceptions.Timeout:
+                import logging
+                logging.warning("tecnoempleo: timeout on page %d", page)
+                break
+
+            if resp.status_code in (403, 404):
+                break
+            resp.raise_for_status()
+
+            soup = BeautifulSoup(resp.text, "lxml")
+            job_anchors = soup.find_all("a", href=_JOB_HREF_RE)
+            if not job_anchors:
+                break
+
+            for a in job_anchors:
+                href = a.get("href", "")
+                title = a.get_text(strip=True)
+                if not title:
+                    continue
+
+                m = _RF_ID_RE.search(href)
+                external_id = m.group(1) if m else href
+
+                # Container: h3 parent div
+                h3 = a.find_parent("h3")
+                container = h3.parent if h3 else a.parent
+
+                # Company: anchor ending with /re-NNN
+                comp_a = container.find("a", href=_COMPANY_HREF_RE)
+                company_name = comp_a.get_text(strip=True) if comp_a else ""
+
+                # Location + date: in <span> containing <b> with location text
+                location = ""
+                date_str = None
+                for span in container.find_all("span"):
+                    b = span.find("b")
+                    if b:
+                        span_text = span.get_text(" ", strip=True)
+                        location = b.get_text(strip=True)
+                        # Append modality if present (text after the <b>)
+                        rest = span_text[len(location):].strip()
+                        if rest.startswith("("):
+                            paren_end = rest.find(")")
+                            if paren_end != -1:
+                                modality = rest[:paren_end + 1]
+                                location = f"{location} {modality}"
+                        date_str = _parse_date(span_text)
+                        break
+
+                loc_lower = (location or "").lower()
+                is_remote = any(
+                    w in loc_lower
+                    for w in ("remoto", "teletrabajo", "remote")
+                )
+
+                records.append({
+                    "external_id": external_id,
+                    "title": title,
+                    "company_name": company_name,
+                    "url": href,  # already a full URL
+                    "location": location,
+                    "remote": is_remote,
+                    "date_str": date_str,
+                })
+
+            if page < self.max_pages:
+                time.sleep(scraper_delay)
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
-        company = raw.get("company", "") or raw.get("author", "") or ""
-        location = raw.get("location", "") or raw.get("job_location", "") or "Spain"
-
-        combined = (title + " " + location).lower()
-        is_remote = "remoto" in combined or "remote" in combined or "teletrabajo" in combined
-
-        tags = [t.get("term", "") for t in (raw.get("tags") or []) if t.get("term")]
-
         return {
             "source": SOURCE_NAME,
-            "external_id": str(raw.get("id") or raw.get("link", "")),
+            "external_id": raw.get("external_id", ""),
             "title": title,
-            "company_name": company,
+            "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("link", ""),
-            "location": location,
-            "remote": is_remote,
+            "url": raw.get("url") or "",
+            "location": raw.get("location") or "Spain",
+            "remote": raw.get("remote", False),
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(title),
-            "date_posted": _parse_rss_date(raw.get("published") or raw.get("updated", "")),
+            "posting_language": "es",
+            "date_posted": raw.get("date_str"),
             "date_found": date.today().isoformat(),
-            "tags": tags,
+            "tags": [],
             "raw_data": raw,
         }

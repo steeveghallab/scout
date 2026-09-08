@@ -246,7 +246,7 @@ Full cache rules → `src/discovery/CLAUDE.md`
 
 ## Data sources
 
-24 passive source plugins built (E1 + E2) — organised in three tiers
+86 passive source plugins total (E1–E4) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
 3 active sources (company discovery).

@@ -101,10 +101,55 @@ E3 = RSS feeds + one new ATS pattern (TeamTailor). No API keys required.
 |---|---|---|---|---|
 | weworkremotely.py | best_effort | **OK (91)** | RSS | Single all-jobs feed (category feeds all return 301); title format "Company: Title"; always remote=True |
 | teamtailor.py | best_effort | **OK (3+)** | ATS | JSON Feed format (not JSON:API); default slugs: schibsted, softonic; config key `teamtailor.company_slugs` |
-| jobspresso.py | experimental | **BROKEN — RSS dead** | RSS | Site has ~20 live jobs but WordPress RSS returns 0 items; needs HTML scraper (E4) to be useful |
-| nodesk.py | experimental | **BROKEN — no RSS** | RSS | All RSS paths return 404; site likely JS-rendered; needs Playwright scraper (E4/E5) |
-| tecnoempleo.py | experimental | **BROKEN — no RSS** | RSS | All RSS URL patterns return 404; no public API; needs HTML scraper (E4) |
+| jobspresso.py | experimental | **OK (20)** | HTML | WP Job Manager scraper; RSS dead + REST API unreachable from client; 20 jobs first-page (AJAX "load more" requires JS); remote=True for all (remote-only board) |
+| nodesk.py | experimental | **OK (49)** | HTML | BeautifulSoup on li.bt job cards; 49 in server HTML (more loaded via Supabase JS); remote=True for all; salary parsed from "$XK–$YK" text |
+| tecnoempleo.py | experimental | **OK (57)** | HTML | BeautifulSoup on hrefs matching /rf-[hex]; 30/page, ?pagina=N; location from span>b; remote=True when "remoto"/"teletrabajo" in location; posting_language=es |
 | ~~france_travail_rss.py~~ | — | **DELETED** | RSS | Redundant — france_travail.py (E2) already returns FT's own vacancies as employer via their job board API |
+
+## E4 plugins — built + tested 2026-09-08 (HTML scrapers)
+
+E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewritten).
+
+| Plugin file | Tier | Status | Notes |
+|---|---|---|---|
+| jobspresso.py | experimental | **OK (20)** | Rewritten from dead RSS → WP Job Manager HTML scraper; remote=True for all |
+| nodesk.py | experimental | **OK (49)** | Rewritten from dead RSS → BeautifulSoup li.bt selector; remote=True for all |
+| tecnoempleo.py | experimental | **OK (57)** | Rewritten from dead RSS → BeautifulSoup /rf-[hex] selector; posting_language=es |
+| dailyremote.py | best_effort | **OK (150)** | article.lst-card; product jobs category; remote=True for all; ?page=N |
+| remotefr.py | best_effort | **OK (22)** | French remote board; li+a[/emploi-teletravail/]; 22 on first page; posting_language=fr |
+| jobfluent.py | best_effort | **OK (25)** | Barcelona board; h3.offer-title "Title at Company"; salary parsed; location=Barcelona |
+| jobgether.py | best_effort | **OK (107)** | Global remote; div.group cards; /offer/[hex]-[slug]; location excludes last role tag |
+| kairosds.py | experimental | **OK (10)** | Single-company (Kairós DS); section#jobs-*; div.kt-widget4__info cards; requires card!=None guard; posting_language=es |
+| paradigma_digital.py | experimental | **OK (14)** | Single-company (Paradigma Digital); div.grid.pd-accordion links; titles may be truncated with "…"; posting_language=es |
+| dynamite_jobs.py | experimental | **NEEDS_BROWSER** | SPA — server HTML has no job data; probe 2026-09-08 |
+| germantechjobs_de.py | experimental | **NEEDS_BROWSER** | JS shell ~4.7KB; probe 2026-09-08 |
+| swissdevjobs_ch.py | experimental | **NEEDS_BROWSER** | JS shell ~4.7KB; probe 2026-09-08 |
+| jobtic_ch.py | experimental | **NEEDS_BROWSER** | Explicit JS-required message; probe 2026-09-08 |
+| manfred.py | experimental | **NEEDS_BROWSER** | Next.js SPA; config-only __NEXT_DATA__; probe 2026-09-08 |
+| shakers.py | experimental | **NEEDS_BROWSER** | No job links in server HTML; probe 2026-09-08 |
+| fourday_week.py | experimental | **NEEDS_BROWSER** | SPA — nav-only server HTML; probe 2026-09-08 |
+| joinup_ch.py | experimental | **NEEDS_BROWSER** | Apollo GraphQL SPA; ROOT_QUERY only in __NEXT_DATA__; probe 2026-09-08 |
+
+## E4 cont. — Priority 3–6 plugins — 2026-09-08
+
+| Plugin file | Tier | Status | Notes |
+|---|---|---|---|
+| jobteaser.py | best_effort | **OK (22/page)** | Graduate board; li cards; a.get_text=title; texts[0]=company; skip "il y a"/"Candidature simplifiée"; ?locale=fr&page=N |
+| apec_fr.py | experimental | **NEEDS_BROWSER** | Job results JS-rendered; only nav links in server HTML; probe 2026-09-08 |
+| cadremploi.py | experimental | **NEEDS_BROWSER** | Search results JS-rendered; homepage shows 3 detail_offre links only; probe 2026-09-08 |
+| hellowork.py | experimental | **NEEDS_BROWSER** | 606KB page, 0 job links in server HTML; probe 2026-09-08 |
+| lesjeudis.py | experimental | **NEEDS_BROWSER** | 198KB page, 0 job links; probe 2026-09-08 |
+| meteojob.py | experimental | **NEEDS_BROWSER** | 531KB page, 0 job links; probe 2026-09-08 |
+| regionsjob.py | experimental | **NEEDS_BROWSER** | 276KB, only category links in server HTML; probe 2026-09-08 |
+| chooseyourboss.py | experimental | **NEEDS_BROWSER** | 60KB, only filter links; probe 2026-09-08 |
+| jobijoba_fr.py | experimental | **NEEDS_BROWSER** | 109KB, only category links; probe 2026-09-08 |
+| jobrapido_fr.py | experimental | **NEEDS_BROWSER** | 356KB, 0 job links; probe 2026-09-08 |
+
+**P4 — French agencies/freelance (all NEEDS_BROWSER, probe 2026-09-08):** licorne_society (connection error), wefiit (404), urban_linker (connection error), aravati (404), ageelink (JS listings), millenials_io (404), hibyrd (connection error), robert_walters_fr (404 on listing URL), pagepersonnel_fr (200 but 0 job links in HTML), getpro (connection error), comet (job page 404), lehibou (404), collective_work (Next.js SPA 793KB), cremedelacreme (404).
+
+**P5 — Community boards (all NEEDS_BROWSER or unverified, skeletons only):** scrum_league, frenchproduit, agile_france, la_french_tech, product_led_alliance, women_in_product, reforge_jobs, talroo.
+
+**P6 — High-risk (all NEEDS_BROWSER, ToS/anti-bot, skeletons only):** indeed_es, indeed_fr, glassdoor, wellfound, lennys_jobs, jobs_ch, tietalent, jobup_ch, talent_com_fr. Also: remote_es_list (two-approach: parse list page OR scrape individual boards listed).
 
 ## Failure mode
 

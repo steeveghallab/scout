@@ -1,0 +1,134 @@
+"""Jobfluent — Barcelona-focused job board.
+
+Server-rendered. 339 jobs all loaded at once (no pagination — page says "All results loaded").
+Job title links are <h3 class="offer-title"><a> with text "Title at Company".
+All jobs are Barcelona-based (may include remote options). posting_language = "es".
+"""
+
+import re
+import requests
+from datetime import date
+
+from bs4 import BeautifulSoup
+from discovery.base import BaseSource
+
+SOURCE_NAME = "jobfluent"
+SOURCE_TIER = "best_effort"
+MIN_EXPECTED_RESULTS = 10
+NEEDS_BROWSER = False
+
+_BASE_URL = "https://www.jobfluent.com"
+_JOBS_URL = "https://www.jobfluent.com/jobs-barcelona"
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+}
+_SALARY_AMOUNT_RE = re.compile(r"[\d.,]+")
+
+
+def _parse_salary_es(text: str) -> tuple[int | None, int | None]:
+    """'60.000 € - 85.000 €' → (60000, 85000). Handles ES number format (. as thousands sep)."""
+    nums = _SALARY_AMOUNT_RE.findall(text.replace(".", ""))
+    ints = []
+    for n in nums:
+        try:
+            ints.append(int(n))
+        except ValueError:
+            pass
+    if not ints:
+        return None, None
+    return ints[0], ints[1] if len(ints) > 1 else None
+
+
+class JobfluentSource(BaseSource):
+
+    def fetch(self, profile: dict) -> list[dict]:
+        cached = self._load_cache()
+        if cached is not None:
+            return cached
+
+        try:
+            resp = requests.get(
+                _JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper, verify=False
+            )
+            resp.raise_for_status()
+        except requests.exceptions.Timeout:
+            import logging
+            logging.warning("jobfluent: request timed out")
+            return []
+
+        soup = BeautifulSoup(resp.text, "lxml")
+        records = []
+
+        for h3 in soup.find_all("h3", class_="offer-title"):
+            a = h3.find("a", href=lambda h: h and "/jobs/" in h)
+            if not a:
+                continue
+            raw_text = a.get_text(strip=True)
+            href = a.get("href", "")
+            slug = href.split("/jobs/")[-1].split("?")[0] if "/jobs/" in href else href
+
+            # Split "Title at Company" — split on last " at "
+            if " at " in raw_text:
+                parts = raw_text.rsplit(" at ", 1)
+                title = parts[0].strip()
+                company_name = parts[1].strip()
+            else:
+                title = raw_text
+                company_name = ""
+
+            if not title:
+                continue
+
+            # Salary: span.salary > span.text-dark
+            parent_div = h3.parent
+            salary_min, salary_max = None, None
+            currency = None
+            salary_span = parent_div.find("span", class_="salary")
+            if salary_span:
+                salary_text = salary_span.get_text(strip=True)
+                salary_min, salary_max = _parse_salary_es(salary_text)
+                if salary_min:
+                    currency = "EUR"
+
+            # Date: span.published-date
+            date_span = parent_div.find("span", class_="published-date")
+            date_text = date_span.get_text(strip=True) if date_span else ""
+
+            records.append({
+                "external_id": slug,
+                "title": title,
+                "company_name": company_name,
+                "url": _BASE_URL + href if href.startswith("/") else href,
+                "salary_min": salary_min,
+                "salary_max": salary_max,
+                "salary_currency": currency,
+                "date_raw": date_text,
+            })
+
+        self._save_cache(records)
+        return records
+
+    def normalize(self, raw: dict) -> dict:
+        title = raw.get("title", "")
+        return {
+            "source": SOURCE_NAME,
+            "external_id": raw.get("external_id", ""),
+            "title": title,
+            "company_name": raw.get("company_name") or "",
+            "company_domain": None,
+            "url": raw.get("url") or "",
+            "location": "Barcelona",
+            "remote": False,
+            "salary_min": raw.get("salary_min"),
+            "salary_max": raw.get("salary_max"),
+            "salary_currency": raw.get("salary_currency"),
+            "posting_language": "es",
+            "date_posted": None,  # "added N days ago" — no absolute date
+            "date_found": date.today().isoformat(),
+            "tags": [],
+            "raw_data": raw,
+        }
