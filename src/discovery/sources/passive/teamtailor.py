@@ -126,5 +126,9 @@ class TeamtailorSource(BaseSource):
             "date_posted": date_str,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

@@ -138,5 +138,9 @@ class FranceTravailSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [raw.get("typeContratLibelle", "")] if raw.get("typeContratLibelle") else [],
+            "apply_url": None,   # TODO: verify when API key available
+            "contact_email": None,  # TODO: verify when API key available
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

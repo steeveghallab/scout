@@ -89,5 +89,9 @@ class FindworkSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": keywords_list if isinstance(keywords_list, list) else [],
+            "apply_url": None,   # TODO: verify when API key available
+            "contact_email": None,  # TODO: verify when API key available
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

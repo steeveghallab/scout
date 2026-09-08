@@ -140,5 +140,9 @@ class NodeskSource(BaseSource):
             "date_posted": None,  # Relative dates ("Today", "4d") — no absolute date
             "date_found": date.today().isoformat(),
             "tags": [],
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

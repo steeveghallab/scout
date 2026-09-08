@@ -82,5 +82,9 @@ class LeverSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []),
+            "apply_url": raw.get("applyUrl"),
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

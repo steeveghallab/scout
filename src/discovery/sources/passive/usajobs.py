@@ -121,5 +121,9 @@ class UsaJobsSource(BaseSource):
             "date_posted": close_date,  # USAJobs returns close date, not open date
             "date_found": date.today().isoformat(),
             "tags": [c.get("Name", "") for c in (descriptor.get("JobCategory") or []) if c.get("Name")],
+            "apply_url": None,   # TODO: verify when API key available
+            "contact_email": None,  # TODO: verify when API key available
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

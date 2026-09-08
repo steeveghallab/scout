@@ -182,3 +182,14 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
   regardless of country — the filter is per-job, not per-source.
 - `date_posted`: source date if available. `date_found` = today's **local calendar date**.
 - `raw_data`: always the complete original record dict, set before normalization.
+
+### Contact fields — present in every normalized record, `null` when not provided
+
+| Field | Source(s) with real data | Notes |
+|---|---|---|
+| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
+| `contact_email` | recruitee (`mailbox_email`) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
+| `contact_name` | none currently | No tested source exposes a named recruiter in listing-page data. |
+| `contact_phone` | none currently | No tested source exposes a phone number in listing-page data. |
+
+E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) have `apply_url` and `contact_email` set to `null` with a `# TODO: verify when API key available` comment — update after testing with real keys.

@@ -78,5 +78,9 @@ class RecruiteeSource(BaseSource):
             "date_posted": (raw.get("created_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []),
+            "apply_url": raw.get("careers_apply_url"),
+            "contact_email": raw.get("mailbox_email"),
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

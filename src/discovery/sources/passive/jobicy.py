@@ -51,5 +51,9 @@ class JobicySource(BaseSource):
             "date_posted": (raw.get("pubDate") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []),
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

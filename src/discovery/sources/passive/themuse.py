@@ -92,5 +92,9 @@ class TheMuseSource(BaseSource):
             "date_posted": pub_date,
             "date_found": date.today().isoformat(),
             "tags": [c["name"] for c in categories if c.get("name")],
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

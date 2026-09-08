@@ -82,5 +82,9 @@ class WeworkremotelySource(BaseSource):
             "date_posted": _parse_rss_date(raw.get("published") or raw.get("updated", "")),
             "date_found": date.today().isoformat(),
             "tags": tags,
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

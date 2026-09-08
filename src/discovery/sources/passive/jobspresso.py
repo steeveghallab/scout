@@ -121,5 +121,9 @@ class JobspressoSource(BaseSource):
             "date_posted": _parse_relative_date(raw.get("date_raw", "")),
             "date_found": date.today().isoformat(),
             "tags": [raw.get("tag")] if raw.get("tag") else [],
+            "apply_url": None,
+            "contact_email": None,
+            "contact_name": None,
+            "contact_phone": None,
             "raw_data": raw,
         }

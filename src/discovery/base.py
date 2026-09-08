@@ -28,7 +28,18 @@ class BaseSource(ABC):
 
     @abstractmethod
     def normalize(self, raw: dict) -> dict:
-        """Normalize one raw record to Scout's job schema."""
+        """Normalize one raw record to Scout's job schema.
+
+        Required fields: source, external_id, title, company_name, company_domain,
+        url, location, remote, salary_min, salary_max, salary_currency,
+        posting_language, date_posted, date_found, tags, raw_data.
+
+        Contact fields (null when not provided by source):
+          apply_url     — direct application form URL (distinct from job posting url)
+          contact_email — recruiter / HR inbox / ATS mailbox email
+          contact_name  — recruiter or hiring manager name
+          contact_phone — phone number
+        """
         ...
 
     def run(self, profile: dict) -> list[dict]:
