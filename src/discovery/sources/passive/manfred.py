@@ -1,24 +1,29 @@
-"""Manfred — Playwright browser plugin.
+"""Manfred — public REST API (no browser needed).
 
-NEEDS_BROWSER: Next.js SPA — __NEXT_DATA__ contains only config, no jobs.
-After render: Spanish tech job marketplace listings.
+API: https://www.getmanfred.com/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC
+Returns a list of active offers. Spanish tech marketplace.
+remote = remotePercentage == 100. Job URL: /es/job-offers/{id}/{slug}
 """
 
+import json
 import re
+import urllib.request
+import urllib.error
 from datetime import date
 
-from bs4 import BeautifulSoup
-
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "manfred"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
-NEEDS_BROWSER = True
+MIN_EXPECTED_RESULTS = 5
+NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.getmanfred.com"
-_JOBS_URL = f"{_BASE_URL}/ofertas-empleo"
+_API_URL = f"{_BASE_URL}/api/v2/public/offers"
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0",
+    "Accept": "application/json",
+}
 
 
 class ManfredSource(BaseSource):
@@ -29,98 +34,87 @@ class ManfredSource(BaseSource):
             return cached
 
         records = []
-        seen = set()
-
-        try:
-            for page in range(1, self.max_pages + 1):
-                url = f"{_JOBS_URL}?page={page}" if page > 1 else _JOBS_URL
-                html = fetch_rendered(url, timeout=25000)
-                soup = BeautifulSoup(html, "lxml")
-
-                # Next.js typically renders into article or div elements
-                cards = (
-                    soup.select("article[class*='job']")
-                    or soup.select("article[class*='offer']")
-                    or soup.select("[class*='JobCard']")
-                    or soup.select("[class*='OfferCard']")
-                    or soup.select("[class*='job-card']")
-                    or soup.select("[class*='offer-card']")
-                    or soup.select("li[class*='job']")
-                    or soup.select("li[class*='offer']")
-                    or []
-                )
-
-                if not cards:
-                    # Fallback: hrefs to /oferta/ or /job/ or /empleo/
-                    links = soup.find_all("a", href=re.compile(r"/(oferta|job|empleo)/"))
-                    if not links:
-                        break
-                    for a in links:
-                        href = a.get("href", "")
-                        if href and href not in seen:
-                            seen.add(href)
-                            records.append({"_html": str(a.parent), "_href": href, "_page": page})
+        for lang in ["ES", "EN"]:
+            url = f"{_API_URL}?lang={lang}&onlyActive=true&currency=%E2%82%AC"
+            try:
+                req = urllib.request.Request(url, headers=_HEADERS)
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    data = json.loads(r.read())
+                if not isinstance(data, list):
                     continue
+                for offer in data:
+                    offer["_lang"] = lang
+                    records.append(offer)
+            except urllib.error.HTTPError as e:
+                print(f"  WARN [{SOURCE_NAME}] lang={lang}: HTTP {e.code}")
+            except Exception as e:
+                print(f"  WARN [{SOURCE_NAME}] lang={lang}: {e}")
 
-                page_count = 0
-                for card in cards:
-                    link = card.find("a", href=re.compile(r"/(oferta|job|empleo|offer)/"))
-                    if not link:
-                        link = card.find("a", href=True)
-                    href = (link["href"] if link else "").strip()
-                    if not href or href in seen:
-                        continue
-                    seen.add(href)
-                    records.append({"_html": str(card), "_href": href, "_page": page})
-                    page_count += 1
+        # deduplicate by id (ES and EN might overlap)
+        seen_ids: set = set()
+        deduped = []
+        for r in records:
+            if r.get("id") not in seen_ids:
+                seen_ids.add(r.get("id"))
+                deduped.append(r)
 
-                if page_count == 0:
-                    break
-
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
-            return []
-
-        self._save_cache(records)
-        return records
+        self._save_cache(deduped)
+        return deduped
 
     def normalize(self, raw: dict) -> dict:
-        soup = BeautifulSoup(raw.get("_html", ""), "lxml")
-        href = raw.get("_href", "")
+        offer_id = raw.get("id")
+        slug = raw.get("slug", "")
+        position = raw.get("position", "")
+        remote_pct = raw.get("remotePercentage", 0)
+        remote = remote_pct == 100
+        is_freelance = raw.get("isFreelance", False)
 
-        title_el = soup.find(["h2", "h3", "h4"]) or soup.find(class_=re.compile("title|position|puesto", re.I))
-        title = title_el.get_text(strip=True) if title_el else ""
+        # Location
+        locations = raw.get("locations") or []
+        location = ", ".join(str(loc) for loc in locations) if locations else ""
+        if not location and remote:
+            location = "Remote"
 
-        company_el = soup.find(class_=re.compile("company|empresa|employer", re.I))
-        company = company_el.get_text(strip=True) if company_el else ""
+        # Company
+        company = ""
+        co = raw.get("company")
+        if isinstance(co, dict):
+            company = co.get("name", "") or ""
+            company_domain = co.get("web", "") or None
+        else:
+            company_domain = None
 
-        location_el = soup.find(class_=re.compile("location|ciudad|city|ubicacion", re.I))
-        location = location_el.get_text(strip=True) if location_el else "Spain"
+        # URL
+        url = f"{_BASE_URL}/es/job-offers/{offer_id}/{slug}" if offer_id and slug else ""
 
-        url = (_BASE_URL + href) if href.startswith("/") else href
-        external_id = href.rstrip("/").split("/")[-1]
+        # Salary
+        sal_from = raw.get("salaryFrom") or 0
+        sal_to = raw.get("salaryTo") or 0
+        currency = raw.get("currency", "EUR") or "EUR"
+        if currency == "€":
+            currency = "EUR"
+        salary_min = sal_from if sal_from and sal_from > 0 else None
+        salary_max = sal_to if sal_to and sal_to > 0 else None
 
-        remote = bool(re.search(r"remote|remoto|teletrabajo|distributed", (location + title).lower()))
+        # Date
+        updated = (raw.get("updatedAt") or "")[:10] or None
 
         return {
             "source": SOURCE_NAME,
-            "external_id": external_id,
-            "title": title,
+            "external_id": str(offer_id) if offer_id else slug,
+            "title": position,
             "company_name": company,
-            "company_domain": None,
+            "company_domain": company_domain,
             "url": url,
             "location": location,
             "remote": remote,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": currency if (salary_min or salary_max) else None,
             "posting_language": "es",
-            "date_posted": None,
+            "date_posted": updated,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": ["freelance"] if is_freelance else [],
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

@@ -1,30 +1,41 @@
-"""Shared browser helper for NEEDS_BROWSER plugins.
+"""Shared browser helper for NEEDS_BROWSER plugins."""
 
-All browser-dependent plugins import fetch_rendered() from here.
-If Playwright is not installed, BrowserNotAvailableError is raised so the
-plugin can return [] cleanly rather than crashing the whole run.
-"""
+_CONSENT_SELECTORS = [
+    # Axeptio (wttj) — "OK for me" / "Accept all" button (appears async after page load)
+    "#axeptio_btn_acceptAll",
+    ".axeptio_btn_acceptAll",
+    "[data-qa='cookie-btn-acceptAll']",
+    # CybotCookiebot (manfred)
+    "#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll",
+    "#CybotCookiebotDialogBodyButtonAccept",
+    # OneTrust (common)
+    "#onetrust-accept-btn-handler",
+    ".onetrust-accept-btn-handler",
+    # Generic patterns (last resort)
+    "button[id*='accept-all']",
+    "button[class*='accept-all']",
+    "button[class*='acceptAll']",
+]
+
+_CONSENT_WAIT_MS = 5000  # max wait for any consent button to appear
 
 
 class BrowserNotAvailableError(Exception):
     pass
 
 
-def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000) -> str:
+def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
+                   dismiss_consent: bool = True) -> str:
     """Return fully rendered HTML for url.
-
-    Launches Chromium in headless mode, navigates to url, waits for network
-    idle (and optionally for a CSS selector to appear), then returns the page
-    HTML as a string.
 
     Args:
         url: page to fetch
         wait_for: CSS selector to wait for before returning (optional)
         timeout: milliseconds to wait for navigation / selector (default 15000)
+        dismiss_consent: try to click common GDPR consent buttons (default True)
 
     Raises:
         BrowserNotAvailableError: if playwright is not installed
-        Exception: propagated from Playwright on timeout / nav error
     """
     try:
         from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
@@ -41,15 +52,37 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000) -> str:
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) "
                     "Chrome/120.0.0.0 Safari/537.36"
-                )
+                ),
+                viewport={"width": 1280, "height": 800},
             )
             page = context.new_page()
             page.goto(url, wait_until="networkidle", timeout=timeout)
+
+            if dismiss_consent:
+                # Try each selector — give each up to _CONSENT_WAIT_MS to appear,
+                # since consent widgets often load async after the page.
+                for sel in _CONSENT_SELECTORS:
+                    try:
+                        page.wait_for_selector(sel, timeout=_CONSENT_WAIT_MS)
+                        btn = page.locator(sel).first
+                        # Use JavaScript click to bypass viewport constraints
+                        page.evaluate(f"document.querySelector({sel!r})?.click()")
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=8000)
+                        except PWTimeout:
+                            pass
+                        break
+                    except PWTimeout:
+                        continue
+                    except Exception:
+                        continue
+
             if wait_for:
                 try:
                     page.wait_for_selector(wait_for, timeout=timeout)
                 except PWTimeout:
-                    pass  # soft — return whatever rendered so far
+                    pass
+
             return page.content()
         finally:
             browser.close()

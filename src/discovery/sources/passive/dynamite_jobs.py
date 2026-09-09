@@ -1,7 +1,8 @@
 """Dynamite Jobs — Playwright browser plugin.
 
-NEEDS_BROWSER: SPA — server HTML has no job listings.
-After render: remote job cards (all listings are remote).
+NEEDS_BROWSER: React SPA. Jobs render as li.result-item elements.
+Job URL is in <h2 href="..."> (React component renders href on h2).
+All listings are remote by design.
 """
 
 import re
@@ -14,10 +15,10 @@ from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "dynamite_jobs"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
+MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = True
 
-_BASE_URL = "https://www.dynamitejobs.com"
+_BASE_URL = "https://dynamitejobs.com"
 _JOBS_URL = f"{_BASE_URL}/remote-jobs"
 
 
@@ -37,37 +38,25 @@ class DynamiteJobsSource(BaseSource):
                 html = fetch_rendered(url, timeout=25000)
                 soup = BeautifulSoup(html, "lxml")
 
-                # Try common job card selectors for this type of SPA board
-                cards = (
-                    soup.select("div.job-listing")
-                    or soup.select("article.job")
-                    or soup.select("li.job")
-                    or soup.select("[class*='JobCard']")
-                    or soup.select("[class*='job-card']")
-                    or soup.select("[class*='listing']")
-                    or []
-                )
-
-                if not cards:
-                    # Fallback: anchor tags linking to /job/ or /remote-job/
-                    links = soup.find_all("a", href=re.compile(r"/job"))
-                    for a in links:
-                        href = a.get("href", "")
-                        if href and href not in seen:
-                            seen.add(href)
-                            records.append({"_html": str(a.parent), "_href": href, "_page": page})
-                    if not links:
-                        break
-                    continue
+                items = soup.select("li.result-item")
+                if not items:
+                    break
 
                 page_count = 0
-                for card in cards:
-                    link = card.find("a", href=re.compile(r"/job"))
-                    href = (link["href"] if link else "").strip()
+                for item in items:
+                    # Job URL is on the h2 href attribute (React Link component)
+                    h2 = item.find("h2", href=True)
+                    if not h2:
+                        continue
+                    href = h2.get("href", "").strip()
                     if not href or href in seen:
                         continue
                     seen.add(href)
-                    records.append({"_html": str(card), "_href": href, "_page": page})
+                    records.append({
+                        "_html": str(item),
+                        "_href": href,
+                        "_page": page,
+                    })
                     page_count += 1
 
                 if page_count == 0:
@@ -87,14 +76,26 @@ class DynamiteJobsSource(BaseSource):
         soup = BeautifulSoup(raw.get("_html", ""), "lxml")
         href = raw.get("_href", "")
 
-        title_el = soup.find(["h2", "h3", "h4"]) or soup.find(class_=re.compile("title|position", re.I))
-        title = title_el.get_text(strip=True) if title_el else ""
+        # Title from h2 text
+        h2 = soup.find("h2")
+        title = h2.get_text(strip=True) if h2 else ""
 
-        company_el = soup.find(class_=re.compile("company|employer", re.I))
-        company = company_el.get_text(strip=True) if company_el else ""
+        # Company name: typically the second significant text block after the title
+        # Structure: h2(title) | company | contract + salary | location | tags
+        text_blocks = [t.strip() for t in soup.stripped_strings if len(t.strip()) > 2]
+        company = text_blocks[1] if len(text_blocks) > 1 else ""
 
-        location_el = soup.find(class_=re.compile("location|region", re.I))
-        location = location_el.get_text(strip=True) if location_el else "Remote"
+        # Salary: match "$Xk" or "$X.Xk - $Xk" patterns
+        raw_text = soup.get_text(" ", strip=True)
+        sal_match = re.search(r"\$([\d,.]+k?)\s*(?:per month|-\s*\$([\d,.]+k?))", raw_text, re.I)
+        salary_text = sal_match.group(0) if sal_match else ""
+
+        # Location tags (e.g. "Latin America", "Europe", "United States")
+        location_parts = []
+        for t in text_blocks:
+            if re.search(r"America|Europe|Asia|Canada|United States|Mexico|Africa|Worldwide|Global|Anywhere", t, re.I):
+                location_parts.append(t)
+        location = ", ".join(location_parts[:3]) or "Remote"
 
         url = (_BASE_URL + href) if href.startswith("/") else href
         external_id = href.rstrip("/").split("/")[-1]

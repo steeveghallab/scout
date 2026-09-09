@@ -122,8 +122,8 @@ E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY
 | personio.py | best_effort | **OK** | 1 | Tokens: fever, preply; XML uses `<position>` tags, `.com` domain first |
 | lever.py | core | **OK** | 19 | Tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
 | ashby.py | core | **OK (0 jobs)** | 0 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen |
-| wttj.py | experimental | **BUILT (UNVERIFIED)** | — | E11 — Playwright fetch; li[data-testid='search-results-list-item']; NEEDS TESTING |
-| working_nomads.py | experimental | **BUILT (UNVERIFIED)** | — | E11 — Playwright fetch; AngularJS category URLs; NEEDS TESTING |
+| wttj.py | experimental | **DEAD** | — | E11 — WTTJ replaced public job search with profile-matching funnel in 2026; anonymous browsing removed; confirmed 2026-09-09 |
+| working_nomads.py | experimental | **PAYWALL** | — | E11 — PM category behind premium subscription; returns [] immediately |
 
 ### E2 plugins — built 2026-09-07 (8 sources)
 
@@ -168,14 +168,14 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | jobgether.py | best_effort | **OK (107)** | Global remote; div.group cards; /offer/[hex]-[slug]; location excludes last role tag |
 | kairosds.py | experimental | **OK (10)** | Single-company (Kairós DS); section#jobs-*; div.kt-widget4__info cards; requires card!=None guard; posting_language=es |
 | paradigma_digital.py | experimental | **OK (14)** | Single-company (Paradigma Digital); div.grid.pd-accordion links; titles may be truncated with "…"; posting_language=es |
-| dynamite_jobs.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; fallback link extraction; all remote=True; NEEDS TESTING |
-| germantechjobs_de.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /jobs/product-manager URL; de lang; NEEDS TESTING |
-| swissdevjobs_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; same JS-shell pattern as germantechjobs; NEEDS TESTING |
-| jobtic_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; keyword query in URL; Swiss locations; NEEDS TESTING |
-| manfred.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /oferta/ link pattern; es lang; NEEDS TESTING |
-| shakers.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /job/ and /project/ links; es lang; NEEDS TESTING |
-| fourday_week.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; all remote=True; NEEDS TESTING |
-| joinup_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; tries __APOLLO_STATE__ first, then DOM cards; NEEDS TESTING |
+| dynamite_jobs.py | experimental | **OK (80)** | E11 — Playwright; li.result-item cards; h2[href] for job URL; all remote=True; 16/page × 5 pages |
+| germantechjobs_de.py | experimental | **OK (26 raw / 0 kept)** | E11 — Playwright; LD+JSON ItemList; URL /jobs/all/all; de lang; all filtered (German office) |
+| swissdevjobs_ch.py | experimental | **OK (28 raw / 0 kept)** | E11 — Playwright; LD+JSON ItemList; URL /jobs; all filtered (Swiss office) |
+| jobtic_ch.py | experimental | **DEAD** | E11 — headless detection; renders "JavaScript required" even with Playwright; confirmed 2026-09-09 |
+| manfred.py | experimental | **OK (9)** | E11 — REST API /api/v2/public/offers; no browser needed; remotePercentage==100 → remote; es lang; 18 raw |
+| shakers.py | experimental | **DEAD** | E11 — shakers.com is now a Virginia restaurant; Spanish freelance platform gone |
+| fourday_week.py | experimental | **OK (52)** | E11 — Playwright; div[data-testid='job-card']; company from href slug; all remote=True |
+| joinup_ch.py | experimental | **DEAD** | E11 — domain returns 404 on all URLs including homepage |
 
 ### E4 cont. — Priority 3–6 plugins — 2026-09-08
 
