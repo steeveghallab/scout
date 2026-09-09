@@ -19,6 +19,16 @@ at startup — no manual registration. To add a source: drop a file in `sources/
 
 Active track sources live in `src/discovery/sources/active/` — same pattern.
 
+## Source tiers
+
+Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + best_effort**.
+
+- **core** — APIs, stable contracts, low breakage risk. Expected to work every run.
+- **best_effort** — scrapers/RSS with reasonable stability. Allowed to fail or return 0 often;
+  failures are warnings, not errors.
+- **experimental** — **off by default**, `--include-experimental` to run. Aggressive anti-bot,
+  brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
+
 ## base.py — interface every fetcher must implement
 
 ```python
@@ -37,6 +47,20 @@ class BaseSource:
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
     so two genuinely different postings can never collide on a null domain + shared title.
 
+## Failure mode
+
+- **Soft fail per source.** Timeout, HTTP error, parse error, missing browser → clear warning,
+  continue with the rest. Never abort the whole run for one source.
+- Timeouts: 10s APIs / 15s scrapers — from config, never hardcoded.
+- **Retries:** APIs — 1 retry with exponential backoff on timeout/5xx only. Scrapers — no retry;
+  wait `network.scraper_delay_seconds` between requests to the same domain.
+- **Silent-breakage detection:** a source that returns 0 records on an otherwise-OK response
+  (or fewer than `MIN_EXPECTED_RESULTS` on a normal run) is logged `SUSPECT`, distinct from
+  `OK: 0 new`. A per-source consecutive-`SUSPECT` counter is persisted; after 3 consecutive
+  runs the end-of-run summary prints `⚠ <source> may be broken`.
+- Print a per-source status line at the end of every run: `OK: N new` / `OK: 0 new` /
+  `SUSPECT: 0 records` / `FAIL: <reason>` / `SKIPPED: <reason>`.
+
 ## Cache rules
 
 - Cache path: `cache/passive/<source_name>_<YYYY-MM-DD>.json`
@@ -45,17 +69,40 @@ class BaseSource:
   empty bodies, or a 200 that yields 0 parseable records (that path is flagged, not cached).
 - `--refresh` flag bypasses cache for this run only.
 
-## Source tiers
+## Normalization rules
 
-Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + best_effort**.
+- Salary: extract min/max/currency from free-text if necessary. `null` if not parseable — never guess.
+- `posting_language`: detect from title/description — `en`, `fr`, `es`.
+- `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
+- **Keep filter:** after normalizing, drop the job unless `remote is True` **or** its `location`
+  matches a profile `locations` entry (e.g. "Barcelona"). Every non-experimental source runs
+  regardless of country — the filter is per-job, not per-source.
+- `date_posted`: source date if available. `date_found` = today's **local calendar date**.
+- `raw_data`: always the complete original record dict, set before normalization.
 
-- **core** — APIs, stable contracts, low breakage risk. Expected to work every run.
-- **best_effort** — scrapers/RSS with reasonable stability. Allowed to fail or return 0 often;
-  failures are warnings, not errors.
-- **experimental** — **off by default**, `--include-experimental` to run. Aggressive anti-bot,
-  brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
+### Contact fields — present in every normalized record, `null` when not provided
 
-## Per-source table — E1 plugins (built as of 2026-09-07)
+| Field | Source(s) with real data | Notes |
+|---|---|---|
+| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
+| `contact_email` | recruitee (`mailbox_email`) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
+| `contact_name` | none currently | No tested source exposes a named recruiter in listing-page data. |
+| `contact_phone` | none currently | No tested source exposes a phone number in listing-page data. |
+
+E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) have `apply_url` and `contact_email` set to `null` with a `# TODO: verify when API key available` comment — update after testing with real keys.
+
+## deduplicator.py
+
+- Checks `dedup_hash` against the `jobs` table UNIQUE constraint.
+- On collision: skip silently + increment counter.
+- Print total skipped at end: "X duplicates skipped across all sources."
+- Dedup is cross-source and cross-run — checks full DB, not just current run.
+
+---
+
+## Per-source status — reference appendix
+
+### E1 plugins (built as of 2026-09-07)
 
 E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY-MM-DD.json`.
 
@@ -75,10 +122,10 @@ E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY
 | personio.py | best_effort | **OK** | 1 | Tokens: fever, preply; XML uses `<position>` tags, `.com` domain first |
 | lever.py | core | **OK** | 19 | Tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
 | ashby.py | core | **OK (0 jobs)** | 0 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen |
-| wttj.py | experimental | **NEEDS_BROWSER** | — | Next.js SPA — no data in server HTML |
-| working_nomads.py | experimental | **NEEDS_BROWSER** | — | AngularJS SPA — RSS URL returns HTML not XML |
+| wttj.py | experimental | **BUILT (UNVERIFIED)** | — | E11 — Playwright fetch; li[data-testid='search-results-list-item']; NEEDS TESTING |
+| working_nomads.py | experimental | **BUILT (UNVERIFIED)** | — | E11 — Playwright fetch; AngularJS category URLs; NEEDS TESTING |
 
-## E2 plugins — built 2026-09-07 (8 sources)
+### E2 plugins — built 2026-09-07 (8 sources)
 
 E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_YYYY-MM-DD.json`.
 
@@ -93,7 +140,7 @@ E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_Y
 | usajobs.py | best_effort | **UNVERIFIED** | `usajobs.api_key` + `usajobs.user_agent` | US federal only; `RemoteIndicator=True` filter; date_posted = close date |
 | job_room_swiss.py | best_effort | **UNVERIFIED** | `apify.api_key` | Official API requires SECO approval — uses Apify actor `studio-amba~job-room-ch-scraper` instead; no salary |
 
-## E3 plugins — built + tested 2026-09-08 (5 sources; 1 deleted)
+### E3 plugins — built + tested 2026-09-08 (5 sources; 1 deleted)
 
 E3 = RSS feeds + one new ATS pattern (TeamTailor). No API keys required.
 
@@ -106,7 +153,7 @@ E3 = RSS feeds + one new ATS pattern (TeamTailor). No API keys required.
 | tecnoempleo.py | experimental | **OK (57)** | HTML | BeautifulSoup on hrefs matching /rf-[hex]; 30/page, ?pagina=N; location from span>b; remote=True when "remoto"/"teletrabajo" in location; posting_language=es |
 | ~~france_travail_rss.py~~ | — | **DELETED** | RSS | Redundant — france_travail.py (E2) already returns FT's own vacancies as employer via their job board API |
 
-## E4 plugins — built + tested 2026-09-08 (HTML scrapers)
+### E4 plugins — built + tested 2026-09-08 (HTML scrapers)
 
 E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewritten).
 
@@ -121,16 +168,16 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | jobgether.py | best_effort | **OK (107)** | Global remote; div.group cards; /offer/[hex]-[slug]; location excludes last role tag |
 | kairosds.py | experimental | **OK (10)** | Single-company (Kairós DS); section#jobs-*; div.kt-widget4__info cards; requires card!=None guard; posting_language=es |
 | paradigma_digital.py | experimental | **OK (14)** | Single-company (Paradigma Digital); div.grid.pd-accordion links; titles may be truncated with "…"; posting_language=es |
-| dynamite_jobs.py | experimental | **NEEDS_BROWSER** | SPA — server HTML has no job data; probe 2026-09-08 |
-| germantechjobs_de.py | experimental | **NEEDS_BROWSER** | JS shell ~4.7KB; probe 2026-09-08 |
-| swissdevjobs_ch.py | experimental | **NEEDS_BROWSER** | JS shell ~4.7KB; probe 2026-09-08 |
-| jobtic_ch.py | experimental | **NEEDS_BROWSER** | Explicit JS-required message; probe 2026-09-08 |
-| manfred.py | experimental | **NEEDS_BROWSER** | Next.js SPA; config-only __NEXT_DATA__; probe 2026-09-08 |
-| shakers.py | experimental | **NEEDS_BROWSER** | No job links in server HTML; probe 2026-09-08 |
-| fourday_week.py | experimental | **NEEDS_BROWSER** | SPA — nav-only server HTML; probe 2026-09-08 |
-| joinup_ch.py | experimental | **NEEDS_BROWSER** | Apollo GraphQL SPA; ROOT_QUERY only in __NEXT_DATA__; probe 2026-09-08 |
+| dynamite_jobs.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; fallback link extraction; all remote=True; NEEDS TESTING |
+| germantechjobs_de.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /jobs/product-manager URL; de lang; NEEDS TESTING |
+| swissdevjobs_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; same JS-shell pattern as germantechjobs; NEEDS TESTING |
+| jobtic_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; keyword query in URL; Swiss locations; NEEDS TESTING |
+| manfred.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /oferta/ link pattern; es lang; NEEDS TESTING |
+| shakers.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; /job/ and /project/ links; es lang; NEEDS TESTING |
+| fourday_week.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; all remote=True; NEEDS TESTING |
+| joinup_ch.py | experimental | **BUILT (UNVERIFIED)** | E11 — Playwright fetch; tries __APOLLO_STATE__ first, then DOM cards; NEEDS TESTING |
 
-## E4 cont. — Priority 3–6 plugins — 2026-09-08
+### E4 cont. — Priority 3–6 plugins — 2026-09-08
 
 | Plugin file | Tier | Status | Notes |
 |---|---|---|---|
@@ -170,46 +217,3 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | indeed_es.py | **NEEDS_BROWSER + ToS risk** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. |
 | indeed_fr.py | **NEEDS_BROWSER + ToS risk** | Same as indeed_es. |
 | glassdoor.py | **NEEDS_BROWSER + ToS risk** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. |
-
-## Failure mode
-
-- **Soft fail per source.** Timeout, HTTP error, parse error, missing browser → clear warning,
-  continue with the rest. Never abort the whole run for one source.
-- Timeouts: 10s APIs / 15s scrapers — from config, never hardcoded.
-- **Retries:** APIs — 1 retry with exponential backoff on timeout/5xx only. Scrapers — no retry;
-  wait `network.scraper_delay_seconds` between requests to the same domain.
-- **Silent-breakage detection:** a source that returns 0 records on an otherwise-OK response
-  (or fewer than `MIN_EXPECTED_RESULTS` on a normal run) is logged `SUSPECT`, distinct from
-  `OK: 0 new`. A per-source consecutive-`SUSPECT` counter is persisted; after 3 consecutive
-  runs the end-of-run summary prints `⚠ <source> may be broken`.
-- Print a per-source status line at the end of every run: `OK: N new` / `OK: 0 new` /
-  `SUSPECT: 0 records` / `FAIL: <reason>` / `SKIPPED: <reason>`.
-
-## deduplicator.py
-
-- Checks `dedup_hash` against the `jobs` table UNIQUE constraint.
-- On collision: skip silently + increment counter.
-- Print total skipped at end: "X duplicates skipped across all sources."
-- Dedup is cross-source and cross-run — checks full DB, not just current run.
-
-## Normalization rules
-
-- Salary: extract min/max/currency from free-text if necessary. `null` if not parseable — never guess.
-- `posting_language`: detect from title/description — `en`, `fr`, `es`.
-- `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
-- **Keep filter:** after normalizing, drop the job unless `remote is True` **or** its `location`
-  matches a profile `locations` entry (e.g. "Barcelona"). Every non-experimental source runs
-  regardless of country — the filter is per-job, not per-source.
-- `date_posted`: source date if available. `date_found` = today's **local calendar date**.
-- `raw_data`: always the complete original record dict, set before normalization.
-
-### Contact fields — present in every normalized record, `null` when not provided
-
-| Field | Source(s) with real data | Notes |
-|---|---|---|
-| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
-| `contact_email` | recruitee (`mailbox_email`) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
-| `contact_name` | none currently | No tested source exposes a named recruiter in listing-page data. |
-| `contact_phone` | none currently | No tested source exposes a phone number in listing-page data. |
-
-E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) have `apply_url` and `contact_email` set to `null` with a `# TODO: verify when API key available` comment — update after testing with real keys.

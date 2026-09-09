@@ -3,6 +3,11 @@
 Reference material. **No code reads this folder at runtime.** It's the human input that
 later becomes config and source plugins. All files are committed (private repo).
 
+## When to load this
+
+Load `docs/CLAUDE.md` when defining the profile, choosing sources to build, or seeding the
+company list. You do not need it to work on any `src/` module.
+
 ## Files
 
 | File | What it is | Feeds into |
@@ -32,7 +37,3 @@ script replaces them.
 Everything in `source-research/` is **provisional pending verification** — API limits,
 ATS tokens, company headcounts. `feasibility.md` §"What's left to verify" is the live checklist.
 
-## When to load this
-
-Load `docs/CLAUDE.md` (this file) when defining the profile, choosing sources to build,
-or seeding the company list. You do not need it to work on any `src/` module.

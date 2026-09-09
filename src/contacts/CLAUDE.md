@@ -41,6 +41,13 @@ Every finder saves the raw API response to `cache/contacts/<source>_<domain>_<YY
 After every Apollo call: print "Apollo used: this run. Monitor remaining quota at apollo.io dashboard."
 Never track Apollo quota in DB — user checks the dashboard.
 
+## Quota rules
+
+- Never call Apollo for Medium/Low-signal companies — QuickEnrich only.
+- Always check `companies.last_contact_lookup` before any API call — skip the whole company if < 30 days.
+- If Apollo quota appears exhausted (no results returned despite valid company): warn user, skip.
+- Snov.io: 50 one-time credits only. Reserve for highest-value contacts. Do not use in bulk.
+
 ## Email verification — verifier.py
 
 Verification runs on all new contacts after lookup. Layered approach, no country restriction:
@@ -72,10 +79,3 @@ Set `contacts.source` to the tool that found the contact (e.g. `apollo`, `hunter
 - `companies.last_contact_lookup` = date we last ran any lookup for this company — used to skip the whole company before making any API call.
 - A contact belongs to a company (`company_id`), optionally to a job (`job_id`). If the job is deleted, contact survives (ON DELETE SET NULL).
 - Contacts are global — no `profile_id`.
-
-## Quota rules
-
-- Never call Apollo for Medium/Low-signal companies — QuickEnrich only.
-- Always check `companies.last_contact_lookup` before any API call — skip the whole company if < 30 days.
-- If Apollo quota appears exhausted (no results returned despite valid company): warn user, skip.
-- Snov.io: 50 one-time credits only. Reserve for highest-value contacts. Do not use in bulk.

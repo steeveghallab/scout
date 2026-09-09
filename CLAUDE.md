@@ -14,20 +14,30 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 
 ---
 
-## Profile system
+## Standing rules for Claude
 
-All personal data lives in `config.yaml` under `profiles:`. **Nothing personal is hardcoded in CLAUDE.md.**
+**After every task: run through `docs/update-checklist.md` before reporting done.**
 
-Each profile is a fully self-contained search configuration for one person or one search strategy:
-- `sender_name`, `sender_email`, `profile_summary` — who is sending outreach, one-line pitch for templates
-- `keywords`, `languages`, `locations` — what to search for and where (`locations` includes `"Remote"`)
-- `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
-- `followup_reminder_days`, `outreach_targets` — follow-up cadence and decision-maker targeting
-
-Use `--profile <name>` on any command. Default profile set in `config.yaml` under `default_profile:`.
-CVs stored in `config/cv_versions/` — one file per version, referenced per application in `jobs`.
-
-Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary, industries, outreach titles) → `docs/CLAUDE.md`
+1. **Always update this CLAUDE.md** when architecture, CLI commands, or decisions change
+2. **Always update the relevant sub-CLAUDE.md** when implementation rules change in a module
+3. **Always update memory files** in `~/.claude/projects/.../memory/` when new decisions are made
+4. **Always update `config/config.example.yaml`** when new config keys are added
+5. **Never build a feature without confirming the approach first** — propose → confirm → implement
+6. **`scout search` runs both tracks** — passive and active in parallel, every time
+7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
+8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
+9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`
+11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
+12. **Always test before a full run** — `--test` on every fetch/write command
+13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
+14. **Cache first** — check cache before any fetch; re-process from cache before re-fetching
+15. **No silent failures** — every error printed clearly; soft-fail per source; 0 rows on an OK response = `SUSPECT`
+16. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
+17. **Apollo is quota-sensitive** — 100/month; warn after each call; High-signal only
+18. **Alembic only** — `0001_initial` from day one; never `create_all()`
+19. **Outreach is throttled** — ≤ `email.send_max_per_run`; random gap between sends; never send from an unverified sender identity
+20. **Experimental sources are opt-in** — `--include-experimental` only; never in the default run
 
 ---
 
@@ -52,6 +62,26 @@ Detailed implementation rules live in module-level files. Load them when working
 | `src/export/` | CSV export rules, column exclusions |
 | `src/source_finder/` | Source discovery agent — **DEFERRED, post-v1** (spec retained, not built) |
 | `templates/` | Naming conventions, language folders, required variables per template |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python 3.11+ |
+| CLI | Click — group named `main` |
+| Database | SQLite + SQLAlchemy ORM — WAL mode, single writer thread |
+| Migrations | Alembic only — `0001_initial` from day one, never `create_all()` |
+| Config validation | Pydantic v2 — named errors at startup |
+| HTML parsing | BeautifulSoup + lxml |
+| RSS | feedparser (Working Nomads) |
+| DNS | dnspython (verifier layer 1) |
+| Browser (optional) | Playwright — experimental JS-rendered sources only, `pip install scout[browser]` |
+| Templates | Jinja2 (StrictUndefined) |
+| Email | Gmail SMTP — App Password required; sends throttled (see constraints) |
+| Scheduling | Manual (1–2x/day) |
+| Version control | Git — daily branch strategy (day/YYYY-MM-DD → main) |
 
 ---
 
@@ -169,6 +199,63 @@ scout/
 
 ---
 
+## CLI reference
+
+```
+# ── SETUP ───────────────────────────────────────────────────────────────────
+scout init                                   # Create DB, validate config, test API keys
+scout status                                 # Health check: DB, config, quotas, signal
+scout cv list                                # List CV versions
+
+# ── DISCOVERY ────────────────────────────────────────────────────────────────
+scout search [--profile SG]                  # Run core + best_effort sources (passive + active)
+scout search --test                          # Dry run — 3 results per source, no DB writes
+scout search --historical                    # Filter-first flow — quota warning required
+scout search --source adzuna                 # One source only (bypasses the tier filter)
+scout search --include-experimental          # Also run experimental-tier sources
+scout search --refresh                       # Bypass cache, force re-fetch
+
+# ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
+# scout sources discover ...   # DEFERRED (post-v1) — not wired to the CLI yet
+
+# ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
+scout list [--profile SG] [--status saved]
+scout view <id>
+scout update <id>
+scout promote <id>                           # Move job's company to active pipeline
+
+# ── ACTIVE PIPELINE ──────────────────────────────────────────────────────────
+scout active list [--profile SG] [--status target]
+scout active view <id>
+scout active add <company_id>
+scout active move <id> <new_status>
+
+# ── COMPANIES ────────────────────────────────────────────────────────────────
+scout companies list [--profile SG] [--signal high]
+scout companies top [--profile SG]
+scout companies view <id>
+
+# ── CONTACTS ─────────────────────────────────────────────────────────────────
+scout contact list [--company <id>]
+scout contact view <id>
+scout contact add
+scout contact update <id>
+scout contact delete <id>
+scout contact lookup <company_id>            # On-demand QuickEnrich (Medium/Low)
+scout contact timeline <id>                  # Full interaction history
+
+# ── OUTREACH ─────────────────────────────────────────────────────────────────
+scout outreach email <contact_id>            # Compose + send + log  (--test: print only)
+scout outreach linkedin <contact_id>         # Draft + open browser + log  (--test: print only)
+scout log-reply <outreach_log_id>            # Log a received reply
+
+# ── REMINDERS + EXPORT ───────────────────────────────────────────────────────
+scout reminders [--profile SG]
+scout export [--profile SG]
+```
+
+---
+
 ## Database — 6 tables
 
 Full schema rules and Alembic constraints → `src/db/CLAUDE.md`
@@ -244,6 +331,23 @@ Full cache rules → `src/discovery/CLAUDE.md`
 
 ---
 
+## Profile system
+
+All personal data lives in `config.yaml` under `profiles:`. **Nothing personal is hardcoded in CLAUDE.md.**
+
+Each profile is a fully self-contained search configuration for one person or one search strategy:
+- `sender_name`, `sender_email`, `profile_summary` — who is sending outreach, one-line pitch for templates
+- `keywords`, `languages`, `locations` — what to search for and where (`locations` includes `"Remote"`)
+- `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
+- `followup_reminder_days`, `outreach_targets` — follow-up cadence and decision-maker targeting
+
+Use `--profile <name>` on any command. Default profile set in `config.yaml` under `default_profile:`.
+CVs stored in `config/cv_versions/` — one file per version, referenced per application in `jobs`.
+
+Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary, industries, outreach titles) → `docs/CLAUDE.md`
+
+---
+
 ## Data sources
 
 86 passive source plugins total (E1–E4) — organised in three tiers
@@ -282,83 +386,6 @@ Per profile, computed at query time via JOIN — never stored on `companies`.
 Roughly: **High** = job in 30d · **Medium** = job in 90d or ≥2 in 12mo · **Low** = only jobs older than 90d · **Unknown** = none.
 
 Authoritative thresholds and edge cases → `src/intelligence/CLAUDE.md`
-
----
-
-## CLI reference
-
-```
-# ── SETUP ───────────────────────────────────────────────────────────────────
-scout init                                   # Create DB, validate config, test API keys
-scout status                                 # Health check: DB, config, quotas, signal
-scout cv list                                # List CV versions
-
-# ── DISCOVERY ────────────────────────────────────────────────────────────────
-scout search [--profile SG]                  # Run core + best_effort sources (passive + active)
-scout search --test                          # Dry run — 3 results per source, no DB writes
-scout search --historical                    # Filter-first flow — quota warning required
-scout search --source adzuna                 # One source only (bypasses the tier filter)
-scout search --include-experimental          # Also run experimental-tier sources
-scout search --refresh                       # Bypass cache, force re-fetch
-
-# ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
-# scout sources discover ...   # DEFERRED (post-v1) — not wired to the CLI yet
-
-# ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
-scout list [--profile SG] [--status saved]
-scout view <id>
-scout update <id>
-scout promote <id>                           # Move job's company to active pipeline
-
-# ── ACTIVE PIPELINE ──────────────────────────────────────────────────────────
-scout active list [--profile SG] [--status target]
-scout active view <id>
-scout active add <company_id>
-scout active move <id> <new_status>
-
-# ── COMPANIES ────────────────────────────────────────────────────────────────
-scout companies list [--profile SG] [--signal high]
-scout companies top [--profile SG]
-scout companies view <id>
-
-# ── CONTACTS ─────────────────────────────────────────────────────────────────
-scout contact list [--company <id>]
-scout contact view <id>
-scout contact add
-scout contact update <id>
-scout contact delete <id>
-scout contact lookup <company_id>            # On-demand QuickEnrich (Medium/Low)
-scout contact timeline <id>                  # Full interaction history
-
-# ── OUTREACH ─────────────────────────────────────────────────────────────────
-scout outreach email <contact_id>            # Compose + send + log  (--test: print only)
-scout outreach linkedin <contact_id>         # Draft + open browser + log  (--test: print only)
-scout log-reply <outreach_log_id>            # Log a received reply
-
-# ── REMINDERS + EXPORT ───────────────────────────────────────────────────────
-scout reminders [--profile SG]
-scout export [--profile SG]
-```
-
----
-
-## Tech stack
-
-| Layer | Technology |
-|---|---|
-| Language | Python 3.11+ |
-| CLI | Click — group named `main` |
-| Database | SQLite + SQLAlchemy ORM — WAL mode, single writer thread |
-| Migrations | Alembic only — `0001_initial` from day one, never `create_all()` |
-| Config validation | Pydantic v2 — named errors at startup |
-| HTML parsing | BeautifulSoup + lxml |
-| RSS | feedparser (Working Nomads) |
-| DNS | dnspython (verifier layer 1) |
-| Browser (optional) | Playwright — experimental JS-rendered sources only, `pip install scout[browser]` |
-| Templates | Jinja2 (StrictUndefined) |
-| Email | Gmail SMTP — App Password required; sends throttled (see constraints) |
-| Scheduling | Manual (1–2x/day) |
-| Version control | Git — daily branch strategy (day/YYYY-MM-DD → main) |
 
 ---
 
@@ -431,30 +458,3 @@ Not to be guessed. Resolve once the source-API research pass is done:
    Jooble/lifetime, Apollo/month). Depends on how each limit is reported.
 3. **Per-source verification** — confirm every source's live endpoint, auth, rate limit,
    free-tier status, pagination, and date-range support against current docs.
-
----
-
-## Standing rules for Claude
-
-**After every task: run through `docs/update-checklist.md` before reporting done.**
-
-1. **Always update this CLAUDE.md** when architecture, CLI commands, or decisions change
-2. **Always update the relevant sub-CLAUDE.md** when implementation rules change in a module
-3. **Always update memory files** in `~/.claude/projects/.../memory/` when new decisions are made
-4. **Always update `config/config.example.yaml`** when new config keys are added
-5. **Never build a feature without confirming the approach first** — propose → confirm → implement
-6. **`scout search` runs both tracks** — passive and active in parallel, every time
-7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
-8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
-9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
-10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`
-11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
-12. **Always test before a full run** — `--test` on every fetch/write command
-13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
-14. **Cache first** — check cache before any fetch; re-process from cache before re-fetching
-15. **No silent failures** — every error printed clearly; soft-fail per source; 0 rows on an OK response = `SUSPECT`
-16. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
-17. **Apollo is quota-sensitive** — 100/month; warn after each call; High-signal only
-18. **Alembic only** — `0001_initial` from day one; never `create_all()`
-19. **Outreach is throttled** — ≤ `email.send_max_per_run`; random gap between sends; never send from an unverified sender identity
-20. **Experimental sources are opt-in** — `--include-experimental` only; never in the default run
