@@ -18,6 +18,18 @@ it can graduate into a subcommand.
 
 ---
 
+## probe_e<N>*.py — session probe scripts
+
+One-off scripts used to check source reachability before building plugins. Named `probe_e<N>.py`
+where N is the session number (e.g. `probe_e12.py`, `probe_e12b.py`).
+
+**Commit probe scripts** — they are reference material for future sessions and needed if working
+across multiple machines. Do NOT delete them after a session.
+
+`probe_results.txt` — the captured stdout from a probe run; also committed as audit trail.
+
+---
+
 ## check_sources.py — source feasibility prober  *(to build)*
 
 **Purpose:** for each candidate job source, do ONE lightweight request and classify how hard
