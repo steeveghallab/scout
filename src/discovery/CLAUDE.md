@@ -217,3 +217,53 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | indeed_es.py | **NEEDS_BROWSER + ToS risk** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. |
 | indeed_fr.py | **NEEDS_BROWSER + ToS risk** | Same as indeed_es. |
 | glassdoor.py | **NEEDS_BROWSER + ToS risk** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. |
+
+---
+
+### E12 — completed 2026-09-10 (probe + kill + 2 builds)
+
+**Goal**: probe remaining 15 viable NEEDS_BROWSER stubs; build working ones; kill confirmed dead.
+
+#### Built in E12
+
+| Plugin | Tier | Status | Notes |
+|---|---|---|---|
+| apec_fr.py | experimental | **OK (4 remote)** | Playwright; `a[href*='/detail-offre/']`; texts[0]=company, texts[1]=title; salary/date parsed from text fragments; uses `_APEC_KEYWORDS=["Scrum Master","Agile Coach",...]` (profile keywords hit industrial jobs); `remote=True` when "Télétravail" in card text |
+| collective_work.py | experimental | **OK (2 remote)** | Playwright; `div.job-line` cards (Chakra UI); remote=True when "Télétravail" in card text; city extracted from "X, France" pattern; no URL param for remote filter (JS-only filter) |
+| ageelink.py | experimental | **SKIP** | fetch works (6 CDI links), but all French in-person/hybrid — no remote filter on listing page; fails keep filter every run (E12 2026-09-10) |
+
+#### Killed in E12 — confirmed dead
+
+| Plugin | Final status | Reason |
+|---|---|---|
+| hellowork.py | **SKIP — URL FIX PENDING** | Used wrong URL; correct URL is `/fr-fr/emploi/metier_product-manager.html` (650+ jobs); fix in E13 |
+| lesjeudis.py | **SKIP — DEAD** | Login wall — all job listings require account |
+| meteojob.py | **SKIP — RETRY E13** | Cookie wall blocked; approach: dismiss consent in Playwright first |
+| regionsjob.py | **SKIP — DEAD** | Acquired by HelloWork; all URLs redirect; covered by HelloWork fix |
+| chooseyourboss.py | **SKIP — DEAD** | Keyword search → generic IT redirect; no PM jobs render |
+| jobijoba_fr.py | **SKIP — DEAD** | Results never appear after 8s Playwright wait |
+| jobrapido_fr.py | **SKIP — DIFFICULT** | Job cards use `onClick` only; no `href` attributes; not worth building |
+| lennys_jobs.py | **SKIP — DEAD** | DNS dead — net::ERR_NAME_NOT_RESOLVED |
+| scrum_league.py | **SKIP — DEAD** | AWS WAF "Human Verification Error" |
+| frenchproduit.py | **SKIP — DIFFICULT** | Vue.js SPA; JS required even in Playwright; SSR fully disabled |
+| women_in_product.py | **SKIP — DEAD** | Domain parked/for sale on GoDaddy |
+| cadremploi.py | **SKIP — DIFFICULT** | Cloudflare IUAM block on 2nd request; not worth building |
+| la_french_tech.py | **SKIP — URL FIX PENDING** | Old domain DNS dead; new domain `la-french-tech.welcomekit.co` found; fix in E13 |
+| working_nomads.py | **SKIP — URL FIX PENDING** | Old category URL paywalled; new clean URL `/remote-product-management-jobs` found; fix in E13 |
+| wttj.py | **SKIP — API FIX PENDING** | Public UI removed 2026; Algolia API access confirmed; fix in E13 |
+| robert_walters_fr.py | **SKIP — URL FIX PENDING** | Old URL had no jobs; correct URL `/expertise/marketing-et-commercial/offres-d-emploi-chef-de-produit.html` found; fix in E13 |
+| pagepersonnel_fr.py | **SKIP — URL FIX PENDING** | Old URL `/offre-emploi/` had 0 job links; correct URL `/jobs/chef-de-produit/france` found; fix in E13 |
+| licorne_society.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| urban_linker.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| hibyrd.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| getpro.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| agile_france.py | **SKIP — DEAD** | Domain for sale |
+| product_led_alliance.py | **SKIP — DEAD** | 404 page removed |
+| reforge_jobs.py | **SKIP — DEAD** | Acquired by Miro March 2026; jobs page removed |
+| talroo.py | **SKIP — DEAD** | B2B employer platform; not browsable |
+| wefiit.py | **SKIP — DEAD** | 404 |
+| aravati.py | **SKIP — DEAD** | 404 |
+| millenials_io.py | **SKIP — DEAD** | 404 |
+| lehibou.py | **SKIP — DEAD** | 404 |
+| comet.py | **SKIP — DEAD** | 404 |
+| cremedelacreme.py | **SKIP — DEAD** | 404 |

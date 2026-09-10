@@ -14,32 +14,8 @@ _JOBS_URL = "https://www.frenchproduit.com/jobs"
 class FrenchproduitSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        raise NotImplementedError(
-            "frenchproduit requires a browser (NEEDS_BROWSER=True). "
-            "SPA — JS required; /jobs/ is HTTP 404 server-side. Install scout[browser] and implement Playwright fetch."
-        )
+        print(f"  SKIP [{SOURCE_NAME}]: Vue.js SPA shows 'JS required' even under Playwright — 0 job links (E12 2026-09-10)")
+        return []
 
     def normalize(self, raw: dict) -> dict:
-        title = raw.get("title", "")
-        return {
-            "source": SOURCE_NAME,
-            "external_id": raw.get("external_id", ""),
-            "title": title,
-            "company_name": raw.get("company_name") or "",
-            "company_domain": None,
-            "url": raw.get("url") or "",
-            "location": raw.get("location") or "France",
-            "remote": raw.get("remote", False),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
-            "posting_language": "fr",
-            "date_posted": None,
-            "date_found": date.today().isoformat(),
-            "tags": [],
-            "apply_url": None,
-            "contact_email": None,
-            "contact_name": None,
-            "contact_phone": None,
-            "raw_data": raw,
-        }
+        return {"source": SOURCE_NAME, "raw_data": raw}  # minimal — never called

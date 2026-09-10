@@ -53,15 +53,27 @@ Keep it precise and literal. Claude follows the prompt exactly — ambiguity bec
 
 ---
 
+## Where detailed information lives
+
+| What you need | Where to look |
+|---|---|
+| Full per-source status (tier, selector, notes) | `src/discovery/CLAUDE.md` |
+| Plugin build state, job counts, next priorities | `~/.claude/projects/.../memory/project_plugin_progress.md` |
+| Session arc + outcomes (this file) | below |
+
+---
+
 ## Index
 
-| File | What was built |
-|---|---|
-| [e4-session-prompt.md](e4-session-prompt.md) | HTML scraper plugins — passive sources requiring BeautifulSoup |
-| [e5-session-prompt.md](e5-session-prompt.md) | Contact & apply fields surfaced from every passive source plugin |
-| [e6-session-prompt.md](e6-session-prompt.md) | `scripts/consolidate_jobs.py` — merge daily JSON files into `jobs_master.json` |
-| [e7-session-prompt.md](e7-session-prompt.md) | P5 community sources investigation — probe 8 skeletons, build real scrapers where server-rendered |
-| [e8-session-prompt.md](e8-session-prompt.md) | P6 API investigation — jobs_ch, tietalent, wellfound: check for public APIs before browser |
-| [e9-session-prompt.md](e9-session-prompt.md) | P6 remaining — 3 scrapers built (jobup_ch, remote_es_list API, talent_com_fr); 4 NEEDS_BROWSER confirmed (lennys_jobs, indeed_es, indeed_fr, glassdoor + ToS risk) |
-| [e10-session-prompt.md](e10-session-prompt.md) | DB-free full run script — `scripts/run_jobs.py` fetches all working plugins → `data/jobs_YYYY-MM-DD.json` → compatible with consolidate_jobs.py |
-| [e11-session-prompt.md](e11-session-prompt.md) | Playwright infrastructure + P2 NEEDS_BROWSER plugins — shared browser helper, probe + build 10 JS-only sources (wttj, working_nomads, dynamite_jobs, manfred, and 6 others) |
+| File | What was built | Key outcomes |
+|---|---|---|
+| [e4-session-prompt.md](e4-session-prompt.md) | HTML scraper plugins — BeautifulSoup passive sources | 10 scrapers built and verified: jobspresso (20), nodesk (49), tecnoempleo (57), dailyremote (150), remotefr (22), jobfluent (25), jobgether (107), kairosds (10), paradigma_digital (14), jobteaser (22/page). 42 NEEDS_BROWSER stubs created for P2–P6. P3–P5 server-side probed (all confirmed JS-required). |
+| [e5-session-prompt.md](e5-session-prompt.md) | Contact & apply fields surfaced from every passive plugin | `apply_url`, `contact_email`, `contact_name`, `contact_phone` added to all normalize() outputs. lever → `applyUrl`; recruitee → `careers_apply_url` + `mailbox_email`. All other sources return null. |
+| [e6-session-prompt.md](e6-session-prompt.md) | `scripts/consolidate_jobs.py` — merge daily JSON files | Script built; cross-source dedup by dedup_hash; merges all `data/jobs_YYYY-MM-DD.json` → `data/jobs_master.json`. Verified: 2 days merged → 1,467 unique jobs. |
+| [e7-session-prompt.md](e7-session-prompt.md) | P5 community sources — probe 8 skeletons | 3 NEEDS_BROWSER confirmed: scrum_league (AWS WAF), frenchproduit (SPA), women_in_product (React SPA, likely gated). 5 SKIPPED as dead/not a board: agile_france (domain for sale), la_french_tech (DNS dead), product_led_alliance (404), reforge_jobs (404), talroo (B2B only). |
+| [e8-session-prompt.md](e8-session-prompt.md) | P6 high-risk — jobs_ch, tietalent, wellfound | jobs_ch: OK — server-rendered scraper built (`data-cy="job-link"`). tietalent: NEEDS_BROWSER + login-gated, ToS risk. wellfound: NEEDS_BROWSER + Cloudflare, ToS risk. Both marked do-not-touch. |
+| [e9-session-prompt.md](e9-session-prompt.md) | P6 remaining — 6 sources resolved | 3 built: jobup_ch OK (107), remote_es_list OK (JSON API, ~12/page), talent_com_fr OK (20 cards). 3 NEEDS_BROWSER confirmed + ToS risk: indeed_es, indeed_fr, glassdoor — do not touch. lennys_jobs NEEDS_BROWSER (SPA, no jobs in `__NEXT_DATA__`). |
+| [e10-session-prompt.md](e10-session-prompt.md) | `scripts/run_jobs.py` — DB-free full run script | Auto-discovers all passive plugins; skips NEEDS_BROWSER and experimental unless flagged. Writes `data/jobs_YYYY-MM-DD.json`. Verified live: 29 sources, 1,255 jobs. Compatible with consolidate_jobs.py. |
+| [e11-session-prompt.md](e11-session-prompt.md) | Playwright infra + P2 NEEDS_BROWSER plugins | `src/discovery/browser.py` built (fetch_rendered + BrowserNotAvailableError). 3 working: fourday_week (52), dynamite_jobs (80), manfred (9). 2 fetched but filtered: germantechjobs_de (26 raw), swissdevjobs_ch (28 raw). 5 DEAD/PAYWALL: wttj, working_nomads, shakers, joinup_ch, jobtic_ch — all converted to SKIP stubs. Baseline after: ~29 sources, ~1,400+ jobs/run. |
+| [e12-session-prompt.md](e12-session-prompt.md) | Resolve all 37 NEEDS_BROWSER stubs — kill confirmed-dead, probe 15 viable, build working plugins | **Built**: apec_fr (Playwright, 4 remote jobs; uses APEC-specific keywords not profile keywords), collective_work (Playwright, 2 remote jobs; "Télétravail" in card text → remote=True). **SKIP**: ageelink (fetch works but all French in-person/hybrid; no remote filter on listing page). **Killed (SKIP)**: 34 stubs (hellowork wrong URL, lesjeudis login wall, meteojob cookie wall, regionsjob redirect, chooseyourboss, jobijoba_fr, jobrapido_fr onClick, lennys_jobs DNS, scrum_league CAPTCHA, frenchproduit SPA, women_in_product parked, cadremploi Cloudflare, + 22 pre-confirmed dead from prior sessions). run_jobs.py fixed: ✓/✗/─ chars → ASCII-safe. |
+| [e13-session-prompt.md](e13-session-prompt.md) | Dead source revival — WTTJ Algolia API, HelloWork URL fix, Working Nomads new URL, La French Tech new domain + 3 medium-ROI fixes | *Planned* |

@@ -111,7 +111,7 @@ def main() -> None:
         try:
             source = cls(config)
         except Exception as e:
-            print(f"  ✗ {source_name}: failed to instantiate — {e}")
+            print(f"  ERR {source_name}: failed to instantiate -- {e}")
             sources_failed += 1
             continue
 
@@ -131,7 +131,7 @@ def main() -> None:
             if count == 0:
                 print(f"  SUSPECT {source_name}: 0 records returned")
             else:
-                print(f"  ✓ {source_name}: {count} jobs")
+                print(f"  OK {source_name}: {count} jobs")
             sources_run += 1
 
             for job in jobs:
@@ -144,7 +144,7 @@ def main() -> None:
                     all_jobs.append(job)
 
         except Exception as e:
-            print(f"  ✗ {source_name}: {e}")
+            print(f"  ERR {source_name}: {e}")
             sources_failed += 1
 
     # Write output
@@ -158,14 +158,14 @@ def main() -> None:
 
     jobs_fetched = len(all_jobs) + duplicates
     print()
-    print("─" * 45)
+    print("-" * 45)
     print(f"Sources run:        {sources_run:>6}")
     print(f"Sources skipped:    {sources_skipped:>6}  (NEEDS_BROWSER or experimental)")
     print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {jobs_fetched:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
-    print(f"Jobs written:       {len(all_jobs):>6,}  →  {out_path}")
-    print("─" * 45)
+    print(f"Jobs written:       {len(all_jobs):>6,}  ->  {out_path}")
+    print("-" * 45)
 
 
 if __name__ == "__main__":

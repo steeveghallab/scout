@@ -14,32 +14,8 @@ _JOBS_URL = "https://www.scrum.org/resources/job-board"
 class ScrumLeagueSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        raise NotImplementedError(
-            "scrum_league requires a browser (NEEDS_BROWSER=True). "
-            "AWS WAF challenge blocks non-JS clients. Install scout[browser] and implement Playwright fetch."
-        )
+        print(f"  SKIP [{SOURCE_NAME}]: AWS WAF CAPTCHA block — Human Verification Error (E12 2026-09-10)")
+        return []
 
     def normalize(self, raw: dict) -> dict:
-        title = raw.get("title", "")
-        return {
-            "source": SOURCE_NAME,
-            "external_id": raw.get("external_id", ""),
-            "title": title,
-            "company_name": raw.get("company_name") or "",
-            "company_domain": None,
-            "url": raw.get("url") or "",
-            "location": raw.get("location") or "Remote",
-            "remote": raw.get("remote", False),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
-            "posting_language": "en",
-            "date_posted": None,
-            "date_found": date.today().isoformat(),
-            "tags": [],
-            "apply_url": None,
-            "contact_email": None,
-            "contact_name": None,
-            "contact_phone": None,
-            "raw_data": raw,
-        }
+        return {"source": SOURCE_NAME, "raw_data": raw}  # minimal — never called
