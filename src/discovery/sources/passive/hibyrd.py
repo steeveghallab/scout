@@ -1,4 +1,5 @@
-"""hibyrd — NEEDS_BROWSER: connection error. Probe date: 2026-09-08."""
+"""hibyrd — DEAD: SSL EOF error on re-probe 2026-09-10.
+www.hibyrd.com returns SSL unexpected EOF — server broken or domain abandoned."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -13,7 +14,7 @@ _JOBS_URL = "https://www.hibyrd.com/jobs"
 class HibyrdSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        print(f"  SKIP [{SOURCE_NAME}]: connection error on probe (E4 2026-09-08)")
+        print(f"  SKIP [{SOURCE_NAME}]: SSL EOF error — server broken, confirmed E13 2026-09-10")
         return []
 
     def normalize(self, raw: dict) -> dict:

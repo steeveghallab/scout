@@ -1,4 +1,5 @@
-"""getpro — NEEDS_BROWSER: connection error. Probe date: 2026-09-08."""
+"""getpro — DEAD: read timeout on re-probe 2026-09-10.
+www.getpro.com/candidats/jobs timed out after 15s — server unresponsive or domain abandoned."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -13,7 +14,7 @@ _JOBS_URL = "https://www.getpro.com/candidats/jobs"
 class GetproSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        print(f"  SKIP [{SOURCE_NAME}]: connection error on probe (E4 2026-09-08)")
+        print(f"  SKIP [{SOURCE_NAME}]: timeout — server unresponsive, confirmed dead E13 2026-09-10")
         return []
 
     def normalize(self, raw: dict) -> dict:

@@ -1,13 +1,20 @@
-"""meteojob — NEEDS_BROWSER: JS-rendered content, no job listings in server HTML. Probe date: 2026-09-08."""
-from datetime import date
+"""meteojob — DEAD: CAPTCHA anti-bot block confirmed E13 2026-09-10.
+
+Probe showed a reCAPTCHA/DataDome challenge on all listing pages.
+No cookie consent selector matched — cookie banner itself was not the issue.
+Not scrapeable without CAPTCHA bypass. Re-probe if site changes.
+"""
 from discovery.base import BaseSource
+
 SOURCE_NAME = "meteojob"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
+
+
 class MeteojobSource(BaseSource):
     def fetch(self, profile):
-        print(f"  SKIP [{SOURCE_NAME}]: cookie consent cannot be dismissed — no jobs visible (E12 2026-09-10)")
+        print(f"  SKIP [{SOURCE_NAME}]: CAPTCHA anti-bot block on all listing pages (confirmed E13 2026-09-10)")
         return []
 
     def normalize(self, raw):

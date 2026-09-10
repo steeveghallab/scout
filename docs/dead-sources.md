@@ -1,41 +1,17 @@
 # Dead / Skipped Sources — All Sessions
 
-Updated 2026-09-10. Restructured by action priority.
-**Verify URLs in a browser before building — site structure changes without warning.**
+Updated 2026-09-10 (E13). **Verify URLs in a browser before building — site structure changes without warning.**
 
 ---
 
-## HIGH ROI — Fix in E13 (priority 1)
+## Fixed in E13 (2026-09-10)
 
-| Plugin | Current status | Correct approach | Expected value |
-|---|---|---|---|
-| [wttj.py](../src/discovery/sources/passive/wttj.py) | SKIP — public UI removed in 2026 | **Algolia API**: `POST https://csekhvms53-dsn.algolia.net/1/indexes/*/queries`; App ID `CSEKHVMS53`; index `wk_cms_jobs_production`; public key (store in `wttj.algolia_key` config); no browser needed | 30–50 K jobs in index |
-| [hellowork.py](../src/discovery/sources/passive/hellowork.py) | SKIP — URL was wrong (404) | **New URL**: `https://www.hellowork.com/fr-fr/emploi/metier_product-manager.html`; 650+ jobs confirmed Sep 2026; Playwright required. Also absorbs regionsjob (which now redirects here). | 650+ jobs |
-| [working_nomads.py](../src/discovery/sources/passive/working_nomads.py) | SKIP — old category URL paywalled | **New URL**: `/remote-product-management-jobs` (also try `/remote-product-manager-jobs`, `/remote-product-owner-jobs`); old `/?category=product-management` is paywalled; new clean URLs appear login-free — **confirm before building** | 100+ remote PM jobs |
-| [la_french_tech.py](../src/discovery/sources/passive/la_french_tech.py) | SKIP — `jobs.lafrenchtech.com` DNS dead | **New domain**: `https://la-french-tech.welcomekit.co/` — public WelcomeKit board, confirmed live Sep 2026, French Tech startup jobs across all sectors | French Tech startup jobs |
-
----
-
-## MEDIUM ROI — Fix in E13 (priority 2)
-
-| Plugin | Current status | Correct approach |
+| Plugin | What changed | Result |
 |---|---|---|
-| [robert_walters_fr.py](../src/discovery/sources/passive/robert_walters_fr.py) | SKIP — homepage URL had no jobs | **New URL**: `https://www.robertwalters.fr/expertise/marketing-et-commercial/offres-d-emploi-chef-de-produit.html`; confirmed live Sep 2026 |
-| [meteojob.py](../src/discovery/sources/passive/meteojob.py) | SKIP — cookie wall blocks page | **Cookie dismissal in Playwright**: try `#didomi-notice-agree-button`, `#onetrust-accept-btn-handler`, `button[id*='accept']` before waiting for job cards; Apify scraper confirms the site IS scrapable once consent is dismissed |
-| [pagepersonnel_fr.py](../src/discovery/sources/passive/pagepersonnel_fr.py) | SKIP — wrong URL (0 job links) | **New URL**: `https://www.pagepersonnel.fr/jobs/chef-de-produit/france`; JS-rendered, Playwright required |
-
----
-
-## RE-PROBE — Connection errors (possibly transient)
-
-These were probed once in E4 (2026-09-08) and returned connection errors — not 404s. A single probe is not definitive. Re-probe with `requests.get(url, timeout=15)` before writing them off.
-
-| Plugin | URL | Last probe result | Action |
-|---|---|---|---|
-| [licorne_society.py](../src/discovery/sources/passive/licorne_society.py) | https://jobs.licornesociety.com/ | Connection error 2026-09-08 | `requests.get` re-probe |
-| [urban_linker.py](../src/discovery/sources/passive/urban_linker.py) | https://www.urban-linker.com/offres-emploi | Connection error 2026-09-08 | `requests.get` re-probe |
-| [hibyrd.py](../src/discovery/sources/passive/hibyrd.py) | https://www.hibyrd.com/jobs | Connection error 2026-09-08 | `requests.get` re-probe |
-| [getpro.py](../src/discovery/sources/passive/getpro.py) | https://www.getpro.com/candidats/jobs | Connection error 2026-09-08 | `requests.get` re-probe |
+| [wttj.py](../src/discovery/sources/passive/wttj.py) | Rewrote as Algolia API (key from config `wttj.algolia_key`) | **500 jobs** |
+| [hellowork.py](../src/discovery/sources/passive/hellowork.py) | New URL + Playwright rebuild; absorbs regionsjob | **25 jobs** |
+| [la_french_tech.py](../src/discovery/sources/passive/la_french_tech.py) | New domain `la-french-tech.welcomekit.co` + Algolia API | **277 jobs** |
+| [pagepersonnel_fr.py](../src/discovery/sources/passive/pagepersonnel_fr.py) | New URL `/jobs/chef-de-produit/france` + Playwright | **55 jobs** |
 
 ---
 
@@ -55,10 +31,17 @@ Technically reachable but too fragile or too complex to extract reliably. Not wo
 
 ## CONFIRMED DEAD — No fix
 
-Domain gone, platform shut down, or model changed to login-only. Plugin stays as SKIP stub.
+Domain gone, platform shut down, model changed to login-only, or hard-blocked. Plugin stays as SKIP stub.
 
 | Plugin | URL | Why dead |
 |---|---|---|
+| [working_nomads.py](../src/discovery/sources/passive/working_nomads.py) | https://www.workingnomads.com/ | Paywall — premium subscription required on all product management URL patterns (confirmed E13 2026-09-10) |
+| [robert_walters_fr.py](../src/discovery/sources/passive/robert_walters_fr.py) | https://www.robertwalters.fr/ | 403 on all listing URLs — Cloudflare/IP block (confirmed E13 2026-09-10) |
+| [meteojob.py](../src/discovery/sources/passive/meteojob.py) | https://www.meteojob.com/ | CAPTCHA anti-bot block on all listing pages (confirmed E13 2026-09-10) |
+| [licorne_society.py](../src/discovery/sources/passive/licorne_society.py) | https://jobs.licornesociety.com/ | DNS dead — NameResolutionError (confirmed E13 2026-09-10) |
+| [urban_linker.py](../src/discovery/sources/passive/urban_linker.py) | https://www.urban-linker.com/ | DNS dead — NameResolutionError (confirmed E13 2026-09-10) |
+| [hibyrd.py](../src/discovery/sources/passive/hibyrd.py) | https://www.hibyrd.com/ | SSL EOF error — site not reachable (confirmed E13 2026-09-10) |
+| [getpro.py](../src/discovery/sources/passive/getpro.py) | https://www.getpro.com/ | Connection timeout (confirmed E13 2026-09-10) |
 | [shakers.py](../src/discovery/sources/passive/shakers.py) | https://www.shakers.com/en/jobs | Domain taken by a Virginia restaurant; Spanish freelance platform gone |
 | [joinup_ch.py](../src/discovery/sources/passive/joinup_ch.py) | https://www.joinup.ch/jobs | Domain 404 on all paths including homepage |
 | [jobtic_ch.py](../src/discovery/sources/passive/jobtic_ch.py) | https://www.jobtic.ch | Headless detection — JS never executes; all pages fail |
@@ -76,7 +59,7 @@ Domain gone, platform shut down, or model changed to login-only. Plugin stays as
 | [scrum_league.py](../src/discovery/sources/passive/scrum_league.py) | https://scrum.org/resources/jobs | AWS WAF "Human Verification Error" — headless browser blocked |
 | [women_in_product.py](../src/discovery/sources/passive/women_in_product.py) | https://www.womenin.co/product-management-jobs | Domain parked/for sale on GoDaddy |
 | [lesjeudis.py](../src/discovery/sources/passive/lesjeudis.py) | https://lesjeudis.com/emplois | Site rebuilt — account login required to view any jobs |
-| [regionsjob.py](../src/discovery/sources/passive/regionsjob.py) | https://www.regionsjob.com/... | Acquired by HelloWork — all URLs redirect; covered by HelloWork fix in E13 |
+| [regionsjob.py](../src/discovery/sources/passive/regionsjob.py) | https://www.regionsjob.com/ | Acquired by HelloWork — all URLs redirect; covered by hellowork.py |
 
 ---
 

@@ -1,4 +1,5 @@
-"""licorne_society — NEEDS_BROWSER: connection error on probe. Probe date: 2026-09-08."""
+"""licorne_society — DEAD: DNS resolution failure confirmed on re-probe 2026-09-10.
+jobs.licornesociety.com domain does not resolve (NameResolutionError). Domain gone."""
 from datetime import date
 from discovery.base import BaseSource
 
@@ -13,7 +14,7 @@ _JOBS_URL = "https://jobs.licornesociety.com/"
 class LicorneSocietySource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        print(f"  SKIP [{SOURCE_NAME}]: connection error on probe (E4 2026-09-08)")
+        print(f"  SKIP [{SOURCE_NAME}]: DNS dead — NameResolutionError confirmed E13 2026-09-10")
         return []
 
     def normalize(self, raw: dict) -> dict:

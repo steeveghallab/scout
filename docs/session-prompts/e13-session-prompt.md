@@ -44,6 +44,8 @@ Re-probe only (quick requests.get, 2 min each):
    | Paywall / login wall / 0 results after wait | Update SKIP stub with new message; mark in output tracker |
    | 404 / DNS / connection error | Update SKIP stub; mark dead in tracker |
 
+   **SKIP stub** = `src/discovery/sources/passive/<name>.py` — update the `print()` message inside `fetch()` to reflect the new confirmed reason and date. Do not delete the file.
+
 3. **WTTJ Algolia key is external — store in config**, not hardcoded. Key: add `wttj.algolia_key` to `config.example.yaml` and load from there. If the key returns 403, update it from WTTJ's JS bundle (browser DevTools → Network → `*.algolia.net` request headers).
 4. **NEEDS_BROWSER stays True on every browser plugin** — even after rebuilding.
 5. **Soft fail** — catch all exceptions, return `[]` with a warning; never crash the run.
@@ -94,8 +96,10 @@ Key hit fields to normalize:
 Add to `config.example.yaml`:
 ```yaml
 wttj:
-  algolia_key: "4bd8f6215d0cc52b26430765769e65a0"   # public read-only key — update if 403
+  algolia_key: "YOUR_WTTJ_ALGOLIA_KEY"   # public read-only key — get from WTTJ JS bundle (DevTools → Network → *.algolia.net); update if 403
 ```
+
+The actual key value goes in `config/config.yaml` (not committed). Never put real keys in `config.example.yaml`.
 
 ---
 
@@ -120,7 +124,7 @@ from bs4 import BeautifulSoup
 URL = "https://www.hellowork.com/fr-fr/emploi/metier_product-manager.html"
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
-    page = browser.new_page(user_agent="Mozilla/5.0 ...")
+    page = browser.new_page(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
     page.goto(URL, wait_until="networkidle", timeout=25000)
     page.wait_for_timeout(4000)
     soup = BeautifulSoup(page.content(), "lxml")
@@ -154,7 +158,7 @@ for url in [
     "https://www.workingnomads.com/remote-product-management-jobs",
     "https://www.workingnomads.com/remote-product-manager-jobs",
 ]:
-    r = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0 ..."})
+    r = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"})
     print(url, r.status_code, len(r.content))
 ```
 
@@ -256,7 +260,7 @@ https://www.meteojob.com/jobsearch/offres?q=product+manager&l=teletravail
 https://www.pagepersonnel.fr/jobs/chef-de-produit/france
 ```
 
-Probe with Playwright. If job cards render → build plugin. `posting_language="fr"`.
+Known JS-rendered (previous probe returned 200 but 0 job links in server HTML) — probe directly with Playwright, not `requests.get`. If job cards render → build plugin. `posting_language="fr"`.
 
 ---
 
@@ -339,6 +343,8 @@ Same normalized schema as all plugins — no new fields:
 ---
 
 ## Testing
+
+`scripts/run_jobs.py` is the DB-free test runner — it writes to `data/jobs_YYYY-MM-DD.json` instead of the SQLite DB. Use it for all plugin testing in this session. It accepts the same flags as `scout search`.
 
 ```bash
 # After each plugin rebuilt:

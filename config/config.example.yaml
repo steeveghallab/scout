@@ -74,6 +74,9 @@ profiles:
 # Arbeitnow, Remotive, RemoteOK, Working Nomads: no credentials needed (open APIs)
 # Remotive: max 4 calls/day — enforced automatically
 
+wttj:
+  algolia_key: ""  # public read-only key — get from WTTJ JS bundle (DevTools → Network → *.algolia.net); update if 403
+
 adzuna:
   app_id: ""       # Register free at developer.adzuna.com
   app_key: ""
