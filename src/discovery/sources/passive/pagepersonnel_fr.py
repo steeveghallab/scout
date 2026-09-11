@@ -4,6 +4,18 @@ Executive recruitment board (Michael Page / PagePersonnel) with 50+ Chef de Prod
 URL format: /jobs/{profession}/france?page={N}
 Job cards: class="job-tile"; link via class="view-job" > a[href]
 Pagination: ?page=N (0-indexed or 1-indexed — probe showed /jobs/...?page=1 for next page)
+
+Confirmed alive and already fetching real data 2026-09-11 (a prior session's URL fix was
+applied in code but the status table was never updated to reflect it — see src/discovery/CLAUDE.md
+round 4 note). Two real bugs fixed in that pass: the salary regex was matching "à" (\\xe0) instead
+of "€" — likely a mis-typed/mis-encoded character from whenever this was first written — so
+salary was never actually parsed despite being right there in the card text; now uses the
+shared BaseSource._parse_salary_range() instead of a broken bespoke regex. Also added
+`description` from the card's own job-summary + bullet-points text, which was sitting unused
+in every tile already (no extra request needed).
+
+`company_name` stays empty by design, not a bug — Michael Page is a recruitment agency and
+genuinely does not disclose the hiring company on the listing page for most postings.
 """
 
 import re
@@ -27,21 +39,7 @@ _PROFESSIONS = [
 ]
 
 _REF_RE = re.compile(r"/ref/(jn-[\w-]+)", re.I)
-_SALARY_RE = re.compile(r"([\d\s]+)\s*\xe0?\s*[-–]\s*([\d\s]+)\s*\xe0?\s*(?:par\s+an)?", re.I)
 _REMOTE_RE = re.compile(r"t[eé]l[eé]travail", re.I)
-
-
-def _parse_salary(text: str):
-    text = text.replace(" ", " ").replace("\xa0", " ")
-    m = _SALARY_RE.search(text)
-    if not m:
-        return None, None
-    try:
-        lo = int(m.group(1).replace(" ", ""))
-        hi = int(m.group(2).replace(" ", ""))
-        return lo, hi
-    except ValueError:
-        return None, None
 
 
 def _parse_tile(tile) -> dict | None:
@@ -63,10 +61,17 @@ def _parse_tile(tile) -> dict | None:
 
     salary_el = tile.find(class_="job-salary")
     salary_text = salary_el.get_text(strip=True) if salary_el else ""
-    salary_min, salary_max = _parse_salary(salary_text) if salary_text else (None, None)
 
     contract_el = tile.find(class_="job-contract-type")
     contract = contract_el.get_text(strip=True) if contract_el else ""
+
+    summary_el = tile.find(class_="job_advert__job-summary-text")
+    bullets_el = tile.find(class_="job_advert__job-desc-bullet-points")
+    description_parts = [
+        summary_el.get_text(" ", strip=True) if summary_el else "",
+        bullets_el.get_text(" | ", strip=True) if bullets_el else "",
+    ]
+    description = "\n\n".join(p for p in description_parts if p)
 
     full_text = tile.get_text(" ", strip=True)
     remote = bool(_REMOTE_RE.search(full_text))
@@ -77,9 +82,9 @@ def _parse_tile(tile) -> dict | None:
         "_title": title,
         "_location": location,
         "_contract": contract,
-        "_salary_min": salary_min,
-        "_salary_max": salary_max,
+        "_salary_text": salary_text,
         "_remote": remote,
+        "_description": description,
     }
 
 
@@ -160,6 +165,7 @@ class PagepersonnelFrSource(BaseSource):
         return records
 
     def normalize(self, raw: dict) -> dict:
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("_salary_text", ""))
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("_external_id"),
@@ -169,13 +175,14 @@ class PagepersonnelFrSource(BaseSource):
             "url": raw.get("_url", ""),
             "location": raw.get("_location", ""),
             "remote": raw.get("_remote", False),
-            "salary_min": raw.get("_salary_min"),
-            "salary_max": raw.get("_salary_max"),
-            "salary_currency": "EUR",
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency or ("EUR" if (salary_min or salary_max) else None),
             "posting_language": "fr",
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [raw.get("_contract")] if raw.get("_contract") else [],
+            "description": self._clean_description(raw.get("_description", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

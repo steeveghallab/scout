@@ -279,10 +279,10 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | working_nomads.py | **SKIP — CONFIRMED PAYWALLED 2026-09-11** | New URL re-checked with Playwright + cookie-consent dismissal: job titles render but every one is gated behind a repeated "JOIN PREMIUM" badge. Same paywall, different URL. |
 | wttj.py | **SKIP — STILL BLOCKED 2026-09-11** | Plain request returns HTTP 202 with empty body (bot-challenge). No Algolia appId/apiKey found exposed in that response — would need a full Playwright render + network capture to extract working credentials; not attempted this round |
 | robert_walters_fr.py | **SKIP — CONFIRMED BLOCKED 2026-09-11** | HTTP 403 on plain request; Playwright render also timed out (20s, networkidle never reached) on the same correct URL. Active anti-bot, not escalating further. |
-| pagepersonnel_fr.py | **SKIP — URL FIX PENDING** | Old URL `/offre-emploi/` had 0 job links; correct URL `/jobs/chef-de-produit/france` found; fix in E13 |
-| licorne_society.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
-| urban_linker.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
-| hibyrd.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| pagepersonnel_fr.py | **FIXED 2026-09-11** | Was already built and working (a prior session's URL fix WAS applied in code, just never reflected here) — confirmed 26/26 kept live. Two real bugs fixed: salary regex matched "à" instead of "€" (mis-encoded at some point) so salary was never parsed despite being in the card text every time; added `description` from the card's own summary+bullet-points text, unused until now, no extra request needed. `company_name` stays empty by design — Michael Page genuinely doesn't disclose the hiring company on most listings. |
+| licorne_society.py | **SKIP — CONFIRMED DEAD 2026-09-11** | Re-probed the plugin's own configured domain (`jobs.licornesociety.com`) directly — DNS resolution failure, same as before. Not a transient probe fluke. |
+| urban_linker.py | **SKIP — needs Playwright, not built 2026-09-11** | The plugin's configured domain was wrong (`urban-linker.com` with hyphen doesn't resolve); the real one is `urbanlinker.com` (no hyphen, confirmed via page `<title>`). But that page has zero `<a>` links in its server HTML at all — pure client-rendered SPA shell. Would need a Playwright rebuild; not attempted this round given uncertain volume for a single-company board. |
+| hibyrd.py | **SKIP — CONFIRMED DEAD 2026-09-11** | Re-probed the plugin's own configured domain (`www.hibyrd.com`) directly — connection timeout, same as before. Not a transient probe fluke. |
 | getpro.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
 | agile_france.py | **SKIP — DEAD** | Domain for sale |
 | product_led_alliance.py | **SKIP — DEAD** | 404 page removed |
