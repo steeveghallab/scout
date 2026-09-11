@@ -400,7 +400,39 @@ it can just as easily be proof of a wrong key name never noticed because nothing
 picks up the site's `<main>` element, which on that site's Next.js layout includes the top nav
 ("Trouver une offre / Recruteurs / ...") because the nav isn't inside a semantic `<nav>` tag —
 the `nav/header/footer` strip in `_fetch_description` doesn't catch it. Only affects this one
-experimental-tier source (currently 1 kept job); a per-site selector would fix it but wasn't
-judged worth it at this volume. `germantechjobs_de` / `swissdevjobs_ch` correctly returned 0
-kept in this test — expected, their jobs are Germany/Switzerland-office and get dropped by the
-keep filter for a Barcelona/Remote profile, not a bug.
+experimental-tier source; a per-site selector would fix it but wasn't judged worth it at this
+volume.
+
+#### Round 3 — broader re-test of zero/low-yield sources + germantechjobs_de/swissdevjobs_ch fix (same day, 2026-09-11)
+
+User asked to retest every 0-result source with a broader profile (more keywords, more
+locations) to tell "genuinely dead" apart from "my test profile was just too narrow." Result:
+
+- `remote_es_list`: was fine — 0 was just no title match for the single test keyword on that
+  page. 13/13 kept with a broader keyword list.
+- `collective_work`: went from 1 kept to 23/29 kept — same story, previous profile only allowed
+  Barcelona/Remote so almost everything was dropped by the keep filter.
+- `jobteaser`: confirmed genuinely blocked — HTTP 403 even with a broad profile. Site-side, not
+  a search-narrowness issue. Status downgraded to reflect this (see table above).
+- `workable`: confirmed genuinely empty — tried ~35 more company tokens (common tech companies),
+  none had open postings. Not a search issue (the API call has no keyword param to broaden).
+- `germantechjobs_de` / `swissdevjobs_ch`: **0 kept was the keep filter correctly working**
+  (Germany/Switzerland-office jobs, dropped for a Barcelona/Remote-only profile) — but while
+  broadening locations to confirm this, found a **real, separate bug**: both plugins'
+  `fetch()` stored the wrong DOM fragment per card. Each card has two `<a>` tags sharing the
+  same href (one wrapping the logo image, one wrapping just the title `<div>`); the code took
+  `a.parent` on whichever anchor `find_all` returned last, capturing only a narrow `<span>`
+  slice of the card — enough to include company/salary/address/tags text by coincidence, but
+  never the title, so `company_name` came back empty and the title fell back to the raw
+  hyphenated URL slug (company and title concatenated, unreadable). Fixed by selecting the
+  stable `data-test="card-body"` container per card instead of walking up from an anchor.
+  After the fix: clean titles, real company names, and previously-uncaptured salary (e.g.
+  `100.000 - 120.000 €`, `CHF 90'000 - 125'000`) and skill tags (e.g. `SAP S/4HANA`), all of
+  which were sitting in the card text the whole time. 13/15 swissdevjobs_ch records fully
+  correct after the fix; 2 (both from the same company, "Hapimag AG") still miss company/salary
+  — likely a differently-shaped card variant for that listing, not chased further.
+- Along the way, `_parse_salary_range` (base.py) needed two more fixes: it was reading
+  `"100.000"` (German thousands-grouped) as `100.0` via `float()`, and had no handling at all
+  for Swiss apostrophe-grouped numbers (`"90'000"`) — both silently produced wrong or no salary.
+  Now any of `.`, `,`, `'`, `’` used as a 3-digit thousands separator is stripped correctly
+  regardless of locale.

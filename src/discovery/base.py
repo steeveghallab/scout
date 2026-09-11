@@ -215,8 +215,15 @@ class BaseSource(ABC):
                 currency = m.group(1).upper()
 
         numbers = []
-        for m in re.finditer(r"(\d[\d,.]*)\s*([kK])?", text):
-            raw_num = m.group(1).replace(",", "").rstrip(".")
+        for m in re.finditer(r"(\d[\d,.'’]*)\s*([kK])?", text):
+            raw_num = m.group(1)
+            if re.fullmatch(r"\d{1,3}([.,'’]\d{3})+", raw_num):
+                # Thousands-grouped number: "100.000" (EU), "90'000"/"90’000" (CH),
+                # "70,000" (US) — strip the separator rather than reading it as a
+                # decimal point ("100.000" is not "one hundred point zero zero zero").
+                raw_num = re.sub(r"[.,'’]", "", raw_num)
+            else:
+                raw_num = raw_num.replace(",", "").replace("'", "").replace("’", "").rstrip(".")
             if not raw_num:
                 continue
             try:

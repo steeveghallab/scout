@@ -66,30 +66,33 @@ class GermanTechJobsSource(BaseSource):
                     except Exception:
                         continue
 
-                # Fallback: DOM links inside job-postings-inner-wrapper
-                if not page_records:
-                    wrapper = soup.select_one("div#job-postings-inner-wrapper")
-                    if wrapper:
-                        for a in wrapper.find_all("a", href=re.compile(r"/jobs/\w")):
-                            href = a.get("href", "")
-                            full = (_BASE_URL + href) if href.startswith("/") else href
-                            if full and full not in seen and "/jobs/all" not in full:
-                                seen.add(full)
-                                page_records.append({"_url": full, "_html": str(a.parent), "_page": page})
-
-                # Also try to grab card HTML for title/company
-                # Match LD+JSON urls to DOM cards
+                # Match LD+JSON urls to whole DOM cards (data-test="card-body" is the
+                # stable card container — each card has TWO anchors sharing the same
+                # href, one wrapping the logo, one wrapping just the title; taking
+                # either anchor's `.parent` grabs only a slice of the card, not the
+                # full title+company+salary+address+tags block. Select the card
+                # container itself instead).
                 wrapper = soup.select_one("div#job-postings-inner-wrapper")
                 if wrapper:
                     card_map = {}
-                    for a in wrapper.find_all("a", href=re.compile(r"/jobs/\w")):
+                    for card in wrapper.find_all(attrs={"data-test": "card-body"}):
+                        a = card.find("a", href=re.compile(r"/jobs/\w"))
+                        if not a:
+                            continue
                         href = a.get("href", "")
                         full = (_BASE_URL + href) if href.startswith("/") else href
                         if full and "/jobs/all" not in full:
-                            card_map[full] = str(a.parent)
-                    for r in page_records:
-                        if r["_url"] in card_map and "_html" not in r:
-                            r["_html"] = card_map[r["_url"]]
+                            card_map[full] = str(card)
+
+                    if not page_records:
+                        for full, html_str in card_map.items():
+                            if full not in seen:
+                                seen.add(full)
+                                page_records.append({"_url": full, "_html": html_str, "_page": page})
+                    else:
+                        for r in page_records:
+                            if r["_url"] in card_map:
+                                r["_html"] = card_map[r["_url"]]
 
                 records.extend(page_records)
                 if not page_records:
@@ -112,24 +115,49 @@ class GermanTechJobsSource(BaseSource):
 
         title = ""
         company = ""
+        location = "Germany"
+        salary_min = salary_max = salary_currency = None
+        tags: list[str] = []
+        remote = False
 
         if html:
             soup = BeautifulSoup(html, "lxml")
-            title_el = soup.find(["h2", "h3", "h4"]) or soup.find(class_=re.compile("title|position|role", re.I))
+            title_el = soup.find(class_="jobteaser-name-header") or soup.find(["h2", "h3", "h4"])
             if title_el:
                 title = title_el.get_text(strip=True)
-            company_el = soup.find(class_=re.compile("company|employer|firma", re.I))
-            if company_el:
-                company = company_el.get_text(strip=True)
+
+            # Card text sequence (verified live 2026-09-11): [title, "Speichern",
+            # salary?, company, address, "+ Remote (DE)"?, skill tags...]. Company
+            # name is plain text here — reliable enough not to need the logo-image
+            # slug workaround.
+            texts = [
+                t.strip() for t in soup.stripped_strings
+                if t.strip() and t.strip().lower() != "speichern" and t.strip() != title
+            ]
+            idx = 0
+            if idx < len(texts) and re.search(r"[\d.,]+\s*[-–]\s*[\d.,]+\s*€", texts[idx]):
+                salary_min, salary_max, salary_currency = self._parse_salary_range(texts[idx])
+                idx += 1
+            if idx < len(texts):
+                company = texts[idx]
+                idx += 1
+            if idx < len(texts):
+                location = texts[idx]
+                idx += 1
+            for t in texts[idx:]:
+                if t.startswith("+") and "remote" in t.lower():
+                    remote = True
+                else:
+                    tags.append(t)
 
         if not title:
-            # Parse from slug: Company-Job-Title → split on double-dash or capital letters
-            readable = slug.replace("-", " ").strip()
-            title = readable
+            # Fallback: parse from slug (Company-Job-Title, hyphen-joined)
+            title = slug.replace("-", " ").strip()
 
         external_id = slug
-        remote = bool(re.search(r"remote|homeoffice|home.office", (title + slug).lower()))
-        location = "Remote" if remote else "Germany"
+        remote = remote or bool(re.search(r"remote|homeoffice|home.office", (title + slug).lower()))
+        if remote and location == "Germany":
+            location = "Remote, Germany"
 
         return {
             "source": SOURCE_NAME,
@@ -140,13 +168,13 @@ class GermanTechJobsSource(BaseSource):
             "url": job_url,
             "location": location,
             "remote": remote,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": "de",
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": tags,
             "description": self._fetch_description(job_url),
             "apply_url": None,
             "contact_email": None,
