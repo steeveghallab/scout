@@ -264,11 +264,11 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | Plugin | Final status | Reason |
 |---|---|---|
 | hellowork.py | **FIXED 2026-09-11** | See the "Round 4" note below — correct URL confirmed alive, plugin rebuilt |
-| lesjeudis.py | **SKIP — DEAD** | Login wall — all job listings require account |
-| meteojob.py | **SKIP — RETRY E13** | Cookie wall blocked; approach: dismiss consent in Playwright first |
-| regionsjob.py | **SKIP — DEAD** | Acquired by HelloWork; all URLs redirect; covered by HelloWork fix |
-| chooseyourboss.py | **SKIP — DEAD** | Keyword search → generic IT redirect; no PM jobs render |
-| jobijoba_fr.py | **SKIP — DEAD** | Results never appear after 8s Playwright wait |
+| lesjeudis.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Login wall — all job listings require account. Re-probe now 404s on the old URL pattern; site has changed further, still nothing scrapeable |
+| meteojob.py | **SKIP — DEAD, re-confirmed 2026-09-11** | CAPTCHA/DataDome block (E13, one day before this check) — accepted without re-probing given how recent and specific that finding already was |
+| regionsjob.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Acquired by HelloWork; re-probe confirms every URL now redirects straight to hellowork.com — genuinely covered by the hellowork.py rebuild, nothing separate to scrape |
+| chooseyourboss.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Keyword search → generic IT redirect; re-probe now gets HTTP 403 (actively blocking) rather than a soft redirect — still nothing scrapeable either way |
+| jobijoba_fr.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Results never appear after 8s Playwright wait. Re-probe: plain request now returns 200 with real content, but only category/related-search suggestion links (`/fr/emploi/Marketing`, etc.) — actual job postings still don't render without JS |
 | jobrapido_fr.py | **SKIP — DIFFICULT** | Job cards use `onClick` only; no `href` attributes; not worth building |
 | lennys_jobs.py | **SKIP — DEAD** | DNS dead — net::ERR_NAME_NOT_RESOLVED |
 | scrum_league.py | **SKIP — DEAD** | AWS WAF "Human Verification Error" |
@@ -283,7 +283,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | licorne_society.py | **SKIP — CONFIRMED DEAD 2026-09-11** | Re-probed the plugin's own configured domain (`jobs.licornesociety.com`) directly — DNS resolution failure, same as before. Not a transient probe fluke. |
 | urban_linker.py | **SKIP — needs Playwright, not built 2026-09-11** | The plugin's configured domain was wrong (`urban-linker.com` with hyphen doesn't resolve); the real one is `urbanlinker.com` (no hyphen, confirmed via page `<title>`). But that page has zero `<a>` links in its server HTML at all — pure client-rendered SPA shell. Would need a Playwright rebuild; not attempted this round given uncertain volume for a single-company board. |
 | hibyrd.py | **SKIP — CONFIRMED DEAD 2026-09-11** | Re-probed the plugin's own configured domain (`www.hibyrd.com`) directly — connection timeout, same as before. Not a transient probe fluke. |
-| getpro.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
+| getpro.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Already re-confirmed dead one day before this check (read timeout, E13 2026-09-10); re-probed again anyway — same connect timeout. Server genuinely unresponsive or domain abandoned. |
 | agile_france.py | **SKIP — DEAD** | Domain for sale |
 | product_led_alliance.py | **SKIP — DEAD** | 404 page removed |
 | reforge_jobs.py | **SKIP — DEAD** | Acquired by Miro March 2026; jobs page removed |
