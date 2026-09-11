@@ -200,9 +200,9 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | swissdevjobs_ch.py | experimental | **OK (28 raw / 0 kept)** | E11 — Playwright; LD+JSON ItemList; URL /jobs; all filtered (Swiss office) |
 | jobtic_ch.py | experimental | **DEAD** | E11 — headless detection; renders "JavaScript required" even with Playwright; confirmed 2026-09-09 |
 | manfred.py | experimental | **OK (9)** | E11 — REST API /api/v2/public/offers; no browser needed; remotePercentage==100 → remote; es lang; 18 raw |
-| shakers.py | experimental | **DEAD** | E11 — shakers.com is now a Virginia restaurant; Spanish freelance platform gone |
+| shakers.py | experimental | **DEAD, re-confirmed 2026-09-11** | E11 — shakers.com is now a Virginia restaurant; Spanish freelance platform gone. Re-probe: page title is literally "Shakers Restaurant \| Best Restaurants \| Roanoke & Lynchburg", still the restaurant |
 | fourday_week.py | experimental | **OK (52)** | E11 — Playwright; div[data-testid='job-card']; company from href slug; all remote=True |
-| joinup_ch.py | experimental | **DEAD** | E11 — domain returns 404 on all URLs including homepage |
+| joinup_ch.py | experimental | **DEAD, re-confirmed 2026-09-11** | E11 — domain returns 404 on all URLs including homepage. Re-probed the homepage directly — still 404. |
 
 ### E4 cont. — Priority 3–6 plugins — 2026-09-08
 
@@ -240,7 +240,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | jobup_ch.py | **OK (scraper built)** | Identical HTML structure to jobs.ch (same JobCloud parent): `data-cy="job-link"`, UUID `/en/jobs/detail/{uuid}/`, same text fragment sequence. Reused `_parse_card_texts` logic. 107 records fetched in test. Keep filter drops non-remote Swiss jobs not in profile locations. |
 | remote_es_list.py | **OK (API plugin built)** | Public JSON API at `/api/jobs?page=N` returns `{html, page, hasMore, total}`. HTML contains `<article class="job-row">` with `h3>a` (title), `.company`, `.chip-green` (remote), `.posted` (date). Client-side keyword filter applied since API has no search param. ~12/page. |
 | talent_com_fr.py | **OK (scraper built)** | Server-rendered, 20 cards per page via `data-job-id`. CSS selectors `[class*="JobCard_title"]` / `[class*="JobCard_company"]` / `[class*="JobCard_location"]` (class prefixes stable; hash suffixes may change on redeploys). No server-side pagination — all tested params return same first page. |
-| lennys_jobs.py | **NEEDS_BROWSER** | SPA: `__NEXT_DATA__` has only `{partner, _clerkSatellite, heroLogos}`, no job data. Only 2 links on the page. Jobs loaded client-side after hydration. |
+| lennys_jobs.py | **FIXED 2026-09-11** — see round 4 note below | Was NEEDS_BROWSER/DNS-dead; site came back online and was rebuilt — see status table above |
 | indeed_es.py | **NEEDS_BROWSER + ToS risk** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. |
 | indeed_fr.py | **NEEDS_BROWSER + ToS risk** | Same as indeed_es. |
 | glassdoor.py | **NEEDS_BROWSER + ToS risk** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. |
@@ -270,8 +270,8 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | chooseyourboss.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Keyword search → generic IT redirect; re-probe now gets HTTP 403 (actively blocking) rather than a soft redirect — still nothing scrapeable either way |
 | jobijoba_fr.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Results never appear after 8s Playwright wait. Re-probe: plain request now returns 200 with real content, but only category/related-search suggestion links (`/fr/emploi/Marketing`, etc.) — actual job postings still don't render without JS |
 | jobrapido_fr.py | **SKIP — DIFFICULT** | Job cards use `onClick` only; no `href` attributes; not worth building |
-| lennys_jobs.py | **SKIP — DEAD** | DNS dead — net::ERR_NAME_NOT_RESOLVED |
-| scrum_league.py | **SKIP — DEAD** | AWS WAF "Human Verification Error" |
+| lennys_jobs.py | **FIXED 2026-09-11** | Was DNS dead — site came back online; see round 4 note below and the per-source table above |
+| scrum_league.py | **SKIP — DEAD, re-confirmed 2026-09-11** | AWS WAF "Human Verification Error". Re-probe: HTTP 202 with empty body — same bot-challenge pattern as wttj.py |
 | frenchproduit.py | **SKIP — DIFFICULT** | Vue.js SPA; JS required even in Playwright; SSR fully disabled |
 | women_in_product.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Domain parked/for sale on GoDaddy. Re-probe: redirects to womeninproduct.co/jobs, a 502-byte page — parking-page-sized, no real content |
 | cadremploi.py | **SKIP — DIFFICULT** | Cloudflare IUAM block on 2nd request; not worth building |
@@ -293,7 +293,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | millenials_io.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL, re-checked live |
 | lehibou.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL (196-byte response — parking-page-sized), re-checked live |
 | comet.py | **SKIP — DEAD, re-confirmed 2026-09-11** | The specific `/jobs`-style path 404s, but re-checked the live root domain too: it's a B2B staffing-services company (portage salarial, management de transition) with no individual job postings anywhere on the site, not merely a URL problem |
-| cremedelacreme.py | **SKIP — DEAD** | 404 |
+| cremedelacreme.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL, re-checked live |
 
 ---
 
@@ -484,3 +484,44 @@ grepping the file for control bytes after the fact and fixed at the byte level. 
 the `Edit`/`Read` tool pair for source changes even when fighting an encoding issue — if a
 one-off script write is truly necessary, verify the result with a control-byte scan before
 trusting it compiles correctly by luck alone.
+
+**Batches 2–6 — remainder of the DEAD/SKIP list, 5 sources at a time, live re-probe first**
+
+Continuing the same pattern: re-probe each source's own *actually configured* URL/domain (not a
+guessed one) before touching anything, only build/fix when the probe shows real, scrapeable
+content.
+
+- **pagepersonnel_fr.py — real win, batch 2.** Already secretly working — a prior session's URL
+  fix (→ michaelpage.fr, the PagePersonnel/Michael Page rebrand) was applied in code but the
+  status table was never updated to say so, so it read as still-broken. 26/26 kept live. Fixed
+  two real bugs while verifying: the salary regex matched `"à"` instead of `"€"` (mis-encoded at
+  some point, so salary was never actually parsed despite being in the card text every time —
+  now uses the shared `_parse_salary_range`), and added `description` from the card's own
+  `job_advert__job-summary-text` + bullet-points text, unused until now with no extra request
+  needed. `company_name` stays empty by design — Michael Page is a recruitment agency and
+  genuinely doesn't disclose the hiring company on most listings.
+- **lennys_jobs.py — real win, batch 6.** Was DNS-dead in the prior session; the domain is back
+  online. Rebuilt as a Playwright plugin (only ~2 links pre-hydration, needs JS): each card
+  links out to the job's own original ATS/apply page (Ashby, Greenhouse, Amazon careers, Google
+  careers, etc.) with `lennysjobs` UTM tracking already on the URL, so the normalized `url` *is*
+  the real posting, no separate resolution needed. 7/7 kept live, real companies (Kueski,
+  Amazon, Google, Small Door, Bjak, BioRender), correct remote flags and posting dates.
+  Descriptions are hit-or-miss (`_fetch_description` on someone else's often-JS-heavy ATS page)
+  — expected and honest, not a bug. One parsing trap along the way: each card has *two* links to
+  the identical `trueup.io/co/<slug>` URL (one wraps just the logo `<img>`, empty text; one wraps
+  the visible company name) — grabbing the first match silently gave an empty company every
+  time; fixed by taking the first candidate with non-empty text instead.
+- **All other batch-2–6 sources re-confirmed genuinely dead/blocked**, not fixed: meteojob
+  (CAPTCHA/DataDome, already re-checked one day prior — accepted without re-probing given how
+  recent that finding already was), licorne_society, hibyrd, getpro, lesjeudis, chooseyourboss,
+  jobijoba_fr, regionsjob (now redirects straight into hellowork.py — covered, nothing separate
+  to build), women_in_product, agile_france (page title is literally "Dovendi - Domain for
+  sale"), product_led_alliance, reforge_jobs, talroo (alive as a business, but a B2B ad platform
+  for employers, not a board job-seekers browse — always a business-model fact, not a liveness
+  question), wefiit, aravati, millenials_io, lehibou, comet (root domain alive but every link is
+  a B2B staffing-service offering, not an individual job posting), cremedelacreme, joinup_ch,
+  shakers (still literally a Virginia restaurant), scrum_league (HTTP 202 empty body, same
+  bot-challenge pattern as wttj.py). `urban_linker.py` is the one open question: found its real
+  domain (`urbanlinker.com`, no hyphen — the configured one was wrong) but it's a pure
+  client-rendered SPA with zero links in server HTML; would need a Playwright rebuild, not
+  attempted given uncertain volume for a single-company board.
