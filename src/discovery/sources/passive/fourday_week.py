@@ -85,22 +85,40 @@ class FourDayWeekSource(BaseSource):
         if m:
             company = m.group(1).replace("-", " ").title()
 
+        # Card text sequence (verified live 2026-09-11): [title, "NEW"?, age, company,
+        # location, score, "4 Day Work Week", salary, plan badge]. The "NEW" badge and
+        # age indicator ("8h"/"3d") sit between title and company — skip both.
+        texts = [t.strip() for t in soup.stripped_strings]
+        _SKIP_RE = re.compile(r"^(new|\d+[hdwm])$", re.I)
         if not company:
-            # Try to find company in card text after the title
-            texts = [t.strip() for t in soup.stripped_strings]
             for i, t in enumerate(texts):
                 if t == title and i + 1 < len(texts):
-                    company = texts[i + 1]
+                    j = i + 1
+                    while j < len(texts) and _SKIP_RE.match(texts[j]):
+                        j += 1
+                    if j < len(texts):
+                        company = texts[j]
                     break
 
-        # Location: look for text after "·" that matches location pattern
+        # Location: the text immediately after company, if it mentions a place;
+        # falls back to a generic "Remote"/"·"-pattern scan over the full card text.
         full_text = soup.get_text(" ", strip=True)
         location = "Remote"
-        loc_match = re.search(r"Remote\s*[·•]\s*(.+?)(?:\s*\d|\s*$)", full_text)
-        if loc_match:
-            location = "Remote, " + loc_match.group(1).strip()
-        elif re.search(r"\bRemote\b", full_text, re.I):
-            location = "Remote"
+        if company:
+            comp_idx = texts.index(company) if company in texts else -1
+            if 0 <= comp_idx + 1 < len(texts) and re.search(r"remote|america|europe|asia|canada|usa|uk\b", texts[comp_idx + 1], re.I):
+                location = texts[comp_idx + 1].strip(" 📍")
+        if location == "Remote":
+            loc_match = re.search(r"Remote\s*[·•]\s*(.+?)(?:\s*\d|\s*$)", full_text)
+            if loc_match:
+                location = "Remote, " + loc_match.group(1).strip()
+
+        salary_min, salary_max, salary_currency = None, None, None
+        for t in texts:
+            if re.search(r"[$£€]\s*\d", t):
+                salary_min, salary_max, salary_currency = self._parse_salary_range(t)
+                if salary_min or salary_max:
+                    break
 
         url = _BASE_URL + href
         external_id = href.rstrip("/").split("/")[-1]
@@ -123,13 +141,14 @@ class FourDayWeekSource(BaseSource):
             "url": url,
             "location": location,
             "remote": True,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

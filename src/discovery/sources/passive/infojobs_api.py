@@ -106,6 +106,8 @@ class InfoJobsApiSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [],
+            # Actor's documented output fields don't include a description; capture it if present anyway.
+            "description": self._clean_description(raw.get("description", "")),
             "apply_url": None,   # TODO: verify when API key available
             "contact_email": None,  # TODO: verify when API key available
             "contact_name": None,

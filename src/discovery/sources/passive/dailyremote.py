@@ -106,22 +106,39 @@ class DailyremoteSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
+        url = raw.get("url") or ""
+
+        # `location` is a comma-joined blob, e.g.
+        # "United States, $60000 - $78000 per year, 0-2 yrs exp" — split it back out.
+        parts = [p.strip() for p in (raw.get("location") or "").split(",") if p.strip()]
+        location_parts, salary_text, exp_tag = [], "", None
+        for p in parts:
+            if "$" in p or "€" in p or "£" in p:
+                salary_text = p
+            elif "yrs exp" in p.lower() or "yr exp" in p.lower():
+                exp_tag = p
+            else:
+                location_parts.append(p)
+        location = ", ".join(location_parts) or "Remote"
+        salary_min, salary_max, salary_currency = self._parse_salary_range(salary_text)
+
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("url") or "",
-            "location": raw.get("location") or "Remote",
+            "url": url,
+            "location": location,
             "remote": True,  # Daily Remote is a remote-only board
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [exp_tag] if exp_tag else [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

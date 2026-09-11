@@ -40,7 +40,34 @@ class BaseSource:
 
 - `fetch()` saves the raw response to cache before returning — always, even on partial results.
   Honours `network.max_pages_per_source` on normal runs.
-- `normalize()` must extract: `title, url, location, remote, salary_min, salary_max, salary_currency, posting_language, date_posted`.
+- `normalize()` must extract: `title, url, location, remote, salary_min, salary_max, salary_currency, posting_language, date_posted, description`.
+- **`description`** — full plain-text job posting body, populated for every record, every source,
+  no exceptions (added 2026-09-11). Three ways a plugin gets it, in order of preference:
+  1. **Already in the raw payload** — most APIs/RSS feeds return it in the list response
+     (`description`, `content`, `jobDescription`, etc. — field name varies per source). Extract
+     it directly, no extra request.
+  2. **One extra field on the same request** — e.g. greenhouse's list endpoint returns full
+     `content` for free when called with `?content=true`; no extra HTTP call needed.
+  3. **A genuinely separate detail call is required** — the list payload has no description at
+     all (most HTML scrapers, smartrecruiters). Use `self._fetch_description(url)` (generic
+     detail-page scrape via common CSS selectors) or a source-specific detail-endpoint call
+     (see smartrecruiters.py for the JSON-API pattern). This adds one request per kept job —
+     slower runs and higher load on scraped sites; acceptable given the alternative is no
+     description at all, but worth knowing before increasing `max_pages_per_source`.
+  Use `self._clean_description(html_or_text)` to strip HTML down to plain text before storing.
+  `null` only if the detail fetch itself fails (soft-fail, matches per-source failure rules).
+- Use `self._parse_salary_range(text)` to extract `(min, max, currency)` from a free-text salary
+  string (handles `$70,000 - $90,000`, `€40K-€60K`, etc.) — added 2026-09-11 after finding several
+  plugins silently dropped salary that was present as unstructured text in the raw payload.
+- **Before shipping a new plugin or touching an existing one's `normalize()`, diff every key in
+  the raw payload against what's actually being extracted.** Several plugins had real bugs where
+  data was already in `raw_data` (or even already read into a local variable for language/remote
+  detection) but never written to the output dict — e.g. jobicy read `jobSalaryMin` when the API
+  field is `salaryMin` (silently dropped salary on every job), ashby read `locationName`/
+  `publishedDate` when the real fields are `location`/`publishedAt`, and personio's `fetch()`
+  actively deleted the description field before `normalize()` ever saw it. `raw_data` preserves
+  everything regardless, but normalized fields should reflect everything the source actually
+  offers, not just what the first version of the plugin happened to wire up.
 - `compute_dedup_hash(title, key)` → `SHA256(_norm(title) + "|" + key)` where:
   - `_norm` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
   - `key` = `company_domain` if known, else `_norm(company_name)`
@@ -84,12 +111,12 @@ class BaseSource:
 
 | Field | Source(s) with real data | Notes |
 |---|---|---|
-| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
-| `contact_email` | recruitee (`mailbox_email`) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
-| `contact_name` | none currently | No tested source exposes a named recruiter in listing-page data. |
-| `contact_phone` | none currently | No tested source exposes a phone number in listing-page data. |
+| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`), ashby (`applyUrl`), workable (`shortlink`), smartrecruiters (detail-endpoint `applyUrl`), france_travail (`origineOffre.urlOrigine`), usajobs (`ApplyURI[0]`), job_room_swiss (`applyUrl`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
+| `contact_email` | recruitee (`mailbox_email`), france_travail (`contact.courriel`), job_room_swiss (`applyEmail`), usajobs (`AgencyContact[0].ContactEmail`, unverified field name) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
+| `contact_name` | france_travail (`contact.nom`), usajobs (`AgencyContact[0].ContactName`, unverified field name) | `null` for all other sources — no tested source exposes a named recruiter in listing-page data. |
+| `contact_phone` | france_travail (`contact.telephone`), job_room_swiss (`applyPhone`), usajobs (`AgencyContact[0].ContactPhone`, unverified field name) | `null` for all other sources. |
 
-E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) have `apply_url` and `contact_email` set to `null` with a `# TODO: verify when API key available` comment — update after testing with real keys.
+E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) are still **UNVERIFIED** — no session has run them with a real API key. The field mappings above (including `description`) are written against each API's documented schema but unconfirmed live; re-check every field name against the actual response the first time a real key is configured.
 
 ## deduplicator.py
 
@@ -117,11 +144,11 @@ E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY
 | smartrecruiters.py | core | **OK** | ~22 | ATS pattern — tokens: DeliveryHero, Wallbox |
 | landing_jobs.py | best_effort | **OK** | ~11 | API returns plain list (not dict); company from URL slug; salary: `gross_salary_low/high` |
 | recruitee.py | best_effort | **OK** | ~9 | ATS pattern — token: holded (Barcelona HR SaaS) |
-| workable.py | best_effort | **OK (0 jobs)** | 0 | ATS pattern, POST to v3 API — tokens Skyscanner/Factorial/GFT valid, no current openings |
+| workable.py | best_effort | **OK (0 jobs)** | 0 | ATS pattern, POST to v3 API — tokens Skyscanner/Factorial/GFT valid, no current openings. Field mapping (workplace/telecommuting/shortlink/etc.) written against documented schema 2026-09-11 but never seen a live non-empty response — re-verify field names the first time a token returns real jobs |
 | careerjet.py | best_effort | **SKIPPED** | — | Needs free `affid` — register at careerjet.com/partners/ |
 | personio.py | best_effort | **OK** | 1 | Tokens: fever, preply; XML uses `<position>` tags, `.com` domain first |
 | lever.py | core | **OK** | 19 | Tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
-| ashby.py | core | **OK (0 jobs)** | 0 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen |
+| ashby.py | core | **OK (604)** — see 2026-09-11 fix below | 0 (stale) → 604 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen, ramp |
 | wttj.py | experimental | **DEAD** | — | E11 — WTTJ replaced public job search with profile-matching funnel in 2026; anonymous browsing removed; confirmed 2026-09-09 |
 | working_nomads.py | experimental | **PAYWALL** | — | E11 — PM category behind premium subscription; returns [] immediately |
 
@@ -181,7 +208,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 
 | Plugin file | Tier | Status | Notes |
 |---|---|---|---|
-| jobteaser.py | best_effort | **OK (22/page)** | Graduate board; li cards; a.get_text=title; texts[0]=company; skip "il y a"/"Candidature simplifiée"; ?locale=fr&page=N |
+| jobteaser.py | best_effort | **403 as of 2026-09-11** (was OK 22/page) | Graduate board; li cards; a.get_text=title; texts[0]=company; skip "il y a"/"Candidature simplifiée"; ?locale=fr&page=N — now blocking non-browser requests, re-check before relying on it |
 | apec_fr.py | experimental | **NEEDS_BROWSER** | Job results JS-rendered; only nav links in server HTML; probe 2026-09-08 |
 | cadremploi.py | experimental | **NEEDS_BROWSER** | Search results JS-rendered; homepage shows 3 detail_offre links only; probe 2026-09-08 |
 | hellowork.py | experimental | **NEEDS_BROWSER** | 606KB page, 0 job links in server HTML; probe 2026-09-08 |
@@ -267,3 +294,113 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | lehibou.py | **SKIP — DEAD** | 404 |
 | comet.py | **SKIP — DEAD** | 404 |
 | cremedelacreme.py | **SKIP — DEAD** | 404 |
+
+---
+
+### Description/field-completeness pass — 2026-09-11
+
+User inspected `jobs_master.json` via an xlsx export and found only 36% of jobs had any
+description text (and it wasn't even a normalized field — see `description` in the normalize()
+contract above). Audited every live plugin's raw payload against what `normalize()` actually
+extracted; fixed every gap found, not just description. Verified live against real endpoints
+before committing to each fix (see conversation for probe commands).
+
+**Real bugs found and fixed** (data was already available, silently dropped):
+- jobicy: read `jobSalaryMin`/`jobSalaryMax`/`jobSalaryCurrency` — actual API fields are
+  `salaryMin`/`salaryMax`/`salaryCurrency` (no `job` prefix). Salary was `null` on every job.
+- ashby: read `locationName`/`publishedDate` — actual fields are `location`/`publishedAt`.
+- personio: `fetch()` explicitly excluded `jobDescriptions` from the parsed XML dict before
+  `normalize()` ever ran (`if child.tag != "jobDescriptions"`) — description was being deleted,
+  not just unmapped.
+- remoteok: `salary_min`/`salary_max`/`apply_url` hardcoded to `None` despite being present
+  in the raw JSON on every record.
+- recruitee: the `salary` object (`{min, max, currency}`) was ignored entirely.
+- dailyremote: `location` is actually a comma-joined blob (`"United States, $60000 - $78000
+  per year, 0-2 yrs exp"`) — salary and experience level were baked into a string and never
+  parsed back out.
+- adzuna / france_travail / reed: all three already read `raw.get("description")` /
+  `raw.get("jobDescription")` into a local variable purely to sniff language/remote — then
+  discarded it instead of storing it.
+
+**`description` added to the schema**, populated three ways depending on the source (see
+normalize() contract above for the tiers): already-in-payload (arbeitnow, remoteok,
+weworkremotely, himalayas, remotive, teamtailor, themuse, jobicy, landing_jobs, recruitee,
+lever, adzuna, france_travail, reed, findwork), one-extra-param-same-call (greenhouse via
+`?content=true` — verified live, no extra request), one-extra-detail-call (smartrecruiters via
+its per-posting JSON endpoint — verified live), or generic detail-page scrape via the new
+`BaseSource._fetch_description(url)` helper (all remaining HTML scrapers: dailyremote,
+jobgether, jobs_ch, jobup_ch, tecnoempleo, remotefr, jobteaser, kairosds, remote_es_list,
+jobspresso, nodesk, jobfluent, manfred, apec_fr, collective_work, talent_com_fr,
+paradigma_digital, dynamite_jobs, fourday_week, germantechjobs_de, swissdevjobs_ch, workable).
+
+**`_fetch_description` returns `None` when no description container is found in the server
+HTML** rather than falling back to `<body>` text — several sites (confirmed live: dailyremote)
+render the description client-side only, with no JobPosting JSON-LD either, so a body-text
+fallback was returning site navigation as if it were the job description. `None` is the honest
+answer for those; fixing them for real means adding Playwright, not scraping harder.
+
+**Operational cost**: sources without description in their list payload now make one extra
+HTTP request per kept job during `normalize()` (smartrecruiters, all the generic-scrape
+sources above). This meaningfully slows `scout search` for those sources and adds load on the
+scraped sites — there is no free lunch here, it's the tradeoff for getting the actual posting
+text instead of just a title/company/location row. Not yet measured end-to-end (no `config.yaml`
+in this environment to run a full `scout search`); verified each affected plugin individually
+against live endpoints instead (see `_fetch_description` call sites above).
+
+**Also added while auditing**: `ashby.py` DEFAULT_TOKENS gained `ramp` (verified live,
+143 open postings) since the original 10 tokens are all currently returning 0. `manfred.py`,
+`france_travail.py`, `usajobs.py`, `job_room_swiss.py` had tags/apply_url/contact fields wired
+up from raw fields that were already there but unused (see contact-fields table above).
+
+#### Round 2 — systematic per-source field audit (same day, 2026-09-11)
+
+User asked to recheck every source, one by one, for any still-missing extractable field —
+not just description. Built a script that fetches one live page per source and automatically
+flags any raw payload key the plugin's own file never references as a string literal anywhere
+(catches "field exists, code never touches it" mechanically; judgment calls on what's worth
+adding were done by hand after). Covered all 30 sources that need no API key, plus the 6
+Playwright sources (installed Playwright + Chromium in this environment for that). The 7
+API-key-gated sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs,
+job_room_swiss) still can't be live-tested here — no real key configured on this machine.
+
+**One severe pre-existing bug found**: `ashby.py`'s `fetch()` read `resp.json().get("jobPostings", [])`
+— the API's real top-level key is `"jobs"`. Every one of ashby's 10 default tokens has been
+returning **zero** jobs since the plugin was written, silently, with no error (`resp.raise_for_status()`
+passes fine on a 200 with the wrong key just parsed as empty). The CLAUDE.md note said
+"OK (0 jobs)" as if genuinely no current openings — untrue; verified live after the fix that
+those same 10 tokens have 500+ combined open postings. This is the same bug class as the
+jobicy/ashby-normalize()/personio bugs from round 1, just one layer earlier (in `fetch()`,
+not `normalize()`) — a reminder that "0 results" from a plugin is not proof of "no data",
+it can just as easily be proof of a wrong key name never noticed because nothing errors.
+
+**Other real fixes from this round**:
+- `fourday_week.py`: company name parsing grabbed the "NEW" badge text instead of the actual
+  company (card text sequence is `[title, "NEW"?, age, company, location, ...]` — the code
+  assumed company was immediately after title). Also added salary parsing (`£63k – £85k`
+  pattern was on the card the whole time, never extracted).
+- `greenhouse.py`: now prefers the API's own `language` field over guessing, and `first_published`
+  over `updated_at` for `date_posted` (more semantically correct — original post date, not
+  last-edit date); departments + offices feed into tags.
+- `smartrecruiters.py`: now uses the list payload's own `language.code` instead of guessing;
+  `hybrid` flag added to tags.
+- `himalayas.py` / `jobicy.py`: added a `salary_<period>` tag (e.g. `salary_hourly`) whenever
+  the API says the salary isn't yearly — a raw number without this is actively misleading
+  (a $25 hourly rate looks like poverty wages read as an annual salary).
+- `recruitee.py`: `employment_type_code`, `experience_code`, `category_code`, `hybrid` were all
+  present in the payload and unused — now in tags.
+- `personio.py`, `lever.py`, `weworkremotely.py` (skills + fuller location), `teamtailor.py`
+  (schema.org `datePosted` preferred over the feed's `date_published`), `manfred.py`
+  (`offerLanguages` for accurate `posting_language`, equity/bonus flags), `landing_jobs.py`
+  (`relocation_paid`), `arbeitnow.py` (`job_types`) — same pattern, all real payload fields
+  that existed and were silently unused.
+- `base.py` `run()` now dedupes `tags` (case-insensitive, order-preserving) — several of the
+  additions above create duplicate tags when two raw fields happen to share a value.
+
+**Known remaining limitation, not fixed**: `collective_work.py`'s generic `_fetch_description`
+picks up the site's `<main>` element, which on that site's Next.js layout includes the top nav
+("Trouver une offre / Recruteurs / ...") because the nav isn't inside a semantic `<nav>` tag —
+the `nav/header/footer` strip in `_fetch_description` doesn't catch it. Only affects this one
+experimental-tier source (currently 1 kept job); a per-site selector would fix it but wasn't
+judged worth it at this volume. `germantechjobs_de` / `swissdevjobs_ch` correctly returned 0
+kept in this test — expected, their jobs are Germany/Switzerland-office and get dropped by the
+keep filter for a Barcelona/Remote profile, not a bug.

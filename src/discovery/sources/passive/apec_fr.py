@@ -103,6 +103,8 @@ class ApecFrSource(BaseSource):
         salary_min = salary_max = salary_currency = None
         contract_type = location = date_posted = None
         remote = False
+        # texts[2] is a free-text description snippet per the observed card layout
+        description_snippet = texts[2] if len(texts) > 2 else ""
 
         for t in texts[2:]:
             # Salary: "50 - 60 k€ brut annuel"
@@ -168,6 +170,7 @@ class ApecFrSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [contract_type] if contract_type else [],
+            "description": self._clean_description(description_snippet) or self._fetch_description(clean_url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

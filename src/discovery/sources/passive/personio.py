@@ -58,6 +58,17 @@ class PersonioSource(BaseSource):
                     root = ET.fromstring(resp.content)
                     for pos_el in root.findall(".//position"):
                         job = {child.tag: (child.text or "").strip() for child in pos_el if child.tag != "jobDescriptions"}
+                        desc_el = pos_el.find("jobDescriptions")
+                        sections = []
+                        if desc_el is not None:
+                            for section in desc_el.findall("jobDescription"):
+                                name_el = section.find("name")
+                                value_el = section.find("value")
+                                name = (name_el.text or "").strip() if name_el is not None else ""
+                                value = (value_el.text or "").strip() if value_el is not None else ""
+                                if value:
+                                    sections.append(f"{name}\n{value}" if name else value)
+                        job["_description"] = "\n\n".join(sections)
                         job["_company_name"] = company_name
                         job["_token"] = token
                         records.append(job)
@@ -88,7 +99,11 @@ class PersonioSource(BaseSource):
             "posting_language": self._detect_language(raw.get("name", "")),
             "date_posted": (raw.get("createdAt") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [t for t in [
+                raw.get("occupationCategory"), raw.get("schedule"), raw.get("seniority"),
+                raw.get("employmentType"), raw.get("yearsOfExperience"),
+            ] if t],
+            "description": self._clean_description(raw.get("_description", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

@@ -95,13 +95,14 @@ class JobgetherSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
+        url = raw.get("url") or ""
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("url") or "",
+            "url": url,
             "location": raw.get("location") or "Remote",
             "remote": True,  # Jobgether is a remote-only board
             "salary_min": None,
@@ -111,6 +112,7 @@ class JobgetherSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

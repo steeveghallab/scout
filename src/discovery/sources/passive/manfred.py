@@ -99,6 +99,12 @@ class ManfredSource(BaseSource):
         # Date
         updated = (raw.get("updatedAt") or "")[:10] or None
 
+        extra_tags = []
+        if raw.get("bonus"):
+            extra_tags.append("bonus")
+        if raw.get("equityInf") or raw.get("equitySup"):
+            extra_tags.append("equity")
+
         return {
             "source": SOURCE_NAME,
             "external_id": str(offer_id) if offer_id else slug,
@@ -111,10 +117,11 @@ class ManfredSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": currency if (salary_min or salary_max) else None,
-            "posting_language": "es",
+            "posting_language": (raw.get("_lang") or "es").lower(),
             "date_posted": updated,
             "date_found": date.today().isoformat(),
-            "tags": ["freelance"] if is_freelance else [],
+            "tags": (["freelance"] if is_freelance else []) + list(raw.get("highlights") or []) + extra_tags,
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

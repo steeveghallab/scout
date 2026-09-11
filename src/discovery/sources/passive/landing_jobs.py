@@ -55,6 +55,17 @@ class LandingJobsSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         locs = raw.get("locations") or []
         location = ", ".join(l.get("city", "") for l in locs if l.get("city")) if locs else ""
+        if not location:
+            location = ", ".join(l.get("country_code", "") for l in locs if l.get("country_code"))
+        description_parts = [
+            raw.get("role_description"),
+            raw.get("main_requirements"),
+            raw.get("nice_to_have"),
+            raw.get("perks"),
+        ]
+        description = self._clean_description(
+            "\n\n".join(p for p in description_parts if p)
+        )
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
@@ -70,7 +81,9 @@ class LandingJobsSource(BaseSource):
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("published_at") or raw.get("created_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": list(raw.get("tags") or []),
+            "tags": list(raw.get("tags") or []) + ([raw.get("type")] if raw.get("type") else [])
+            + (["Relocation paid"] if raw.get("relocation_paid") else []),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

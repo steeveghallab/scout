@@ -105,6 +105,19 @@ class UsaJobsSource(BaseSource):
         is_remote = "remote" in location_display.lower() or \
                     bool(descriptor.get("RemoteIndicator"))
 
+        major_duties = user_area.get("MajorDuties") or []
+        description_parts = [
+            user_area.get("JobSummary"),
+            "\n".join(major_duties) if major_duties else None,
+            descriptor.get("QualificationSummary"),
+        ]
+        description = self._clean_description(
+            "\n\n".join(p for p in description_parts if p)
+        )
+
+        agency_contacts = descriptor.get("AgencyContact") or user_area.get("AgencyContacts") or []
+        contact = agency_contacts[0] if agency_contacts else {}
+
         return {
             "source": SOURCE_NAME,
             "external_id": descriptor.get("PositionID", ""),
@@ -121,9 +134,10 @@ class UsaJobsSource(BaseSource):
             "date_posted": close_date,  # USAJobs returns close date, not open date
             "date_found": date.today().isoformat(),
             "tags": [c.get("Name", "") for c in (descriptor.get("JobCategory") or []) if c.get("Name")],
-            "apply_url": None,   # TODO: verify when API key available
-            "contact_email": None,  # TODO: verify when API key available
-            "contact_name": None,
-            "contact_phone": None,
+            "description": description,
+            "apply_url": apply_uris[0] if apply_uris else None,
+            "contact_email": contact.get("ContactEmail"),  # TODO: verify field name when API key available
+            "contact_name": contact.get("ContactName") or contact.get("Name"),
+            "contact_phone": contact.get("ContactPhone") or contact.get("Phone"),
             "raw_data": raw,
         }

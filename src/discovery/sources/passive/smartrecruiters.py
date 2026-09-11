@@ -14,6 +14,7 @@ MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _API_URL = "https://api.smartrecruiters.com/v1/companies/{token}/postings"
+_DETAIL_URL = "https://api.smartrecruiters.com/v1/companies/{token}/postings/{posting_id}"
 
 DEFAULT_TOKENS: dict[str, str] = {
     "DeliveryHero": "Glovo / Delivery Hero",
@@ -55,9 +56,45 @@ class SmartRecruitersSource(BaseSource):
         self._save_cache(records)
         return records
 
+    def _fetch_detail(self, token: str, posting_id: str) -> dict:
+        try:
+            resp = requests.get(
+                _DETAIL_URL.format(token=token, posting_id=posting_id),
+                headers={"User-Agent": "scout-job-tool/1.0"},
+                timeout=self.timeout_api,
+                verify=False,
+            )
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as exc:
+            print(f"  WARN [smartrecruiters/{token}] detail fetch failed for {posting_id}: {exc}")
+            return {}
+
     def normalize(self, raw: dict) -> dict:
         location = raw.get("location") or {}
         loc_str = ", ".join(filter(None, [location.get("city"), location.get("country")]))
+
+        detail = self._fetch_detail(raw.get("_token", ""), raw.get("id", ""))
+        sections = ((detail.get("jobAd") or {}).get("sections")) or {}
+        description = self._clean_description(
+            "\n\n".join(
+                (sections.get(key) or {}).get("text", "")
+                for key in ("jobDescription", "qualifications", "additionalInformation")
+                if (sections.get(key) or {}).get("text")
+            )
+        )
+        apply_url = detail.get("applyUrl")
+
+        tags = [
+            t for t in [
+                (raw.get("industry") or {}).get("label"),
+                (raw.get("function") or {}).get("label"),
+                (raw.get("typeOfEmployment") or {}).get("label"),
+                (raw.get("experienceLevel") or {}).get("label"),
+                "hybrid" if location.get("hybrid") else None,
+            ] if t
+        ]
+
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
@@ -70,11 +107,12 @@ class SmartRecruitersSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(raw.get("name", "")),
+            "posting_language": (raw.get("language") or {}).get("code") or self._detect_language(raw.get("name", "")),
             "date_posted": (raw.get("releasedDate") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "apply_url": None,
+            "tags": tags,
+            "description": description,
+            "apply_url": apply_url,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,

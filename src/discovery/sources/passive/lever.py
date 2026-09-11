@@ -65,7 +65,20 @@ class LeverSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         cats = raw.get("categories") or {}
-        location = cats.get("location", "")
+        all_locations = cats.get("allLocations") or []
+        location = ", ".join(all_locations) if len(all_locations) > 1 else cats.get("location", "")
+        workplace_type = (raw.get("workplaceType") or "").lower()
+        is_remote = workplace_type == "remote" or "remote" in location.lower()
+        description = self._clean_description(
+            "\n\n".join(
+                p for p in [raw.get("opening"), raw.get("description"), raw.get("additional")] if p
+            )
+        )
+        created_at = raw.get("createdAt")
+        date_posted = None
+        if isinstance(created_at, (int, float)):
+            from datetime import datetime
+            date_posted = datetime.fromtimestamp(created_at / 1000).date().isoformat()
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
@@ -74,14 +87,17 @@ class LeverSource(BaseSource):
             "company_domain": None,
             "url": raw.get("hostedUrl", ""),
             "location": location,
-            "remote": "remote" in location.lower(),
+            "remote": is_remote,
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(raw.get("text", "")),
-            "date_posted": None,
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": list(raw.get("tags") or []),
+            "tags": list(raw.get("tags") or []) + [
+                t for t in [cats.get("commitment"), cats.get("team"), cats.get("department")] if t
+            ],
+            "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,
             "contact_name": None,

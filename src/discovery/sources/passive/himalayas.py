@@ -71,7 +71,12 @@ class HimalayasSource(BaseSource):
             "posting_language": "en",
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": list(raw.get("categories") or []),
+            "tags": list(raw.get("categories") or []) + list(raw.get("seniority") or [])
+            + ([raw.get("employmentType")] if raw.get("employmentType") else [])
+            # salary_min/max have no unit of their own — flag hourly/monthly so a raw
+            # number (e.g. 25) isn't mistaken for a yearly figure downstream.
+            + ([f"salary_{raw['salaryPeriod']}"] if raw.get("salaryPeriod") and raw.get("salaryPeriod") != "yearly" else []),
+            "description": self._clean_description(raw.get("description", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

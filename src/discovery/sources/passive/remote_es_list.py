@@ -149,13 +149,14 @@ class RemoteEsListSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         location = raw.get("location") or "Spain"
+        url = raw.get("url") or ""
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("url") or "",
+            "url": url,
             "location": location,
             "remote": raw.get("remote", True),
             "salary_min": None,
@@ -165,6 +166,7 @@ class RemoteEsListSource(BaseSource):
             "date_posted": _parse_relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

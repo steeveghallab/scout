@@ -113,6 +113,7 @@ class TalentComFrSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         location = raw.get("location") or "France"
+        url = raw.get("url") or ""
         remote = bool(re.search(r"\btélétravail\b|\bremote\b|\bdistance\b", location + " " + title, re.I))
         return {
             "source": SOURCE_NAME,
@@ -120,7 +121,7 @@ class TalentComFrSource(BaseSource):
             "title": title,
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("url") or "",
+            "url": url,
             "location": location,
             "remote": remote,
             "salary_min": None,
@@ -130,6 +131,7 @@ class TalentComFrSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

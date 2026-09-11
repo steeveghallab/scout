@@ -32,7 +32,12 @@ class BaseSource(ABC):
 
         Required fields: source, external_id, title, company_name, company_domain,
         url, location, remote, salary_min, salary_max, salary_currency,
-        posting_language, date_posted, date_found, tags, raw_data.
+        posting_language, date_posted, date_found, tags, description, raw_data.
+
+        `description` — full plain-text job posting body. Populated for every record,
+        every source, no exceptions: extract it from the raw payload if present there,
+        otherwise fetch it from the job's own detail page/endpoint before returning.
+        `null` only if the detail fetch itself fails (soft-fail per source rules).
 
         Contact fields (null when not provided by source):
           apply_url     — direct application form URL (distinct from job posting url)
@@ -50,6 +55,15 @@ class BaseSource(ABC):
             normalized = self.normalize(raw)
             if not normalized.get("title"):
                 continue
+            if normalized.get("tags"):
+                seen_tags = set()
+                deduped = []
+                for t in normalized["tags"]:
+                    key_t = t.strip().lower() if isinstance(t, str) else t
+                    if key_t and key_t not in seen_tags:
+                        seen_tags.add(key_t)
+                        deduped.append(t)
+                normalized["tags"] = deduped
             if not self._matches_profile(normalized, profile):
                 continue
             key = normalized.get("company_domain") or self._norm(normalized.get("company_name", ""))
@@ -105,6 +119,119 @@ class BaseSource(ABC):
             json.dump(records, f, ensure_ascii=False, default=str)
 
     # ── helpers ───────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _clean_description(html_or_text: str) -> str | None:
+        """Strip HTML/markup down to plain text for the `description` field.
+
+        Some sources (e.g. greenhouse's `content=true`) return HTML that has
+        already been entity-escaped once (literal "&lt;div&gt;..." in the JSON
+        string) — unescape first so tag-stripping actually sees real tags.
+        """
+        if not html_or_text:
+            return None
+        import html as _html
+        text = _html.unescape(html_or_text)
+        if "<" in text and ">" in text:
+            try:
+                from bs4 import BeautifulSoup
+                text = BeautifulSoup(text, "lxml").get_text(separator="\n")
+            except Exception:
+                text = re.sub(r"<[^>]+>", " ", text)
+        text = text.replace("\r\n", "\n")
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n\s*\n+", "\n\n", text)
+        text = text.strip()
+        return text or None
+
+    def _fetch_description(self, url: str, selector: str | None = None) -> str | None:
+        """Fetch a job's own detail page and pull the description text out of it.
+
+        Generic fallback for scrapers whose listing page has no description.
+        `selector` is a CSS selector for the description container; if omitted,
+        tries a list of common content-container selectors before giving up.
+        """
+        if not url:
+            return None
+        try:
+            import requests
+            from bs4 import BeautifulSoup
+
+            resp = requests.get(
+                url,
+                headers={"User-Agent": "scout-job-tool/1.0"},
+                timeout=self.timeout_scraper,
+                verify=False,
+            )
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "lxml")
+            for tag in soup.select("nav, header, footer, script, style"):
+                tag.decompose()
+
+            candidates = [selector] if selector else []
+            candidates += [
+                "[class*='description' i]",
+                "[class*='job-description' i]",
+                "[id*='description' i]",
+                "article",
+                "main",
+            ]
+            for sel in candidates:
+                if not sel:
+                    continue
+                node = soup.select_one(sel)
+                if node:
+                    text = self._clean_description(str(node))
+                    if text and len(text) > 40:
+                        return text
+            # No matching container — page likely renders the description client-side
+            # (JS/React). Returning None here is correct: a full-body dump at this
+            # point is just site chrome (nav/menus), not the actual job text.
+            return None
+        except Exception as exc:
+            print(f"  WARN [{self._src_name()}] description fetch failed for {url}: {exc}")
+            return None
+
+    _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR"}
+
+    @classmethod
+    def _parse_salary_range(cls, text: str) -> tuple[int | None, int | None, str | None]:
+        """Extract (min, max, currency) from a free-text salary string.
+
+        Handles: "$70,000 - $90,000", "€40K-€60K", "£50,000/year", "90000 EUR".
+        Returns (None, None, None) if nothing parseable — never guess.
+        """
+        if not text or not isinstance(text, str):
+            return None, None, None
+
+        currency = None
+        for symbol, code in cls._CURRENCY_SYMBOLS.items():
+            if symbol in text:
+                currency = code
+                break
+        if currency is None:
+            m = re.search(r"\b(USD|EUR|GBP|CHF|CAD|BRL|INR)\b", text, re.I)
+            if m:
+                currency = m.group(1).upper()
+
+        numbers = []
+        for m in re.finditer(r"(\d[\d,.]*)\s*([kK])?", text):
+            raw_num = m.group(1).replace(",", "").rstrip(".")
+            if not raw_num:
+                continue
+            try:
+                value = float(raw_num)
+            except ValueError:
+                continue
+            if m.group(2):
+                value *= 1000
+            numbers.append(int(value))
+
+        if not numbers:
+            return None, None, currency
+        if len(numbers) == 1:
+            return numbers[0], numbers[0], currency
+        return min(numbers), max(numbers), currency
 
     @staticmethod
     def _norm(text: str) -> str:

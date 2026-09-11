@@ -39,6 +39,7 @@ class RemotiveSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         location = raw.get("candidate_required_location") or "Remote"
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary", ""))
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
@@ -48,13 +49,14 @@ class RemotiveSource(BaseSource):
             "url": raw.get("url", ""),
             "location": location,
             "remote": True,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("publication_date") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": list(raw.get("tags") or []),
+            "tags": list(raw.get("tags") or []) + ([raw.get("job_type")] if raw.get("job_type") else []),
+            "description": self._clean_description(raw.get("description", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

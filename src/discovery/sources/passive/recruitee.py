@@ -62,6 +62,12 @@ class RecruiteeSource(BaseSource):
         city = raw.get("city") or ""
         country = raw.get("country") or ""
         location = ", ".join(filter(None, [city, country]))
+        salary = raw.get("salary") or {}
+        description = self._clean_description(
+            "\n\n".join(
+                p for p in [raw.get("description"), raw.get("requirements")] if p
+            ) or raw.get("sharing_description", "")
+        )
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
@@ -71,13 +77,22 @@ class RecruiteeSource(BaseSource):
             "url": raw.get("url") or raw.get("careers_url", ""),
             "location": location,
             "remote": bool(raw.get("remote")),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary.get("min"),
+            "salary_max": salary.get("max"),
+            "salary_currency": salary.get("currency"),
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("created_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": list(raw.get("tags") or []),
+            "tags": list(raw.get("tags") or []) + [
+                t for t in [
+                    raw.get("department"),
+                    raw.get("employment_type_code"),
+                    raw.get("experience_code"),
+                    raw.get("category_code"),
+                    "hybrid" if raw.get("hybrid") else None,
+                ] if t
+            ],
+            "description": description,
             "apply_url": raw.get("careers_apply_url"),
             "contact_email": raw.get("mailbox_email"),
             "contact_name": None,

@@ -82,11 +82,11 @@ class TeamtailorSource(BaseSource):
         # JSON Feed format — fields: id, title, url, date_published, _jobposting
         title = raw.get("title", "")
         url = raw.get("url", "")
-        date_str = (raw.get("date_published") or "")[:10] or None
 
         # schema.org JobPosting block embedded in _jobposting
         jp = raw.get("_jobposting") or {}
         company_name = (jp.get("hiringOrganization") or {}).get("name", "") or raw.get("_slug", "")
+        date_str = (jp.get("datePosted") or raw.get("date_published") or "")[:10] or None
 
         # Location from first jobLocation entry
         job_locations = jp.get("jobLocation") or []
@@ -126,6 +126,7 @@ class TeamtailorSource(BaseSource):
             "date_posted": date_str,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._clean_description(raw.get("content_html", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

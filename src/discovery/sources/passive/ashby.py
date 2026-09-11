@@ -26,6 +26,7 @@ DEFAULT_TOKENS: dict[str, str] = {
     "voodoo": "Voodoo",
     "sorare": "Sorare",
     "kaizen": "Kaizen Gaming",
+    "ramp": "Ramp",  # verified live 2026-09-11 — 143 open postings
 }
 
 
@@ -53,7 +54,7 @@ class AshbySource(BaseSource):
                 if resp.status_code == 404:
                     continue
                 resp.raise_for_status()
-                for job in resp.json().get("jobPostings", []):
+                for job in resp.json().get("jobs", []):
                     job["_company_name"] = company_name
                     job["_token"] = token
                     records.append(job)
@@ -64,6 +65,8 @@ class AshbySource(BaseSource):
         return records
 
     def normalize(self, raw: dict) -> dict:
+        workplace_type = (raw.get("workplaceType") or "").lower()
+        is_remote = bool(raw.get("isRemote")) or workplace_type == "remote"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
@@ -71,16 +74,17 @@ class AshbySource(BaseSource):
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
             "url": raw.get("jobUrl", ""),
-            "location": raw.get("locationName", ""),
-            "remote": bool(raw.get("isRemote")),
+            "location": raw.get("location", ""),
+            "remote": is_remote,
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": (raw.get("publishedDate") or "")[:10] or None,
+            "date_posted": (raw.get("publishedAt") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "apply_url": None,
+            "tags": [t for t in [raw.get("department"), raw.get("team"), raw.get("employmentType")] if t],
+            "description": self._clean_description(raw.get("descriptionHtml") or raw.get("descriptionPlain", "")),
+            "apply_url": raw.get("applyUrl"),
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,

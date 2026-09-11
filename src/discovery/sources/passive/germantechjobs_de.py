@@ -147,6 +147,7 @@ class GermanTechJobsSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(job_url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

@@ -209,6 +209,7 @@ class JobsChSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         location = raw.get("location") or "Switzerland"
+        url = raw.get("url") or ""
         remote = bool(
             re.search(r"\bremote\b|home.?office|télétravail|homeoffice", location, re.I)
             or re.search(r"\bremote\b|home.?office", title, re.I)
@@ -219,7 +220,7 @@ class JobsChSource(BaseSource):
             "title": title,
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
-            "url": raw.get("url") or "",
+            "url": url,
             "location": location,
             "remote": remote,
             "salary_min": None,
@@ -229,6 +230,7 @@ class JobsChSource(BaseSource):
             "date_posted": _parse_relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

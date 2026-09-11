@@ -102,13 +102,14 @@ class KairosDsSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
+        url = raw.get("url") or ""
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
             "company_name": raw.get("company_name", "Kairós DS"),
             "company_domain": raw.get("company_domain"),
-            "url": raw.get("url") or "",
+            "url": url,
             "location": raw.get("location") or "Spain",
             "remote": raw.get("remote", False),
             "salary_min": None,
@@ -117,7 +118,8 @@ class KairosDsSource(BaseSource):
             "posting_language": "es",
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [raw.get("category")] if raw.get("category") else [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

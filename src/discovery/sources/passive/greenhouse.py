@@ -47,6 +47,7 @@ class GreenhouseSource(BaseSource):
             try:
                 resp = requests.get(
                     _API_URL.format(token=token),
+                    params={"content": "true"},
                     headers=headers,
                     timeout=self.timeout_api,
                     verify=False,
@@ -78,10 +79,12 @@ class GreenhouseSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": (raw.get("updated_at") or "")[:10] or None,
+            "posting_language": raw.get("language") or self._detect_language(raw.get("title", "")),
+            "date_posted": (raw.get("first_published") or raw.get("updated_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [d.get("name", "") for d in (raw.get("departments") or []) if d.get("name")]
+            + [o.get("name", "") for o in (raw.get("offices") or []) if o.get("name")],
+            "description": self._clean_description(raw.get("content", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

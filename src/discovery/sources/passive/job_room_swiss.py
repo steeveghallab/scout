@@ -102,9 +102,11 @@ class JobRoomSwissSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "apply_url": None,   # TODO: verify when API key available
-            "contact_email": None,  # TODO: verify when API key available
+            # Actor's documented output fields don't include a description; capture it if present anyway.
+            "description": self._clean_description(raw.get("description", "")),
+            "apply_url": raw.get("applyUrl"),
+            "contact_email": raw.get("applyEmail"),
             "contact_name": None,
-            "contact_phone": None,
+            "contact_phone": raw.get("applyPhone"),
             "raw_data": raw,
         }

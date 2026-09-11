@@ -103,7 +103,8 @@ class ReedSource(BaseSource):
             "date_posted": expiry,  # Reed search doesn't return a post date, only expiry
             "date_found": date.today().isoformat(),
             "tags": [],
-            "apply_url": None,   # TODO: verify when API key available
+            "description": self._clean_description(raw.get("jobDescription", "")),
+            "apply_url": None,   # TODO: verify when API key available — no distinct apply URL in list payload
             "contact_email": None,  # TODO: verify when API key available
             "contact_name": None,
             "contact_phone": None,

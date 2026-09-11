@@ -64,7 +64,12 @@ class WeworkremotelySource(BaseSource):
                 title_raw = parts[1]
 
         location = raw.get("region", "") or "Remote"
+        if location.lower() in ("anywhere in the world", "remote", "") and (raw.get("country") or raw.get("state")):
+            location = ", ".join(p for p in [raw.get("state"), raw.get("country")] if p)
         tags = [t.get("term", "") for t in (raw.get("tags") or []) if t.get("term")]
+        skills = raw.get("skills", "")
+        if skills:
+            tags += [s.strip() for s in skills.split(",") if s.strip()]
 
         return {
             "source": SOURCE_NAME,
@@ -82,6 +87,9 @@ class WeworkremotelySource(BaseSource):
             "date_posted": _parse_rss_date(raw.get("published") or raw.get("updated", "")),
             "date_found": date.today().isoformat(),
             "tags": tags,
+            "description": self._clean_description(
+                raw.get("summary") or (raw.get("summary_detail") or {}).get("value", "")
+            ),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

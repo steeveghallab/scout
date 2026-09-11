@@ -109,6 +109,7 @@ class AdzunaSource(BaseSource):
             "date_posted": created,
             "date_found": date.today().isoformat(),
             "tags": [category.get("label", "")] if category.get("label") else [],
+            "description": self._clean_description(raw.get("description", "")),
             "apply_url": None,   # TODO: verify when API key available
             "contact_email": None,  # TODO: verify when API key available
             "contact_name": None,

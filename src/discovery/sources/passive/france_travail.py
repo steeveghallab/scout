@@ -121,6 +121,9 @@ class FranceTravailSource(BaseSource):
 
         url = origine.get("urlOrigine") or f"https://candidat.francetravail.fr/offres/recherche/detail/{raw.get('id', '')}"
         date_posted = (raw.get("dateCreation") or "")[:10] or None
+        contact = raw.get("contact") or {}
+        tags = [raw.get("typeContratLibelle", "")] if raw.get("typeContratLibelle") else []
+        tags += [c.get("libelle", "") for c in (raw.get("competences") or []) if c.get("libelle")]
 
         return {
             "source": SOURCE_NAME,
@@ -137,10 +140,11 @@ class FranceTravailSource(BaseSource):
             "posting_language": "fr",  # France Travail is always French
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [raw.get("typeContratLibelle", "")] if raw.get("typeContratLibelle") else [],
-            "apply_url": None,   # TODO: verify when API key available
-            "contact_email": None,  # TODO: verify when API key available
-            "contact_name": None,
-            "contact_phone": None,
+            "tags": tags,
+            "description": self._clean_description(raw.get("description", "")),
+            "apply_url": origine.get("urlOrigine"),
+            "contact_email": contact.get("courriel"),
+            "contact_name": contact.get("nom"),
+            "contact_phone": contact.get("telephone") or contact.get("coordonnees1"),
             "raw_data": raw,
         }

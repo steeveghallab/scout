@@ -116,6 +116,7 @@ class DynamiteJobsSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [],
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

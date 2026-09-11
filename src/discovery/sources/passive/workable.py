@@ -62,24 +62,27 @@ class WorkableSource(BaseSource):
         return records
 
     def normalize(self, raw: dict) -> dict:
-        workplace = raw.get("workplace", "")
+        location = ", ".join(filter(None, [raw.get("city"), raw.get("state"), raw.get("country")]))
+        is_remote = bool(raw.get("telecommuting")) or raw.get("workplace") == "remote" or bool(raw.get("remote"))
+        url = raw.get("url", "") or raw.get("shortlink", "")
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("shortcode", ""),
             "title": raw.get("title", ""),
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
-            "url": raw.get("url", ""),
-            "location": raw.get("city") or raw.get("country") or "",
-            "remote": workplace == "remote" or bool(raw.get("remote")),
+            "url": url,
+            "location": location,
+            "remote": is_remote,
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": None,
+            "date_posted": (raw.get("published_on") or raw.get("created_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "apply_url": None,
+            "tags": [t for t in [raw.get("department"), raw.get("employment_type")] if t],
+            "description": self._fetch_description(url),
+            "apply_url": raw.get("shortlink"),
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
