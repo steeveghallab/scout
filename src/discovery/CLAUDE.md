@@ -273,7 +273,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | lennys_jobs.py | **SKIP — DEAD** | DNS dead — net::ERR_NAME_NOT_RESOLVED |
 | scrum_league.py | **SKIP — DEAD** | AWS WAF "Human Verification Error" |
 | frenchproduit.py | **SKIP — DIFFICULT** | Vue.js SPA; JS required even in Playwright; SSR fully disabled |
-| women_in_product.py | **SKIP — DEAD** | Domain parked/for sale on GoDaddy |
+| women_in_product.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Domain parked/for sale on GoDaddy. Re-probe: redirects to womeninproduct.co/jobs, a 502-byte page — parking-page-sized, no real content |
 | cadremploi.py | **SKIP — DIFFICULT** | Cloudflare IUAM block on 2nd request; not worth building |
 | la_french_tech.py | **SKIP — CONFIRMED DEAD 2026-09-11** | New domain is a WelcomeKit landing page with no direct listings — its own "job offers" link points back to itself; only outbound links go to a Welcome to the Jungle company page and a gov careers-info site |
 | working_nomads.py | **SKIP — CONFIRMED PAYWALLED 2026-09-11** | New URL re-checked with Playwright + cookie-consent dismissal: job titles render but every one is gated behind a repeated "JOIN PREMIUM" badge. Same paywall, different URL. |
@@ -284,10 +284,10 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | urban_linker.py | **SKIP — needs Playwright, not built 2026-09-11** | The plugin's configured domain was wrong (`urban-linker.com` with hyphen doesn't resolve); the real one is `urbanlinker.com` (no hyphen, confirmed via page `<title>`). But that page has zero `<a>` links in its server HTML at all — pure client-rendered SPA shell. Would need a Playwright rebuild; not attempted this round given uncertain volume for a single-company board. |
 | hibyrd.py | **SKIP — CONFIRMED DEAD 2026-09-11** | Re-probed the plugin's own configured domain (`www.hibyrd.com`) directly — connection timeout, same as before. Not a transient probe fluke. |
 | getpro.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Already re-confirmed dead one day before this check (read timeout, E13 2026-09-10); re-probed again anyway — same connect timeout. Server genuinely unresponsive or domain abandoned. |
-| agile_france.py | **SKIP — DEAD** | Domain for sale |
-| product_led_alliance.py | **SKIP — DEAD** | 404 page removed |
-| reforge_jobs.py | **SKIP — DEAD** | Acquired by Miro March 2026; jobs page removed |
-| talroo.py | **SKIP — DEAD** | B2B employer platform; not browsable |
+| agile_france.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Domain for sale. Re-probe: page title is literally "Dovendi - Domain for sale", still a domain-broker parking page |
+| product_led_alliance.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 page removed. Re-probe on the plugin's actual configured URL (productled.com/jobs): still 404 |
+| reforge_jobs.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Acquired by Miro March 2026; jobs page removed. Re-probe: still redirects to /not-found (404) |
+| talroo.py | **SKIP — DEAD, re-confirmed 2026-09-11** | B2B employer platform; not browsable. Site itself is alive (200, real content) — reasoning is about business model, not liveness: this is a demand-side ad platform for employers targeting hourly workers, not a board job-seekers browse |
 | wefiit.py | **SKIP — DEAD** | 404 |
 | aravati.py | **SKIP — DEAD** | 404 |
 | millenials_io.py | **SKIP — DEAD** | 404 |
