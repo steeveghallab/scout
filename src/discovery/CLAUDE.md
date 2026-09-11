@@ -198,7 +198,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | dynamite_jobs.py | experimental | **OK (80)** | E11 — Playwright; li.result-item cards; h2[href] for job URL; all remote=True; 16/page × 5 pages |
 | germantechjobs_de.py | experimental | **OK (26 raw / 0 kept)** | E11 — Playwright; LD+JSON ItemList; URL /jobs/all/all; de lang; all filtered (German office) |
 | swissdevjobs_ch.py | experimental | **OK (28 raw / 0 kept)** | E11 — Playwright; LD+JSON ItemList; URL /jobs; all filtered (Swiss office) |
-| jobtic_ch.py | experimental | **DEAD** | E11 — headless detection; renders "JavaScript required" even with Playwright; confirmed 2026-09-09 |
+| jobtic_ch.py | experimental | **DEAD, re-confirmed 2026-09-11** | E11 — headless detection; renders "JavaScript required" even with Playwright; confirmed 2026-09-09. Re-probe with Playwright: page does render (301 links) but every "job-like" link is just repeated Facebook/LinkedIn social-share buttons, not real postings |
 | manfred.py | experimental | **OK (9)** | E11 — REST API /api/v2/public/offers; no browser needed; remotePercentage==100 → remote; es lang; 18 raw |
 | shakers.py | experimental | **DEAD, re-confirmed 2026-09-11** | E11 — shakers.com is now a Virginia restaurant; Spanish freelance platform gone. Re-probe: page title is literally "Shakers Restaurant \| Best Restaurants \| Roanoke & Lynchburg", still the restaurant |
 | fourday_week.py | experimental | **OK (52)** | E11 — Playwright; div[data-testid='job-card']; company from href slug; all remote=True |
@@ -269,12 +269,12 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | regionsjob.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Acquired by HelloWork; re-probe confirms every URL now redirects straight to hellowork.com — genuinely covered by the hellowork.py rebuild, nothing separate to scrape |
 | chooseyourboss.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Keyword search → generic IT redirect; re-probe now gets HTTP 403 (actively blocking) rather than a soft redirect — still nothing scrapeable either way |
 | jobijoba_fr.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Results never appear after 8s Playwright wait. Re-probe: plain request now returns 200 with real content, but only category/related-search suggestion links (`/fr/emploi/Marketing`, etc.) — actual job postings still don't render without JS |
-| jobrapido_fr.py | **SKIP — DIFFICULT** | Job cards use `onClick` only; no `href` attributes; not worth building |
+| jobrapido_fr.py | **SKIP — DIFFICULT, re-confirmed 2026-09-11** | Job cards use `onClick` only; no `href` attributes; not worth building. Re-probe with Playwright: 118 links now, but all are nav/location-filter shortcuts and legal/account links — zero individual job postings |
 | lennys_jobs.py | **FIXED 2026-09-11** | Was DNS dead — site came back online; see round 4 note below and the per-source table above |
 | scrum_league.py | **SKIP — DEAD, re-confirmed 2026-09-11** | AWS WAF "Human Verification Error". Re-probe: HTTP 202 with empty body — same bot-challenge pattern as wttj.py |
-| frenchproduit.py | **SKIP — DIFFICULT** | Vue.js SPA; JS required even in Playwright; SSR fully disabled |
+| frenchproduit.py | **SKIP — DIFFICULT, re-confirmed 2026-09-11** | Vue.js SPA; JS required even in Playwright; SSR fully disabled. Re-probe: still shows the "doesn't work without JavaScript" message under full Playwright rendering — anti-automation fingerprinting, not a genuine JS gap |
 | women_in_product.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Domain parked/for sale on GoDaddy. Re-probe: redirects to womeninproduct.co/jobs, a 502-byte page — parking-page-sized, no real content |
-| cadremploi.py | **SKIP — DIFFICULT** | Cloudflare IUAM block on 2nd request; not worth building |
+| cadremploi.py | **SKIP — DIFFICULT, re-confirmed 2026-09-11** | Cloudflare IUAM block on 2nd request; not worth building. Re-probe: HTTP 403 immediately on the first request this time — still Cloudflare-blocked, not escalating with evasion |
 | la_french_tech.py | **SKIP — CONFIRMED DEAD 2026-09-11** | New domain is a WelcomeKit landing page with no direct listings — its own "job offers" link points back to itself; only outbound links go to a Welcome to the Jungle company page and a gov careers-info site |
 | working_nomads.py | **SKIP — CONFIRMED PAYWALLED 2026-09-11** | New URL re-checked with Playwright + cookie-consent dismissal: job titles render but every one is gated behind a repeated "JOIN PREMIUM" badge. Same paywall, different URL. |
 | wttj.py | **SKIP — STILL BLOCKED 2026-09-11** | Plain request returns HTTP 202 with empty body (bot-challenge). No Algolia appId/apiKey found exposed in that response — would need a full Playwright render + network capture to extract working credentials; not attempted this round |
