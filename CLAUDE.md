@@ -27,7 +27,7 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
 8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
 9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
-10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`, `data/raw_jobs/`, `data/analysis/`
 11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
 13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
@@ -104,7 +104,9 @@ scout/
 ├── data/
 │   ├── scout.db                  # SQLite DB — NOT in git
 │   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
-│   └── exports/                  # CSV exports from `scout export` — NOT in git
+│   ├── exports/                  # CSV exports from `scout export` — NOT in git
+│   ├── raw_jobs/                 # Daily + master JSON from scripts/run_jobs.py — NOT in git
+│   └── analysis/                 # Ad hoc analysis outputs (e.g. xlsx overviews) — NOT in git
 │
 ├── migrations/                   # Alembic migration scripts
 │   ├── env.py
@@ -124,7 +126,10 @@ scout/
 │
 ├── scripts/                      # Standalone repo utilities — see scripts/CLAUDE.md
 │   ├── CLAUDE.md
-│   └── check_sources.py          # source feasibility prober (to build)
+│   ├── check_sources.py          # source feasibility prober
+│   ├── run_jobs.py                # DB-free full run → data/raw_jobs/jobs_YYYY-MM-DD.json
+│   ├── consolidate_jobs.py        # merges daily files → data/raw_jobs/jobs_master.json
+│   └── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
 │
 ├── templates/
 │   ├── CLAUDE.md

@@ -1,7 +1,7 @@
 """
 scripts/run_jobs.py — DB-free full run.
 
-Runs all working passive plugins and writes data/jobs_YYYY-MM-DD.json.
+Runs all working passive plugins and writes data/raw_jobs/jobs_YYYY-MM-DD.json.
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 Usage:
@@ -21,7 +21,7 @@ from config import load_config, get_profile  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = PROJECT_ROOT / "data" / "raw_jobs"
 CACHE_DIR = PROJECT_ROOT / "cache" / "passive"
 
 

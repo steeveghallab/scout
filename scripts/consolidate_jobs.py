@@ -1,5 +1,5 @@
 """
-Merge all data/jobs_YYYY-MM-DD.json files into data/jobs_master.json.
+Merge all data/raw_jobs/jobs_YYYY-MM-DD.json files into data/raw_jobs/jobs_master.json.
 Deduplication key: source + external_id (earliest date_found wins).
 Output sorted by date_found descending.
 """
@@ -9,7 +9,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(__file__).parent.parent / "data" / "raw_jobs"
 MASTER_FILE = DATA_DIR / "jobs_master.json"
 DATE_PATTERN = re.compile(r"^jobs_\d{4}-\d{2}-\d{2}\.json$")
 

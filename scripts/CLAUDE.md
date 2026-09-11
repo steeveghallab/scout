@@ -1,20 +1,44 @@
 # scripts — Standalone repo utilities (NOT part of the `scout` package)
 
+**All output under `data/raw_jobs/` and `data/analysis/` is gitignored** — these scripts write
+scraped/derived data, never source material. See root `CLAUDE.md` rule 10.
+
+## run_jobs.py — DB-free full run
+
+**Purpose:** run every working passive plugin outside the DB/writer pipeline and dump results to
+`data/raw_jobs/jobs_YYYY-MM-DD.json` (one file per day, overwritten on same-day reruns). Used to
+build up raw job data ahead of `consolidate_jobs.py` without touching `scout.db`.
+
+- Run: `python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]`
+- Respects the same cache TTL and per-source page cap as `scout search`
+
 ## consolidate_jobs.py — daily-file merger
 
-**Purpose:** Scan `data/jobs_YYYY-MM-DD.json` files, deduplicate on `source + external_id`
-(earliest occurrence wins), and write `data/jobs_master.json` sorted by `date_found` descending.
+**Purpose:** Scan `data/raw_jobs/jobs_YYYY-MM-DD.json` files, deduplicate on `source + external_id`
+(earliest occurrence wins), and write `data/raw_jobs/jobs_master.json` sorted by `date_found` descending.
 
 - No flags. Run: `python scripts/consolidate_jobs.py`
 - Prints: files read, total records, duplicates removed, written count, top 5 sources by count
 - Skips unparseable files with a warning; overwrites `jobs_master.json` silently
 - Idempotent — same output on repeated runs
 
+## export_jobs_xlsx.py — ad hoc jobs overview
+
+**Purpose:** one-off manual-inspection export. Reads `data/raw_jobs/jobs_master.json`, writes
+`data/analysis/jobs_master_overview.xlsx` with two sheets: `Jobs` (flattened records, autofilter)
+and `Summary` (per-field completeness %, jobs by source, remote/on-site split, posting language,
+salary currency counts).
+
+- No flags. Run: `python scripts/export_jobs_xlsx.py`
+- Depends on `openpyxl` (not in `requirements.txt` — install ad hoc, this script is not part of
+  the `scout` package's runtime)
+- Overwrites the xlsx silently; not meant to be scheduled, just re-run when you want a fresh look
+
 ---
 
 Helper scripts run on their own (`python scripts/<name>.py`), depend only on `requests` +
-`PyYAML` (+ stdlib), and are **never imported by `src/`**. If the `scout` CLI later needs one,
-it can graduate into a subcommand.
+`PyYAML` (+ stdlib unless noted per-script above), and are **never imported by `src/`**. If the
+`scout` CLI later needs one, it can graduate into a subcommand.
 
 ---
 
