@@ -288,11 +288,11 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | product_led_alliance.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 page removed. Re-probe on the plugin's actual configured URL (productled.com/jobs): still 404 |
 | reforge_jobs.py | **SKIP — DEAD, re-confirmed 2026-09-11** | Acquired by Miro March 2026; jobs page removed. Re-probe: still redirects to /not-found (404) |
 | talroo.py | **SKIP — DEAD, re-confirmed 2026-09-11** | B2B employer platform; not browsable. Site itself is alive (200, real content) — reasoning is about business model, not liveness: this is a demand-side ad platform for employers targeting hourly workers, not a board job-seekers browse |
-| wefiit.py | **SKIP — DEAD** | 404 |
-| aravati.py | **SKIP — DEAD** | 404 |
-| millenials_io.py | **SKIP — DEAD** | 404 |
-| lehibou.py | **SKIP — DEAD** | 404 |
-| comet.py | **SKIP — DEAD** | 404 |
+| wefiit.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL, re-checked live |
+| aravati.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL, re-checked live |
+| millenials_io.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL, re-checked live |
+| lehibou.py | **SKIP — DEAD, re-confirmed 2026-09-11** | 404 on its own configured URL (196-byte response — parking-page-sized), re-checked live |
+| comet.py | **SKIP — DEAD, re-confirmed 2026-09-11** | The specific `/jobs`-style path 404s, but re-checked the live root domain too: it's a B2B staffing-services company (portage salarial, management de transition) with no individual job postings anywhere on the site, not merely a URL problem |
 | cremedelacreme.py | **SKIP — DEAD** | 404 |
 
 ---
