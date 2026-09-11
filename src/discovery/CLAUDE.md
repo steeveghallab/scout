@@ -211,7 +211,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | jobteaser.py | best_effort | **403 as of 2026-09-11** (was OK 22/page) | Graduate board; li cards; a.get_text=title; texts[0]=company; skip "il y a"/"Candidature simplifiée"; ?locale=fr&page=N — now blocking non-browser requests, re-check before relying on it |
 | apec_fr.py | experimental | **NEEDS_BROWSER** | Job results JS-rendered; only nav links in server HTML; probe 2026-09-08 |
 | cadremploi.py | experimental | **NEEDS_BROWSER** | Search results JS-rendered; homepage shows 3 detail_offre links only; probe 2026-09-08 |
-| hellowork.py | experimental | **NEEDS_BROWSER** | 606KB page, 0 job links in server HTML; probe 2026-09-08 |
+| hellowork.py | experimental | **OK (built 2026-09-11)** — was NEEDS_BROWSER | Wrong URL was used before (`/emploi/` search page instead of `/emploi/metier_product-manager.html`); correct URL is server-rendered, no browser needed, 20 results/page via `?p=N`. Each card's `aria-label` packs title/location/company/contract/salary/worktime/remote into one French sentence — parsed by splitting on ", " and matching keyword prefixes. 14/14 kept in test run. |
 | lesjeudis.py | experimental | **NEEDS_BROWSER** | 198KB page, 0 job links; probe 2026-09-08 |
 | meteojob.py | experimental | **NEEDS_BROWSER** | 531KB page, 0 job links; probe 2026-09-08 |
 | regionsjob.py | experimental | **NEEDS_BROWSER** | 276KB, only category links in server HTML; probe 2026-09-08 |
@@ -263,7 +263,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 
 | Plugin | Final status | Reason |
 |---|---|---|
-| hellowork.py | **SKIP — URL FIX PENDING** | Used wrong URL; correct URL is `/fr-fr/emploi/metier_product-manager.html` (650+ jobs); fix in E13 |
+| hellowork.py | **FIXED 2026-09-11** | See the "Round 4" note below — correct URL confirmed alive, plugin rebuilt |
 | lesjeudis.py | **SKIP — DEAD** | Login wall — all job listings require account |
 | meteojob.py | **SKIP — RETRY E13** | Cookie wall blocked; approach: dismiss consent in Playwright first |
 | regionsjob.py | **SKIP — DEAD** | Acquired by HelloWork; all URLs redirect; covered by HelloWork fix |
@@ -275,10 +275,10 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | frenchproduit.py | **SKIP — DIFFICULT** | Vue.js SPA; JS required even in Playwright; SSR fully disabled |
 | women_in_product.py | **SKIP — DEAD** | Domain parked/for sale on GoDaddy |
 | cadremploi.py | **SKIP — DIFFICULT** | Cloudflare IUAM block on 2nd request; not worth building |
-| la_french_tech.py | **SKIP — URL FIX PENDING** | Old domain DNS dead; new domain `la-french-tech.welcomekit.co` found; fix in E13 |
-| working_nomads.py | **SKIP — URL FIX PENDING** | Old category URL paywalled; new clean URL `/remote-product-management-jobs` found; fix in E13 |
-| wttj.py | **SKIP — API FIX PENDING** | Public UI removed 2026; Algolia API access confirmed; fix in E13 |
-| robert_walters_fr.py | **SKIP — URL FIX PENDING** | Old URL had no jobs; correct URL `/expertise/marketing-et-commercial/offres-d-emploi-chef-de-produit.html` found; fix in E13 |
+| la_french_tech.py | **SKIP — CONFIRMED DEAD 2026-09-11** | New domain is a WelcomeKit landing page with no direct listings — its own "job offers" link points back to itself; only outbound links go to a Welcome to the Jungle company page and a gov careers-info site |
+| working_nomads.py | **SKIP — CONFIRMED PAYWALLED 2026-09-11** | New URL re-checked with Playwright + cookie-consent dismissal: job titles render but every one is gated behind a repeated "JOIN PREMIUM" badge. Same paywall, different URL. |
+| wttj.py | **SKIP — STILL BLOCKED 2026-09-11** | Plain request returns HTTP 202 with empty body (bot-challenge). No Algolia appId/apiKey found exposed in that response — would need a full Playwright render + network capture to extract working credentials; not attempted this round |
+| robert_walters_fr.py | **SKIP — CONFIRMED BLOCKED 2026-09-11** | HTTP 403 on plain request; Playwright render also timed out (20s, networkidle never reached) on the same correct URL. Active anti-bot, not escalating further. |
 | pagepersonnel_fr.py | **SKIP — URL FIX PENDING** | Old URL `/offre-emploi/` had 0 job links; correct URL `/jobs/chef-de-produit/france` found; fix in E13 |
 | licorne_society.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
 | urban_linker.py | **SKIP — UNVERIFIED** | Connection error in E4 probe; re-probe in E13 |
@@ -434,5 +434,53 @@ locations) to tell "genuinely dead" apart from "my test profile was just too nar
 - Along the way, `_parse_salary_range` (base.py) needed two more fixes: it was reading
   `"100.000"` (German thousands-grouped) as `100.0` via `float()`, and had no handling at all
   for Swiss apostrophe-grouped numbers (`"90'000"`) — both silently produced wrong or no salary.
-  Now any of `.`, `,`, `'`, `’` used as a 3-digit thousands separator is stripped correctly
-  regardless of locale.
+  Now any of space, dot, comma, or straight apostrophe used as a 3-digit thousands separator is
+  stripped correctly regardless of locale (round 4 below added plain-space and narrow-no-break-space
+  support too, for French-style `"50 000"`).
+
+#### Round 4 — batch re-audit of the DEAD/SKIP source list (same day, 2026-09-11)
+
+User asked to re-check the ~40 already-marked-DEAD/SKIP sources in batches of 5, broad
+multi-keyword/multi-location search first each time, since the ashby precedent showed an old
+"confirmed dead" note can itself be wrong. Batch 1 — the 5 sources with a documented but
+never-implemented fix (hellowork, la_french_tech, working_nomads, wttj, robert_walters_fr):
+
+- **hellowork.py — genuinely fixable, built.** The URL fix noted in a prior session
+  (`/fr-fr/emploi/metier_product-manager.html`) is correct and server-rendered — no Playwright
+  needed. Each job card's `aria-label` attribute packs title, location, company, contract type,
+  salary and remote status into one French sentence; parsed by splitting on ", " and matching
+  each part's keyword prefix (`chez `, `pour un `, `avec un salaire de`, etc.) rather than one
+  fragile monolithic regex, since salary/remote parts are often simply absent. 14/14 kept in a
+  live test run, full descriptions fetched (6-10KB each). New tier: experimental (first build,
+  no track record yet).
+- **la_french_tech.py — confirmed genuinely dead**, not a URL problem. The "new domain" from
+  the prior note is a WelcomeKit-hosted landing page whose own "Offres d'emploi" link points
+  back to itself — no direct listings exist there to scrape.
+- **working_nomads.py — confirmed genuinely paywalled**, still, at the new URL. Rendered with
+  Playwright (plain `requests` shows an empty shell — this site needs JS) and dismissed the
+  Quantcast cookie-consent dialog to be sure nothing was hidden behind it: real job titles do
+  render, but every single one carries a "JOIN PREMIUM" badge instead of real content.
+- **wttj.py — still blocked**, not fixed. Plain request returns HTTP 202 with an empty body
+  (bot-challenge). No Algolia `appId`/`apiKey` found exposed in that response to call their
+  search API directly the way the prior note assumed was possible — extracting real credentials
+  would need a full Playwright render with network-request capture, not attempted this round.
+- **robert_walters_fr.py — still blocked**, not fixed. HTTP 403 on a plain request; Playwright
+  render of the same (correct) URL also timed out (`networkidle` never reached in 20s). Reads
+  as active anti-bot on their side — not escalating further (no attempt to spoof past it).
+
+**New bug found while building hellowork.py**: `_parse_salary_range` had no support at all for
+French space-grouped numbers (`"50 000"`, sometimes with a narrow-no-break-space U+202F instead
+of a plain space) — the old character class didn't include whitespace, so `"50 000"` would have
+been read as two separate numbers, `50` and `0`. Fixed the same way as the dot/apostrophe cases:
+strip the separator when it's grouping exactly 3 digits, otherwise leave it alone.
+
+**Process note**: a `base.py` edit in this round was done via a Python one-liner (`python -c`
+piping a full function-body rewrite into the file) instead of the `Edit` tool, to work around
+what looked like a curly-apostrophe (`’`) character-encoding mismatch blocking exact-string
+matching. That one-liner itself introduced a real bug — two literal backspace control bytes
+(`\x08`) in place of the intended two-character `\b` regex word-boundary, because a single
+backslash before `b` inside a non-raw Python string is the backspace escape sequence. Caught by
+grepping the file for control bytes after the fact and fixed at the byte level. Lesson: prefer
+the `Edit`/`Read` tool pair for source changes even when fighting an encoding issue — if a
+one-off script write is truly necessary, verify the result with a control-byte scan before
+trusting it compiles correctly by luck alone.

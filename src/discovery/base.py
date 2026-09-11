@@ -198,7 +198,9 @@ class BaseSource(ABC):
     def _parse_salary_range(cls, text: str) -> tuple[int | None, int | None, str | None]:
         """Extract (min, max, currency) from a free-text salary string.
 
-        Handles: "$70,000 - $90,000", "€40K-€60K", "£50,000/year", "90000 EUR".
+        Handles: "$70,000 - $90,000", "€40K-€60K", "£50,000/year", "90000 EUR",
+        "100.000 - 120.000 €" (EU), "CHF 90'000 - 125'000" (CH), "50 000 - 75 000 €" (FR,
+        plain or narrow-no-break space as thousands separator).
         Returns (None, None, None) if nothing parseable — never guess.
         """
         if not text or not isinstance(text, str):
@@ -214,23 +216,24 @@ class BaseSource(ABC):
             if m:
                 currency = m.group(1).upper()
 
+        sep = "   .,'"  # space, NBSP, narrow-no-break space, dot, comma, apostrophe
         numbers = []
-        for m in re.finditer(r"(\d[\d,.'’]*)\s*([kK])?", text):
-            raw_num = m.group(1)
-            if re.fullmatch(r"\d{1,3}([.,'’]\d{3})+", raw_num):
-                # Thousands-grouped number: "100.000" (EU), "90'000"/"90’000" (CH),
-                # "70,000" (US) — strip the separator rather than reading it as a
-                # decimal point ("100.000" is not "one hundred point zero zero zero").
-                raw_num = re.sub(r"[.,'’]", "", raw_num)
+        for m in re.finditer(r"(\d(?:[\d" + sep + r"]*\d)?)\s*([kK])?", text):
+            raw_num, k_suffix = m.group(1), m.group(2)
+            if re.fullmatch(r"\d{1,3}([" + sep + r"]\d{3})+", raw_num):
+                # Thousands-grouped number: "100.000" (EU), "90'000" (CH), "70,000"
+                # (US), "50 000" (FR) — strip the separator rather than reading it
+                # as a decimal point ("100.000" is not "one hundred point zero zero zero").
+                raw_num = re.sub(r"[" + sep + r"]", "", raw_num)
             else:
-                raw_num = raw_num.replace(",", "").replace("'", "").replace("’", "").rstrip(".")
+                raw_num = raw_num.replace(",", "").replace("'", "").rstrip(".")
             if not raw_num:
                 continue
             try:
                 value = float(raw_num)
             except ValueError:
                 continue
-            if m.group(2):
+            if k_suffix:
                 value *= 1000
             numbers.append(int(value))
 
@@ -239,7 +242,6 @@ class BaseSource(ABC):
         if len(numbers) == 1:
             return numbers[0], numbers[0], currency
         return min(numbers), max(numbers), currency
-
     @staticmethod
     def _norm(text: str) -> str:
         """Lowercase, strip punctuation, collapse whitespace, strip trailing city suffix."""

@@ -1,218 +1,167 @@
-"""HelloWork — Playwright browser plugin.
+"""HelloWork — major French job board.
 
-French job board with 650+ Product Manager postings.
-URL format: /fr-fr/emploi/metier_{profession}.html?page={N}
-Job cards: data-cy="serpCard" with text fragments (title, company, location, contract, remote).
-Cookie consent: custom button[class*=accept] — dismissed once and reused across pages.
+Confirmed alive 2026-09-11 (previous plugin used a wrong URL and returned 0 job
+links). Correct URL: /fr-fr/emploi/metier_<slug>.html — server-rendered, no
+Playwright needed. Pagination via ?p=N, ~20 results per page.
+
+Each job card's <a data-cy="offerTitle"> has a rich aria-label that packs
+title, location, company, contract type, salary, work time and remote status
+into one comma-separated French sentence, e.g.:
+  "Voir offre de Iot Product Manager H/F à Paris - 75, chez Prospectis RH,
+   super recruteur, pour un CDI, avec un salaire de 50 000 - 75 000 € / an,
+   en temps plein, Télétravail partiel"
+Parsed by splitting on ", " and matching each part's French keyword prefix —
+more robust than a single monolithic regex since salary/remote parts are
+often simply absent for a given posting.
 """
 
 import re
+import time
+import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-
 from discovery.base import BaseSource
-from discovery.browser import BrowserNotAvailableError
 
 SOURCE_NAME = "hellowork"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 20
-NEEDS_BROWSER = True
+MIN_EXPECTED_RESULTS = 10
+NEEDS_BROWSER = False
 
-_BASE_URL = "https://www.hellowork.com"
-_METIERS = [
-    "metier_product-manager",
-    "metier_chef-de-produit",
-    "metier_scrum-master",
-    "metier_agile",
-]
-
-_SKIP_TEXTS = frozenset({
-    "voir l'offre",
-    "voir loffre",
-    "super recruteur",
-    "soyez l'un des premiers à postuler",
-    "soyez l'un des premiers à postuler",
-})
-_SKIP_PREFIX = re.compile(r"^\+\s*\d+$")  # "+ 1", "+ 2" (multi-location badge)
-_CONTRACT_TYPES = {"CDI", "CDD", "Alternance", "Stage", "Freelance", "Intérim", "VIE"}
+_SEARCH_URL = "https://www.hellowork.com/fr-fr/emploi/metier_product-manager.html"
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "fr-FR,fr;q=0.9",
+}
 _ID_RE = re.compile(r"/emplois/(\d+)\.html")
-_REMOTE_RE = re.compile(r"t[eé]l[eé]travail", re.I)
-_LOC_RE = re.compile(r".+\s*[-–]\s*\d{2,3}$")
-_SALARY_RE = re.compile(r"[\d\s]+[€$]", re.U)
+_SALARY_RE = re.compile(r"([\d\s  ]+)\s*-\s*([\d\s  ]+)\s*€")
 
 
-def _parse_card(card) -> dict | None:
-    link = card.find("a", href=True)
-    if not link:
-        return None
-    href = link["href"]
-    id_m = _ID_RE.search(href)
-    external_id = id_m.group(1) if id_m else href
-    url = _BASE_URL + href if href.startswith("/") else href
-
-    texts = [t.strip() for t in card.stripped_strings if t.strip()]
-    # Filter known skip texts and multi-location badges
-    filtered = []
-    for t in texts:
-        t_lower = t.lower()
-        if t_lower in _SKIP_TEXTS:
-            continue
-        if _SKIP_PREFIX.match(t):
-            continue
-        if t_lower.startswith("il y a "):
-            continue
-        filtered.append(t)
-
-    if not filtered:
-        return None
-
-    # Title may be prefixed with "CDI - " or "CDD - " by some promotions
-    title = filtered[0]
-    for prefix in ("CDI - ", "CDD - ", "Alternance - ", "Stage - "):
-        if title.startswith(prefix):
-            title = title[len(prefix):]
-            break
-
-    company = filtered[1] if len(filtered) > 1 else ""
-
-    location = ""
-    contract = ""
-    remote = False
-    salary_text = ""
-
-    for t in filtered[2:]:
-        t_lower = t.lower()
-        if _REMOTE_RE.search(t_lower):
-            # "complet" or "partiel" = keep; "occasionnel" = not really remote
-            if "complet" in t_lower or "partiel" in t_lower:
-                remote = True
-        elif t in _CONTRACT_TYPES or t.lower() in {c.lower() for c in _CONTRACT_TYPES}:
-            contract = t
-        elif _LOC_RE.match(t):
-            location = t
-        elif _SALARY_RE.search(t):
-            salary_text = t  # stored in raw_data, not normalized (complex format)
-
-    return {
-        "_external_id": external_id,
-        "_url": url,
-        "_title": title,
-        "_company": company,
-        "_location": location,
-        "_contract": contract,
-        "_remote": remote,
-        "_salary_text": salary_text,
-    }
-
-
-class HelloworkSource(BaseSource):
+class HelloWorkSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
         if cached is not None:
             return cached
 
-        try:
-            from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
-        except ImportError:
-            print(f"  SKIP [{SOURCE_NAME}]: Playwright not installed")
-            return []
-
+        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
         records = []
         seen_ids: set[str] = set()
 
-        try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
-                context = browser.new_context(
-                    user_agent=(
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/126.0.0.0 Safari/537.36"
-                    ),
-                    viewport={"width": 1280, "height": 800},
+        for page in range(1, self.max_pages + 1):
+            try:
+                resp = requests.get(
+                    _SEARCH_URL,
+                    params={"p": page},
+                    headers=_HEADERS,
+                    timeout=self.timeout_scraper,
+                    verify=False,
                 )
-                page = context.new_page()
-                consent_dismissed = False
+            except requests.exceptions.Timeout:
+                import logging
+                logging.warning("hellowork: timeout on page %d", page)
+                break
 
-                for metier in _METIERS:
-                    for page_num in range(1, self.max_pages + 1):
-                        if page_num == 1:
-                            url = f"{_BASE_URL}/fr-fr/emploi/{metier}.html"
-                        else:
-                            url = f"{_BASE_URL}/fr-fr/emploi/{metier}.html?page={page_num}"
+            if resp.status_code in (403, 404):
+                break
+            resp.raise_for_status()
 
-                        try:
-                            page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                            page.wait_for_timeout(2000)
-                        except Exception as e:
-                            print(f"  WARN [{SOURCE_NAME}]: goto error on {metier} p{page_num} — {e}")
-                            break
+            soup = BeautifulSoup(resp.text, "lxml")
+            anchors = [a for a in soup.find_all("a", href=True) if "/emplois/" in a["href"]]
+            if not anchors:
+                break
 
-                        if not consent_dismissed:
-                            try:
-                                btn = page.locator("button[class*=accept]").first
-                                btn.click(force=True, timeout=3000)
-                                page.wait_for_timeout(3000)
-                                consent_dismissed = True
-                            except Exception:
-                                consent_dismissed = True  # already dismissed or not present
+            new_this_page = 0
+            for a in anchors:
+                m = _ID_RE.search(a["href"])
+                if not m:
+                    continue
+                external_id = m.group(1)
+                if external_id in seen_ids:
+                    continue
+                seen_ids.add(external_id)
+                new_this_page += 1
 
-                        try:
-                            page.wait_for_selector("[data-cy=serpCard]", timeout=8000)
-                        except PWTimeout:
-                            break  # no cards on this page → stop paginating this metier
+                records.append({
+                    "external_id": external_id,
+                    "url": "https://www.hellowork.com" + a["href"],
+                    "aria_label": a.get("aria-label", ""),
+                    "title_attr": a.get("title", ""),
+                })
 
-                        soup = BeautifulSoup(page.content(), "lxml")
-                        cards = soup.find_all(attrs={"data-cy": "serpCard"})
-                        if not cards:
-                            break
-
-                        page_new = 0
-                        for card in cards:
-                            parsed = _parse_card(card)
-                            if not parsed:
-                                continue
-                            eid = parsed["_external_id"]
-                            if eid in seen_ids:
-                                continue
-                            seen_ids.add(eid)
-                            records.append(parsed)
-                            page_new += 1
-
-                        if page_new == 0:
-                            break  # all cards on this page were duplicates
-
-                browser.close()
-
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not available")
-            return []
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: unexpected error — {e}")
-            return []
+            if new_this_page == 0:
+                break
+            if page < self.max_pages:
+                time.sleep(scraper_delay)
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
+        aria = raw.get("aria_label", "")
+        # "Voir offre de <title> à <location>, chez <company>[, super recruteur],
+        #  pour un <contract>[, avec un salaire de X - Y € / an][, en <worktime>][, <remote>]"
+        body = re.sub(r"^Voir offre de\s*", "", aria)
+        parts = [p.strip() for p in body.split(", ") if p.strip()]
+
+        title = parts[0] if parts else ""
+        location = ""
+        if " à " in title:
+            title, location = title.rsplit(" à ", 1)
+        elif " – " in title:
+            title, location = title.rsplit(" – ", 1)
+
+        company = ""
+        contract = ""
+        salary_min = salary_max = salary_currency = None
+        remote = False
+        tags = []
+
+        for p in parts[1:]:
+            pl = p.lower()
+            if pl.startswith("chez "):
+                company = p[5:]
+            elif pl == "super recruteur":
+                continue
+            elif pl.startswith("pour un "):
+                contract = p[8:]
+                tags.append(contract)
+            elif pl.startswith("avec un salaire de"):
+                sal_m = _SALARY_RE.search(p)
+                if sal_m:
+                    salary_min, salary_max, salary_currency = self._parse_salary_range(p)
+            elif pl.startswith("en temps"):
+                tags.append(p[3:])
+            elif "télétravail" in pl:
+                remote = True
+                tags.append(p)
+
+        if not title:
+            title = raw.get("title_attr", "")
+        if not location:
+            location = "France"
+
         return {
             "source": SOURCE_NAME,
-            "external_id": raw.get("_external_id"),
-            "title": raw.get("_title", ""),
-            "company_name": raw.get("_company", ""),
+            "external_id": raw.get("external_id", ""),
+            "title": title.strip(),
+            "company_name": company.strip(),
             "company_domain": None,
-            "url": raw.get("_url", ""),
-            "location": raw.get("_location", ""),
-            "remote": raw.get("_remote", False),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "url": raw.get("url") or "",
+            "location": location.strip(),
+            "remote": remote,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": "fr",
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [raw.get("_contract")] if raw.get("_contract") else [],
+            "tags": tags,
+            "description": self._fetch_description(raw.get("url", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
