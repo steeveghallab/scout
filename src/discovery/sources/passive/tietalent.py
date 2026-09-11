@@ -26,11 +26,8 @@ _JOBS_URL = "https://tietalent.com/app/en/jobs"
 class TietalentSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
-        raise NotImplementedError(
-            "tietalent: candidate job listings require account login. "
-            "NEEDS_BROWSER=True — implement authenticated Playwright flow "
-            "or obtain a partner API key."
-        )
+        print(f"  SKIP [{SOURCE_NAME}]: candidate job listings require account login — no public access")
+        return []
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")

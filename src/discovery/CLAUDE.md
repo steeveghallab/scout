@@ -230,8 +230,8 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | Plugin | Status | Notes |
 |---|---|---|
 | jobs_ch.py | **OK (scraper built)** | Server-rendered HTML; `data-cy="job-link"` selector; `?term=&page=N`; ~20/page; fields: title, company, location, date (relative). No public API — robots.txt blocks `/api/`. Tested: 2 remote results from page 1. |
-| tietalent.py | **NEEDS_BROWSER** | Candidate job listings require account login; no public access. Platform pivoted heavily to B2B data intelligence. No public API. |
-| wellfound.py | **NEEDS_BROWSER** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. |
+| tietalent.py | **NEEDS_BROWSER, re-confirmed 2026-09-11** | Candidate job listings require account login; no public access. Platform pivoted heavily to B2B data intelligence. No public API. Re-probe: homepage is now branded "The data layer for recruitment" — fully a B2B SaaS product page, no candidate-facing content at all. Also fixed a real bug while re-checking: `fetch()` did `raise NotImplementedError(...)` instead of the stub pattern every other dead source uses (`print(...); return []`) — harmless in practice since `run.py` catches all exceptions per-source, but inconsistent and needlessly fragile. |
+| wellfound.py | **NEEDS_BROWSER, re-confirmed 2026-09-11** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. Re-checked homepage only (no scraping attempt, respecting the ToS decision): still live, still 403s a plain request — situation unchanged. |
 
 **P6 — E9 results (2026-09-08):**
 
@@ -241,9 +241,9 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | remote_es_list.py | **OK (API plugin built)** | Public JSON API at `/api/jobs?page=N` returns `{html, page, hasMore, total}`. HTML contains `<article class="job-row">` with `h3>a` (title), `.company`, `.chip-green` (remote), `.posted` (date). Client-side keyword filter applied since API has no search param. ~12/page. |
 | talent_com_fr.py | **OK (scraper built)** | Server-rendered, 20 cards per page via `data-job-id`. CSS selectors `[class*="JobCard_title"]` / `[class*="JobCard_company"]` / `[class*="JobCard_location"]` (class prefixes stable; hash suffixes may change on redeploys). No server-side pagination — all tested params return same first page. |
 | lennys_jobs.py | **FIXED 2026-09-11** — see round 4 note below | Was NEEDS_BROWSER/DNS-dead; site came back online and was rebuilt — see status table above |
-| indeed_es.py | **NEEDS_BROWSER + ToS risk** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. |
-| indeed_fr.py | **NEEDS_BROWSER + ToS risk** | Same as indeed_es. |
-| glassdoor.py | **NEEDS_BROWSER + ToS risk** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. |
+| indeed_es.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. Re-checked homepage only, no scraping attempt: still live, still 403s — situation unchanged. |
+| indeed_fr.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Same as indeed_es — same re-check result. |
+| glassdoor.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. Re-checked homepage only, no scraping attempt: still live, still 403s — situation unchanged. |
 
 ---
 
@@ -257,7 +257,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 |---|---|---|---|
 | apec_fr.py | experimental | **OK (4 remote)** | Playwright; `a[href*='/detail-offre/']`; texts[0]=company, texts[1]=title; salary/date parsed from text fragments; uses `_APEC_KEYWORDS=["Scrum Master","Agile Coach",...]` (profile keywords hit industrial jobs); `remote=True` when "Télétravail" in card text |
 | collective_work.py | experimental | **OK (2 remote)** | Playwright; `div.job-line` cards (Chakra UI); remote=True when "Télétravail" in card text; city extracted from "X, France" pattern; no URL param for remote filter (JS-only filter) |
-| ageelink.py | experimental | **SKIP** | fetch works (6 CDI links), but all French in-person/hybrid — no remote filter on listing page; fails keep filter every run (E12 2026-09-10) |
+| ageelink.py | experimental | **SKIP, re-confirmed 2026-09-11** | fetch works (6 CDI links), but all French in-person/hybrid — no remote filter on listing page; fails keep filter every run (E12 2026-09-10). Re-checked: still zero remote-related text anywhere on the listing page — working as designed, not a bug |
 
 #### Killed in E12 — confirmed dead
 
@@ -525,3 +525,31 @@ content.
   domain (`urbanlinker.com`, no hyphen — the configured one was wrong) but it's a pure
   client-rendered SPA with zero links in server HTML; would need a Playwright rebuild, not
   attempted given uncertain volume for a single-company board.
+
+**Batches 7–8 — final sweep, no more code fixes found**
+
+- jobtic_ch, jobrapido_fr, frenchproduit, cadremploi: all re-probed with Playwright and/or a
+  fresh plain request; all confirm the prior finding rather than contradict it (repeated
+  social-share buttons mistaken for job links, nav-only content, anti-automation "enable JS"
+  fingerprinting regardless of real JS, and an immediate Cloudflare 403 respectively).
+- careerjet.py: not dead — just needs a free `affid` registration, already documented correctly.
+- tietalent.py: re-confirmed fully pivoted to a B2B "data layer for recruitment" product, no
+  candidate-facing job board left. Also fixed a real (if harmless) bug found while re-checking:
+  `fetch()` used `raise NotImplementedError(...)` instead of the `print(...); return []` stub
+  pattern every other dead source uses — `run.py` catches exceptions per-source so this never
+  crashed a real run, but it's needlessly fragile and inconsistent.
+- ageelink.py: re-confirmed still zero remote-related text on the listing page — working as
+  designed (fetches fine, correctly dropped by the keep filter), not a bug.
+- wellfound.py, indeed_es.py, indeed_fr.py, glassdoor.py: these four are flagged **do NOT
+  scrape — ToS risk**, a deliberate compliance decision from an earlier session, not a technical
+  dead-end. Re-checked with a homepage-only request (no search, no scraping logic exercised) to
+  confirm the underlying situation hasn't changed — all four are still live, still 403 a plain
+  request. Did not attempt anything scraping-shaped against them, consistent with the standing
+  decision.
+
+**Overall result of the batches 1–8 re-audit**: 3 real fixes (hellowork.py, pagepersonnel_fr.py,
+lennys_jobs.py — all now producing live data), 1 deferred build candidate (urban_linker.py, real
+domain found but needs Playwright), 1 harmless bug fixed on a still-dead source (tietalent.py's
+exception pattern), and roughly 30 sources re-confirmed genuinely dead/blocked with a fresh live
+check apiece rather than trusting the existing note at face value — matching the ashby lesson
+that started this whole pass: "0 results, no error" is never proof of "no data" on its own.
