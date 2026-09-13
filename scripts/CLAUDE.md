@@ -1,8 +1,33 @@
 # scripts — Standalone repo utilities (NOT part of the `scout` package)
 
-**`data/analysis/` is gitignored; `data/raw_jobs/` is committed (temporary exception, 2026-09-12)**
-so collected job data syncs between the user's two laptops via git until a real sync/DB solution
-exists. See root `CLAUDE.md` rule 10.
+**`data/analysis/` is gitignored; `data/raw_jobs/` and `data/raw_companies/` are committed**
+(temporary exception, 2026-09-12/13) so collected data syncs between the user's two laptops via
+git until a real sync/DB solution exists. See root `CLAUDE.md` rule 10.
+
+## check_docs.py — deterministic documentation consistency checker
+
+**Purpose:** catch the mechanically-checkable class of doc drift automatically — stale plugin
+counts, dangling `§`-heading cross-references to `docs/full-tool-spec.md`/`docs/dead-sources.md`/
+`docs/source-research/plugin-history-archive.md`, leftover live status-table rows for deleted
+plugins, module folders missing a `CLAUDE.md`, plugins missing `SOURCE_NAME`/`SOURCE_TIER`, and
+`docs/update-checklist.md` referencing a file that doesn't exist. Pure stdlib, no network, no LLM
+— built 2026-09-13 after a manual reorg needed 6 rounds of agent audits to catch exactly this
+class of bug. Does not replace a semantic review (`/check-structure`) — it can't judge whether
+prose is still accurate, only whether counts and references resolve.
+
+- Run: `python scripts/check_docs.py` (prints findings, always exits 0) or
+  `python scripts/check_docs.py --strict` (exits 1 on any finding — what the pre-commit hook uses)
+- Wired into `.pre-commit-config.yaml` — runs automatically on every commit once
+  `pip install pre-commit && pre-commit install` has been run once per clone/laptop. Both hooks
+  use `language: system` and invoke a bare `python` — assumes `python` (not `python3`) resolves
+  on PATH, true on both of the user's Windows laptops as of 2026-09-13.
+
+## block_secrets.py — pre-commit hook body
+
+**Purpose:** the actual check run by the `block-secrets` pre-commit hook when `config/config.yaml`
+or a `*.db` file is staged (via `git add -f`, since `.gitignore` already blocks a plain `git add`).
+Always exits 1 when invoked — the hook's `files` pattern in `.pre-commit-config.yaml` is what
+decides whether it runs at all. Not meant to be run standalone.
 
 ## run_jobs.py — DB-free full run
 
@@ -12,6 +37,19 @@ build up raw job data ahead of `consolidate_jobs.py` without touching `scout.db`
 
 - Run: `python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]`
 - Respects the same cache TTL and per-source page cap as `scout search`
+
+## run_companies.py — active-track company collection, DB-free
+
+**Purpose:** run every active-track source plugin (`src/discovery/sources/active/*.py`) and
+upsert results into `data/raw_companies/companies_master.json`, deduped by domain (when known)
+else normalized company name. Built 2026-09-13 — see `src/discovery/sources/active/CLAUDE.md`
+and `docs/dead-sources.md` § "Resolved" for how the two current sources (licorne_society,
+frenchtech120) were found.
+
+- Run: `python scripts/run_companies.py [--source <name>] [--refresh]`
+- No daily-file + consolidate step like `run_jobs.py` — active sources are slow-changing
+  directories (7-day cache TTL), so writing straight to one master file per run is enough
+- Prints: sources run/failed, new companies, updated-existing count, total in master
 
 ## consolidate_jobs.py — daily-file merger
 

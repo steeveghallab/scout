@@ -1,0 +1,19 @@
+# Local hooks only — no external repos needed, both are project-owned Python scripts
+# with zero extra dependencies (stdlib only). Install once per clone/laptop:
+#   pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: block-secrets
+        name: Block committing config/config.yaml or *.db
+        entry: python scripts/block_secrets.py
+        language: system
+        files: '(^config/config\.yaml$|\.db$)'
+        pass_filenames: false
+
+      - id: check-docs
+        name: Check documentation consistency (scripts/check_docs.py)
+        entry: python scripts/check_docs.py --strict
+        language: system
+        pass_filenames: false
+        always_run: true

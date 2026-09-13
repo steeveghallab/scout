@@ -74,6 +74,17 @@ class BaseSource:
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
     so two genuinely different postings can never collide on a null domain + shared title.
 
+## Known limitation: TLS verification is disabled project-wide
+
+Nearly every plugin (41 of the passive ones, plus both active-track scrapers) calls
+`urllib3.disable_warnings(...)` and passes `verify=False` to `requests`. This was never a
+deliberate security decision — it accumulated plugin-by-plugin because requests otherwise fail
+with a certificate error in this dev environment (likely a local CA-bundle gap or a corporate
+proxy intercepting HTTPS, not a problem with the target sites). **This means every HTTP request
+this project makes is vulnerable to a MITM attack undetected.** Flagging it explicitly rather than
+leaving it silently normalized by repetition — the real fix (fixing the local CA bundle, or
+pinning certs) is out of scope for a single session but shouldn't be forgotten indefinitely.
+
 ## Failure mode
 
 - **Soft fail per source.** Timeout, HTTP error, parse error, missing browser → clear warning,
@@ -129,7 +140,8 @@ E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_r
 
 ## Per-source status — reference appendix
 
-**29 sources permanently retired 2026-09-11 — plugin files deleted.** Each was re-confirmed dead
+**30 sources permanently retired — plugin files deleted** (29 on 2026-09-11, `tietalent.py` added
+2026-09-13 after its active-track lead was confirmed a dead end too). Each was re-confirmed dead
 for job search *and* checked (and rejected) as a possible active-track company/contact source
 before deletion. Full list + reasons → `docs/dead-sources.md` ("RETIRED" section). **Do not
 recreate any of these without a new, specific reason to believe the underlying site changed** —
@@ -138,12 +150,12 @@ themselves no longer exist: wttj, jobtic_ch, joinup_ch, jobteaser, lesjeudis, me
 regionsjob, jobijoba_fr, jobrapido_fr, scrum_league, frenchproduit, cadremploi, hibyrd, wefiit,
 millenials_io, lehibou, cremedelacreme, shakers, women_in_product, agile_france, chooseyourboss,
 getpro, robert_walters_fr, aravati, urban_linker, comet, talroo, reforge_jobs,
-product_led_alliance.
+product_led_alliance, tietalent.
 
-`la_french_tech.py`, `licorne_society.py`, and `tietalent.py` are kept (files still present,
-still dead for job search) because each pointed to a *different, still-accessible* resource worth
-a possible active-track build later — see `docs/dead-sources.md` for what that is. Not yet built;
-needs a propose→confirm pass first.
+`la_french_tech.py` and `licorne_society.py` are kept (files still present, still dead for job
+search) because each pointed to a *different, still-accessible* resource that turned into a real
+active-track source — see `src/discovery/sources/active/CLAUDE.md` and `docs/dead-sources.md`
+§ "Resolved".
 
 ### E1 plugins (built as of 2026-09-07)
 
@@ -234,7 +246,6 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | Plugin | Status | Notes |
 |---|---|---|
 | jobs_ch.py | **OK (scraper built)** | Server-rendered HTML; `data-cy="job-link"` selector; `?term=&page=N`; ~20/page; fields: title, company, location, date (relative). No public API — robots.txt blocks `/api/`. Tested: 2 remote results from page 1. |
-| tietalent.py | **NEEDS_BROWSER, re-confirmed 2026-09-11** | Candidate job listings require account login; no public access. Platform pivoted heavily to B2B data intelligence. No public API. Re-probe: homepage is now branded "The data layer for recruitment" — fully a B2B SaaS product page, no candidate-facing content at all. Also fixed a real bug while re-checking: `fetch()` did `raise NotImplementedError(...)` instead of the stub pattern every other dead source uses (`print(...); return []`) — harmless in practice since `run.py` catches all exceptions per-source, but inconsistent and needlessly fragile. |
 | wellfound.py | **NEEDS_BROWSER, re-confirmed 2026-09-11** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. Re-checked homepage only (no scraping attempt, respecting the ToS decision): still live, still 403s a plain request — situation unchanged. |
 
 **P6 — E9 results (2026-09-08):**

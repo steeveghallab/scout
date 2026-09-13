@@ -1,6 +1,6 @@
 # Dead / Skipped Sources — All Sessions
 
-Updated 2026-09-11. **Verify URLs in a browser before building — site structure changes without warning.**
+Updated 2026-09-13. **Verify URLs in a browser before building — site structure changes without warning.**
 
 ---
 
@@ -45,21 +45,23 @@ new, specific reason to believe the underlying site has changed.**
 | talroo.py | Live B2B employer ad platform for frontline/hourly workers, not a consumer job board | Only generic case studies, no browsable named-employer directory |
 | reforge_jobs.py | Acquired by Miro, jobs page removed (redirects to /not-found) | Alumni/client base is real (Workday, Xero, SAP, etc. cited in press) but no public browsable directory exists — only marketing mentions |
 | product_led_alliance.py | productled.com/jobs returns 404 | Root site has a real 13,000-member community, but the member directory is explicitly members-only/gated — fails the "actually accessible" bar |
+| tietalent.py | Fully pivoted to a B2B "data layer for recruitment" SaaS, no candidate-facing job board | Checked `/en/companies` live 2026-09-13 — pure marketing page, 9 client logos as testimonials, no browsable directory, nothing to scrape. Confirmed dead end, not just marginal. |
 
 ---
 
-## Kept, still worth a closer look for the ACTIVE track (company/contact discovery, not job search)
+## Resolved — passive dead ends that led to a built ACTIVE-track source
 
-Not dead ends — the plugin file's *current* target is dead, but each surfaced a different,
-still-accessible resource on a related domain that could seed `active_targets` directly (company
-names/domains, no job posting needed). Not yet built as active-track sources — needs a "propose →
-confirm" pass before any code is written.
+Two of the three "kept, worth a closer look" leads from 2026-09-11/12 turned into real, working
+active-track plugins (2026-09-13) — see `src/discovery/sources/active/`. The *passive* plugins of
+the same/similar name stay dead for job search (kept on disk, not retired, since they're the
+reason these active sources exist) — don't confuse the two files.
 
-| Plugin | Current file's status | What's actually still there |
-|---|---|---|
-| la_french_tech.py | The WelcomeKit domain the plugin targets is a genuine dead end — its own "job offers" link points back to itself | "La French Tech" as an official label has a real gov-run directory at `lafrenchtech.gouv.fr`, plus third-party trackers of the same label: `frenchtech120.numeum.fr` (French Tech 120/Next40 directory), `lespepitestech.com`, `annuaire-startups.pro` — none of these are the plugin's current target domain and none have been checked for scrape-friendliness yet |
-| licorne_society.py | The `jobs.` subdomain the plugin targets is DNS-dead | The root site `www.licornesociety.com` is alive with public, ungated startup lists (`/en/startup-lists/...`) naming real companies (Qonto, Mistral AI, Dataiku, Blablacar, Ledger, etc.) — different endpoint than the dead one |
-| tietalent.py | Fully pivoted to a B2B "data layer for recruitment" SaaS, no candidate-facing job board | Marginal only — `/en/companies` is a sales page, not a structured list; a few real client names appear in testimonials (Conteo, Gold Avenue, QoQa). Not worth building on this alone |
+| Passive dead end | Led to | Active plugin | Status |
+|---|---|---|---|
+| `la_french_tech.py` — WelcomeKit domain dead end, own "job offers" link points back to itself | `frenchtech120.numeum.fr` (French Tech 120/Next40/Green20 directory) | `src/discovery/sources/active/frenchtech120.py` | **Built 2026-09-13.** Server-rendered despite looking JS-heavy — plain `requests` works, no Playwright needed. 263 companies across 8 pages, each with name, description, **website URL** (solves the domain-resolution question), and program/tech tags. |
+| `licorne_society.py` — `jobs.` subdomain DNS-dead | Root site's public startup lists | `src/discovery/sources/active/licorne_society.py` | **Built 2026-09-13.** Static HTML, scrapes the "French unicorns" list (30 companies: name, valuation, description). No domain per entry — name-only dedup. Other list pages on the same site (Web3, Made in France, Impact 40/120) not yet added. |
+
+Run both via `python scripts/run_companies.py` — see `scripts/CLAUDE.md`.
 
 ---
 

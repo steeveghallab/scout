@@ -14,12 +14,22 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 
 ---
 
-## Current implementation status (2026-09-12)
+## Current implementation status (2026-09-13)
 
-**What actually works today:** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py` — a DB-free,
-JSON-only job-collection pipeline. It runs every working passive plugin, dedupes within a run
-(`dedup_hash`) and across days (`source` + `external_id`), and writes `data/raw_jobs/jobs_master.json`.
-This is the current priority: **collecting job offers into JSON, nothing more.** See `scripts/CLAUDE.md`.
+**What actually works today (passive track):** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`
+— a DB-free, JSON-only job-collection pipeline. It runs every working passive plugin, dedupes
+within a run (`dedup_hash`) and across days (`source` + `external_id`), and writes
+`data/raw_jobs/jobs_master.json`. This was the original priority: **collecting job offers into
+JSON, nothing more.** See `scripts/CLAUDE.md`.
+
+**What actually works today (active track):** `scripts/run_companies.py` — same DB-free JSON
+pattern, applied to company discovery. Runs `licorne_society.py` and `frenchtech120.py`
+(`src/discovery/sources/active/`), deduped by domain/name, writing
+`data/raw_companies/companies_master.json`. Built 2026-09-13 — see
+`src/discovery/sources/active/CLAUDE.md` and `docs/dead-sources.md`
+§ "Resolved — passive dead ends that led to a built ACTIVE-track source". This is a
+*different* pair of sources than the original 3-source DB-oriented active-track spec (still 0/3
+built, archived at `docs/full-tool-spec.md`).
 
 **`src/cli.py` / `src/run.py` / `src/config.py` are real, working code — not stubs.** `scout search
 --source <name> [--test/--refresh/--include-experimental]` genuinely runs today (after `pip install
@@ -42,7 +52,10 @@ URL alone is a sufficient record — don't force contact discovery just to have 
 
 ## Standing rules for Claude
 
-**After every task: run through `docs/update-checklist.md` before reporting done.**
+**After every task: run through `docs/update-checklist.md` before reporting done.** A pre-commit
+hook (`scripts/check_docs.py`, see `docs/update-checklist.md`) automatically catches stale counts
+and dangling cross-references on every commit — but it can't judge whether prose is still
+accurate, so the manual checklist still matters.
 
 1. **Always update this CLAUDE.md** when architecture, CLI commands, or decisions change
 2. **Always update the relevant sub-CLAUDE.md** when implementation rules change in a module
@@ -53,7 +66,7 @@ URL alone is a sufficient record — don't force contact discovery just to have 
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
 8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
 9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
-10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/` (including `jobs_master.json`) **is** committed for now, so collected job data travels between the user's two laptops via git — revisit once a real sync/DB solution exists.
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/` and `data/raw_companies/` (including their `*_master.json` files) **are** committed for now, so collected data travels between the user's two laptops via git — revisit once a real sync/DB solution exists.
 11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
 13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
@@ -78,7 +91,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `scripts/` | Standalone repo utilities (not in the `scout` package) — e.g. the source feasibility prober |
 | `src/db/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
 | `src/discovery/` | Plugin pattern, fetcher interface, cache TTL, normalization, dedup_hash, per-source limits — **built, active** |
-| `src/discovery/sources/active/` | **Not built (0/3 sources)** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/discovery/sources/active/` | **2 real sources built** (licorne_society, frenchtech120) — different from the still-unbuilt 3-source DB spec archived in `docs/full-tool-spec.md` |
 | `src/contacts/` | **Not built** — short stub w/ policy-conflict note, full spec in `docs/full-tool-spec.md` |
 | `src/outreach/` | **Not built, on hold** — short stub w/ policy-conflict note, full spec in `docs/full-tool-spec.md` |
 | `src/pipeline/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
@@ -132,6 +145,7 @@ scout/
 │   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
 │   ├── exports/                  # CSV exports from `scout export` — NOT in git
 │   ├── raw_jobs/                 # Daily + master JSON from scripts/run_jobs.py — IN git (temporary exception, see rule 10)
+│   ├── raw_companies/            # Master JSON from scripts/run_companies.py — IN git (temporary exception, see rule 10)
 │   └── analysis/                 # Ad hoc analysis outputs (e.g. xlsx overviews) — NOT in git
 │
 ├── migrations/                   # Alembic migration scripts
@@ -155,6 +169,7 @@ scout/
 │   ├── check_sources.py          # source feasibility prober
 │   ├── run_jobs.py                # DB-free full run → data/raw_jobs/jobs_YYYY-MM-DD.json
 │   ├── consolidate_jobs.py        # merges daily files → data/raw_jobs/jobs_master.json
+│   ├── run_companies.py           # DB-free active-track run → data/raw_companies/companies_master.json
 │   └── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
 │
 ├── templates/
@@ -272,11 +287,13 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-56 passive source plugins on disk (verified 2026-09-12; 29 confirmed-dead plugins were deleted —
+55 passive source plugins on disk (verified 2026-09-13; 30 confirmed-dead plugins were deleted —
 see `docs/dead-sources.md`) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
-Active-track sources (company discovery) are 0/3 built — spec only, see `docs/full-tool-spec.md`
+Active-track sources (company discovery): 2 real ones built 2026-09-13 (`licorne_society.py`,
+`frenchtech120.py`, ~289 companies collected) — see `src/discovery/sources/active/CLAUDE.md`.
+The original 3-source DB-oriented spec is still 0/3 built, see `docs/full-tool-spec.md`
 § "src/discovery/sources/active — Active Track Company Discovery".
 
 Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`.
@@ -338,9 +355,12 @@ The **only** automated tests are meant to be a small `pytest tests/` suite over 
 
 ## Build notes — scaffolding still outstanding
 
-Verified against actual files 2026-09-12 — the `setup.py` entry point fix, `__init__.py` on the
-folders that hold code, and the `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`browser`-extra
-requirements are **already done**. What's still genuinely missing:
+Verified against actual files 2026-09-13 — the `setup.py` entry point fix, `__init__.py` on the
+folders that hold code, the `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`browser`-extra
+requirements, and `.pre-commit-config.yaml` (added 2026-09-13 — blocks committing
+`config/config.yaml`/`*.db`, and runs `scripts/check_docs.py --strict` on every commit; run
+`pip install pre-commit && pre-commit install` once per clone/laptop to activate it) are
+**already done**. What's still genuinely missing:
 
 - **`requirements.txt`** — still pinned with `>=`, not exact versions. Pin exact versions before
   relying on reproducible installs.
@@ -348,8 +368,6 @@ requirements are **already done**. What's still genuinely missing:
   `config.yaml`, set `sqlalchemy.url = sqlite:///<path>` at runtime, and point `target_metadata` at
   `db.models.Base.metadata` (which itself doesn't exist yet — see `docs/full-tool-spec.md` § "src/db — Database Layer").
 - **`migrations/versions/0001_initial.py`** — doesn't exist; `migrations/versions/` is empty.
-- **`.pre-commit-config.yaml`** — doesn't exist. Add a hook that blocks committing
-  `config/config.yaml` and `*.db` (a single bad `git add .` leaks every key).
 
 Per-source live-endpoint/auth/quota verification (Adzuna, France Travail, Reed, Findwork,
 InfoJobs, USAJobs, Job Room Swiss) is tracked in `src/discovery/CLAUDE.md`'s "E2 sources...
