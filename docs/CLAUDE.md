@@ -23,6 +23,9 @@ company list. You do not need it to work on any `src/` module.
 | `source-research/_log_*.md` · `_feasibility_*.md` | Raw fetch logs + partial agent outputs from the manual verification passes (kept as the audit trail) | superseded by `feasibility.md` |
 | `session-prompts/` | One `.md` per coding session — the exact prompt pasted to start it. See `session-prompts/README.md` for naming convention and structure guide | Reference / how-to |
 | `api-registrations.md` | Registration checklist for all E2 sources that need a free API key — URLs, what credentials you get, exact `config.yaml` snippets | `config/config.yaml` → paste credentials there |
+| `dead-sources.md` | Authoritative record of confirmed-dead/blocked source plugins, including a "RETIRED — plugin file deleted" list that must not be rebuilt without a new reason to believe the site changed | Checked before adding or reviving any passive/active source plugin |
+| `full-tool-spec.md` | Archive of Scout's full not-yet-built design (CLI reference, DB schema, data flow, active/contacts/outreach/pipeline/intelligence/notifications/reminders/export/templates) — moved out of root and module `CLAUDE.md` files 2026-09-12 so those stay short and reflect only what's built | Read when resuming work on any not-yet-built module; see root `CLAUDE.md` "Current implementation status" |
+| `source-research/plugin-history-archive.md` | Full session-by-session narrative of passive-plugin building/fixing/dead-source-auditing, moved out of `src/discovery/CLAUDE.md` 2026-09-12 | Reference only — durable lessons are extracted into `src/discovery/CLAUDE.md`'s "Lessons learned" section |
 
 ## How verification works now
 

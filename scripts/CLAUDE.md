@@ -1,7 +1,8 @@
 # scripts — Standalone repo utilities (NOT part of the `scout` package)
 
-**All output under `data/raw_jobs/` and `data/analysis/` is gitignored** — these scripts write
-scraped/derived data, never source material. See root `CLAUDE.md` rule 10.
+**`data/analysis/` is gitignored; `data/raw_jobs/` is committed (temporary exception, 2026-09-12)**
+so collected job data syncs between the user's two laptops via git until a real sync/DB solution
+exists. See root `CLAUDE.md` rule 10.
 
 ## run_jobs.py — DB-free full run
 
@@ -54,7 +55,7 @@ across multiple machines. Do NOT delete them after a session.
 
 ---
 
-## check_sources.py — source feasibility prober  *(to build)*
+## check_sources.py — source feasibility prober  *(built — verified against the actual file 2026-09-12, matches this spec)*
 
 **Purpose:** for each candidate job source, do ONE lightweight request and classify how hard
 it is to consume. **Feasibility only — it must never harvest job listings.**

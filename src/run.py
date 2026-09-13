@@ -15,7 +15,7 @@ import discovery.sources.passive as _passive_pkg
 from discovery.base import BaseSource
 
 _PROJECT_ROOT = Path(__file__).parent.parent
-_OUTPUT_DIR = _PROJECT_ROOT / "data"
+_OUTPUT_DIR = _PROJECT_ROOT / "data" / "raw_jobs"
 
 
 def _load_passive_sources(config: dict, source_filter: str | None, include_experimental: bool) -> list:

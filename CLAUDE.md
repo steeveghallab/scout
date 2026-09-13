@@ -14,6 +14,32 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 
 ---
 
+## Current implementation status (2026-09-12)
+
+**What actually works today:** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py` — a DB-free,
+JSON-only job-collection pipeline. It runs every working passive plugin, dedupes within a run
+(`dedup_hash`) and across days (`source` + `external_id`), and writes `data/raw_jobs/jobs_master.json`.
+This is the current priority: **collecting job offers into JSON, nothing more.** See `scripts/CLAUDE.md`.
+
+**`src/cli.py` / `src/run.py` / `src/config.py` are real, working code — not stubs.** `scout search
+--source <name> [--test/--refresh/--include-experimental]` genuinely runs today (after `pip install
+-e .` + a real `config/config.yaml`). It writes to `data/raw_jobs/jobs_YYYY-MM-DD.json` (fixed
+2026-09-12 — previously wrote to an ungitignored path). It has no cross-day dedup and no active
+track, though, so **`scripts/run_jobs.py` remains the canonical, actually-used tool** — use that,
+not `scout search`, until the two are reconciled.
+
+**What is spec only, not built:** the SQLite/Alembic database, the active track, contacts, and
+outreach. No `data/scout.db`, no `models.py`, no `0001_initial` migration exist yet. Full spec for
+all of this → `docs/full-tool-spec.md` — treat it as intent, not current behavior, unless you've
+checked the actual files first.
+
+**Outreach/email is on hold entirely** — not being built, not being run. If and when it resumes:
+only send where it's legal to do so; prefer a contact already present in the job posting's own
+description over running it through contact-enrichment tools; if no contact is present, the job's
+URL alone is a sufficient record — don't force contact discovery just to have one.
+
+---
+
 ## Standing rules for Claude
 
 **After every task: run through `docs/update-checklist.md` before reporting done.**
@@ -27,7 +53,7 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 7. **Keep tracks separated in DB** — passive uses `jobs`; active uses `active_targets`; both log to `pipeline_history`
 8. **Store everything** — `raw_data JSON` on every externally-sourced table row; cache every response before processing
 9. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
-10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`, `data/raw_jobs/`, `data/analysis/`
+10. **Never commit:** `config/config.yaml`, `data/scout.db`, `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/` (including `jobs_master.json`) **is** committed for now, so collected job data travels between the user's two laptops via git — revisit once a real sync/DB solution exists.
 11. **Reply logging targets `outreach_log_id`** — not contact_id (`scout log-reply <outreach_log_id>`)
 12. **Always test before a full run** — `--test` on every fetch/write command
 13. **Fetch in parallel, write on one thread** — `max_concurrent` from config; SQLite WAL + single writer
@@ -50,18 +76,18 @@ Detailed implementation rules live in module-level files. Load them when working
 | `config/` | File safety rules, profile fields, API quota reference, how to add a key |
 | `docs/` | Planning & research artefacts — career plan, profile source, source-research catalogue, BCN company seed |
 | `scripts/` | Standalone repo utilities (not in the `scout` package) — e.g. the source feasibility prober |
-| `src/db/` | Schema rules, Alembic migrations, raw_data column, session management |
-| `src/discovery/` | Plugin pattern, fetcher interface, cache TTL, normalization, dedup_hash, per-source limits |
-| `src/discovery/sources/active/` | Active source rules, company upsert, 7-day TTL |
-| `src/contacts/` | Verification layers, quota rules, Apollo/QuickEnrich triggers, last_contact_lookup |
-| `src/outreach/` | Jinja2 StrictUndefined, Gmail SMTP, LinkedIn flow, log-reply rules |
-| `src/pipeline/` | Stage transitions, history logging, CHECK constraints |
-| `src/intelligence/` | Hiring signal computation — per profile, at query time |
-| `src/notifications/` | Post-run email alert rules |
-| `src/reminders/` | Follow-up checker — both pipeline tracks |
-| `src/export/` | CSV export rules, column exclusions |
+| `src/db/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/discovery/` | Plugin pattern, fetcher interface, cache TTL, normalization, dedup_hash, per-source limits — **built, active** |
+| `src/discovery/sources/active/` | **Not built (0/3 sources)** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/contacts/` | **Not built** — short stub w/ policy-conflict note, full spec in `docs/full-tool-spec.md` |
+| `src/outreach/` | **Not built, on hold** — short stub w/ policy-conflict note, full spec in `docs/full-tool-spec.md` |
+| `src/pipeline/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/intelligence/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/notifications/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/reminders/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
+| `src/export/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
 | `src/source_finder/` | Source discovery agent — **DEFERRED, post-v1** (spec retained, not built) |
-| `templates/` | Naming conventions, language folders, required variables per template |
+| `templates/` | **Not built** — short stub, full spec in `docs/full-tool-spec.md` |
 
 ---
 
@@ -105,7 +131,7 @@ scout/
 │   ├── scout.db                  # SQLite DB — NOT in git
 │   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
 │   ├── exports/                  # CSV exports from `scout export` — NOT in git
-│   ├── raw_jobs/                 # Daily + master JSON from scripts/run_jobs.py — NOT in git
+│   ├── raw_jobs/                 # Daily + master JSON from scripts/run_jobs.py — IN git (temporary exception, see rule 10)
 │   └── analysis/                 # Ad hoc analysis outputs (e.g. xlsx overviews) — NOT in git
 │
 ├── migrations/                   # Alembic migration scripts
@@ -204,122 +230,13 @@ scout/
 
 ---
 
-## CLI reference
+## CLI reference, database schema, and data flow
 
-```
-# ── SETUP ───────────────────────────────────────────────────────────────────
-scout init                                   # Create DB, validate config, test API keys
-scout status                                 # Health check: DB, config, quotas, signal
-scout cv list                                # List CV versions
-
-# ── DISCOVERY ────────────────────────────────────────────────────────────────
-scout search [--profile SG]                  # Run core + best_effort sources (passive + active)
-scout search --test                          # Dry run — 3 results per source, no DB writes
-scout search --historical                    # Filter-first flow — quota warning required
-scout search --source adzuna                 # One source only (bypasses the tier filter)
-scout search --include-experimental          # Also run experimental-tier sources
-scout search --refresh                       # Bypass cache, force re-fetch
-
-# ── SOURCE MANAGEMENT ────────────────────────────────────────────────────────
-# scout sources discover ...   # DEFERRED (post-v1) — not wired to the CLI yet
-
-# ── PASSIVE PIPELINE ─────────────────────────────────────────────────────────
-scout list [--profile SG] [--status saved]
-scout view <id>
-scout update <id>
-scout promote <id>                           # Move job's company to active pipeline
-
-# ── ACTIVE PIPELINE ──────────────────────────────────────────────────────────
-scout active list [--profile SG] [--status target]
-scout active view <id>
-scout active add <company_id>
-scout active move <id> <new_status>
-
-# ── COMPANIES ────────────────────────────────────────────────────────────────
-scout companies list [--profile SG] [--signal high]
-scout companies top [--profile SG]
-scout companies view <id>
-
-# ── CONTACTS ─────────────────────────────────────────────────────────────────
-scout contact list [--company <id>]
-scout contact view <id>
-scout contact add
-scout contact update <id>
-scout contact delete <id>
-scout contact lookup <company_id>            # On-demand QuickEnrich (Medium/Low)
-scout contact timeline <id>                  # Full interaction history
-
-# ── OUTREACH ─────────────────────────────────────────────────────────────────
-scout outreach email <contact_id>            # Compose + send + log  (--test: print only)
-scout outreach linkedin <contact_id>         # Draft + open browser + log  (--test: print only)
-scout log-reply <outreach_log_id>            # Log a received reply
-
-# ── REMINDERS + EXPORT ───────────────────────────────────────────────────────
-scout reminders [--profile SG]
-scout export [--profile SG]
-```
-
----
-
-## Database — 6 tables
-
-Full schema rules and Alembic constraints → `src/db/CLAUDE.md`
-
-| Table | Purpose | Key constraints |
-|---|---|---|
-| `companies` | Global company registry — shared across all profiles | `last_contact_lookup DATE` — skip re-lookup if < 30 days; `hiring_signal` NOT stored |
-| `jobs` | Job postings from passive track | `dedup_hash UNIQUE NOT NULL`; `raw_data JSON` mandatory |
-| `active_targets` | Companies in active outreach pipeline | Status: Target → … → Opportunity; `raw_data JSON` = job/company context snapshot at promotion |
-| `pipeline_history` | Permanent audit log of all stage changes | CHECK: exactly one of `job_id` / `active_target_id` non-null; **no `raw_data`**; never deleted |
-| `contacts` | People at companies — global, no profile_id | `outreach_status` (none/pending/sent/replied/unresponsive) — maintained by `outreach` + `log-reply`; `last_lookup DATE` per contact |
-| `outreach_log` | Every outreach attempt — email or LinkedIn | One row per attempt; `contact_id` NOT NULL; `job_id` / `active_target_id` both optional; `raw_data JSON`; never deleted |
-
-**Rule:** Every table **populated from an external source** carries a `raw_data JSON` column — `companies`, `jobs`, `contacts`, `outreach_log`. `active_targets.raw_data` snapshots the triggering job/company. `pipeline_history` has none (pure internal audit log). Where present, `raw_data` is never trimmed, never optional.
-
----
-
-## Data flow — `scout search` (both tracks, every run)
-
-```
-1. Load profile config (active source set = all core + best_effort; + experimental with --include-experimental)
-
-2. Fetch in parallel (network.max_concurrent), but ALL DB writes run on one
-   writer thread — SQLite has no concurrent writers. See src/db/CLAUDE.md.
-
-   2a. PASSIVE — for each enabled source in sources/passive/:
-       - Check cache (TTL 24h) → fetch if stale (max_pages_per_source cap) → save raw file immediately
-       - Normalize → compute dedup_hash → skip known jobs → hand records to the writer
-
-   2b. ACTIVE — for each enabled source in sources/active/:
-       - Check cache (TTL 7d) → fetch if stale → save raw file immediately
-       - Hand company records to the writer (upsert)
-
-3. signal.py — recalculate hiring_signal for all companies touched this run
-
-4. Contact lookup — for each High-signal company where last_contact_lookup > 30d or null:
-   - Apollo → store contacts (raw_data, email_verified=False)
-   - verifier.py — multi-layer verification on new contacts
-
-5. notifications/alerts.py — send run-summary email if anything new found
-
-6. Print: X new jobs · Y companies · Z contacts · N duplicates skipped
-```
-
-### `--historical` flag — filter-first flow
-
-`scout search --historical` can exhaust Adzuna's 1,000/month quota in one run. Required steps:
-
-```
-1. Prompt: "How many months back? [1–24]:"
-2. Dry-count the quota'd APIs (Adzuna) — first-page call returns a total; no DB/cache writes.
-   Scrapers and free APIs are not dry-counted — they just run.
-3. Print the estimate: "Adzuna: ~180 results (~12 calls)".
-4. "This run will use ~X of your 1,000 Adzuna calls this month. Proceed? [y/N]:"
-5. On N → abort. On Y → fetch with date-range filter.
-```
-
-`--historical` runs **core + best_effort only** (never experimental, so never Jooble) and
-implies `--refresh`.
+Not built yet (see "Current implementation status" above). Full spec — the intended `scout`
+command surface, the 6-table database schema, the `scout search` data-flow sequence, and the
+`--historical` flow — archived at `docs/full-tool-spec.md` §§ "CLI reference" / "Database — 6
+tables" / "Data flow — `scout search` (both tracks, every run)". Today, use `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`
+(see `scripts/CLAUDE.md`).
 
 ---
 
@@ -355,10 +272,12 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-86 passive source plugins total (E1–E4) — organised in three tiers
+56 passive source plugins on disk (verified 2026-09-12; 29 confirmed-dead plugins were deleted —
+see `docs/dead-sources.md`) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
-3 active sources (company discovery).
+Active-track sources (company discovery) are 0/3 built — spec only, see `docs/full-tool-spec.md`
+§ "src/discovery/sources/active — Active Track Company Discovery".
 
 Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`.
 Candidate catalogue (~130 sources) + BCN company seed → `docs/CLAUDE.md`.
@@ -368,29 +287,13 @@ Until then, add a source by hand: one plugin file per source in `src/discovery/s
 
 ---
 
-## Contact lookup & verification
+## Contact lookup & verification, hiring signal
 
-| Signal | Trigger | Tool |
-|---|---|---|
-| **High** | Auto at search time — `companies.last_contact_lookup` > 30d or null | Apollo |
-| **Medium** | On-demand: `scout contact lookup <company_id>` | QuickEnrich |
-| **Low / Unknown** | Manual only | `scout contact add` |
-
-Quotas for every tool → `config/CLAUDE.md` (the single reference; all figures provisional pending source research).
-
-Verification: 7 layers — DNS/MX → *(SMTP probe, opt-in)* → Apollo → Hunter → ZeroBounce → country-specific → *(pattern + SMTP, opt-in)*.
-Layers 2 and 7 do live SMTP probing and are **off by default** (`verification.smtp_probe: false`) — they hurt sender reputation and are unreliable against Google/Microsoft.
-
-Full verification chain, quota rules, country tools → `src/contacts/CLAUDE.md`
-
----
-
-## Hiring signal
-
-Per profile, computed at query time via JOIN — never stored on `companies`.
-Roughly: **High** = job in 30d · **Medium** = job in 90d or ≥2 in 12mo · **Low** = only jobs older than 90d · **Unknown** = none.
-
-Authoritative thresholds and edge cases → `src/intelligence/CLAUDE.md`
+Not built yet. ⚠️ The archived contact-lookup design (auto-Apollo at High signal, 7-layer
+verification) **conflicts with the current instruction** above (legal-only, prefer a contact
+already in the posting, no forced enrichment) — re-decide the approach before resuming, don't
+silently follow the old spec. Full detail → `docs/full-tool-spec.md` §§ "Contact lookup &
+verification" / "Hiring signal".
 
 ---
 
@@ -416,8 +319,9 @@ Authoritative thresholds and edge cases → `src/intelligence/CLAUDE.md`
 
 ## Testing strategy
 
+**`tests/` doesn't exist yet — this describes the target, not current state.**
 Integration = run the CLI in `--test` mode, verify output manually.
-The **only** automated tests are a small `pytest tests/` suite over pure functions.
+The **only** automated tests are meant to be a small `pytest tests/` suite over pure functions.
 
 | What | How |
 |---|---|
@@ -432,34 +336,31 @@ The **only** automated tests are a small `pytest tests/` suite over pure functio
 
 ---
 
-## Build notes — scaffolding to complete before coding
+## Build notes — scaffolding still outstanding
 
-These are spec decisions the current placeholder files do **not** yet reflect. Apply them
-in the first coding session, before writing any module logic:
+Verified against actual files 2026-09-12 — the `setup.py` entry point fix, `__init__.py` on the
+folders that hold code, and the `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`browser`-extra
+requirements are **already done**. What's still genuinely missing:
 
-- **`setup.py`** — `find_packages(where="src")` misses top-level modules, so the entry point
-  `scout=cli:main` will `ModuleNotFoundError`. Either add `py_modules=["cli", "config", "run"]`, or
-  (preferred) restructure to a real package `src/scout/` with entry point `scout.cli:main`.
-- **`__init__.py`** — add one to every `src/` subpackage or imports and `find_packages` break.
-- **`requirements.txt`** — pin exact versions (single source of truth; `setup.py` reads from it).
-  Add `beautifulsoup4`, `lxml`, `dnspython`, `feedparser`. Remove `anthropic` until
-  `sources discover` is built. Add an optional extra `scout[browser]` → `playwright` for
-  experimental JS-rendered sources.
-- **`migrations/env.py`** — load `database.path` from `config.yaml`, set
-  `sqlalchemy.url = sqlite:///<path>` at runtime, and `target_metadata = db.models.Base.metadata`.
-  `alembic.ini` has no URL today, so `alembic upgrade` fails as-is.
-- **`migrations/versions/0001_initial.py`** — ship the full 6-table schema. `scout init` runs
-  `alembic upgrade head`. `Base.metadata.create_all()` is never used, not even on first init.
-- **`.pre-commit-config.yaml`** — add a hook that blocks committing `config/config.yaml` and
-  `*.db` (a single bad `git add .` leaks every key).
+- **`requirements.txt`** — still pinned with `>=`, not exact versions. Pin exact versions before
+  relying on reproducible installs.
+- **`migrations/env.py`** — `target_metadata = None` today; needs to load `database.path` from
+  `config.yaml`, set `sqlalchemy.url = sqlite:///<path>` at runtime, and point `target_metadata` at
+  `db.models.Base.metadata` (which itself doesn't exist yet — see `docs/full-tool-spec.md` § "src/db — Database Layer").
+- **`migrations/versions/0001_initial.py`** — doesn't exist; `migrations/versions/` is empty.
+- **`.pre-commit-config.yaml`** — doesn't exist. Add a hook that blocks committing
+  `config/config.yaml` and `*.db` (a single bad `git add .` leaks every key).
 
-### Open questions — pending source research (external agent)
+Per-source live-endpoint/auth/quota verification (Adzuna, France Travail, Reed, Findwork,
+InfoJobs, USAJobs, Job Room Swiss) is tracked in `src/discovery/CLAUDE.md`'s "E2 sources...
+UNVERIFIED" note — not duplicated here.
 
-Not to be guessed. Resolve once the source-API research pass is done:
+### Open questions — pending source research, not to be guessed
 
 1. **Company domain resolution** — how a scraped company *name* (no domain) becomes a domain for
-   Apollo lookup. Depends on what each source's payload actually contains.
+   Apollo lookup. Depends on what each source's payload actually contains. Relevant to
+   `docs/full-tool-spec.md` §§ "src/contacts — Contact Lookup & Email Verification" and
+   "src/discovery/sources/active — Active Track Company Discovery".
 2. **Quota-counter storage** — where per-source call counts persist between runs (Remotive/day,
-   Jooble/lifetime, Apollo/month). Depends on how each limit is reported.
-3. **Per-source verification** — confirm every source's live endpoint, auth, rate limit,
-   free-tier status, pagination, and date-range support against current docs.
+   Jooble/lifetime, Apollo/month). Depends on how each limit is reported. Relevant once any E2
+   (API-key) source or contact-enrichment tool is actually exercised with a real key.

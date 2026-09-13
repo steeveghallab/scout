@@ -11,7 +11,8 @@
 ## Rules
 
 - **Never commit `config.yaml`** — it contains API keys and personal data. It is in `.gitignore`.
-  A pre-commit hook also blocks it (see root CLAUDE.md Build notes).
+  **No pre-commit hook exists yet to enforce this** — `.pre-commit-config.yaml` is still on root
+  `CLAUDE.md`'s Build notes "genuinely missing" list, not yet created.
 - `config.example.yaml` is the source of truth for config structure. Update it whenever a new key is added.
 - `config.py` (in `src/`) loads `config.yaml`, validates all required fields at startup with
   Pydantic v2, and raises named errors for anything missing — not generic Python KeyErrors.
@@ -51,8 +52,9 @@ Full registration guide with URLs → `docs/api-registrations.md`
 | Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — never in `--historical` |
 | Careerjet | Unlimited | `careerjet.affid` | careerjet.com/partners/ — currently SKIPPED |
 | The Muse | Public (no key) | — | No registration needed |
+| TeamTailor | Public (no key) | `teamtailor.company_slugs` | List of company subdomains to check — not an API key |
 
-### Contact enrichment / verification
+### Contact enrichment / verification (deferred — outreach/contacts on hold, see root CLAUDE.md)
 
 | Key | Quota | Notes |
 |---|---|---|
