@@ -160,7 +160,6 @@ scout/
 │
 ├── docs/                         # Planning & research artefacts — see docs/CLAUDE.md
 │   ├── CLAUDE.md
-│   ├── Profile.pdf
 │   ├── career-plan.md
 │   └── source-research/          # incl. sources.csv (prober input) + feasibility.{md,csv}
 │
@@ -191,7 +190,8 @@ scout/
     ├── discovery/
     │   ├── CLAUDE.md
     │   ├── base.py               # Abstract base: fetch(), normalize(), compute_dedup_hash()
-    │   ├── deduplicator.py
+    │   ├── browser.py            # Playwright helper for JS-rendered sources (browser extra)
+    │   ├── deduplicator.py       # not yet built — DB-dependent
     │   └── sources/
     │       ├── passive/          # Plugin folder — one .py per source, auto-loaded
     │       └── active/           # Plugin folder — one .py per source, auto-loaded

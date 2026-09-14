@@ -12,7 +12,7 @@ company list. You do not need it to work on any `src/` module.
 
 | File | What it is | Feeds into |
 |---|---|---|
-| `Profile.pdf` | Steeve's LinkedIn profile export | The `SG` profile fields; the CV-analysis in `career-plan.md` |
+| `config/cv_versions/Profile.pdf` | Steeve's LinkedIn profile export (moved from docs/ in commit fa80a2d) | The `SG` profile fields; the CV-analysis in `career-plan.md` |
 | `career-plan.md` | Role targeting (5 in-scope roles), skills-gap analysis, 12-month certification plan, and **draft `SG` profile values** (keywords EN/FR/ES, salary bands, industries, outreach titles, company_size) | `config/config.yaml` → `profiles.SG` |
 | `source-research/MASTER.md` | Consolidated ~130-source catalogue, tiered by how usable each is (free API → RSS → ATS endpoint → scrape → manual) | One plugin file per source in `src/discovery/sources/{passive,active}/` |
 | `source-research/spain.md` · `france.md` · `global-remote.md` | The per-region research the MASTER list was built from. `global-remote` = worldwide remote boards + niche Agile/Product communities + ATS patterns, **not a country**. All three files have been fully mined into `sources.csv` | `MASTER.md` |

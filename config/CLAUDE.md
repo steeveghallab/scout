@@ -11,8 +11,9 @@
 ## Rules
 
 - **Never commit `config.yaml`** — it contains API keys and personal data. It is in `.gitignore`.
-  **No pre-commit hook exists yet to enforce this** — `.pre-commit-config.yaml` is still on root
-  `CLAUDE.md`'s Build notes "genuinely missing" list, not yet created.
+  A pre-commit hook enforces this: `.pre-commit-config.yaml` (added 2026-09-13) blocks committing
+  `config/config.yaml` and `*.db`. Run `pip install pre-commit && pre-commit install` once per
+  clone to activate it.
 - `config.example.yaml` is the source of truth for config structure. Update it whenever a new key is added.
 - `config.py` (in `src/`) loads `config.yaml`, validates all required fields at startup with
   Pydantic v2, and raises named errors for anything missing — not generic Python KeyErrors.
