@@ -101,7 +101,10 @@ usajobs:
   user_agent: ""   # Your email address — required by USAJobs API
 
 apify:
-  api_key: ""      # Used for InfoJobs scraper — register at apify.com (free tier available)
+  api_key: ""      # Used for InfoJobs + Swiss Job Room scrapers — register at apify.com (free tier available)
+
+careerjet:
+  affid: ""        # Free affiliate ID — register at careerjet.com/partners/ (plugin built but currently SKIPPED)
 
 teamtailor:
   company_slugs:   # List of TeamTailor company slugs (subdomain of <slug>.teamtailor.com)
