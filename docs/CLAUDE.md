@@ -27,6 +27,20 @@ company list. You do not need it to work on any `src/` module.
 | `full-tool-spec.md` | Archive of Scout's full not-yet-built design (CLI reference, DB schema, data flow, active/contacts/outreach/pipeline/intelligence/notifications/reminders/export/templates) — moved out of root and module `CLAUDE.md` files 2026-09-12 so those stay short and reflect only what's built | Read when resuming work on any not-yet-built module; see root `CLAUDE.md` "Current implementation status" |
 | `source-research/plugin-history-archive.md` | Full session-by-session narrative of passive-plugin building/fixing/dead-source-auditing, moved out of `src/discovery/CLAUDE.md` 2026-09-12 | Reference only — durable lessons are extracted into `src/discovery/CLAUDE.md`'s "Lessons learned" section |
 
+## Other files committed for cross-laptop sync
+
+These files have no Scout runtime role — committed so they sync between the user's two laptops
+via git (same reason raw_jobs/ and raw_companies/ are committed, per root CLAUDE.md rule 10).
+
+| File | What it is |
+|---|---|
+| `1766060520891.jpg` | Screenshot / reference image |
+| `Six Sigma_*.pdf` (6 files) | External study materials — certification training manuals |
+| `Steeve Ghallab_AC.pdf` | Personal document — address confirmation |
+| `Steeve Ghallab_POA.pdf` | Personal document — proof of address |
+
+---
+
 ## How verification works now
 
 `scripts/check_sources.py` (see `scripts/CLAUDE.md`) probes each row of `sources.csv` with **one

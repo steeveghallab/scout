@@ -81,15 +81,14 @@ Helper scripts run on their own (`python scripts/<name>.py`), depend only on `re
 
 ---
 
-## probe_e<N>*.py — session probe scripts
+## archive/ — session probe scripts
 
-One-off scripts used to check source reachability before building plugins. Named `probe_e<N>.py`
-where N is the session number (e.g. `probe_e12.py`, `probe_e12b.py`).
+`scripts/archive/` holds one-off probe scripts used to check source reachability before building
+plugins, and their captured output. Named `probe_e<N>[a-z].py` where N is the session number
+(e.g. `probe_e12.py`, `probe_e12b.py`, `probe_browser.py`).
 
-**Commit probe scripts** — they are reference material for future sessions and needed if working
-across multiple machines. Do NOT delete them after a session.
-
-`probe_results.txt` — the captured stdout from a probe run; also committed as audit trail.
+Moved from `scripts/` root to `scripts/archive/` after E14 structure check — still committed as
+reference material and audit trail; do not delete.
 
 ---
 
