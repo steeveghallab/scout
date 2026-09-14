@@ -25,7 +25,8 @@ class BrowserNotAvailableError(Exception):
 
 
 def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
-                   dismiss_consent: bool = True) -> str:
+                   dismiss_consent: bool = True,
+                   wait_until: str = "networkidle") -> str:
     """Return fully rendered HTML for url.
 
     Args:
@@ -33,6 +34,9 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
         wait_for: CSS selector to wait for before returning (optional)
         timeout: milliseconds to wait for navigation / selector (default 15000)
         dismiss_consent: try to click common GDPR consent buttons (default True)
+        wait_until: Playwright navigation event to wait for — "networkidle" (default),
+            "domcontentloaded", "load", or "commit". Use "domcontentloaded" for SPAs
+            that keep background connections open and never reach networkidle.
 
     Raises:
         BrowserNotAvailableError: if playwright is not installed
@@ -56,7 +60,7 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
                 viewport={"width": 1280, "height": 800},
             )
             page = context.new_page()
-            page.goto(url, wait_until="networkidle", timeout=timeout)
+            page.goto(url, wait_until=wait_until, timeout=timeout)
 
             if dismiss_consent:
                 # Try each selector — give each up to _CONSENT_WAIT_MS to appear,

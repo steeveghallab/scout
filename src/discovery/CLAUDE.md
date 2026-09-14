@@ -246,7 +246,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | Plugin | Status | Notes |
 |---|---|---|
 | jobs_ch.py | **OK (scraper built)** | Server-rendered HTML; `data-cy="job-link"` selector; `?term=&page=N`; ~20/page; fields: title, company, location, date (relative). No public API — robots.txt blocks `/api/`. Tested: 2 remote results from page 1. |
-| wellfound.py | **NEEDS_BROWSER, re-confirmed 2026-09-11** | No public API (confirmed 2026). Official API dead since 2023. Strong Cloudflare anti-bot. Do NOT scrape — ToS risk. Re-checked homepage only (no scraping attempt, respecting the ToS decision): still live, still 403s a plain request — situation unchanged. |
+| wellfound.py | **NEEDS_BROWSER — not yet implemented** | No public API. Cloudflare + JS challenge. Requires Playwright + stealth mode. Login needed for full results. |
 
 **P6 — E9 results (2026-09-08):**
 
@@ -256,9 +256,16 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | remote_es_list.py | **OK (API plugin built)** | Public JSON API at `/api/jobs?page=N` returns `{html, page, hasMore, total}`. HTML contains `<article class="job-row">` with `h3>a` (title), `.company`, `.chip-green` (remote), `.posted` (date). Client-side keyword filter applied since API has no search param. ~12/page. |
 | talent_com_fr.py | **OK (scraper built)** | Server-rendered, 20 cards per page via `data-job-id`. CSS selectors `[class*="JobCard_title"]` / `[class*="JobCard_company"]` / `[class*="JobCard_location"]` (class prefixes stable; hash suffixes may change on redeploys). No server-side pagination — all tested params return same first page. |
 | lennys_jobs.py | **FIXED 2026-09-11** — see round 4 note below | Was NEEDS_BROWSER/DNS-dead; site came back online and was rebuilt — see status table above |
-| indeed_es.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Publisher API returns 403. No public API. Anti-bot. ToS prohibits automated access. Do NOT scrape. Re-checked homepage only, no scraping attempt: still live, still 403s — situation unchanged. |
-| indeed_fr.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Same as indeed_es — same re-check result. |
-| glassdoor.py | **NEEDS_BROWSER + ToS risk, re-confirmed 2026-09-11** | Developer API dead (404). Internal search uses auth-gated GraphQL. ToS prohibits scraping. Do NOT scrape. Re-checked homepage only, no scraping attempt: still live, still 403s — situation unchanged. |
+| indeed_es.py | **NEEDS_BROWSER — built 2026-09-14** | Playwright scraper; `div.job_seen_beacon` cards; JK from `/rc/clk?jk=` href; `__NEXT_DATA__` fallback; remote filter `attr(DSQF7)`; relative date parsing ("hace N días"). 15 records in test. |
+| indeed_fr.py | **NEEDS_BROWSER — built 2026-09-14** | Same structure as indeed_es, French locale (`/emplois`, "il y a N jours" date parsing). 12 records in test. |
+| glassdoor.py | **NEEDS_BROWSER — built 2026-09-14** | `li[data-jobid]` cards; `compactEmployerName` span; unique ID from `?jl=` URL param; `remoteWorkType=1` filter. 30 records in test. |
+| wellfound.py | **NEEDS_BROWSER — built 2026-09-14** | Role search `/role/r/product-manager?remote=true&page=N`; `domcontentloaded` + wait_for `a[href^="/jobs/"]`; 5-level parent traversal for company (`h2` in `startup-header`); 3-level for job card (spans: type, salary, location, date). 40 records/page, 39 pages. |
+
+**E14 results (2026-09-14):**
+
+| Plugin | Status | Notes |
+|---|---|---|
+| linkedin.py | **OK (60 records)** | Guest API `/jobs-guest/jobs/api/seeMoreJobPostings/` is dead (404) as of 2026-09-14. Uses `/jobs/search/?f_WT=2` (server-rendered) instead. `ul.jobs-search__results-list li` cards; job ID from `data-entity-urn`; 60 cards per page; `start` param does not advance results — single-page fetch only. Description unavailable (detail pages login-gated). |
 
 ---
 

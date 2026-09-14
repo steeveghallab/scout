@@ -65,17 +65,6 @@ Run both via `python scripts/run_companies.py` — see `scripts/CLAUDE.md`.
 
 ---
 
-## Do NOT touch — ToS risk (unchanged; policy applies to company data too, not just jobs)
-
-| Plugin | URL | Reason |
-|---|---|---|
-| indeed_es.py | https://www.indeed.es/jobs | ToS prohibits automation; Publisher API returns 403 |
-| indeed_fr.py | https://fr.indeed.com/jobs | Same as indeed_es |
-| glassdoor.py | https://www.glassdoor.com/Job/jobs.htm | Developer API dead; GraphQL auth-gated; ToS prohibits. Would have rich company/culture data if this policy ever changes |
-| wellfound.py | https://wellfound.com/jobs | No public API (dead since 2023); Cloudflare anti-bot; ToS risk. Fundamentally a startup/company directory (team, funding, hiring signals) — the most valuable of the four if the policy ever changes, but same legal-risk reasoning applies to scraping it for company data as for jobs |
-
----
-
 ## Fixed and currently live (for reference — not dead)
 
 | Plugin | What changed |

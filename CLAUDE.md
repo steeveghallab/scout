@@ -287,7 +287,7 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-55 passive source plugins on disk (verified 2026-09-13; 30 confirmed-dead plugins were deleted —
+56 passive source plugins on disk (55 verified 2026-09-13, +1 linkedin.py added 2026-09-14; 30 confirmed-dead plugins were deleted —
 see `docs/dead-sources.md`) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
