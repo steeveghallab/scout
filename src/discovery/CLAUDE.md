@@ -267,6 +267,16 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 |---|---|---|
 | linkedin.py | **OK (60 records)** | Guest API `/jobs-guest/jobs/api/seeMoreJobPostings/` is dead (404) as of 2026-09-14. Uses `/jobs/search/?f_WT=2` (server-rendered) instead. `ul.jobs-search__results-list li` cards; job ID from `data-entity-urn`; 60 cards per page; `start` param does not advance results — single-page fetch only. Description unavailable (detail pages login-gated). |
 
+**E15 results (2026-09-14) — credential-free conversion:**
+
+| Plugin | Status | Notes |
+|---|---|---|
+| themuse.py | **OK (15 records)** | Fix only: updated `_CATEGORIES` from 4 names (2 returned 0 results) to confirmed working set: `["Product Management", "Project Management", "Business Operations", "Management"]`. Fetch/normalize unchanged. |
+| france_travail.py | **OK (12 records)** | Replaced OAuth2 with public website scraper. `li.result[data-id-offre]` cards on `candidat.francetravail.fr/offres/recherche`. 20 results/keyword, no server-side pagination (JS-gated). Detail pages fetched per job for full description via `_fetch_description()` (selector `[class*='description' i]`). Downgraded from `core` → `best_effort`. |
+| reed.py | **OK (326 records)** | Replaced Official API with `__NEXT_DATA__` scraper. Jobs at `props.pageProps.searchResults.jobs[].jobDetail`. 25/page, `pageno` param works. Slug built from keyword: `"product manager"` → `/jobs/product-manager-jobs`. Description is `jobDescriptionSnippet` (snippet, not full body). Remote=True for all (search filtered to `?remote=true`). |
+| infojobs_api.py | **SKIPPED** | Client-side rendered (JS-loaded data). REST APIs (`/api/7/offer`, `/api/9/offer`) return 404 or 401. No public endpoint found without credentials. Apify code path kept as fallback. |
+| job_room_swiss.py | **SKIPPED** | Angular SPA (6KB shell + JS bundles). All REST endpoint candidates returned 404 or Angular shell HTML. No HTTPS API URLs found in the 204KB main JS bundle. Apify code path kept as fallback. |
+
 ---
 
 ## Lessons learned (extracted from full session history, archived 2026-09-12)

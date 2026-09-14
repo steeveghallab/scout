@@ -18,30 +18,19 @@ adzuna:
 
 ---
 
-## 2. France Travail
-**Register:** https://francetravail.io/partenaires  
-**What you get:** `client_id` + `client_secret` (OAuth2 client credentials)  
-**Config keys:**
-```yaml
-france_travail:
-  client_id: "YOUR_CLIENT_ID"
-  client_secret: "YOUR_CLIENT_SECRET"
-```
-**Quota:** OAuth rate limits — generous for daily use  
-**Note:** France's largest job board (~300k listings).
+## 2. France Travail — no longer needed (2026-09-14)
+~~**Register:** https://francetravail.io/partenaires~~  
+**No credentials needed.** `france_travail.py` now uses a public website scraper
+(`candidat.francetravail.fr/offres/recherche`) instead of the OAuth2 API.
+20 results per keyword query (JS-gated pagination); description fetched from detail pages.
 
 ---
 
-## 3. Reed
-**Register:** https://www.reed.co.uk/developers  
-**What you get:** `api_key` (one string)  
-**Config keys:**
-```yaml
-reed:
-  api_key: "YOUR_API_KEY"
-```
-**Quota:** Free tier, no stated monthly cap  
-**Note:** UK's largest job board.
+## 3. Reed — no longer needed (2026-09-14)
+~~**Register:** https://www.reed.co.uk/developers~~  
+**No credentials needed.** `reed.py` now uses a `__NEXT_DATA__` scraper on
+`www.reed.co.uk/jobs/<slug>?remote=true` instead of the Official API.
+25 results per page; pagination works via `pageno=N`; 326 jobs in test run.
 
 ---
 

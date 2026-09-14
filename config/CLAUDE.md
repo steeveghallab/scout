@@ -45,8 +45,8 @@ Full registration guide with URLs → `docs/api-registrations.md`
 | Key | Quota | Config path | Registration |
 |---|---|---|---|
 | Adzuna | 1,000 calls/month | `adzuna.app_id` + `adzuna.app_key` | developer.adzuna.com |
-| France Travail | OAuth rate limits | `france_travail.client_id` + `france_travail.client_secret` | francetravail.io/partenaires |
-| Reed | No stated cap | `reed.api_key` | reed.co.uk/developers |
+| France Travail | No key — public scraper (2026-09-14) | — | No registration needed |
+| Reed | No key — __NEXT_DATA__ scraper (2026-09-14) | — | No registration needed |
 | Findwork | No stated cap | `findwork.api_key` | findwork.dev/developers |
 | USAJobs | No stated cap | `usajobs.api_key` + `usajobs.user_agent` (email) | developer.usajobs.gov |
 | Apify | Free tier credits | `apify.api_key` | apify.com — covers InfoJobs + Swiss Job Room |

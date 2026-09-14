@@ -16,8 +16,9 @@ NEEDS_BROWSER = False
 
 _BASE = "https://www.themuse.com/api/public/jobs"
 
-# Categories that best overlap with product/agile roles
-_CATEGORIES = ["Product Management", "Project Management", "Operations", "Business Operations"]
+# Categories confirmed working via live probe 2026-09-14.
+# "Operations" and "Engineering" return 0 results — omitted.
+_CATEGORIES = ["Product Management", "Project Management", "Business Operations", "Management"]
 
 # The Muse returns 20 results per page; pages are 1-indexed
 _PAGE_SIZE = 20

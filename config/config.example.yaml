@@ -84,14 +84,9 @@ jooble:
   api_key: ""      # Register at jooble.org/api/about
   # WARNING: Jooble free tier = 500 requests LIFETIME per key. Use sparingly.
 
-france_travail:
-  client_id: ""    # OAuth client ID — register at francetravail.io/partenaires
-  client_secret: ""
-
+# france_travail: no key needed — replaced OAuth2 with public website scraper (2026-09-14)
 # themuse: no key needed — public API, rate-limited but sufficient for daily use
-
-reed:
-  api_key: ""      # Free — register at reed.co.uk/developers
+# reed: no key needed — replaced Official API with __NEXT_DATA__ scraper (2026-09-14)
 
 findwork:
   api_key: ""      # Free — register at findwork.dev/developers

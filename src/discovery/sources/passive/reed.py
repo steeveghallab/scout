@@ -1,25 +1,45 @@
-"""Reed — UK's largest job board. Free API key required.
+"""Reed — UK's largest job board.
 
-Register at https://www.reed.co.uk/developers to get an API key.
-Set reed.api_key in config.yaml.
+Public website scraper via __NEXT_DATA__ — no API key required.
+Replaced Official API (key-gated) with __NEXT_DATA__ scraper — 2026-09-14.
 
-Auth: HTTP Basic — api_key as username, empty string as password.
-Search endpoint returns 100 results per page.
+Reed is a Next.js site. Search result pages embed full job data in a
+<script id="__NEXT_DATA__"> tag at props.pageProps.searchResults.jobs.
+25 jobs per page; pageno param (1-indexed) advances through results.
+All results are from a remote=true filtered search, so remote=True for all.
+Description is the jobDescriptionSnippet from __NEXT_DATA__ (snippet, not full).
 """
 
+import json
 import requests
+import urllib3
 from datetime import date
-from requests.auth import HTTPBasicAuth
+
+from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+
+urllib3.disable_warnings()
 
 SOURCE_NAME = "reed"
 SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
-_SEARCH_URL = "https://www.reed.co.uk/api/1.0/search"
-_PAGE_SIZE = 100
+_BASE_URL = "https://www.reed.co.uk"
+_JOBS_PATH = "/jobs/{slug}"
+_PAGE_SIZE = 25
+
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept-Language": "en-GB,en;q=0.9",
+}
+
+
+def _keyword_to_slug(keyword: str) -> str:
+    """Convert 'product manager' → 'product-manager-jobs'."""
+    return keyword.lower().replace(" ", "-") + "-jobs"
 
 
 class ReedSource(BaseSource):
@@ -29,83 +49,105 @@ class ReedSource(BaseSource):
         if cached is not None:
             return cached
 
-        api_key = self.config.get("reed", {}).get("api_key", "")
-        if not api_key:
-            print("  SKIPPED [reed]: no api_key — register at reed.co.uk/developers")
-            return []
-
-        auth = HTTPBasicAuth(api_key, "")
-        keywords = profile.get("keywords") or []
+        keywords = (profile.get("keywords") or ["product manager"])[:3]
         records: list[dict] = []
         seen_ids: set[str] = set()
 
         for keyword in keywords:
-            for page in range(self.max_pages):
-                skip = page * _PAGE_SIZE
+            slug = _keyword_to_slug(keyword)
+            for page in range(1, self.max_pages + 1):
                 try:
                     resp = requests.get(
-                        _SEARCH_URL,
-                        params={
-                            "keywords": keyword,
-                            "resultsToTake": _PAGE_SIZE,
-                            "resultsToSkip": skip,
-                        },
-                        auth=auth,
-                        timeout=self.timeout_api,
+                        f"{_BASE_URL}{_JOBS_PATH.format(slug=slug)}",
+                        params={"remote": "true", "pageno": str(page)},
+                        headers=_HEADERS,
+                        timeout=self.timeout_scraper,
                         verify=False,
                     )
                     resp.raise_for_status()
-                    data = resp.json()
-                    batch = data.get("results", [])
-                    if not batch:
+                    soup = BeautifulSoup(resp.text, "lxml")
+                    nd = soup.find("script", id="__NEXT_DATA__")
+                    if not nd:
+                        print(f"  WARN [reed/{slug} p{page}]: no __NEXT_DATA__ — page structure may have changed")
                         break
-                    new = [r for r in batch if str(r.get("jobId", "")) not in seen_ids]
-                    seen_ids.update(str(r.get("jobId", "")) for r in new)
+                    data = json.loads(nd.string)
+                    search = (
+                        data.get("props", {})
+                        .get("pageProps", {})
+                        .get("searchResults", {})
+                    )
+                    jobs = search.get("jobs", []) + search.get("promotedJobs", [])
+                    if not jobs:
+                        break
+                    new = [
+                        j for j in jobs
+                        if str(j.get("jobDetail", {}).get("jobId", "")) not in seen_ids
+                    ]
+                    seen_ids.update(
+                        str(j.get("jobDetail", {}).get("jobId", "")) for j in new
+                    )
                     records.extend(new)
-                    total = data.get("totalResults", 0)
-                    if skip + _PAGE_SIZE >= total:
+                    total = search.get("count", 0)
+                    if page * _PAGE_SIZE >= total:
                         break
-                except requests.RequestException as exc:
-                    print(f"  WARN [reed/{keyword} p{page}]: {exc}")
+                except (requests.RequestException, json.JSONDecodeError, KeyError) as exc:
+                    print(f"  WARN [reed/{slug} p{page}]: {exc}")
                     break
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
-        location_str = raw.get("locationName", "")
-        title = raw.get("jobTitle", "")
-        is_remote = "remote" in (title + location_str + (raw.get("jobDescription") or "")).lower()
+        detail = raw.get("jobDetail") or {}
+        title = detail.get("jobTitle", "")
+        location_str = detail.get("displayLocationName", "")
+        snippet = detail.get("jobDescriptionSnippet", "")
 
-        salary_min = raw.get("minimumSalary")
-        salary_max = raw.get("maximumSalary")
+        # All results are from a remote=true filtered search
+        is_remote = True
+
+        salary_min = detail.get("salaryFrom")
+        salary_max = detail.get("salaryTo")
         try:
             salary_min = float(salary_min) if salary_min is not None else None
             salary_max = float(salary_max) if salary_max is not None else None
         except (ValueError, TypeError):
             salary_min = salary_max = None
 
-        expiry = (raw.get("expirationDate") or "")[:10] or None
+        raw_url = raw.get("url", "")
+        url = (_BASE_URL + raw_url) if raw_url.startswith("/") else raw_url
+
+        date_posted = (
+            (detail.get("dateCreated") or detail.get("displayDate") or "")[:10] or None
+        )
+
+        tags = []
+        if detail.get("isFullTime"):
+            tags.append("Full-time")
+        if detail.get("isPartTime"):
+            tags.append("Part-time")
+        if detail.get("taxonomyLevel2"):
+            tags.append(detail["taxonomyLevel2"])
 
         return {
             "source": SOURCE_NAME,
-            "external_id": str(raw.get("jobId", "")),
+            "external_id": str(detail.get("jobId", "")),
             "title": title,
-            "company_name": raw.get("employerName", ""),
+            "company_name": detail.get("ouName", ""),
             "company_domain": None,
-            "url": raw.get("jobUrl", ""),
+            "url": url,
             "location": location_str,
             "remote": is_remote,
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": "GBP" if (salary_min or salary_max) else None,
-            "posting_language": self._detect_language(title + " " + (raw.get("jobDescription") or "")),
-            "date_posted": expiry,  # Reed search doesn't return a post date, only expiry
+            "posting_language": self._detect_language(title + " " + snippet),
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "description": self._clean_description(raw.get("jobDescription", "")),
-            "apply_url": None,   # TODO: verify when API key available — no distinct apply URL in list payload
-            "contact_email": None,  # TODO: verify when API key available
+            "tags": tags,
+            "description": self._clean_description(snippet),
+            "apply_url": None,
+            "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
