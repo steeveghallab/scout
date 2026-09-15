@@ -181,14 +181,18 @@ E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY
 
 ### E2 plugins — built 2026-09-07 (8 sources)
 
-E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_YYYY-MM-DD.json`.
+E2 = originally free-API-key-gated (name kept for history). Since 2026-09-14, adzuna keeps its
+real key requirement but france_travail/reed/findwork/usajobs were rebuilt as public
+scraper/internal-endpoint sources needing no credentials at all — see the per-plugin notes below
+and the fuller entries further down this file. All live in `sources/passive/`. Output:
+`data/jobs_YYYY-MM-DD.json`.
 
 | Plugin file | Tier | Status | Key(s) needed | Notes |
 |---|---|---|---|---|
 | adzuna.py | core | **OK (206)** | `adzuna.app_id` + `adzuna.app_key` | Multi-country; per-keyword iteration (top 5, 2 pages max); 1,000 calls/month; salary not currency-tagged |
-| france_travail.py | core | **UNVERIFIED** | `france_travail.client_id` + `client_secret` | OAuth2 client_credentials; Content-Range pagination; always `posting_language=fr` |
+| france_travail.py | best_effort (was core) | **OK (12) — see full entry below** | none — public website scraper (2026-09-14) | Replaced OAuth2; `li.result[data-id-offre]` cards; 20 results/keyword, JS-gated pagination; downgraded from `core` since it's now a scraper, not a stable API |
 | themuse.py | best_effort | **UNVERIFIED** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination |
-| reed.py | best_effort | **UNVERIFIED** | `reed.api_key` | UK board; Basic auth (key as username); date_posted = expiry date (no post date in search) |
+| reed.py | best_effort | **OK (326) — see full entry below** | none — public `__NEXT_DATA__` scraper (2026-09-14) | Replaced Official API; description is a snippet only, not full body |
 | findwork.py | best_effort | **OK (242)** | none — public HTML scraper (2026-09-14) | Remote-focused global; Django server-rendered; `div[id^='job-']` cards; `?search=<kw>&page=N`; description from detail pages |
 | infojobs_api.py | best_effort | **UNVERIFIED** | `apify.api_key` | Spain's largest; Apify actor `nomad-agent~infojobs-scraper`; 120s actor timeout |
 | usajobs.py | best_effort | **OK (125)** | none — internal POST endpoint (2026-09-14) | US federal only; `POST /Search/ExecuteSearch` JSON; no key/cookie; `Remote: True`; description=None (not in POST response) |
