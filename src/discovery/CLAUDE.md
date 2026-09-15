@@ -70,20 +70,31 @@ class BaseSource:
   offers, not just what the first version of the plugin happened to wire up.
 - `compute_dedup_hash(title, key)` → `SHA256(_norm(title) + "|" + key)` where:
   - `_norm` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
+    — **known bug, found 2026-09-15 writing `tests/test_normalize.py`:** the punctuation-strip
+    regex runs *before* the suffix-strip regex, so the hyphen/comma the suffix regex looks for is
+    already gone by the time it runs. It never fires. `"Software Engineer - Barcelona"` normalizes
+    to `"software engineer barcelona"`, not `"software engineer"`. Effect: two postings of the same
+    title differing only in how the source appends location won't dedup together (under-deduping,
+    not over-deduping). Captured as an `xfail` in `tests/test_normalize.py`, not silently patched —
+    fixing the regex order is a real behavior change to dedup output, discuss before doing it.
   - `key` = `company_domain` if known, else `_norm(company_name)`
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
     so two genuinely different postings can never collide on a null domain + shared title.
 
-## Known limitation: TLS verification is disabled project-wide
+## TLS verification — re-enabled 2026-09-15
 
-Nearly every plugin (41 of the passive ones, plus both active-track scrapers) calls
-`urllib3.disable_warnings(...)` and passes `verify=False` to `requests`. This was never a
-deliberate security decision — it accumulated plugin-by-plugin because requests otherwise fail
-with a certificate error in this dev environment (likely a local CA-bundle gap or a corporate
-proxy intercepting HTTPS, not a problem with the target sites). **This means every HTTP request
-this project makes is vulnerable to a MITM attack undetected.** Flagging it explicitly rather than
-leaving it silently normalized by repetition — the real fix (fixing the local CA bundle, or
-pinning certs) is out of scope for a single session but shouldn't be forgotten indefinitely.
+Every plugin used to call `urllib3.disable_warnings(...)` and pass `verify=False` to `requests`.
+It was never a deliberate security decision — it accumulated plugin-by-plugin after requests
+failed with a certificate error in an earlier dev environment. Re-investigated 2026-09-15: every
+actual hostname referenced by a plugin was tested with real cert verification (`requests` default,
+`verify` unset) and **zero failed** — only unrelated connection timeouts on a few already-flaky
+scrapers. Whatever caused the original cert error (proxy state, a stale local CA bundle) no longer
+reproduces on this laptop. `verify=False` and the matching `urllib3.disable_warnings()` calls were
+removed from all 43 call sites (42 plugins + `base.py:_fetch_description`) and the plugins re-run
+live to confirm nothing broke.
+**If a future run hits an SSL error on a specific host again, fix it per-plugin** (proxy/CA issue
+on that machine) — do not reintroduce a blanket `verify=False`, and don't assume it means the same
+issue is back everywhere.
 
 ## Failure mode
 
@@ -122,12 +133,12 @@ pinning certs) is out of scope for a single session but shouldn't be forgotten i
 
 | Field | Source(s) with real data | Notes |
 |---|---|---|
-| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`), ashby (`applyUrl`), workable (`shortlink`), smartrecruiters (detail-endpoint `applyUrl`), france_travail (`origineOffre.urlOrigine`), usajobs (`ApplyURI[0]`), job_room_swiss (`applyUrl`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
-| `contact_email` | recruitee (`mailbox_email`), france_travail (`contact.courriel`), job_room_swiss (`applyEmail`), usajobs (`AgencyContact[0].ContactEmail`, unverified field name) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
+| `apply_url` | lever (`applyUrl`), recruitee (`careers_apply_url`), ashby (`applyUrl`), workable (`shortlink`), smartrecruiters (detail-endpoint `applyUrl`), france_travail (`origineOffre.urlOrigine`), usajobs (`ApplyURI[0]`), job_room_swiss (`jobContent.applyChannel.formUrl`, else `jobContent.externalUrl`) | Direct application form URL — distinct from `url` (the job posting). `null` for all other sources. |
+| `contact_email` | recruitee (`mailbox_email`), france_travail (`contact.courriel`), job_room_swiss (`jobContent.applyChannel.emailAddress`), usajobs (`AgencyContact[0].ContactEmail`, unverified field name) | Recruiter / HR inbox / ATS mailbox email. `null` for all other sources. |
 | `contact_name` | france_travail (`contact.nom`), usajobs (`AgencyContact[0].ContactName`, unverified field name) | `null` for all other sources — no tested source exposes a named recruiter in listing-page data. |
-| `contact_phone` | france_travail (`contact.telephone`), job_room_swiss (`applyPhone`), usajobs (`AgencyContact[0].ContactPhone`, unverified field name) | `null` for all other sources. |
+| `contact_phone` | france_travail (`contact.telephone`), job_room_swiss (`jobContent.applyChannel.phoneNumber`), usajobs (`AgencyContact[0].ContactPhone`, unverified field name) | `null` for all other sources. |
 
-E2 sources: adzuna, france_travail, reed, findwork, and usajobs are now verified live (2026-09-14/15). infojobs_api and job_room_swiss remain SKIPPED (no credential-free path). Field mappings for the verified sources are confirmed against real responses.
+E2 sources: adzuna, france_travail, reed, findwork, usajobs, and job_room_swiss are now verified live (2026-09-14/15). infojobs_api remains SKIPPED (no credential-free path found yet). Field mappings for the verified sources are confirmed against real responses.
 
 ## deduplicator.py
 
@@ -192,11 +203,11 @@ and the fuller entries further down this file. All live in `sources/passive/`. O
 | adzuna.py | core | **OK (206)** | `adzuna.app_id` + `adzuna.app_key` | Multi-country; per-keyword iteration (top 5, 2 pages max); 1,000 calls/month; salary not currency-tagged |
 | france_travail.py | best_effort (was core) | **OK (12) — see full entry below** | none — public website scraper (2026-09-14) | Replaced OAuth2; `li.result[data-id-offre]` cards; 20 results/keyword, JS-gated pagination; downgraded from `core` since it's now a scraper, not a stable API |
 | themuse.py | best_effort | **UNVERIFIED** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination |
-| reed.py | best_effort | **OK (326) — see full entry below** | none — public `__NEXT_DATA__` scraper (2026-09-14) | Replaced Official API; description is a snippet only, not full body |
+| reed.py | best_effort | **OK (326) — see full entry below** | none — public `__NEXT_DATA__` scraper (2026-09-14) | Replaced Official API; full description via one detail-page fetch per kept job (2026-09-15, was snippet-only) |
 | findwork.py | best_effort | **OK (242)** | none — public HTML scraper (2026-09-14) | Remote-focused global; Django server-rendered; `div[id^='job-']` cards; `?search=<kw>&page=N`; description from detail pages |
 | infojobs_api.py | best_effort | **UNVERIFIED** | `apify.api_key` | Spain's largest; Apify actor `nomad-agent~infojobs-scraper`; 120s actor timeout |
 | usajobs.py | best_effort | **OK (125)** | none — internal POST endpoint (2026-09-14) | US federal only; `POST /Search/ExecuteSearch` JSON; no key/cookie; `Remote: True`; description=None (not in POST response) |
-| job_room_swiss.py | best_effort | **UNVERIFIED** | `apify.api_key` | Official API requires SECO approval — uses Apify actor `studio-amba~job-room-ch-scraper` instead; no salary |
+| job_room_swiss.py | best_effort | **OK (5) — see full entry below** | none — public JSON endpoint (2026-09-15) | Official API requires SECO approval; rebuilt against the SPA's own undocumented public `POST /jobadservice/api/jobAdvertisements/_search`; no salary |
 
 ### E3 plugins — built + tested 2026-09-08 (5 sources; 1 deleted)
 
@@ -269,7 +280,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 
 | Plugin | Status | Notes |
 |---|---|---|
-| linkedin.py | **OK (60 records)** | Guest API `/jobs-guest/jobs/api/seeMoreJobPostings/` is dead (404) as of 2026-09-14. Uses `/jobs/search/?f_WT=2` (server-rendered) instead. `ul.jobs-search__results-list li` cards; job ID from `data-entity-urn`; 60 cards per page; `start` param does not advance results — single-page fetch only. Description unavailable (detail pages login-gated). |
+| linkedin.py | **OK (60 records)** | Guest API `/jobs-guest/jobs/api/seeMoreJobPostings/` is dead (404) as of 2026-09-14. Uses `/jobs/search/?f_WT=2` (server-rendered) instead. `ul.jobs-search__results-list li` cards; job ID from `data-entity-urn`; 60 cards per page; `start` param does not advance results — single-page fetch only. Description was assumed unavailable (detail pages "login-gated") — **fixed 2026-09-15:** `/jobs/view/{id}/` is actually guest-viewable (no login redirect, verified live), full body at `div.description__text`; now fetched via the generic `_fetch_description()`, one extra request per kept job. |
 
 **E15 results (2026-09-14) — credential-free conversion:**
 
@@ -277,9 +288,25 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 |---|---|---|
 | themuse.py | **OK (15 records)** | Fix only: updated `_CATEGORIES` from 4 names (2 returned 0 results) to confirmed working set: `["Product Management", "Project Management", "Business Operations", "Management"]`. Fetch/normalize unchanged. |
 | france_travail.py | **OK (12 records)** | Replaced OAuth2 with public website scraper. `li.result[data-id-offre]` cards on `candidat.francetravail.fr/offres/recherche`. 20 results/keyword, no server-side pagination (JS-gated). Detail pages fetched per job for full description via `_fetch_description()` (selector `[class*='description' i]`). Downgraded from `core` → `best_effort`. |
-| reed.py | **OK (326 records)** | Replaced Official API with `__NEXT_DATA__` scraper. Jobs at `props.pageProps.searchResults.jobs[].jobDetail`. 25/page, `pageno` param works. Slug built from keyword: `"product manager"` → `/jobs/product-manager-jobs`. Description is `jobDescriptionSnippet` (snippet, not full body). Remote=True for all (search filtered to `?remote=true`). |
+| reed.py | **OK (326 records)** | Replaced Official API with `__NEXT_DATA__` scraper. Jobs at `props.pageProps.searchResults.jobs[].jobDetail`. 25/page, `pageno` param works. Slug built from keyword: `"product manager"` → `/jobs/product-manager-jobs`. Description was `jobDescriptionSnippet` (snippet, not full body) — **fixed 2026-09-15:** the job's own detail page is a Next.js page too, with the full HTML body at `props.pageProps.consolidatedJobDetails.jobDetails.description`; one extra request per kept job, falls back to the snippet on failure. Remote=True for all (search filtered to `?remote=true`). |
 | infojobs_api.py | **SKIPPED** | Client-side rendered (JS-loaded data). REST APIs (`/api/7/offer`, `/api/9/offer`) return 404 or 401. No public endpoint found without credentials. Apify code path kept as fallback. |
-| job_room_swiss.py | **SKIPPED** | Angular SPA (6KB shell + JS bundles). All REST endpoint candidates returned 404 or Angular shell HTML. No HTTPS API URLs found in the 204KB main JS bundle. Apify code path kept as fallback. |
+| job_room_swiss.py | **SKIPPED (superseded 2026-09-15, see below)** | Angular SPA (6KB shell + JS bundles). All REST endpoint candidates returned 404 or Angular shell HTML. No HTTPS API URLs found in the 204KB main JS bundle. Apify code path kept as fallback. |
+
+**job_room_swiss.py — un-SKIPPED 2026-09-15:** the earlier investigation only inspected the
+Angular SPA's static JS bundles for endpoint URLs and found none. Intercepting the page's actual
+network traffic with Playwright (one-time research to find the URL, not a runtime dependency)
+revealed the SPA calls a fully public, unauthenticated endpoint the static-bundle search missed:
+`POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search?page=N&size=M&sort=date_desc`
+with a plain JSON body (`keywords`, `workloadPercentageMin/Max`, `onlineSince`, etc.) — no key, no
+cookie. Rebuilt as a plain `requests`-based plugin (no Apify, no browser at runtime): iterates
+profile keywords, paginates via `X-Total-Count`/page size, dedupes by `jobAdvertisement.id`.
+Fields: title/description come from `jobContent.jobDescriptions[]` (HTML `<em>` highlight tags and
+markdown escapes stripped); company from `jobContent.company`; location from `jobContent.location`
+(city + canton); `apply_url`/`contact_email`/`contact_phone` from `jobContent.applyChannel`; no
+salary field exists in the response. `posting_language` is detected from content rather than
+trusted from the API's own `languageIsoCode`, which was observed mismatching the actual text (e.g.
+tagged `de` on an English posting) and can be `de`/`it` — values this project's `_detect_language`
+doesn't produce. Tested live: 5 kept (Geneva + remote) from a `["product manager"]` keyword search.
 
 ---
 

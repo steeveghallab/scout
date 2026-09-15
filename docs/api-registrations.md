@@ -48,7 +48,7 @@ instead of the Official API. No API key or email header required; 125 jobs in te
 
 ---
 
-## 6. Apify  *(used by both InfoJobs and Swiss Job Room)*
+## 6. Apify  *(used by InfoJobs only — see note)*
 **Register:** https://apify.com  
 **What you get:** `api_key` (one string, under Settings → Integrations)  
 **Config keys:**
@@ -57,7 +57,10 @@ apify:
   api_key: "YOUR_APIFY_API_KEY"
 ```
 **Quota:** Free tier includes actor run credits (~$5/month equivalent)  
-**Note:** One key covers both `infojobs_api` and `job_room_swiss`. Both plugins run the actor synchronously and wait up to 2 minutes for results.
+**Note:** `job_room_swiss.py` no longer needs this key — rebuilt 2026-09-15 against a public,
+unauthenticated endpoint discovered on the site itself (see `src/discovery/CLAUDE.md`). Only
+`infojobs_api` still uses the Apify actor path, and it runs synchronously, waiting up to 2 minutes
+for results.
 
 ---
 

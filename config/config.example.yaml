@@ -91,7 +91,8 @@ jooble:
 # usajobs: no key needed — replaced Official API with internal POST endpoint (2026-09-14)
 
 apify:
-  api_key: ""      # Used for InfoJobs + Swiss Job Room scrapers — register at apify.com (free tier available)
+  api_key: ""      # Used for InfoJobs only — register at apify.com (free tier available).
+                   # job_room_swiss no longer needs this (rebuilt 2026-09-15 on a public endpoint).
 
 careerjet:
   affid: ""        # Free affiliate ID — register at careerjet.com/partners/ (plugin built but currently SKIPPED)
