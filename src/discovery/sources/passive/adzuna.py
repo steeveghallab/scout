@@ -63,7 +63,6 @@ class AdzunaSource(BaseSource):
                             },
                             headers={"Accept": "application/json"},
                             timeout=self.timeout_api,
-                            verify=False,
                         )
                         resp.raise_for_status()
                         data = resp.json()

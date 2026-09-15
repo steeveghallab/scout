@@ -161,7 +161,6 @@ class BaseSource(ABC):
                 url,
                 headers={"User-Agent": "scout-job-tool/1.0"},
                 timeout=self.timeout_scraper,
-                verify=False,
             )
             resp.raise_for_status()
             soup = BeautifulSoup(resp.text, "lxml")

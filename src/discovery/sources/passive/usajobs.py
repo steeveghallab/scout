@@ -9,12 +9,9 @@ No API key, no cookie, no CSRF token required — only a realistic browser User-
 """
 
 import requests
-import urllib3
 from datetime import date
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "usajobs"
 SOURCE_TIER = "best_effort"
@@ -55,7 +52,6 @@ class UsaJobsSource(BaseSource):
                     json={"Keywords": keyword_str, "Remote": True, "Page": page},
                     headers=_HEADERS,
                     timeout=self.timeout_api,
-                    verify=False,
                 )
                 resp.raise_for_status()
                 data = resp.json()

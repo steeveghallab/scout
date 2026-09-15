@@ -11,14 +11,11 @@ Full descriptions fetched from detail pages via _fetch_description().
 
 import re
 import requests
-import urllib3
 from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "findwork"
 SOURCE_TIER = "best_effort"
@@ -68,7 +65,6 @@ class FindworkSource(BaseSource):
                         params={"search": keyword, "page": page},
                         headers=_HEADERS,
                         timeout=self.timeout_scraper,
-                        verify=False,
                     )
                     resp.raise_for_status()
                 except requests.RequestException as exc:

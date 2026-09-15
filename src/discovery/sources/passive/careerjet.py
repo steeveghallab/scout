@@ -47,7 +47,6 @@ class CareerjetSource(BaseSource):
                 },
                 headers={**headers, "Referer": "https://scout-job-tool/"},
                 timeout=self.timeout_api,
-                verify=False,
             )
             resp.raise_for_status()
             data = resp.json()

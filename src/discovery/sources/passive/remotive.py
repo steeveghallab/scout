@@ -29,7 +29,6 @@ class RemotiveSource(BaseSource):
                 params={"category": category, "limit": 100},
                 headers=headers,
                 timeout=self.timeout_api,
-                verify=False,
             )
             resp.raise_for_status()
             records.extend(resp.json().get("jobs", []))

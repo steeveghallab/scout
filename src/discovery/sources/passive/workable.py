@@ -46,7 +46,6 @@ class WorkableSource(BaseSource):
                     json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
                     headers={**headers, "Content-Type": "application/json"},
                     timeout=self.timeout_api,
-                    verify=False,
                 )
                 if resp.status_code == 404:
                     continue

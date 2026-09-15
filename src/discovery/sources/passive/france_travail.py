@@ -12,14 +12,11 @@ Full job descriptions are fetched from individual detail pages (one request per 
 import re
 import time
 import requests
-import urllib3
 from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "france_travail"
 SOURCE_TIER = "best_effort"
@@ -64,7 +61,6 @@ class FranceTravailSource(BaseSource):
                     params={"motsCles": keyword},
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
                 resp.raise_for_status()
             except requests.RequestException as exc:

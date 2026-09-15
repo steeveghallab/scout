@@ -59,7 +59,6 @@ class HelloWorkSource(BaseSource):
                     params={"p": page},
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
             except requests.exceptions.Timeout:
                 import logging

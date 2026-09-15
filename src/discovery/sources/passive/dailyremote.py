@@ -41,7 +41,7 @@ class DailyremoteSource(BaseSource):
             url = _JOBS_URL if page == 1 else f"{_JOBS_URL}?page={page}"
             try:
                 resp = requests.get(
-                    url, headers=_HEADERS, timeout=self.timeout_scraper, verify=False
+                    url, headers=_HEADERS, timeout=self.timeout_scraper
                 )
             except requests.exceptions.Timeout:
                 import logging

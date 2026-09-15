@@ -14,12 +14,9 @@ import time
 from datetime import date, timedelta
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
@@ -116,7 +113,6 @@ class RemoteEsListSource(BaseSource):
                     params={"page": page},
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
             except requests.exceptions.Timeout:
                 logging.warning("remote_es_list: timeout on page %d", page)

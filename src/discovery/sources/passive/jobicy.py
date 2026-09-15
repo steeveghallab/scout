@@ -26,7 +26,6 @@ class JobicySource(BaseSource):
             params={"count": 50, "tag": "product manager scrum agile"},
             headers=headers,
             timeout=self.timeout_api,
-            verify=False,
         )
         resp.raise_for_status()
         records = resp.json().get("jobs", [])

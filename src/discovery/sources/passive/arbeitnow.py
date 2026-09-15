@@ -29,7 +29,6 @@ class ArbeitnowSource(BaseSource):
                 params={"page": page},
                 headers=headers,
                 timeout=self.timeout_api,
-                verify=False,
             )
             resp.raise_for_status()
             data = resp.json()

@@ -15,9 +15,6 @@ import json
 from datetime import date, datetime
 
 import requests
-import urllib3
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 from discovery.base import BaseSource
 
@@ -65,7 +62,6 @@ class LaFrenchTechSource(BaseSource):
                     headers=headers,
                     data=body,
                     timeout=self.timeout_api,
-                    verify=False,
                 )
                 if r.status_code == 403:
                     print(f"  WARN [{SOURCE_NAME}]: 403 — virtual key may have changed; update from la-french-tech.welcomekit.co page")

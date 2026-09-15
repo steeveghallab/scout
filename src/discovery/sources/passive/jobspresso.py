@@ -50,7 +50,6 @@ class JobspressoSource(BaseSource):
                 _JOBS_URL,
                 headers=_HEADERS,
                 timeout=self.timeout_scraper,
-                verify=False,
             )
             resp.raise_for_status()
         except requests.exceptions.Timeout:

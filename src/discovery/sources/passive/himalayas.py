@@ -32,7 +32,6 @@ class HimalayasSource(BaseSource):
                     params={"q": keyword, "limit": 100, "offset": page * 100},
                     headers=headers,
                     timeout=self.timeout_api,
-                    verify=False,
                 )
                 resp.raise_for_status()
                 data = resp.json()

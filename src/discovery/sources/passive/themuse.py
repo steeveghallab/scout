@@ -46,7 +46,6 @@ class TheMuseSource(BaseSource):
                         _BASE,
                         params=params,
                         timeout=self.timeout_api,
-                        verify=False,
                     )
                     resp.raise_for_status()
                     data = resp.json()

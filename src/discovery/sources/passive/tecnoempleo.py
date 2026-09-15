@@ -54,7 +54,6 @@ class TecnoempleoSource(BaseSource):
                     url,
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
             except requests.exceptions.Timeout:
                 import logging

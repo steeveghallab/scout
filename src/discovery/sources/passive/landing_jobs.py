@@ -29,7 +29,6 @@ class LandingJobsSource(BaseSource):
                 params={"page": page, "per_page": 100},
                 headers=headers,
                 timeout=self.timeout_api,
-                verify=False,
             )
             resp.raise_for_status()
             batch = resp.json()  # API returns a plain list

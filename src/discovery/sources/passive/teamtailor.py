@@ -58,7 +58,6 @@ class TeamtailorSource(BaseSource):
                     _JOBS_URL.format(slug=slug),
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
                 if resp.status_code == 404:
                     continue

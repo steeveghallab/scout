@@ -41,7 +41,6 @@ class SmartRecruitersSource(BaseSource):
                     _API_URL.format(token=token),
                     headers=headers,
                     timeout=self.timeout_api,
-                    verify=False,
                 )
                 if resp.status_code == 404:
                     continue
@@ -62,7 +61,6 @@ class SmartRecruitersSource(BaseSource):
                 _DETAIL_URL.format(token=token, posting_id=posting_id),
                 headers={"User-Agent": "scout-job-tool/1.0"},
                 timeout=self.timeout_api,
-                verify=False,
             )
             resp.raise_for_status()
             return resp.json()

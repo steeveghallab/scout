@@ -52,7 +52,6 @@ class InfoJobsApiSource(BaseSource):
                     "maxResults": 100,
                 },
                 timeout=_ACTOR_TIMEOUT + 10,
-                verify=False,
             )
             resp.raise_for_status()
             records = resp.json()

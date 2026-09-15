@@ -14,12 +14,9 @@ data instead. See docs/dead-sources.md.
 import re
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
 from discovery.sources.active._base import load_cache, save_cache
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SOURCE_NAME = "licorne_society"
 SOURCE_TIER = "core"
@@ -41,7 +38,6 @@ def fetch(config: dict) -> list[dict]:
             _LIST_URL,
             headers={"User-Agent": "Mozilla/5.0 (scout-job-tool/1.0)"},
             timeout=config.get("network", {}).get("timeout_scraper", 15),
-            verify=False,
         )
         resp.raise_for_status()
     except Exception as exc:

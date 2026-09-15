@@ -50,7 +50,6 @@ class PersonioSource(BaseSource):
                         url_template.format(token=token),
                         headers=headers,
                         timeout=self.timeout_api,
-                        verify=False,
                     )
                     if resp.status_code == 404:
                         continue

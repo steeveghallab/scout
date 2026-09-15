@@ -13,12 +13,9 @@ import time
 from datetime import date, timedelta
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "jobs_ch"
 SOURCE_TIER = "experimental"
@@ -152,7 +149,6 @@ class JobsChSource(BaseSource):
                     params={"term": keywords, "page": page},
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
-                    verify=False,
                 )
             except requests.exceptions.Timeout:
                 logging.warning("jobs_ch: timeout on page %d", page)

@@ -13,12 +13,9 @@ import re
 from datetime import date
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "talent_com_fr"
 SOURCE_TIER = "experimental"
@@ -62,7 +59,6 @@ class TalentComFrSource(BaseSource):
                 params={"k": keywords, "l": location_query},
                 headers=_HEADERS,
                 timeout=self.timeout_scraper,
-                verify=False,
             )
         except requests.exceptions.Timeout:
             logging.warning("talent_com_fr: timeout")

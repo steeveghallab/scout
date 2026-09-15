@@ -24,7 +24,7 @@ class RemoteOKSource(BaseSource):
             return cached
 
         headers = {"User-Agent": "scout-job-tool/1.0"}
-        resp = requests.get(_API_URL, headers=headers, timeout=self.timeout_api, verify=False)
+        resp = requests.get(_API_URL, headers=headers, timeout=self.timeout_api)
         resp.raise_for_status()
 
         data = resp.json()

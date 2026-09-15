@@ -43,7 +43,6 @@ class WeworkremotelySource(BaseSource):
                 url,
                 headers=_HEADERS,
                 timeout=self.timeout_scraper,
-                verify=False,
             )
             resp.raise_for_status()
             feed = feedparser.parse(resp.content)

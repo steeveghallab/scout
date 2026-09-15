@@ -17,12 +17,9 @@ directly (see root CLAUDE.md "Open questions" §1).
 import re
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 
 from discovery.sources.active._base import load_cache, norm_domain, save_cache
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SOURCE_NAME = "frenchtech120"
 SOURCE_TIER = "core"
@@ -46,7 +43,7 @@ def fetch(config: dict) -> list[dict]:
     for page in range(1, _MAX_PAGES + 1):
         url = _BASE_URL if page == 1 else f"{_BASE_URL}?p={page}"
         try:
-            resp = requests.get(url, headers=headers, timeout=timeout, verify=False)
+            resp = requests.get(url, headers=headers, timeout=timeout)
             resp.raise_for_status()
         except Exception as exc:
             print(f"  WARN [{SOURCE_NAME}]: fetch error on page {page} — {exc}")

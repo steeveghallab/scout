@@ -42,7 +42,7 @@ class KairosDsSource(BaseSource):
 
         try:
             resp = requests.get(
-                _JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper, verify=False
+                _JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper
             )
             resp.raise_for_status()
         except requests.exceptions.Timeout:
