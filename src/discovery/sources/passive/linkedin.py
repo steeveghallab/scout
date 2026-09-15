@@ -8,20 +8,19 @@ Pagination note: the `start` query param does NOT advance results on the server-
 page (start=0 and start=25 return identical card sets). One page of 60 cards is the full
 yield from this endpoint without a login session.
 
-LinkedIn detail pages are login-gated — description is unavailable via the guest scraper.
+Description: individual job view pages (/jobs/view/{id}/) were assumed login-gated but are
+in fact guest-viewable (verified 2026-09-15, no login redirect) with the full body at
+div.description__text — one extra request per kept job via the generic _fetch_description().
 """
 
 import re
 import time
-import urllib3
 from datetime import date
 
 import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 SOURCE_NAME = "linkedin"
 SOURCE_TIER = "experimental"
@@ -60,7 +59,6 @@ class LinkedInSource(BaseSource):
                 params=params,
                 headers=_HEADERS,
                 timeout=self.timeout_scraper,
-                verify=False,
             )
             if resp.status_code == 429:
                 print(f"  WARN [{SOURCE_NAME}]: rate-limited (429) — returning 0 records")
@@ -100,13 +98,15 @@ class LinkedInSource(BaseSource):
         # f_WT=2 guarantees remote; double-check location text as fallback
         remote = True if raw.get("_remote_filter") else bool(_REMOTE_RE.search(location))
 
+        url = f"https://www.linkedin.com/jobs/view/{job_id}/" if job_id else ""
+
         return {
             "source": SOURCE_NAME,
             "external_id": job_id,
             "title": title,
             "company_name": raw.get("company", "") or "",
             "company_domain": None,
-            "url": f"https://www.linkedin.com/jobs/view/{job_id}/" if job_id else "",
+            "url": url,
             "location": location,
             "remote": remote,
             "salary_min": None,
@@ -116,8 +116,7 @@ class LinkedInSource(BaseSource):
             "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": [],
-            # LinkedIn detail pages are login-gated — description unavailable via guest scraper
-            "description": None,
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
