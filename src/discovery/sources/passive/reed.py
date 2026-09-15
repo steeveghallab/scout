@@ -7,19 +7,20 @@ Reed is a Next.js site. Search result pages embed full job data in a
 <script id="__NEXT_DATA__"> tag at props.pageProps.searchResults.jobs.
 25 jobs per page; pageno param (1-indexed) advances through results.
 All results are from a remote=true filtered search, so remote=True for all.
-Description is the jobDescriptionSnippet from __NEXT_DATA__ (snippet, not full).
+
+Description: the search-results payload only has jobDescriptionSnippet (truncated).
+Full HTML body is available with one extra request per kept job, from the job's own
+detail page — also a Next.js page, at props.pageProps.consolidatedJobDetails.jobDetails.description
+(found 2026-09-15, fixing the previously-documented snippet-only limitation).
 """
 
 import json
 import requests
-import urllib3
 from datetime import date
 
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-
-urllib3.disable_warnings()
 
 SOURCE_NAME = "reed"
 SOURCE_TIER = "best_effort"
@@ -62,7 +63,6 @@ class ReedSource(BaseSource):
                         params={"remote": "true", "pageno": str(page)},
                         headers=_HEADERS,
                         timeout=self.timeout_scraper,
-                        verify=False,
                     )
                     resp.raise_for_status()
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -129,6 +129,8 @@ class ReedSource(BaseSource):
         if detail.get("taxonomyLevel2"):
             tags.append(detail["taxonomyLevel2"])
 
+        description = self._fetch_full_description(url) or self._clean_description(snippet)
+
         return {
             "source": SOURCE_NAME,
             "external_id": str(detail.get("jobId", "")),
@@ -145,10 +147,36 @@ class ReedSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "description": self._clean_description(snippet),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
         }
+
+    def _fetch_full_description(self, url: str) -> str | None:
+        """Fetch the job's own detail page and pull the full HTML description out of its
+        __NEXT_DATA__ blob. Falls back to the search-result snippet (in normalize()) on
+        any failure — same soft-fail contract as the generic _fetch_description()."""
+        if not url:
+            return None
+        try:
+            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "lxml")
+            nd = soup.find("script", id="__NEXT_DATA__")
+            if not nd:
+                return None
+            data = json.loads(nd.string)
+            html_body = (
+                data.get("props", {})
+                .get("pageProps", {})
+                .get("consolidatedJobDetails", {})
+                .get("jobDetails", {})
+                .get("description")
+            )
+            return self._clean_description(html_body) if html_body else None
+        except (requests.RequestException, json.JSONDecodeError, KeyError, AttributeError) as exc:
+            print(f"  WARN [reed] full description fetch failed for {url}: {exc}")
+            return None
