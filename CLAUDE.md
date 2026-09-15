@@ -334,9 +334,13 @@ verification" / "Hiring signal".
 
 ## Testing strategy
 
-**`tests/` doesn't exist yet — this describes the target, not current state.**
+**`tests/` exists as of 2026-09-15** — a `pytest` suite over the pure functions currently built:
+`BaseSource._norm`, `_detect_language`, `_matches_profile`, `_parse_salary_range`,
+`compute_dedup_hash` (`src/discovery/base.py`), and `config.get_profile`. Run with
+`pip install -r requirements-dev.txt` then `pytest tests/`. `src/intelligence/signal.py` and
+`src/discovery/deduplicator.py` aren't built yet, so there's nothing there to test yet — add
+their tests when those modules land.
 Integration = run the CLI in `--test` mode, verify output manually.
-The **only** automated tests are meant to be a small `pytest tests/` suite over pure functions.
 
 | What | How |
 |---|---|
@@ -358,10 +362,10 @@ folders that hold code, the `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`br
 requirements, and `.pre-commit-config.yaml` (added 2026-09-13 — blocks committing
 `config/config.yaml`/`*.db`, and runs `scripts/check_docs.py --strict` on every commit; run
 `pip install pre-commit && pre-commit install` once per clone/laptop to activate it) are
-**already done**. What's still genuinely missing:
+**already done**, as are pinning `requirements.txt` to exact versions and standing up `tests/`
+(both done 2026-09-15 — see "Testing strategy" above; `requirements-dev.txt` adds `pytest` on top
+of `requirements.txt`). What's still genuinely missing:
 
-- **`requirements.txt`** — still pinned with `>=`, not exact versions. Pin exact versions before
-  relying on reproducible installs.
 - **`migrations/env.py`** — `target_metadata = None` today; needs to load `database.path` from
   `config.yaml`, set `sqlalchemy.url = sqlite:///<path>` at runtime, and point `target_metadata` at
   `db.models.Base.metadata` (which itself doesn't exist yet — see `docs/full-tool-spec.md` § "src/db — Database Layer").
