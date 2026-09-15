@@ -34,30 +34,17 @@ adzuna:
 
 ---
 
-## 4. Findwork
-**Register:** https://findwork.dev/developers  
-**What you get:** `api_key` (one string)  
-**Config keys:**
-```yaml
-findwork:
-  api_key: "YOUR_API_KEY"
-```
-**Quota:** Free tier  
-**Note:** Remote-focused global tech board.
+## 4. Findwork — no longer needed (2026-09-14)
+~~**Register:** https://findwork.dev/developers~~  
+**No credentials needed.** `findwork.py` now uses a public HTML scraper on `findwork.dev/?search=<kw>&page=N`
+instead of the Token API. Django server-rendered pages; 242 jobs in test run.
 
 ---
 
-## 5. USAJobs
-**Register:** https://developer.usajobs.gov  
-**What you get:** `api_key` (one string)  
-**Config keys:**
-```yaml
-usajobs:
-  api_key: "YOUR_API_KEY"
-  user_agent: "your.email@example.com"   # <-- use YOUR actual email
-```
-**Quota:** Free, no stated cap  
-**Note:** US federal government jobs only. The `user_agent` field must be your real email — USAJobs requires it in every request header.
+## 5. USAJobs — no longer needed (2026-09-14)
+~~**Register:** https://developer.usajobs.gov~~  
+**No credentials needed.** `usajobs.py` now uses the internal `POST /Search/ExecuteSearch` endpoint
+instead of the Official API. No API key or email header required; 125 jobs in test run (US federal remote jobs).
 
 ---
 

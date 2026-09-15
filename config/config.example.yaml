@@ -87,13 +87,8 @@ jooble:
 # france_travail: no key needed — replaced OAuth2 with public website scraper (2026-09-14)
 # themuse: no key needed — public API, rate-limited but sufficient for daily use
 # reed: no key needed — replaced Official API with __NEXT_DATA__ scraper (2026-09-14)
-
-findwork:
-  api_key: ""      # Free — register at findwork.dev/developers
-
-usajobs:
-  api_key: ""      # Free — register at developer.usajobs.gov
-  user_agent: ""   # Your email address — required by USAJobs API
+# findwork: no key needed — replaced Token API with public HTML scraper (2026-09-14)
+# usajobs: no key needed — replaced Official API with internal POST endpoint (2026-09-14)
 
 apify:
   api_key: ""      # Used for InfoJobs + Swiss Job Room scrapers — register at apify.com (free tier available)

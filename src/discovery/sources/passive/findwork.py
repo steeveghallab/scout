@@ -1,23 +1,52 @@
-"""Findwork — remote-focused global tech job board. Free API key required.
+"""Findwork — remote-focused global tech job board.
 
-Register at https://findwork.dev/developers to get an API key.
-Set findwork.api_key in config.yaml.
+Public website scraper — no credentials required.
+Replaced Token API with public HTML scraper — 2026-09-14.
 
-Auth: Token header — Authorization: Token <api_key>.
-Response wraps results in standard DRF pagination: count / next / previous / results.
+The search page (findwork.dev/?search=<kw>&page=<n>) is server-rendered Django HTML.
+Cards: div[id^='job-'] rows. Title/company in h4, location in first small, remote
+detected from badge-secondary, tags from badge-primary links, date from float-right small.
+Full descriptions fetched from detail pages via _fetch_description().
 """
 
+import re
 import requests
-from datetime import date
+import urllib3
+from datetime import date, timedelta
+
+from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+
+urllib3.disable_warnings()
 
 SOURCE_NAME = "findwork"
 SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
-_BASE = "https://findwork.dev/api/jobs/"
+_BASE_URL = "https://findwork.dev"
+_SEARCH_URL = f"{_BASE_URL}/"
+
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+# Job URL pattern: /XXXXXXX/title-slug-at-company
+_JOB_HREF_RE = re.compile(r"^/[A-Za-z0-9]{5,12}/[a-z0-9-]+-at-[a-z0-9-]+$")
+
+
+def _parse_relative_date(text: str) -> str | None:
+    """Convert '1 week ago', '3 months ago', etc. → ISO date string."""
+    text = (text or "").lower().strip()
+    m = re.search(r"(\d+)\s+(day|week|month)", text)
+    if not m:
+        return None
+    n, unit = int(m.group(1)), m.group(2)
+    days = n if unit == "day" else n * 7 if unit == "week" else n * 30
+    return (date.today() - timedelta(days=days)).isoformat()
 
 
 class FindworkSource(BaseSource):
@@ -27,13 +56,7 @@ class FindworkSource(BaseSource):
         if cached is not None:
             return cached
 
-        api_key = self.config.get("findwork", {}).get("api_key", "")
-        if not api_key:
-            print("  SKIPPED [findwork]: no api_key — register at findwork.dev/developers")
-            return []
-
-        headers = {"Authorization": f"Token {api_key}"}
-        keywords = profile.get("keywords") or []
+        keywords = (profile.get("keywords") or [])[:3]
         records: list[dict] = []
         seen_ids: set[str] = set()
 
@@ -41,27 +64,85 @@ class FindworkSource(BaseSource):
             for page in range(1, self.max_pages + 1):
                 try:
                     resp = requests.get(
-                        _BASE,
-                        params={
-                            "search": keyword,
-                            "page": page,
-                        },
-                        headers=headers,
-                        timeout=self.timeout_api,
+                        _SEARCH_URL,
+                        params={"search": keyword, "page": page},
+                        headers=_HEADERS,
+                        timeout=self.timeout_scraper,
                         verify=False,
                     )
                     resp.raise_for_status()
-                    data = resp.json()
-                    batch = data.get("results", [])
-                    if not batch:
-                        break
-                    new = [r for r in batch if str(r.get("id", "")) not in seen_ids]
-                    seen_ids.update(str(r.get("id", "")) for r in new)
-                    records.extend(new)
-                    if not data.get("next"):
-                        break
                 except requests.RequestException as exc:
                     print(f"  WARN [findwork/{keyword} p{page}]: {exc}")
+                    break
+
+                soup = BeautifulSoup(resp.text, "lxml")
+                card_divs = soup.select("div[id^='job-']")
+                if not card_divs:
+                    break
+
+                for card in card_divs:
+                    job_id = card.get("id", "").replace("job-", "")
+                    if not job_id or job_id in seen_ids:
+                        continue
+
+                    link = card.select_one(f"a[href]")
+                    if not link or not _JOB_HREF_RE.match(link.get("href", "")):
+                        continue
+
+                    href = link.get("href")
+                    job_url = _BASE_URL + href
+
+                    h4 = link.select_one("h4")
+                    company_span = h4.select_one("span.text-danger") if h4 else None
+                    company = company_span.get_text(strip=True) if company_span else ""
+
+                    # Title: h4 text, stripping the company span and the comma
+                    if h4:
+                        if company_span:
+                            company_span.extract()
+                        raw_title = h4.get_text(separator=" ").strip().rstrip(",").strip()
+                    else:
+                        raw_title = ""
+
+                    # Location: first small.d-block inside the link
+                    smalls = link.select("small.d-block")
+                    location = smalls[0].get_text(strip=True) if smalls else ""
+
+                    # Remote and tags from badge spans in the right column
+                    right_col = card.select_one("div.col-3")
+                    is_remote = False
+                    tags: list[str] = []
+                    if right_col:
+                        for badge_a in right_col.select("a[href]"):
+                            badge_text = badge_a.get_text(strip=True)
+                            badge_href = badge_a.get("href", "")
+                            if "remote" in badge_href or badge_text == "remote":
+                                is_remote = True
+                            elif badge_href.endswith("-jobs") and badge_text:
+                                tags.append(badge_text)
+
+                        date_el = right_col.select_one("small.float-right")
+                        date_text = date_el.get_text(strip=True) if date_el else ""
+                    else:
+                        date_text = ""
+
+                    description = self._fetch_description(job_url)
+
+                    seen_ids.add(job_id)
+                    records.append({
+                        "id": job_id,
+                        "url": job_url,
+                        "role": raw_title,
+                        "company_name": company,
+                        "location": location,
+                        "remote": is_remote,
+                        "keywords": tags,
+                        "date_posted": _parse_relative_date(date_text),
+                        "text": description,
+                    })
+
+                # If fewer cards than expected, no more pages
+                if len(card_divs) < 10:
                     break
 
         self._save_cache(records)
@@ -71,17 +152,14 @@ class FindworkSource(BaseSource):
         location_str = raw.get("location", "")
         title = raw.get("role", "")
         keywords_list = raw.get("keywords") or []
-
         is_remote = bool(raw.get("remote")) or "remote" in (title + location_str).lower()
-
-        date_posted = (raw.get("date_posted") or "")[:10] or None
 
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
             "title": title,
             "company_name": raw.get("company_name", ""),
-            "company_domain": raw.get("company_domain") or None,
+            "company_domain": None,
             "url": raw.get("url", ""),
             "location": location_str,
             "remote": is_remote,
@@ -89,12 +167,12 @@ class FindworkSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(title + " " + (raw.get("text") or "")),
-            "date_posted": date_posted,
+            "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": keywords_list if isinstance(keywords_list, list) else [],
             "description": self._clean_description(raw.get("text", "")),
-            "apply_url": None,   # TODO: verify when API key available — no distinct apply URL documented
-            "contact_email": None,  # TODO: verify when API key available
+            "apply_url": None,
+            "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,

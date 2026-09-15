@@ -47,8 +47,8 @@ Full registration guide with URLs → `docs/api-registrations.md`
 | Adzuna | 1,000 calls/month | `adzuna.app_id` + `adzuna.app_key` | developer.adzuna.com |
 | France Travail | No key — public scraper (2026-09-14) | — | No registration needed |
 | Reed | No key — __NEXT_DATA__ scraper (2026-09-14) | — | No registration needed |
-| Findwork | No stated cap | `findwork.api_key` | findwork.dev/developers |
-| USAJobs | No stated cap | `usajobs.api_key` + `usajobs.user_agent` (email) | developer.usajobs.gov |
+| Findwork | No key — public HTML scraper (2026-09-14) | — | No registration needed |
+| USAJobs | No key — internal POST endpoint (2026-09-14) | — | No registration needed |
 | Apify | Free tier credits | `apify.api_key` | apify.com — covers InfoJobs + Swiss Job Room |
 | Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — never in `--historical` |
 | Careerjet | Unlimited | `careerjet.affid` | careerjet.com/partners/ — currently SKIPPED |
