@@ -5,7 +5,7 @@ setup(
     version="0.1.0",
     packages=find_packages(where="src"),
     package_dir={"": "src"},
-    py_modules=["cli", "config", "run"],
+    py_modules=["config"],
     python_requires=">=3.11",
     install_requires=[
         "click>=8.0",
@@ -23,9 +23,5 @@ setup(
     extras_require={
         "browser": ["playwright>=1.40"],
     },
-    entry_points={
-        "console_scripts": [
-            "scout=cli:main",
-        ],
-    },
+    entry_points={},
 )

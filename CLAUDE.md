@@ -3,7 +3,7 @@
 ## Project overview
 
 Personal Python CLI tool for the user.
-Two tracks run simultaneously in every `scout search` call:
+Two tracks (passive jobs + active companies) run via dedicated scripts:
 
 | Track | What it does | DB entity | Pipeline |
 |---|---|---|---|
@@ -31,12 +31,10 @@ pattern, applied to company discovery. Runs `licorne_society.py` and `frenchtech
 *different* pair of sources than the original 3-source DB-oriented active-track spec (still 0/3
 built, archived at `docs/full-tool-spec.md`).
 
-**`src/cli.py` / `src/run.py` / `src/config.py` are real, working code — not stubs.** `scout search
---source <name> [--test/--refresh/--include-experimental]` genuinely runs today (after `pip install
--e .` + a real `config/config.yaml`). It writes to `data/raw_jobs/jobs_YYYY-MM-DD.json` (fixed
-2026-09-12 — previously wrote to an ungitignored path). It has no cross-day dedup and no active
-track, though, so **`scripts/run_jobs.py` remains the canonical, actually-used tool** — use that,
-not `scout search`, until the two are reconciled.
+**`src/cli.py` and `src/run.py` were deleted 2026-09-15** — `scout search` no longer exists.
+`scripts/run_jobs.py` is the **only** way to run the passive pipeline. It has cross-day dedup,
+per-source pass/fail/suspect tracking, and writes `data/raw_jobs/jobs_YYYY-MM-DD.json`.
+`src/config.py` is kept — it loads `config/config.yaml` and is used by `run_jobs.py`.
 
 **What is spec only, not built:** the SQLite/Alembic database, the active track, contacts, and
 outreach. No `data/scout.db`, no `models.py`, no `0001_initial` migration exist yet. Full spec for
