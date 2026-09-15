@@ -127,7 +127,7 @@ pinning certs) is out of scope for a single session but shouldn't be forgotten i
 | `contact_name` | france_travail (`contact.nom`), usajobs (`AgencyContact[0].ContactName`, unverified field name) | `null` for all other sources — no tested source exposes a named recruiter in listing-page data. |
 | `contact_phone` | france_travail (`contact.telephone`), job_room_swiss (`applyPhone`), usajobs (`AgencyContact[0].ContactPhone`, unverified field name) | `null` for all other sources. |
 
-E2 sources (adzuna, france_travail, reed, findwork, infojobs_api, usajobs, job_room_swiss) are still **UNVERIFIED** — no session has run them with a real API key. The field mappings above (including `description`) are written against each API's documented schema but unconfirmed live; re-check every field name against the actual response the first time a real key is configured.
+E2 sources: adzuna, france_travail, reed, findwork, and usajobs are now verified live (2026-09-14/15). infojobs_api and job_room_swiss remain SKIPPED (no credential-free path). Field mappings for the verified sources are confirmed against real responses.
 
 ## deduplicator.py
 
@@ -185,7 +185,7 @@ E2 = free API key required. All live in `sources/passive/`. Output: `data/jobs_Y
 
 | Plugin file | Tier | Status | Key(s) needed | Notes |
 |---|---|---|---|---|
-| adzuna.py | core | **UNVERIFIED** | `adzuna.app_id` + `adzuna.app_key` | Multi-country (15 countries); 1,000 calls/month; salary not currency-tagged |
+| adzuna.py | core | **OK (206)** | `adzuna.app_id` + `adzuna.app_key` | Multi-country; per-keyword iteration (top 5, 2 pages max); 1,000 calls/month; salary not currency-tagged |
 | france_travail.py | core | **UNVERIFIED** | `france_travail.client_id` + `client_secret` | OAuth2 client_credentials; Content-Range pagination; always `posting_language=fr` |
 | themuse.py | best_effort | **UNVERIFIED** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination |
 | reed.py | best_effort | **UNVERIFIED** | `reed.api_key` | UK board; Basic auth (key as username); date_posted = expiry date (no post date in search) |

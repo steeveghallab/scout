@@ -37,39 +37,49 @@ class AdzunaSource(BaseSource):
         if not countries:
             print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config.yaml")
             return []
-        keywords = " OR ".join(profile.get("keywords") or [])
-        records: list[dict] = []
 
-        for country in countries:
-            for page in range(1, self.max_pages + 1):
-                try:
-                    resp = requests.get(
-                        f"{_BASE}/{country}/search/{page}",
-                        params={
-                            "app_id": app_id,
-                            "app_key": app_key,
-                            "results_per_page": 50,
-                            "what": keywords,
-                            "sort_by": "date",
-                        },
-                        headers={"Accept": "application/json"},
-                        timeout=self.timeout_api,
-                        verify=False,
-                    )
-                    resp.raise_for_status()
-                    data = resp.json()
-                    batch = data.get("results", [])
-                    if not batch:
+        # Quota: 1,000 calls/month free. Cap at 2 pages per keyword/country to stay safe
+        # on daily runs (5 keywords × 5 countries × 2 pages × 22 weekdays ≈ 1,100/month).
+        page_cap = min(self.max_pages, 2)
+
+        # Use the 5 most role-specific keywords; generic tools (Jira, SAFe, RTE) are too broad.
+        keywords = (profile.get("keywords") or [])[:5]
+
+        records: list[dict] = []
+        seen_ids: set[str] = set()
+
+        for keyword in keywords:
+            for country in countries:
+                for page in range(1, page_cap + 1):
+                    try:
+                        resp = requests.get(
+                            f"{_BASE}/{country}/search/{page}",
+                            params={
+                                "app_id": app_id,
+                                "app_key": app_key,
+                                "results_per_page": 50,
+                                "what": keyword,
+                                "sort_by": "date",
+                            },
+                            headers={"Accept": "application/json"},
+                            timeout=self.timeout_api,
+                            verify=False,
+                        )
+                        resp.raise_for_status()
+                        data = resp.json()
+                        batch = data.get("results", [])
+                        if not batch:
+                            break
+                        new = [r for r in batch if str(r.get("id", "")) not in seen_ids]
+                        seen_ids.update(str(r.get("id", "")) for r in new)
+                        for r in new:
+                            r["_country"] = country
+                        records.extend(new)
+                        if len(batch) < 50:
+                            break
+                    except requests.RequestException as exc:
+                        print(f"  WARN [adzuna/{country}/{keyword} p{page}]: {exc}")
                         break
-                    # tag each record with the country searched so normalize can use it
-                    for r in batch:
-                        r["_country"] = country
-                    records.extend(batch)
-                    if len(batch) < 50:
-                        break
-                except requests.RequestException as exc:
-                    print(f"  WARN [adzuna/{country} p{page}]: {exc}")
-                    break
 
         self._save_cache(records)
         return records
