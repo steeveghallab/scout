@@ -243,9 +243,8 @@ class BaseSource(ABC):
         return min(numbers), max(numbers), currency
     @staticmethod
     def _norm(text: str) -> str:
-        """Lowercase, strip trailing city suffix, strip punctuation, collapse whitespace."""
+        """Lowercase, strip punctuation, collapse whitespace."""
         text = (text or "").lower()
-        text = re.sub(r"[\-,]\s*[a-z\s]+$", "", text).strip()
         text = re.sub(r"[^\w\s]", "", text)
         text = re.sub(r"\s+", " ", text).strip()
         return text

@@ -20,17 +20,12 @@ def test_empty_and_none():
     assert BaseSource._norm(None) == ""
 
 
-def test_strips_trailing_city_suffix():
-    assert BaseSource._norm("Software Engineer - Barcelona") == "software engineer"
-
-
-def test_strips_trailing_city_suffix_comma():
-    assert BaseSource._norm("Product Manager, Paris") == "product manager"
-
-
-def test_punctuation_at_end_does_not_trigger_suffix_strip():
-    # "Growth!" ends with '!' so the suffix regex can't match — full title preserved
-    assert BaseSource._norm("Product Manager, Growth!") == "product manager growth"
+def test_location_suffix_not_stripped():
+    # Location is a separate field — _norm() must not strip it from the title.
+    # "Software Engineer - Barcelona" stays intact so dedup hashes don't collide
+    # across roles that differ only in appended location vs. specialisation suffix.
+    assert BaseSource._norm("Software Engineer - Barcelona") == "software engineer barcelona"
+    assert BaseSource._norm("Product Manager - AI") == "product manager ai"
 
 
 def test_detect_language_french(source):
