@@ -198,10 +198,10 @@ and the fuller entries further down this file. All live in `sources/passive/`. O
 |---|---|---|---|---|
 | adzuna.py | core | **OK (206)** | `adzuna.app_id` + `adzuna.app_key` | Multi-country; per-keyword iteration (top 5, 2 pages max); 1,000 calls/month; salary not currency-tagged |
 | france_travail.py | best_effort (was core) | **OK (12) — see full entry below** | none — public website scraper (2026-09-14) | Replaced OAuth2; `li.result[data-id-offre]` cards; 20 results/keyword, JS-gated pagination; downgraded from `core` since it's now a scraper, not a stable API |
-| themuse.py | best_effort | **UNVERIFIED** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination |
+| themuse.py | best_effort | **OK (15)** | none — public API | Category-based (no keyword search); no salary; `page_count` pagination. `_CATEGORIES` updated 2026-09-14 to confirmed working set: `["Product Management", "Project Management", "Business Operations", "Management"]` (2 original names returned 0 results). |
 | reed.py | best_effort | **OK (326) — see full entry below** | none — public `__NEXT_DATA__` scraper (2026-09-14) | Replaced Official API; full description via one detail-page fetch per kept job (2026-09-15, was snippet-only) |
 | findwork.py | best_effort | **OK (242)** | none — public HTML scraper (2026-09-14) | Remote-focused global; Django server-rendered; `div[id^='job-']` cards; `?search=<kw>&page=N`; description from detail pages |
-| infojobs_api.py | best_effort | **UNVERIFIED** | `apify.api_key` | Spain's largest; Apify actor `nomad-agent~infojobs-scraper`; 120s actor timeout |
+| infojobs_api.py | best_effort | **SKIPPED** (no credential-free path) | `apify.api_key` | Spain's largest; client-side rendered — REST APIs `/api/7/offer` and `/api/9/offer` return 404/401. No public endpoint found. Apify actor `nomad-agent~infojobs-scraper` kept as fallback (120s actor timeout). |
 | usajobs.py | best_effort | **OK (125)** | none — internal POST endpoint (2026-09-14) | US federal only; `POST /Search/ExecuteSearch` JSON; no key/cookie; `Remote: True`; description=None (not in POST response) |
 | job_room_swiss.py | best_effort | **OK (5) — see full entry below** | none — public JSON endpoint (2026-09-15) | Official API requires SECO approval; rebuilt against the SPA's own undocumented public `POST /jobadservice/api/jobAdvertisements/_search`; no salary |
 
