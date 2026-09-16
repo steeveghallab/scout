@@ -69,14 +69,11 @@ class BaseSource:
   everything regardless, but normalized fields should reflect everything the source actually
   offers, not just what the first version of the plugin happened to wire up.
 - `compute_dedup_hash(title, key)` → `SHA256(_norm(title) + "|" + key)` where:
-  - `_norm` = lowercase + strip punctuation + collapse whitespace + strip trailing city/region suffix
-    — **known bug, found 2026-09-15 writing `tests/test_normalize.py`:** the punctuation-strip
-    regex runs *before* the suffix-strip regex, so the hyphen/comma the suffix regex looks for is
-    already gone by the time it runs. It never fires. `"Software Engineer - Barcelona"` normalizes
-    to `"software engineer barcelona"`, not `"software engineer"`. Effect: two postings of the same
-    title differing only in how the source appends location won't dedup together (under-deduping,
-    not over-deduping). Captured as an `xfail` in `tests/test_normalize.py`, not silently patched —
-    fixing the regex order is a real behavior change to dedup output, discuss before doing it.
+  - `_norm` = lowercase + strip trailing city/region suffix + strip punctuation + collapse whitespace
+    — suffix strip runs first (while `-`/`,` are still present), then punctuation strip.
+    Fixed 2026-09-16: prior order stripped punctuation first, so the suffix regex never fired.
+    `"Software Engineer - Barcelona"` now correctly normalizes to `"software engineer"`.
+    xfail in `tests/test_normalize.py` removed; two new passing tests added.
   - `key` = `company_domain` if known, else `_norm(company_name)`
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
     so two genuinely different postings can never collide on a null domain + shared title.

@@ -20,19 +20,17 @@ def test_empty_and_none():
     assert BaseSource._norm(None) == ""
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Documented behavior (src/discovery/CLAUDE.md, base.py docstring) is to strip a "
-        "trailing '- City' / ', City' suffix, but punctuation is stripped by an earlier "
-        "regex in _norm(), so the hyphen/comma the suffix regex looks for is already gone "
-        "and it never matches. Currently 'Software Engineer - Barcelona' normalizes to "
-        "'software engineer barcelona', not 'software engineer'. Flagged, not silently "
-        "fixed — this affects dedup_hash matching in production."
-    ),
-)
 def test_strips_trailing_city_suffix():
     assert BaseSource._norm("Software Engineer - Barcelona") == "software engineer"
+
+
+def test_strips_trailing_city_suffix_comma():
+    assert BaseSource._norm("Product Manager, Paris") == "product manager"
+
+
+def test_punctuation_at_end_does_not_trigger_suffix_strip():
+    # "Growth!" ends with '!' so the suffix regex can't match — full title preserved
+    assert BaseSource._norm("Product Manager, Growth!") == "product manager growth"
 
 
 def test_detect_language_french(source):
