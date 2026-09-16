@@ -202,7 +202,7 @@ and the fuller entries further down this file. All live in `sources/passive/`. O
 | reed.py | best_effort | **OK (326) — see full entry below** | none — public `__NEXT_DATA__` scraper (2026-09-14) | Replaced Official API; full description via one detail-page fetch per kept job (2026-09-15, was snippet-only) |
 | findwork.py | best_effort | **OK (242)** | none — public HTML scraper (2026-09-14) | Remote-focused global; Django server-rendered; `div[id^='job-']` cards; `?search=<kw>&page=N`; description from detail pages |
 | infojobs_api.py | best_effort | **SKIPPED** (no credential-free path) | `apify.api_key` | Spain's largest; client-side rendered — REST APIs `/api/7/offer` and `/api/9/offer` return 404/401. No public endpoint found. Apify actor `nomad-agent~infojobs-scraper` kept as fallback (120s actor timeout). |
-| usajobs.py | best_effort | **OK (125)** | none — internal POST endpoint (2026-09-14) | US federal only; `POST /Search/ExecuteSearch` JSON; no key/cookie; `Remote: True`; description=None (not in POST response) |
+| usajobs.py | best_effort | **OK (125)** | none — internal POST endpoint (2026-09-14) | US federal only; `POST /Search/ExecuteSearch` JSON; no key/cookie; `Remote: True`; full description fetched from `PositionURI` detail page via `_fetch_description()` (2026-09-16) |
 | job_room_swiss.py | best_effort | **OK (5) — see full entry below** | none — public JSON endpoint (2026-09-15) | Official API requires SECO approval; rebuilt against the SPA's own undocumented public `POST /jobadservice/api/jobAdvertisements/_search`; no salary |
 
 ### E3 plugins — built + tested 2026-09-08 (5 sources; 1 deleted)

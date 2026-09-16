@@ -115,7 +115,7 @@ class UsaJobsSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "description": None,  # not in POST response — PositionURI has full description
+            "description": self._fetch_description(url) if url else None,
             "apply_url": url,
             "contact_email": None,
             "contact_name": None,
