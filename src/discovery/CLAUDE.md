@@ -88,7 +88,11 @@ scrapers. Whatever caused the original cert error (proxy state, a stale local CA
 reproduces on this laptop. `verify=False` and the matching `urllib3.disable_warnings()` calls were
 removed from all 43 call sites (42 plugins + `base.py:_fetch_description`) and the plugins re-run
 live to confirm nothing broke.
-**If a future run hits an SSL error on a specific host again, fix it per-plugin** (proxy/CA issue
+**If a future run hits SSL errors across ALL sources simultaneously**, it is a machine-level
+corporate-proxy issue (proxy intercepts TLS and re-signs with a company CA not in certifi's bundle).
+Fix: `pip install python-certifi-win32` — already in `requirements.txt`. Confirmed on ALPEGA
+corporate network 2026-09-16.
+**If a future run hits an SSL error on a specific host only**, fix it per-plugin (proxy/CA issue
 on that machine) — do not reintroduce a blanket `verify=False`, and don't assume it means the same
 issue is back everywhere.
 

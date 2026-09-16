@@ -270,5 +270,11 @@ Run `scout init` first.
 **A source returns 0 results**
 Run `scout search --source <name> --test` to test that source alone. Check if the API key is set in config.yaml.
 
+**SSL errors on every source (`certificate verify failed: unable to get local issuer certificate`)**
+This happens on corporate networks where a proxy intercepts TLS connections (e.g. ALPEGA).
+Fix: `pip install python-certifi-win32` — it syncs the Windows trusted CA store into Python's
+certifi bundle. Already in `requirements.txt`, so `pip install -r requirements.txt` covers it
+on a fresh clone.
+
 **Something looks wrong with results**
 Stop, do not re-run. Check the output carefully and ask Claude before doing anything else.
