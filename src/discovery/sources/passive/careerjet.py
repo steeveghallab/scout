@@ -38,6 +38,7 @@ class CareerjetSource(BaseSource):
         headers = {
             "Authorization": f"Basic {credentials}",
             "User-Agent": "scout-job-tool/1.0",
+            "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
 
         keywords = " ".join((profile.get("keywords") or [])[:3])
@@ -50,7 +51,7 @@ class CareerjetSource(BaseSource):
                     params={
                         "keywords": keywords,
                         "page": page,
-                        "pagesize": 99,
+                        "page_size": 99,
                         "sort": "date",
                         "user_ip": "1.0.0.1",
                         "user_agent": "scout-job-tool/1.0",
@@ -85,9 +86,9 @@ class CareerjetSource(BaseSource):
             "url": url,
             "location": location_str,
             "remote": "remote" in (title + " " + location_str).lower(),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": raw.get("salary_min"),
+            "salary_max": raw.get("salary_max"),
+            "salary_currency": raw.get("salary_currency_code"),
             "posting_language": self._detect_language(title),
             "date_posted": (raw.get("date") or "")[:10] or None,
             "date_found": date.today().isoformat(),
