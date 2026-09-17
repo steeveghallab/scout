@@ -70,6 +70,10 @@ class FranceTravailSource(BaseSource):
             soup = BeautifulSoup(resp.text, "lxml")
             cards = soup.select("li.result")
             if not cards:
+                h1 = (soup.select_one("h1") or "")
+                h1_text = h1.get_text(strip=True).lower() if h1 else ""
+                if "aucune offre" in h1_text:
+                    continue  # genuinely no results for this keyword — not a bug
                 print(f"  WARN [france_travail/{keyword}]: no li.result cards found — page structure may have changed")
                 continue
 

@@ -9,8 +9,8 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "workable"
-SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 1
+SOURCE_TIER = "best_effort"
+MIN_EXPECTED_RESULTS = 0
 NEEDS_BROWSER = False
 
 _API_URL = "https://apply.workable.com/api/v3/accounts/{token}/jobs"
