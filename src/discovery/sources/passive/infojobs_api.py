@@ -3,15 +3,15 @@
 Requires an Apify API key (free tier available) at https://apify.com.
 Set apify.api_key in config.yaml.
 
-Uses the Apify synchronous run endpoint — starts the actor, waits for completion,
-and returns the dataset items in one request. Allow up to 2 minutes for the run.
-Actor: nomad-agent/infojobs-scraper
-Output fields: title, company, location, teleworking, salary, postedAt, url
+Actor: automation-lab/infojobs-spain-jobs-scraper
+Called once per keyword (not batched) because the actor crashes on any
+keyword that returns 0 results on InfoJobs — a bug in the actor that we
+work around by isolating each call and skipping failures silently.
+Capped at 3 keywords to stay within the Apify $5/month free tier.
 """
 
 import requests
 from datetime import date
-import re
 
 from discovery.base import BaseSource
 
@@ -20,9 +20,10 @@ SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
-_ACTOR_ID = "nomad-agent~infojobs-scraper"
+_ACTOR_ID = "automation-lab~infojobs-spain-jobs-scraper"
 _RUN_URL = f"https://api.apify.com/v2/acts/{_ACTOR_ID}/run-sync-get-dataset-items"
-_ACTOR_TIMEOUT = 120  # seconds — Apify actor runs take longer than normal API calls
+_ACTOR_TIMEOUT = 90
+_MAX_KEYWORDS = 3  # credit budget: ~$0.01/call × 3 × 30 days ≈ $0.90/month
 
 
 class InfoJobsApiSource(BaseSource):
@@ -37,78 +38,72 @@ class InfoJobsApiSource(BaseSource):
             print("  SKIPPED [infojobs_api]: no apify.api_key — register at apify.com")
             return []
 
-        keywords = (profile.get("keywords") or [])[:5]
+        # Multi-word keywords only — single words (Jira, SAFe) crash the actor.
+        # Limit to _MAX_KEYWORDS to stay within free tier credits.
+        keywords = [k for k in (profile.get("keywords") or []) if len(k.split()) >= 2]
+        keywords = keywords[:_MAX_KEYWORDS]
 
-        try:
-            resp = requests.post(
-                _RUN_URL,
-                params={
-                    "token": api_key,
-                    "timeout": _ACTOR_TIMEOUT,
-                },
-                json={
-                    "searchTerms": keywords,
-                    "location": "España",
-                    "maxResults": 100,
-                },
-                timeout=_ACTOR_TIMEOUT + 10,
-            )
-            resp.raise_for_status()
-            records = resp.json()
-            if not isinstance(records, list):
-                records = records.get("items", []) if isinstance(records, dict) else []
-        except requests.RequestException as exc:
-            print(f"  WARN [infojobs_api]: {exc}")
+        if not keywords:
+            print("  SKIPPED [infojobs_api]: no multi-word keywords in profile")
             return []
 
-        self._save_cache(records)
-        return records
+        seen_ids: set = set()
+        all_records: list = []
+
+        for kw in keywords:
+            try:
+                resp = requests.post(
+                    _RUN_URL,
+                    params={"token": api_key, "timeout": _ACTOR_TIMEOUT},
+                    json={"searchTerms": [kw], "maxItems": 50, "maxResultsPerSearch": 20},
+                    timeout=_ACTOR_TIMEOUT + 10,
+                )
+                resp.raise_for_status()
+                batch = resp.json()
+                if not isinstance(batch, list):
+                    batch = batch.get("items", []) if isinstance(batch, dict) else []
+                for record in batch:
+                    rid = record.get("offerId") or record.get("sourceUrl", "")
+                    if rid and rid not in seen_ids:
+                        seen_ids.add(rid)
+                        all_records.append(record)
+            except requests.RequestException as exc:
+                print(f"  WARN [infojobs_api/{kw}]: {exc} — skipping keyword")
+
+        self._save_cache(all_records)
+        return all_records
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
-        location_str = raw.get("location", "")
-        teleworking = (raw.get("teleworking") or "").lower()
-        salary_text = raw.get("salary", "")
+        city = raw.get("city", "")
+        province = raw.get("province", "")
+        location_str = raw.get("location") or f"{city}, {province}".strip(", ")
+        work_mode = (raw.get("workMode") or "").lower()
 
-        is_remote = "remoto" in teleworking or "remote" in teleworking or \
-                    "teletrabajo" in teleworking or "remote" in title.lower()
+        is_remote = any(w in work_mode for w in ("teletrabajo", "remoto", "remote")) or \
+                    "remote" in title.lower()
 
-        # Parse salary range from free text like "30.000 € - 40.000 € bruto/año"
-        salary_min = salary_max = None
-        salary_currency = None
-        if salary_text:
-            numbers = re.findall(r"[\d.,]+", salary_text.replace(".", "").replace(",", "."))
-            try:
-                floats = [float(n) for n in numbers if float(n) > 100]
-                if floats:
-                    salary_min = min(floats)
-                    salary_max = max(floats) if len(floats) > 1 else None
-                salary_currency = "EUR" if "€" in salary_text else None
-            except ValueError:
-                pass
-
-        date_posted = (raw.get("postedAt") or "")[:10] or None
+        url = raw.get("sourceUrl", "")
 
         return {
             "source": SOURCE_NAME,
-            "external_id": raw.get("url", ""),
+            "external_id": raw.get("offerId") or url,
             "title": title,
-            "company_name": raw.get("company", ""),
+            "company_name": raw.get("employer", ""),
             "company_domain": None,
-            "url": raw.get("url", ""),
+            "url": url,
             "location": location_str,
             "remote": is_remote,
-            "salary_min": salary_min,
-            "salary_max": salary_max,
-            "salary_currency": salary_currency,
+            "salary_min": raw.get("salaryMin"),
+            "salary_max": raw.get("salaryMax"),
+            "salary_currency": raw.get("salaryCurrency"),
             "posting_language": self._detect_language(title),
-            "date_posted": date_posted,
+            "date_posted": (raw.get("publicationDate") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            # Actor's documented output fields don't include a description; capture it if present anyway.
+            "tags": raw.get("skills") or [],
             "description": self._clean_description(raw.get("description", "")),
-            "apply_url": None,   # TODO: verify when API key available
-            "contact_email": None,  # TODO: verify when API key available
+            "apply_url": raw.get("applicationUrl"),
+            "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
