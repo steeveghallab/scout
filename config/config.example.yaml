@@ -95,7 +95,7 @@ apify:
                    # job_room_swiss no longer needs this (rebuilt 2026-09-15 on a public endpoint).
 
 careerjet:
-  affid: ""        # Free affiliate ID — register at careerjet.com/partners/ (plugin built but currently SKIPPED)
+  api_key: ""      # Free API key — register at careerjet.com/partners/api (instant, no approval, 1000 req/h)
 
 teamtailor:
   company_slugs:   # List of TeamTailor company slugs (subdomain of <slug>.teamtailor.com)

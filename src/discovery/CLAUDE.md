@@ -184,7 +184,7 @@ E1 = free JSON, no auth. All live in `sources/passive/`. Output: `data/jobs_YYYY
 | landing_jobs.py | core | **OK** | ~11 | API returns plain list (not dict); company from URL slug; salary: `gross_salary_low/high` |
 | recruitee.py | core | **OK** | ~9 | ATS pattern — token: holded (Barcelona HR SaaS) |
 | workable.py | core | **OK (0 jobs)** | 0 | ATS pattern, POST to v3 API — tokens Skyscanner/Factorial/GFT valid, no current openings. Field mapping (workplace/telecommuting/shortlink/etc.) written against documented schema 2026-09-11 but never seen a live non-empty response — re-verify field names the first time a token returns real jobs |
-| careerjet.py | best_effort | **SKIPPED** | — | Needs free `affid` — register at careerjet.com/partners/ |
+| careerjet.py | best_effort | **SKIPPED** (needs api_key) | `careerjet.api_key` | v4 API (legacy `public.api.careerjet.net` dead). Register free at careerjet.com/partners/api — instant, no approval, 1000 req/h. Basic auth: `base64(api_key + ":")`. 70+ countries. |
 | personio.py | best_effort | **OK** | 1 | Tokens: fever, preply; XML uses `<position>` tags, `.com` domain first |
 | lever.py | core | **OK** | 19 | Tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
 | ashby.py | core | **OK (604)** — see 2026-09-11 fix below | 0 (stale) → 604 | Tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen, ramp |
