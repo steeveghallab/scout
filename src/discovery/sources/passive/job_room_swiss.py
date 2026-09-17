@@ -59,7 +59,7 @@ class JobRoomSwissSource(BaseSource):
                     "workloadPercentageMax": 100,
                     "permanent": None,
                     "companyName": None,
-                    "onlineSince": 90,
+                    "onlineSince": 60,
                     "displayRestricted": False,
                     "professionCodes": [],
                     "keywords": [keyword],

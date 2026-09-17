@@ -22,6 +22,10 @@ _CATEGORIES = ["Product Management", "Project Management", "Business Operations"
 
 # The Muse returns 20 results per page; pages are 1-indexed
 _PAGE_SIZE = 20
+_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+}
 
 
 class TheMuseSource(BaseSource):
@@ -45,6 +49,7 @@ class TheMuseSource(BaseSource):
                     resp = requests.get(
                         _BASE,
                         params=params,
+                        headers=_HEADERS,
                         timeout=self.timeout_api,
                     )
                     resp.raise_for_status()
