@@ -14,7 +14,7 @@ Both tracks log every stage change to `pipeline_history`. A company can be in bo
 
 ---
 
-## Current implementation status (2026-09-13)
+## Current implementation status
 
 **What actually works today (passive track):** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`
 — a DB-free, JSON-only job-collection pipeline. It runs every working passive plugin, dedupes
@@ -25,13 +25,13 @@ JSON, nothing more.** See `scripts/CLAUDE.md`.
 **What actually works today (active track):** `scripts/run_companies.py` — same DB-free JSON
 pattern, applied to company discovery. Runs `licorne_society.py` and `frenchtech120.py`
 (`src/discovery/sources/active/`), deduped by domain/name, writing
-`data/raw_companies/companies_master.json`. Built 2026-09-13 — see
+`data/raw_companies/companies_master.json`. See
 `src/discovery/sources/active/CLAUDE.md` and `docs/dead-sources.md`
 § "Resolved — passive dead ends that led to a built ACTIVE-track source". This is a
 *different* pair of sources than the original 3-source DB-oriented active-track spec (still 0/3
 built, archived at `docs/full-tool-spec.md`).
 
-**`src/cli.py` and `src/run.py` were deleted 2026-09-15** — `scout search` no longer exists.
+**`src/cli.py` and `src/run.py` are deleted** — `scout search` no longer exists.
 `scripts/run_jobs.py` is the **only** way to run the passive pipeline. It has cross-day dedup,
 per-source pass/fail/suspect tracking, and writes `data/raw_jobs/jobs_YYYY-MM-DD.json`.
 `src/config.py` is kept — it loads `config/config.yaml` and is used by `run_jobs.py`.
@@ -286,11 +286,10 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-56 passive source plugins on disk (55 verified 2026-09-13, +1 linkedin.py added 2026-09-14; 30 confirmed-dead plugins were deleted —
-see `docs/dead-sources.md`) — organised in three tiers
+56 passive source plugins on disk (30 confirmed-dead plugins deleted — see `docs/dead-sources.md`) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
-Active-track sources (company discovery): 2 real ones built 2026-09-13 (`licorne_society.py`,
+Active-track sources (company discovery): 2 real ones built (`licorne_society.py`,
 `frenchtech120.py`, ~289 companies collected) — see `src/discovery/sources/active/CLAUDE.md`.
 The original 3-source DB-oriented spec is still 0/3 built, see `docs/full-tool-spec.md`
 § "src/discovery/sources/active — Active Track Company Discovery".
@@ -335,7 +334,7 @@ verification" / "Hiring signal".
 
 ## Testing strategy
 
-**`tests/` exists as of 2026-09-15** — a `pytest` suite over the pure functions currently built:
+**`tests/`** — a `pytest` suite over the pure functions currently built:
 `BaseSource._norm`, `_detect_language`, `_matches_profile`, `_parse_salary_range`,
 `compute_dedup_hash` (`src/discovery/base.py`), and `config.get_profile`. Run with
 `pip install -r requirements-dev.txt` then `pytest tests/`. `src/intelligence/signal.py` and
@@ -358,23 +357,12 @@ Integration = run the CLI in `--test` mode, verify output manually.
 
 ## Build notes — scaffolding still outstanding
 
-Verified against actual files 2026-09-13 — the `setup.py` entry point fix, `__init__.py` on the
-folders that hold code, the `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`browser`-extra
-requirements, and `.pre-commit-config.yaml` (added 2026-09-13 — blocks committing
-`config/config.yaml`/`*.db`, and runs `scripts/check_docs.py --strict` on every commit; run
-`pip install pre-commit && pre-commit install` once per clone/laptop to activate it) are
-**already done**, as are pinning `requirements.txt` to exact versions and standing up `tests/`
-(both done 2026-09-15 — see "Testing strategy" above; `requirements-dev.txt` adds `pytest` on top
-of `requirements.txt`). What's still genuinely missing:
+**Done:** `setup.py` entry point, `__init__.py` on all code folders, `beautifulsoup4`/`lxml`/`dnspython`/`feedparser`/`browser`-extra requirements, `.pre-commit-config.yaml` (blocks committing `config/config.yaml`/`*.db`, runs `scripts/check_docs.py --strict` on every commit — **run `pip install pre-commit && pre-commit install` once per clone/laptop to activate**), `requirements.txt` pinned to exact versions, `tests/` (`requirements-dev.txt` adds `pytest`). What's still genuinely missing:
 
 - **`migrations/env.py`** — `target_metadata = None` today; needs to load `database.path` from
   `config.yaml`, set `sqlalchemy.url = sqlite:///<path>` at runtime, and point `target_metadata` at
   `db.models.Base.metadata` (which itself doesn't exist yet — see `docs/full-tool-spec.md` § "src/db — Database Layer").
 - **`migrations/versions/0001_initial.py`** — doesn't exist; `migrations/versions/` is empty.
-
-Per-source live-endpoint/auth/quota verification (Adzuna, France Travail, Reed, Findwork,
-InfoJobs, USAJobs, Job Room Swiss) is tracked in `src/discovery/CLAUDE.md`'s "E2 sources...
-UNVERIFIED" note — not duplicated here.
 
 ### Open questions — pending source research, not to be guessed
 
