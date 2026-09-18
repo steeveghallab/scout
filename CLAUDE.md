@@ -114,7 +114,8 @@ Detailed implementation rules live in module-level files. Load them when working
 | HTML parsing | BeautifulSoup + lxml |
 | RSS | feedparser (Working Nomads) |
 | DNS | dnspython (verifier layer 1) |
-| Browser (optional) | Playwright — experimental JS-rendered sources only, `pip install scout[browser]` |
+| Browser (optional) | Playwright — remaining JS-rendered experimental sources only (wellfound, collective_work, apec_fr, fourday_week, dynamite_jobs, pagepersonnel_fr), `pip install scout[browser]` |
+| Job scraping | python-jobspy — indeed_es, indeed_fr (JobSpy); glassdoor uses plain requests+BS4 |
 | Templates | Jinja2 (StrictUndefined) |
 | Email | Gmail SMTP — App Password required; sends throttled (see constraints) |
 | Scheduling | Manual (1–2x/day) |

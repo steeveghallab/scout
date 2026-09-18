@@ -313,11 +313,12 @@ doesn't produce. Tested live: 5 kept (Geneva + remote) from a `["product manager
 Research session 2026-09-18 audited all 28 experimental sources for lighter alternatives.
 Full session briefs → `docs/session-prompts/e16-session-prompt.md` through `e18-session-prompt.md`.
 
-**python-jobspy (E16):** `pip install python-jobspy` (speedyapply/JobSpy, 4.3k ★) can replace
-the Playwright dependency for `indeed_fr.py`, `indeed_es.py`, and `glassdoor.py`. Library wraps
-their HTML scraping internally; eliminates `NEEDS_BROWSER = True` for 3 sources. `linkedin.py`
-is intentionally excluded — JobSpy covers it but LinkedIn enforcement is tightening (18+ open
-library issues); treat as a separate decision.
+**python-jobspy (E16):** `pip install python-jobspy` (speedyapply/JobSpy, 4.3k ★) replaced the
+Playwright dependency for `indeed_fr.py` and `indeed_es.py`. `glassdoor.py` was also rebuilt
+without Playwright, but using plain `requests` + BeautifulSoup (JobSpy returned HTTP 400 on all
+Glassdoor params — upstream bug in 1.1.82). All three are now `NEEDS_BROWSER=False`. `linkedin.py`
+intentionally excluded — JobSpy covers it but LinkedIn enforcement is tightening; treat as a
+separate decision. **See E16 results section below.**
 
 **Lightweight API/data upgrades (E17):**
 - `jobup_ch.py` — undocumented JSON API confirmed (Apify describes it as "lightweight JSON API,
@@ -336,6 +337,7 @@ suggests plain HTTP may work. Both to be probed without browser in E18.
 **No better option found for:** wellfound, pagepersonnel_fr, collective_work, apec_fr (Playwright
 required, no public API), and tecnoempleo, talent_com_fr, nodesk, hellowork, jobs_ch (HTML
 scraping only, no API exists). kairosds and paradigma_digital are single-company pages.
+Note: indeed_es, indeed_fr, glassdoor were all resolved (see E16 results).
 
 ### E16 results (2026-09-18) — python-jobspy replacements
 
