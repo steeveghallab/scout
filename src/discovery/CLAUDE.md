@@ -273,7 +273,7 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | lennys_jobs.py | **FIXED 2026-09-11** — see round 4 note below | Was NEEDS_BROWSER/DNS-dead; site came back online and was rebuilt — see status table above |
 | indeed_es.py | **OK (39 records) — rebuilt 2026-09-18** | Replaced Playwright with python-jobspy; NEEDS_BROWSER=False; 39 records in test. |
 | indeed_fr.py | **OK (19 records) — rebuilt 2026-09-18** | Replaced Playwright with python-jobspy; NEEDS_BROWSER=False; 19 records in test. |
-| glassdoor.py | **NEEDS_BROWSER — built 2026-09-14** | `li[data-jobid]` cards; `compactEmployerName` span; unique ID from `?jl=` URL param; `remoteWorkType=1` filter. 30 records in test. JobSpy returns HTTP 400 on all param combos (upstream PR #347, not released in 1.1.82). |
+| glassdoor.py | **OK (19 records) — rebuilt 2026-09-18** | Replaced Playwright with plain requests + BeautifulSoup; NEEDS_BROWSER=False; server-rendered HTML returns same `li[data-jobid]` cards; `tldp=1` cookie for US locale. |
 | wellfound.py | **NEEDS_BROWSER — built 2026-09-14** | Role search `/role/r/product-manager?remote=true&page=N`; `domcontentloaded` + wait_for `a[href^="/jobs/"]`; 5-level parent traversal for company (`h2` in `startup-header`); 3-level for job card (spans: type, salary, location, date). 40 records/page, 39 pages. |
 
 **E14 results (2026-09-14):**
@@ -347,7 +347,7 @@ display-only — functional tests pass.
 |---|---|---|
 | indeed_es.py | **OK (39 records)** | JobSpy, NEEDS_BROWSER=False; `country_indeed="SPAIN"`, `is_remote=True`, `hours_old=72` |
 | indeed_fr.py | **OK (19 records)** | JobSpy, NEEDS_BROWSER=False; `country_indeed="FRANCE"`, same params |
-| glassdoor.py | **SKIPPED** | HTTP 400 on all param combos (no `hours_old`, different location — all fail); upstream bug in python-jobspy 1.1.82; fixed in GitHub PR #347 (post-July 2025, not yet released); existing Playwright plugin unchanged |
+| glassdoor.py | **OK (19 records)** | JobSpy HTTP 400 on all params → tried plain requests + BeautifulSoup instead; NEEDS_BROWSER=False; `li[data-jobid]` cards parse identically from server-rendered HTML; `tldp=1` cookie for US locale |
 
 ---
 

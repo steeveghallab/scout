@@ -1,22 +1,21 @@
-"""glassdoor — NEEDS_BROWSER: Playwright scraper for Glassdoor job listings.
+"""glassdoor — requests + BeautifulSoup scraper for Glassdoor job listings.
 
-Verified 2026-09-14: li[data-jobid] cards render cleanly with headless Playwright,
-no CAPTCHA or bot wall encountered. 30 cards per page.
-remoteWorkType=1 filter for remote jobs.
+Server-rendered HTML returns the same li[data-jobid] cards that Playwright used
+to wait for — plain HTTP works; no browser required.
 """
 
 import re
 from datetime import date
 
+import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "glassdoor"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
-NEEDS_BROWSER = True
+NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.glassdoor.com"
 # remoteWorkType=1 = remote filter; &p=N for pagination
@@ -24,8 +23,18 @@ _SEARCH_URL = (
     "https://www.glassdoor.com/Job/product-manager-jobs-SRCH_KO0,15.htm"
     "?remoteWorkType=1&p={page}"
 )
-_WAIT_SEL = "li[data-jobid]"
-_RESULTS_PER_PAGE = 30
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/128.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.glassdoor.com/",
+}
+# tldp=1 sets US locale; avoids geo-redirect on non-US IPs
+_COOKIES = {"tldp": "1"}
 
 _REMOTE_RE = re.compile(r"remote|teletrabajo|t[ée]l[ée]travail|distancia", re.I)
 _JL_RE = re.compile(r"[?&]jl=(\d+)")
@@ -40,36 +49,36 @@ class GlassdoorSource(BaseSource):
 
         records = []
         seen_ids = set()
+        session = requests.Session()
+        session.headers.update(_HEADERS)
+        session.cookies.update(_COOKIES)
 
-        try:
-            for page_num in range(1, self.max_pages + 1):
-                url = _SEARCH_URL.format(page=page_num)
-                html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=25000)
-                soup = BeautifulSoup(html, "lxml")
+        for page_num in range(1, self.max_pages + 1):
+            url = _SEARCH_URL.format(page=page_num)
+            try:
+                resp = session.get(url, timeout=self.timeout_scraper)
+                resp.raise_for_status()
+            except Exception as e:
+                print(f"  WARN [{SOURCE_NAME}]: fetch error page {page_num} — {e}")
+                break
 
-                cards = soup.find_all("li", attrs={"data-jobid": True})
-                if not cards:
-                    break
+            soup = BeautifulSoup(resp.text, "lxml")
+            cards = soup.find_all("li", attrs={"data-jobid": True})
+            if not cards:
+                break
 
-                page_count = 0
-                for card in cards:
-                    rec = _parse_card(card)
-                    jl_id = rec.get("job_id", "")
-                    if not jl_id or jl_id in seen_ids:
-                        continue
-                    seen_ids.add(jl_id)
-                    records.append(rec)
-                    page_count += 1
+            page_count = 0
+            for card in cards:
+                rec = _parse_card(card)
+                jl_id = rec.get("job_id", "")
+                if not jl_id or jl_id in seen_ids:
+                    continue
+                seen_ids.add(jl_id)
+                records.append(rec)
+                page_count += 1
 
-                if page_count == 0:
-                    break
-
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
-            return []
+            if page_count == 0:
+                break
 
         self._save_cache(records)
         return records
@@ -112,31 +121,23 @@ class GlassdoorSource(BaseSource):
 
 
 def _parse_card(card) -> dict:
-    # Title + URL
     title_el = card.find("a", attrs={"data-test": "job-title"})
     title = title_el.get_text(strip=True) if title_el else ""
     href = title_el.get("href", "") if title_el else ""
-    url = href if href.startswith("http") else (_BASE_URL + href)
+    url = href if href.startswith("http") else (_BASE_URL + href if href else "")
 
-    # Unique job listing ID from jl= URL parameter (more reliable than data-jobid)
     jl_m = _JL_RE.search(href)
     job_id = jl_m.group(1) if jl_m else card.get("data-jobid", "")
 
-    # Company — span with class containing "compactEmployerName"
-    company = ""
     company_el = card.find("span", class_=lambda c: c and "compactEmployerName" in c)
-    if company_el:
-        company = company_el.get_text(strip=True)
+    company = company_el.get_text(strip=True) if company_el else ""
 
-    # Location
     loc_el = card.find(attrs={"data-test": "emp-location"})
     location = loc_el.get_text(strip=True) if loc_el else ""
 
-    # Salary
     salary_el = card.find(attrs={"data-test": "detailSalary"})
     salary_text = salary_el.get_text(strip=True) if salary_el else ""
 
-    # Description snippet
     desc_el = card.find(attrs={"data-test": "descSnippet"})
     desc_snippet = desc_el.get_text(strip=True) if desc_el else ""
 
