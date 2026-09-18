@@ -271,9 +271,9 @@ E4 = BeautifulSoup + lxml. No API keys required. Includes E3 carry-overs (rewrit
 | remote_es_list.py | **OK (API plugin built)** | Public JSON API at `/api/jobs?page=N` returns `{html, page, hasMore, total}`. HTML contains `<article class="job-row">` with `h3>a` (title), `.company`, `.chip-green` (remote), `.posted` (date). Client-side keyword filter applied since API has no search param. ~12/page. |
 | talent_com_fr.py | **OK (scraper built)** | Server-rendered, 20 cards per page via `data-job-id`. CSS selectors `[class*="JobCard_title"]` / `[class*="JobCard_company"]` / `[class*="JobCard_location"]` (class prefixes stable; hash suffixes may change on redeploys). No server-side pagination — all tested params return same first page. |
 | lennys_jobs.py | **FIXED 2026-09-11** — see round 4 note below | Was NEEDS_BROWSER/DNS-dead; site came back online and was rebuilt — see status table above |
-| indeed_es.py | **NEEDS_BROWSER — built 2026-09-14** | Playwright scraper; `div.job_seen_beacon` cards; JK from `/rc/clk?jk=` href; `__NEXT_DATA__` fallback; remote filter `attr(DSQF7)`; relative date parsing ("hace N días"). 15 records in test. |
-| indeed_fr.py | **NEEDS_BROWSER — built 2026-09-14** | Same structure as indeed_es, French locale (`/emplois`, "il y a N jours" date parsing). 12 records in test. |
-| glassdoor.py | **NEEDS_BROWSER — built 2026-09-14** | `li[data-jobid]` cards; `compactEmployerName` span; unique ID from `?jl=` URL param; `remoteWorkType=1` filter. 30 records in test. |
+| indeed_es.py | **OK (39 records) — rebuilt 2026-09-18** | Replaced Playwright with python-jobspy; NEEDS_BROWSER=False; 39 records in test. |
+| indeed_fr.py | **OK (19 records) — rebuilt 2026-09-18** | Replaced Playwright with python-jobspy; NEEDS_BROWSER=False; 19 records in test. |
+| glassdoor.py | **NEEDS_BROWSER — built 2026-09-14** | `li[data-jobid]` cards; `compactEmployerName` span; unique ID from `?jl=` URL param; `remoteWorkType=1` filter. 30 records in test. JobSpy returns HTTP 400 on all param combos (upstream PR #347, not released in 1.1.82). |
 | wellfound.py | **NEEDS_BROWSER — built 2026-09-14** | Role search `/role/r/product-manager?remote=true&page=N`; `domcontentloaded` + wait_for `a[href^="/jobs/"]`; 5-level parent traversal for company (`h2` in `startup-header`); 3-level for job card (spans: type, salary, location, date). 40 records/page, 39 pages. |
 
 **E14 results (2026-09-14):**
@@ -336,6 +336,18 @@ suggests plain HTTP may work. Both to be probed without browser in E18.
 **No better option found for:** wellfound, pagepersonnel_fr, collective_work, apec_fr (Playwright
 required, no public API), and tecnoempleo, talent_com_fr, nodesk, hellowork, jobs_ch (HTML
 scraping only, no API exists). kairosds and paradigma_digital are single-company pages.
+
+### E16 results (2026-09-18) — python-jobspy replacements
+
+`python-jobspy==1.1.82` probed against all three Playwright targets. `pandas==3.0.5` added as
+dependency (already present in the environment). Version conflicts with numpy/pandas/regex are
+display-only — functional tests pass.
+
+| Plugin | Status | Notes |
+|---|---|---|
+| indeed_es.py | **OK (39 records)** | JobSpy, NEEDS_BROWSER=False; `country_indeed="SPAIN"`, `is_remote=True`, `hours_old=72` |
+| indeed_fr.py | **OK (19 records)** | JobSpy, NEEDS_BROWSER=False; `country_indeed="FRANCE"`, same params |
+| glassdoor.py | **SKIPPED** | HTTP 400 on all param combos (no `hours_old`, different location — all fail); upstream bug in python-jobspy 1.1.82; fixed in GitHub PR #347 (post-July 2025, not yet released); existing Playwright plugin unchanged |
 
 ---
 

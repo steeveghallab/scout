@@ -1,37 +1,17 @@
-"""indeed_es — NEEDS_BROWSER: Playwright scraper for Indeed Spain.
+"""indeed_es — JobSpy-based fetcher for Indeed Spain. No browser required."""
 
-Uses rendered job cards (data-jk attribute) after Playwright loads the page.
-Falls back to __NEXT_DATA__ JSON blob if cards are not present.
-"""
-
-import json
+import math
 import re
-from datetime import date, timedelta
-
-from bs4 import BeautifulSoup
+from datetime import date
 
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
-NEEDS_BROWSER = True
-
-_BASE_URL = "https://es.indeed.com"
-# sc=0kf%3Aattr(DSQF7)%3B = remote/teletrabajo filter
-_SEARCH_URL = (
-    "https://es.indeed.com/jobs"
-    "?q={keyword}&sc=0kf%3Aattr%28DSQF7%29%3B&start={start}"
-)
-_WAIT_SEL = "div.job_seen_beacon"
-_RESULTS_PER_PAGE = 15
+NEEDS_BROWSER = False
 
 _REMOTE_RE = re.compile(r"teletrabajo|remoto|remote|en\s+casa", re.I)
-_DATE_RE = re.compile(
-    r"hace\s+(\d+)\s+(hora|día|semana|mes)",
-    re.I,
-)
 
 
 class IndeedEsSource(BaseSource):
@@ -41,69 +21,55 @@ class IndeedEsSource(BaseSource):
         if cached is not None:
             return cached
 
-        records = []
-        seen_jk = set()
+        from jobspy import scrape_jobs
+
         keywords = profile.get("keywords", ["product manager"])
         keyword = keywords[0] if keywords else "product manager"
 
         try:
-            for page_num in range(self.max_pages):
-                start = page_num * _RESULTS_PER_PAGE
-                url = _SEARCH_URL.format(
-                    keyword=keyword.replace(" ", "+"),
-                    start=start,
-                )
-                html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=20000)
-                soup = BeautifulSoup(html, "lxml")
-
-                cards = soup.find_all("div", class_="job_seen_beacon")
-                if not cards:
-                    recs = _try_next_data(soup)
-                    for r in recs:
-                        jk = r.get("_jk", "")
-                        if jk and jk not in seen_jk:
-                            seen_jk.add(jk)
-                            records.append(r)
-                    break
-
-                page_count = 0
-                for card in cards:
-                    jk = _extract_jk(card)
-                    if not jk or jk in seen_jk:
-                        continue
-                    seen_jk.add(jk)
-                    records.append(_parse_card(card, jk, _BASE_URL))
-                    page_count += 1
-
-                if page_count == 0:
-                    break
-
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
+            df = scrape_jobs(
+                site_name=["indeed"],
+                search_term=keyword,
+                location="Spain",
+                country_indeed="SPAIN",
+                results_wanted=self.max_pages * 15,
+                is_remote=True,
+                hours_old=72,
+            )
         except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
+            print(f"  WARN [{SOURCE_NAME}]: JobSpy error — {e}")
             return []
 
-        self._save_cache(records)
-        return records
+        raw_list = [_sanitize(r) for r in df.to_dict("records")]
+        self._save_cache(raw_list)
+        return raw_list
 
     def normalize(self, raw: dict) -> dict:
-        title = raw.get("title", "")
-        location = raw.get("location", "Spain")
-        remote = raw.get("remote", False) or bool(_REMOTE_RE.search(location)) or bool(_REMOTE_RE.search(title))
-        jk = raw.get("_jk", "")
-        url = f"{_BASE_URL}/viewjob?jk={jk}" if jk else raw.get("url", "")
+        title = raw.get("title") or ""
+        company = raw.get("company") or ""
+        location = raw.get("location") or "Spain"
+        remote = bool(raw.get("is_remote")) or bool(_REMOTE_RE.search(location)) or bool(_REMOTE_RE.search(title))
+        url = raw.get("job_url") or ""
 
-        salary_min, salary_max, salary_currency = self._parse_salary_range(
-            raw.get("_salary_text", "") or ""
-        )
+        salary_min = raw.get("min_amount")
+        salary_max = raw.get("max_amount")
+        salary_currency = raw.get("currency") or None
+        interval = raw.get("interval") or ""
+        if salary_min is not None and interval:
+            salary_min, salary_max = _annualize(salary_min, salary_max, interval)
+
+        date_posted = _parse_date(raw.get("date_posted"))
+
+        desc_raw = raw.get("description") or ""
+        description = self._clean_description(desc_raw) if desc_raw else self._fetch_description(url)
+
+        contact_email = _first_email(raw.get("emails"))
 
         return {
             "source": SOURCE_NAME,
-            "external_id": jk,
+            "external_id": url,
             "title": title,
-            "company_name": raw.get("company", "") or "",
+            "company_name": company,
             "company_domain": None,
             "url": url,
             "location": location,
@@ -112,123 +78,59 @@ class IndeedEsSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": "es",
-            "date_posted": raw.get("_date_iso"),
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._fetch_description(url),
-            "apply_url": None,
-            "contact_email": None,
+            "description": description,
+            "apply_url": url,
+            "contact_email": contact_email,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
         }
 
 
-_JK_RE = re.compile(r"jk=([a-f0-9]+)")
+def _sanitize(record: dict) -> dict:
+    """Replace pandas NaN with None in a DataFrame record dict."""
+    out = {}
+    for k, v in record.items():
+        try:
+            out[k] = None if (isinstance(v, float) and math.isnan(v)) else v
+        except (TypeError, ValueError):
+            out[k] = v
+    return out
 
 
-def _extract_jk(card) -> str:
-    a = card.find("a", href=lambda h: h and "/rc/clk?jk=" in h)
-    if not a:
-        return ""
-    m = _JK_RE.search(a.get("href", ""))
-    return m.group(1) if m else ""
-
-
-def _parse_card(card, jk: str, base_url: str) -> dict:
-    # Title: link text inside h3.jobTitle
-    title = ""
-    title_el = card.find("h3", class_=lambda c: c and "jobTitle" in c)
-    if title_el:
-        a = title_el.find("a")
-        title = a.get_text(strip=True) if a else title_el.get_text(strip=True)
-
-    # Company
-    company_el = card.find(attrs={"data-testid": "company-name"})
-    company = company_el.get_text(strip=True) if company_el else ""
-
-    # Location
-    loc_el = card.find(attrs={"data-testid": "text-location"})
-    location = loc_el.get_text(strip=True) if loc_el else ""
-
-    # Salary — in metadataContainer ul
-    salary_text = ""
-    meta_ul = card.find("ul", class_=lambda c: c and "metadataContainer" in c)
-    if meta_ul:
-        for li in meta_ul.find_all("li"):
-            txt = li.get_text(strip=True)
-            if any(ch in txt for ch in ["€", "$", "£"]) and re.search(r"\d", txt):
-                salary_text = txt
-                break
-
-    # Date — "hace 3 días", "hoy"
-    date_el = card.find(attrs={"data-testid": lambda v: v and "date" in str(v).lower()})
-    date_text = date_el.get_text(strip=True) if date_el else ""
-    date_iso = _relative_date_to_iso(date_text)
-
-    return {
-        "_jk": jk,
-        "title": title,
-        "company": company,
-        "location": location,
-        "remote": bool(_REMOTE_RE.search(location)) or bool(_REMOTE_RE.search(title)),
-        "_salary_text": salary_text,
-        "_date_text": date_text,
-        "_date_iso": date_iso,
-        "url": f"{base_url}/viewjob?jk={jk}",
-    }
-
-
-def _try_next_data(soup) -> list[dict]:
-    script = soup.find("script", id="__NEXT_DATA__")
-    if not script or not script.string:
-        return []
-    try:
-        data = json.loads(script.string)
-        jobs = (
-            data.get("props", {})
-                .get("pageProps", {})
-                .get("jobResults", [])
-        )
-        records = []
-        for j in jobs:
-            jk = j.get("jobkey") or j.get("jk", "")
-            if not jk:
-                continue
-            records.append({
-                "_jk": jk,
-                "title": j.get("title", ""),
-                "company": j.get("company", ""),
-                "location": j.get("formattedLocation") or j.get("location", ""),
-                "remote": bool(j.get("remoteLocation", False)),
-                "_salary_text": "",
-                "_date_text": "",
-                "_date_iso": None,
-                "url": f"https://es.indeed.com/viewjob?jk={jk}",
-            })
-        return records
-    except Exception:
-        return []
-
-
-def _relative_date_to_iso(text: str):
-    """Convert 'hace 3 días' style text to ISO date string, or None."""
-    if not text:
-        return None
-    text_l = text.lower().strip()
-    if "hoy" in text_l or "hora" in text_l:
-        return date.today().isoformat()
-    m = _DATE_RE.search(text_l)
-    if not m:
-        return None
-    n = int(m.group(1))
-    unit = m.group(2).lower()
-    if "día" in unit or "dia" in unit:
-        delta = timedelta(days=n)
-    elif "semana" in unit:
-        delta = timedelta(weeks=n)
-    elif "mes" in unit:
-        delta = timedelta(days=n * 30)
+def _annualize(salary_min, salary_max, interval: str):
+    interval_l = interval.lower()
+    if "hour" in interval_l:
+        factor = 2080
+    elif "month" in interval_l:
+        factor = 12
+    elif "week" in interval_l:
+        factor = 52
     else:
+        return salary_min, salary_max
+    new_min = int(salary_min * factor) if salary_min is not None else None
+    new_max = int(salary_max * factor) if salary_max is not None else None
+    return new_min, new_max
+
+
+def _parse_date(dp) -> str | None:
+    if dp is None:
         return None
-    return (date.today() - delta).isoformat()
+    try:
+        return dp.isoformat()[:10]
+    except AttributeError:
+        s = str(dp)[:10]
+        return s if len(s) == 10 else None
+
+
+def _first_email(emails) -> str | None:
+    if not emails:
+        return None
+    try:
+        lst = list(emails)
+        return lst[0] if lst else None
+    except (TypeError, StopIteration):
+        return None
