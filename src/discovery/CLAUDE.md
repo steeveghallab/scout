@@ -308,6 +308,35 @@ trusted from the API's own `languageIsoCode`, which was observed mismatching the
 tagged `de` on an English posting) and can be `de`/`it` — values this project's `_detect_language`
 doesn't produce. Tested live: 5 kept (Geneva + remote) from a `["product manager"]` keyword search.
 
+### E16–E18 planned — research findings (2026-09-18)
+
+Research session 2026-09-18 audited all 28 experimental sources for lighter alternatives.
+Full session briefs → `docs/session-prompts/e16-session-prompt.md` through `e18-session-prompt.md`.
+
+**python-jobspy (E16):** `pip install python-jobspy` (speedyapply/JobSpy, 4.3k ★) can replace
+the Playwright dependency for `indeed_fr.py`, `indeed_es.py`, and `glassdoor.py`. Library wraps
+their HTML scraping internally; eliminates `NEEDS_BROWSER = True` for 3 sources. `linkedin.py`
+is intentionally excluded — JobSpy covers it but LinkedIn enforcement is tightening (18+ open
+library issues); treat as a separate decision.
+
+**Lightweight API/data upgrades (E17):**
+- `jobup_ch.py` — undocumented JSON API confirmed (Apify describes it as "lightweight JSON API,
+  no browser, cheap and fast"); HTML scraper can be replaced with direct API calls
+- `working_nomads.py` — public API at `workingnomads.com/api/exposed_jobs/` (no auth); the
+  paywall is a web-UI category filter; whether the PM category is gated at API level is untested
+- `remote_es_list.py` — `remote.es` is a GitHub Pages frontend of `github.com/remote-es/remotes`
+  (2.7k ★); fetch raw YAML/JSON from the repo directly instead of scraping HTML
+- `la_french_tech.py` (passive) — confirmed dead (site has no jobs section as of 2026-09-18);
+  scheduled for deletion in E17; do NOT confuse with the active-track source
+
+**Playwright reduction test (E18):** `fourday_week.py` and `dynamite_jobs.py` use Playwright.
+Apify notes on fourday_week say it "reads public feeds directly without API key or login" —
+suggests plain HTTP may work. Both to be probed without browser in E18.
+
+**No better option found for:** wellfound, pagepersonnel_fr, collective_work, apec_fr (Playwright
+required, no public API), and tecnoempleo, talent_com_fr, nodesk, hellowork, jobs_ch (HTML
+scraping only, no API exists). kairosds and paradigma_digital are single-company pages.
+
 ---
 
 ## Lessons learned (extracted from full session history, archived 2026-09-12)
