@@ -46,6 +46,7 @@ new, specific reason to believe the underlying site has changed.**
 | reforge_jobs.py | Acquired by Miro, jobs page removed (redirects to /not-found) | Alumni/client base is real (Workday, Xero, SAP, etc. cited in press) but no public browsable directory exists — only marketing mentions |
 | product_led_alliance.py | productled.com/jobs returns 404 | Root site has a real 13,000-member community, but the member directory is explicitly members-only/gated — fails the "actually accessible" bar |
 | tietalent.py | Fully pivoted to a B2B "data layer for recruitment" SaaS, no candidate-facing job board | Checked `/en/companies` live 2026-09-13 — pure marketing page, 9 client logos as testimonials, no browsable directory, nothing to scrape. Confirmed dead end, not just marginal. |
+| la_french_tech.py (passive) | Algolia/WelcomeKit approach dead as of 2026-09-18; site has no jobs section | N/A — passive plugin deleted; active-track source (frenchtech120.py) is a separate file and still lives |
 
 ---
 
@@ -58,7 +59,7 @@ reason these active sources exist) — don't confuse the two files.
 
 | Passive dead end | Led to | Active plugin | Status |
 |---|---|---|---|
-| `la_french_tech.py` — WelcomeKit domain dead end, own "job offers" link points back to itself | `frenchtech120.numeum.fr` (French Tech 120/Next40/Green20 directory) | `src/discovery/sources/active/frenchtech120.py` | **Built 2026-09-13.** Server-rendered despite looking JS-heavy — plain `requests` works, no Playwright needed. 263 companies across 8 pages, each with name, description, **website URL** (solves the domain-resolution question), and program/tech tags. |
+| `la_french_tech.py` (passive) — WelcomeKit domain dead end, own "job offers" link points back to itself. **Passive plugin file deleted 2026-09-23** (moved to RETIRED table above). | `frenchtech120.numeum.fr` (French Tech 120/Next40/Green20 directory) | `src/discovery/sources/active/frenchtech120.py` | **Built 2026-09-13.** Server-rendered despite looking JS-heavy — plain `requests` works, no Playwright needed. 263 companies across 8 pages, each with name, description, **website URL** (solves the domain-resolution question), and program/tech tags. |
 | `licorne_society.py` — `jobs.` subdomain DNS-dead | Root site's public startup lists | `src/discovery/sources/active/licorne_society.py` | **Built 2026-09-13.** Static HTML, scrapes the "French unicorns" list (30 companies: name, valuation, description). No domain per entry — name-only dedup. Other list pages on the same site (Web3, Made in France, Impact 40/120) not yet added. |
 
 Run both via `python scripts/run_companies.py` — see `scripts/CLAUDE.md`.

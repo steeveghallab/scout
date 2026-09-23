@@ -1,16 +1,18 @@
-"""jobup_ch — BeautifulSoup scraper. Server-rendered HTML, no public API.
+"""jobup_ch — LD+JSON parser.
 
-Probe 2026-09-08: same HTML structure as jobs.ch (JobCloud group, same parent company).
-Job links follow /en/jobs/detail/{uuid}/ pattern with data-cy="job-link".
-Card text fragment sequence matches jobs.ch exactly (Place of work / Workload / Contract type).
-Pagination via ?page=N. ~22 jobs per page.
-Swiss board posts in en/de/fr — language detected from title.
+Each search page embeds a schema.org ItemList of JobPosting objects as
+application/ld+json. More stable than card-level HTML parsing.
+
+Probe 2026-09-18: no JSON API found (api.jobup.ch DNS dead, /api/v1 returns 404).
+LD+JSON ItemList confirmed on every search page: 20-22 items, pagination via ?page=N.
+identifier.value = UUID used as external_id. datePosted = ISO 8601 datetime.
+Description field in LD+JSON is a generic placeholder — detail page still needed.
 """
 
+import json
 import logging
-import re
 import time
-from datetime import date, timedelta
+from datetime import date
 
 import requests
 from bs4 import BeautifulSoup
@@ -22,9 +24,7 @@ SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
-_BASE_URL = "https://www.jobup.ch"
 _SEARCH_URL = "https://www.jobup.ch/en/jobs/"
-_VACANCY_RE = re.compile(r"/en/jobs/detail/([0-9a-f\-]+)/")
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -34,96 +34,39 @@ _HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 }
-_RELATIVE_DATE_RE = re.compile(r"(\d+)\s+(hour|day|week|month)", re.I)
 
 
-def _parse_relative_date(text: str) -> str | None:
-    m = _RELATIVE_DATE_RE.search(text or "")
-    if not m:
-        if re.search(r"today|heute|aujourd", text or "", re.I):
-            return date.today().isoformat()
-        if re.search(r"yesterday|gestern|hier", text or "", re.I):
-            return (date.today() - timedelta(days=1)).isoformat()
-        return None
-    n, unit = int(m.group(1)), m.group(2).lower()
-    if unit == "hour":
-        return date.today().isoformat()
-    if unit == "day":
-        return (date.today() - timedelta(days=n)).isoformat()
-    if unit == "week":
-        return (date.today() - timedelta(weeks=n)).isoformat()
-    if unit == "month":
-        return (date.today() - timedelta(days=n * 30)).isoformat()
-    return None
-
-
-def _parse_card_texts(texts: list[str]) -> tuple[str, str, str, str]:
-    """Parse text fragments from a jobup.ch card <a data-cy='job-link'> tag.
-
-    Observed fragment sequence (verified 2026-09-08):
-      ['3 weeks ago', 'Sales Manager (h/f) 100%', 'Place of work', ':', 'Fribourg',
-       'Workload', ':', '100%', 'Contract type', ':', 'Permanent position',
-       'Sefar AG', 'Promoted', 'Easy apply', 'Is this job relevant to you?']
-
-    Identical structure to jobs.ch. 'Promoted' and 'Easy apply' fall through silently.
-    """
-    _NOISE = re.compile(r"^Is this job relevant|^\s*:\s*$|^$", re.I)
-    _DATE_RE = re.compile(
-        r"\b(today|yesterday|gestern|heute|hier|maintenant|"
-        r"\d+\s+(hour|day|week|month|stunde|tag|woche|monat)s?\s+(ago|vor))\b",
-        re.I,
-    )
-    _LABEL = {
-        "place of work", "arbeitsort", "lieu de travail",
-        "workload", "pensum", "taux d'activité",
-        "contract type", "anstellungsart", "type de contrat",
-    }
-    _WORKLOAD_RE = re.compile(r"^\d+\s*[–\-]\s*\d+\s*%$|\d+\s*%$")
-    _CONTRACT_VAL_RE = re.compile(r"permanent|temporary|unbefristet|befristet|CDI|CDD|freelance", re.I)
-
-    date_text = title = location = company_name = ""
-    last_label = ""
-    after_contract = False
-
-    for t in texts:
-        if _NOISE.search(t):
+def _extract_ldjson_jobs(html: str) -> list[dict]:
+    """Extract JobPosting dicts from the ItemList LD+JSON block embedded in the page."""
+    soup = BeautifulSoup(html, "lxml")
+    jobs = []
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "{}")
+        except Exception:
             continue
-
-        tl = t.lower().strip()
-
-        if tl in _LABEL:
-            last_label = tl
-            continue
-
-        if last_label:
-            if "place of work" in last_label or "arbeitsort" in last_label or "lieu" in last_label:
-                location = t
-            elif "contract" in last_label or "anstellungsart" in last_label or "type de contrat" in last_label:
-                after_contract = True
-            last_label = ""
-            continue
-
-        if _DATE_RE.search(t):
-            if not date_text:
-                date_text = t
-            continue
-
-        if _WORKLOAD_RE.match(t):
-            continue
-
-        if _CONTRACT_VAL_RE.search(t):
-            after_contract = True
-            continue
-
-        if after_contract and not company_name:
-            company_name = t
-            after_contract = False
-            continue
-
-        if not title:
-            title = t
-
-    return title, company_name, location, date_text
+        for item in (data if isinstance(data, list) else [data]):
+            if item.get("@type") != "ItemList":
+                continue
+            for elem in item.get("itemListElement", []):
+                jp = elem.get("item", {})
+                if jp.get("@type") != "JobPosting":
+                    continue
+                identifier = jp.get("identifier", {}) or {}
+                hiring_org = jp.get("hiringOrganization", {}) or {}
+                location_obj = jp.get("jobLocation", {}) or {}
+                address = location_obj.get("address", {}) or {}
+                raw_date = jp.get("datePosted", "")
+                jobs.append({
+                    "external_id": identifier.get("value", ""),
+                    "title": jp.get("title", ""),
+                    "company_name": hiring_org.get("name", ""),
+                    "url": jp.get("url", ""),
+                    "location": address.get("addressLocality", "") or "Switzerland",
+                    "date_posted": raw_date[:10] if raw_date else None,
+                })
+            break  # only one ItemList per page
+    return jobs
 
 
 class JobupChSource(BaseSource):
@@ -141,7 +84,7 @@ class JobupChSource(BaseSource):
             try:
                 resp = requests.get(
                     _SEARCH_URL,
-                    params={"term": keywords, "page": page},
+                    params={"term": keywords, "onlyremote": "true", "page": page},
                     headers=_HEADERS,
                     timeout=self.timeout_scraper,
                 )
@@ -154,36 +97,11 @@ class JobupChSource(BaseSource):
                 break
             resp.raise_for_status()
 
-            soup = BeautifulSoup(resp.content, "lxml")
-
-            links = soup.find_all("a", attrs={"data-cy": "job-link"})
-            if not links:
+            page_jobs = _extract_ldjson_jobs(resp.text)
+            if not page_jobs:
                 break
 
-            seen_ids: set[str] = set()
-            for link in links:
-                href = link.get("href", "")
-                m = _VACANCY_RE.search(href)
-                if not m:
-                    continue
-                external_id = m.group(1)
-                if external_id in seen_ids:
-                    continue
-                seen_ids.add(external_id)
-
-                full_url = _BASE_URL + href if href.startswith("/") else href
-
-                texts = [s.strip() for s in link.stripped_strings if s.strip()]
-                title, company_name, location, date_text = _parse_card_texts(texts)
-
-                records.append({
-                    "external_id": external_id,
-                    "title": title,
-                    "company_name": company_name,
-                    "url": full_url,
-                    "location": location or "Switzerland",
-                    "date_text": date_text,
-                })
+            records.extend(page_jobs)
 
             if page < self.max_pages:
                 time.sleep(scraper_delay)
@@ -195,10 +113,6 @@ class JobupChSource(BaseSource):
         title = raw.get("title", "")
         location = raw.get("location") or "Switzerland"
         url = raw.get("url") or ""
-        remote = bool(
-            re.search(r"\bremote\b|home.?office|télétravail|homeoffice", location, re.I)
-            or re.search(r"\bremote\b|home.?office", title, re.I)
-        )
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -207,12 +121,12 @@ class JobupChSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location,
-            "remote": remote,
+            "remote": True,
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(title),
-            "date_posted": _parse_relative_date(raw.get("date_text", "")),
+            "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": [],
             "description": self._fetch_description(url),

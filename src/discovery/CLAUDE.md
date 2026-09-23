@@ -192,25 +192,31 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | swissdevjobs_ch.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (Swiss office) |
 | wellfound.py | **OK** | 39/page | Playwright; `/role/r/product-manager?remote=true&page=N`; `a[href^="/jobs/"]`; 39 pages |
 | jobs_ch.py | **OK** | 2 remote | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page |
-| jobup_ch.py | **OK** | 107 | Same structure as jobs_ch (`data-cy="job-link"`, UUID `/en/jobs/detail/{uuid}/`) |
-| remote_es_list.py | **OK** | ~12 | Public JSON API `/api/jobs?page=N`; `article.job-row`; client-side keyword filter |
+| jobup_ch.py | **OK** | ~20/page | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value`=UUID as external_id; `datePosted` is ISO 8601; detail page still needed for real description |
+| remote_es_list.py | **OK** | ~300+ | GitHub raw README `remote-es/remotes` (master); one request; regex parses `* Company [Open positions](URL)` lines; company leads, not individual job postings; `remote=True` for all; `posting_language=es` |
 | talent_com_fr.py | **OK** | 20 | `data-job-id` cards; `[class*="JobCard_title/company/location"]` (class prefix stable, hash suffix may change) |
 | kairosds.py | **OK** | 10 | Single-company (Kairós DS); `div.kt-widget4__info`; posting_language=es |
 | paradigma_digital.py | **OK** | 14 | Single-company (Paradigma Digital); `div.grid.pd-accordion`; titles may truncate with "…" |
 | ageelink.py | **SKIP** | — | All roles are French in-person/hybrid — filtered every run by design, not a bug |
 | working_nomads.py | **PAYWALL** | — | PM category behind premium subscription |
-| la_french_tech.py | **DEAD** | — | Site has no jobs section; kept as pointer to active-track source only |
 | licorne_society.py | **DEAD** | — | DNS dead for job search; kept as pointer to active-track source only |
 
 ---
 
 ## Upcoming work
 
-- **`jobup_ch.py`** — undocumented JSON API exists (Apify: "lightweight JSON API, no browser"); HTML scraper could be replaced
-- **`working_nomads.py`** — public API at `workingnomads.com/api/exposed_jobs/` (no auth); PM paywall may be web-UI only — test at API level
-- **`remote_es_list.py`** — `remote.es` is a GitHub Pages frontend of `github.com/remote-es/remotes`; fetch raw YAML/JSON from repo instead of scraping HTML
-- **`la_french_tech.py`** (passive) — confirmed dead, delete on next pass
-- **`fourday_week.py` / `dynamite_jobs.py`** — both use Playwright; Apify notes suggest fourday_week reads public feeds — probe without browser
+- **`fourday_week.py` / `dynamite_jobs.py`** — both use Playwright; Apify notes suggest fourday_week reads public feeds — probe without browser (E18)
+
+---
+
+## E17 results (2026-09-23)
+
+| Source | Probe result | Action |
+|---|---|---|
+| jobup_ch | No JSON API (api.jobup.ch DNS dead, /api/v1 404). Found LD+JSON `ItemList` of `JobPosting` embedded in every search page. 20-22 items/page, UUID external_id, ISO datePosted. | UPGRADED: replaced `_parse_card_texts()` HTML parser with LD+JSON extraction; added `onlyremote=true` param; removed `_VACANCY_RE`; kept `_fetch_description()` |
+| working_nomads | `/api/exposed_jobs/` returns 200, 58 dev jobs. `?category=` filter broken — all categories return same 58 jobs regardless. PM jobs still gated. | KEPT UNCHANGED (PAYWALL stub) |
+| remote_es_list | `remote.es/api/jobs` still works, but the research claim of YAML files in GitHub is wrong. Repo `remote-es/remotes` has 6 `.md` files only; README.md has hundreds of companies as `* Company [Open positions](URL)` bullet points. | UPGRADED: replaced multi-page HTML API scraper with single GitHub raw README request + regex parse. Returns company leads, not individual job postings. |
+| la_french_tech (passive) | Confirmed dead: site has no jobs section | DELETED `src/discovery/sources/passive/la_french_tech.py`; added to dead-sources.md RETIRED table |
 
 ---
 

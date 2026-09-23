@@ -286,7 +286,7 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-56 passive source plugins on disk (30 confirmed-dead plugins deleted — see `docs/dead-sources.md`) — organised in three tiers
+55 passive source plugins on disk (31 confirmed-dead plugins deleted — see `docs/dead-sources.md`) — organised in three tiers
 (**core** runs by default · **best_effort** runs by default, allowed to fail often ·
 **experimental** off by default, fragile / anti-bot / some ToS-restricted).
 Active-track sources (company discovery): 2 real ones built (`licorne_society.py`,
