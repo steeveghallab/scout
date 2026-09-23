@@ -1,36 +1,98 @@
-"""remote_es_list — GitHub raw README parser.
+"""remote_es_list — JSON API scraper. Public /api/jobs endpoint.
 
-Fetches the community repo remote-es/remotes README.md (master branch).
-Each line matching "* Company Name [Open positions](URL)" becomes one record.
-
-Probe 2026-09-18: branch=master, 6 files total (.md only). README.md (28799 bytes)
-has a "# Companies" section with hundreds of Spanish remote-friendly companies listed
-as bullet points. No YAML files exist — the research claim was wrong. One HTTP request
-replaces the previous multi-page /api/jobs HTML scraper.
-
-Records are company leads, not individual job postings. title = "Company — Open positions".
+Probe 2026-09-08: https://remote.es/api/jobs returns JSON {html, page, hasMore, total}.
+HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
+Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date).
+Pagination: ?page=N, stop when hasMore=False. ~12 articles per page.
+No keyword filtering in the API — client-side keyword filter applied at fetch time.
+All jobs on this board are remote (chip-green present on every card).
 """
 
-import hashlib
 import logging
 import re
-from datetime import date
+import time
+from datetime import date, timedelta
 
 import requests
+from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 
 SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 50
+MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
-_README_URL = "https://raw.githubusercontent.com/remote-es/remotes/master/README.md"
+_API_URL = "https://remote.es/api/jobs"
+_BASE_URL = "https://remote.es"
 _HEADERS = {
-    "User-Agent": "scout-job-tool/1.0",
-    "Accept": "text/plain",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json",
 }
-_COMPANY_RE = re.compile(r"^\* (.+?) \[Open positions\]\((.+?)\)", re.MULTILINE)
+_RELATIVE_DATE_RE = re.compile(r"(\d+)\s+(hour|day|week|month)", re.I)
+_SLUG_ID_RE = re.compile(r"-(\d+)$")
+
+
+def _parse_relative_date(text: str) -> str | None:
+    m = _RELATIVE_DATE_RE.search(text or "")
+    if not m:
+        if re.search(r"today|ahora|now", text or "", re.I):
+            return date.today().isoformat()
+        if re.search(r"yesterday|ayer", text or "", re.I):
+            return (date.today() - timedelta(days=1)).isoformat()
+        return None
+    n, unit = int(m.group(1)), m.group(2).lower()
+    if unit == "hour":
+        return date.today().isoformat()
+    if unit == "day":
+        return (date.today() - timedelta(days=n)).isoformat()
+    if unit == "week":
+        return (date.today() - timedelta(weeks=n)).isoformat()
+    if unit == "month":
+        return (date.today() - timedelta(days=n * 30)).isoformat()
+    return None
+
+
+def _parse_articles(html: str, keywords: list[str]) -> list[dict]:
+    soup = BeautifulSoup(html, "lxml")
+    articles = soup.find_all("article", class_="job-row")
+    kw_pattern = re.compile("|".join(re.escape(kw) for kw in keywords), re.I) if keywords else None
+    records = []
+    for article in articles:
+        href = article.get("data-href", "")
+        id_match = _SLUG_ID_RE.search(href)
+        if not id_match:
+            continue
+        external_id = id_match.group(1)
+        url = _BASE_URL + href
+
+        title_el = article.find("h3")
+        title = title_el.get_text(strip=True) if title_el else ""
+        if kw_pattern and not kw_pattern.search(title):
+            continue
+
+        company_el = article.find(class_="company")
+        company_name = company_el.get_text(strip=True) if company_el else ""
+
+        posted_el = article.find(class_="posted")
+        date_text = posted_el.get_text(strip=True) if posted_el else ""
+
+        is_remote = bool(article.find(class_="chip-green"))
+
+        records.append({
+            "external_id": external_id,
+            "title": title,
+            "company_name": company_name,
+            "url": url,
+            "location": "Spain",
+            "remote": is_remote,
+            "date_text": date_text,
+        })
+    return records
 
 
 class RemoteEsListSource(BaseSource):
@@ -40,56 +102,67 @@ class RemoteEsListSource(BaseSource):
         if cached is not None:
             return cached
 
-        try:
-            resp = requests.get(
-                _README_URL,
-                headers=_HEADERS,
-                timeout=self.timeout_scraper,
-            )
-        except requests.exceptions.Timeout:
-            logging.warning("remote_es_list: timeout fetching README")
-            return []
-
-        if resp.status_code in (403, 404, 429):
-            logging.warning("remote_es_list: HTTP %d fetching README", resp.status_code)
-            return []
-        resp.raise_for_status()
-
+        keywords = profile.get("keywords", [])
+        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
         records = []
-        for m in _COMPANY_RE.finditer(resp.text):
-            company_name = m.group(1).strip()
-            jobs_url = m.group(2).strip()
-            external_id = hashlib.sha256(jobs_url.encode()).hexdigest()[:16]
-            records.append({
-                "external_id": external_id,
-                "company_name": company_name,
-                "url": jobs_url,
-            })
+
+        for page in range(1, self.max_pages + 1):
+            try:
+                resp = requests.get(
+                    _API_URL,
+                    params={"page": page},
+                    headers=_HEADERS,
+                    timeout=self.timeout_scraper,
+                )
+            except requests.exceptions.Timeout:
+                logging.warning("remote_es_list: timeout on page %d", page)
+                break
+
+            if resp.status_code in (403, 404, 429):
+                logging.warning("remote_es_list: HTTP %d on page %d", resp.status_code, page)
+                break
+            resp.raise_for_status()
+
+            try:
+                data = resp.json()
+            except Exception:
+                logging.warning("remote_es_list: invalid JSON on page %d", page)
+                break
+
+            html = data.get("html", "")
+            page_records = _parse_articles(html, keywords)
+            records.extend(page_records)
+
+            if not data.get("hasMore", False):
+                break
+
+            if page < self.max_pages:
+                time.sleep(scraper_delay)
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
-        company_name = raw.get("company_name", "")
+        title = raw.get("title", "")
+        location = raw.get("location") or "Spain"
         url = raw.get("url") or ""
-        title = f"{company_name} — Open positions" if company_name else "Open positions"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
-            "company_name": company_name,
+            "company_name": raw.get("company_name") or "",
             "company_domain": None,
             "url": url,
-            "location": "Spain",
-            "remote": True,
+            "location": location,
+            "remote": raw.get("remote", True),
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": "es",
-            "date_posted": None,
+            "posting_language": self._detect_language(title),
+            "date_posted": _parse_relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": None,
+            "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
