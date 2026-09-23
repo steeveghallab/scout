@@ -185,8 +185,8 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | pagepersonnel_fr.py | **OK** | 26 | Playwright; `class="job-tile"`; `company_name` empty by design (Michael Page hides hiring companies) |
 | collective_work.py | **OK** | 23 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 4 | Playwright; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` |
-| fourday_week.py | **OK** | 52 | Playwright; `div[data-testid='job-card']`; company from href slug; remote=True for all |
-| dynamite_jobs.py | **OK** | 80 | Playwright; `li.result-item`; `h2[href]` for URL; remote=True for all |
+| fourday_week.py | **OK** | 125 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted` ts; locations array; `is_expired` filter; NEEDS_BROWSER=False (was Playwright) |
+| dynamite_jobs.py | **OK** | 80 | Playwright; `li.result-item`; `h2[href]` for URL; remote=True for all; E18 probe: 79KB server-side HTML has no job content — JS-rendered, Playwright required |
 | lennys_jobs.py | **OK** | — | Playwright; links out to original ATS pages (Ashby, Greenhouse, etc.) |
 | germantechjobs_de.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (German office) |
 | swissdevjobs_ch.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (Swiss office) |
@@ -203,9 +203,18 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 
 ---
 
+## E18 results (2026-09-23)
+
+| Source | Probe result | Action |
+|---|---|---|
+| fourday_week | 50 HTML cards server-side AND clean public JSON API at `/api/jobs` (25/page, UUID id, unix posted ts, has_more pagination). No auth, no Playwright needed. | UPGRADED: replaced Playwright with JSON API; NEEDS_BROWSER=False |
+| dynamite_jobs | Server-side HTML 79KB but zero job content — all jobs are JS-rendered. No JSON API found. Playwright required. | KEPT — NEEDS_BROWSER=True |
+
+---
+
 ## Upcoming work
 
-- **`fourday_week.py` / `dynamite_jobs.py`** — both use Playwright; Apify notes suggest fourday_week reads public feeds — probe without browser (E18)
+(Nothing pending — all experimental source upgrades complete through E18)
 
 ---
 
