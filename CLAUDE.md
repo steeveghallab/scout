@@ -194,10 +194,12 @@ track only; the active track has no equivalent.
   it twice roughly tripled the sync dump's size for no benefit).
 - `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
 - `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
-  `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count after a
-  successful run (worst-case formula: keywords × countries × page_cap — a safe upper bound, not
-  exact metering, since Adzuna's own pagination can exit early). Other quota-capped sources aren't
-  wired up yet; add them the same way in `run_jobs.py` if/when they become active.
+  `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count against its
+  daily (250), weekly (1,000, ISO week) and monthly (2,500) limits whenever a run actually hits
+  the API — a same-day rerun served from the cache file isn't counted. The estimate is the
+  worst-case formula (keywords × countries × page_cap), a safe upper bound, since Adzuna's own
+  pagination can exit early. Adzuna's 25/minute limit isn't tracked or enforced. Other
+  quota-capped sources (Careerjet, InfoJobs via Apify) aren't wired up; add them the same way.
 
 **Stages:** Saved → Applied → Interview → Offer → Rejected (any transition allowed, not just
 forward).
@@ -217,7 +219,10 @@ git-tracked file — don't write on both without syncing in between.
 All personal data lives in `config.yaml` under `profiles:`. **Nothing personal is hardcoded in CLAUDE.md.**
 
 Each profile is a fully self-contained search configuration for one person or one search strategy:
-- `keywords`, `languages`, `locations` — what to search for and where (`locations` includes `"Remote"`)
+- `keywords`, `languages`, `locations` — what to search for and where (`locations` includes `"Remote"`).
+  **Keyword order matters:** most keyword-based sources only use the first 3–5 (Indeed uses only
+  the first), and only 17 of 55 sources search by keyword at all — the rest fetch everything and
+  rely on the location/remote keep filter.
 - `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
 
 Use `--profile <name>` on `scripts/run_jobs.py`. Default profile set in `config.yaml` under `default_profile:`.

@@ -13,7 +13,7 @@ adzuna:
   app_id: "YOUR_APP_ID"
   app_key: "YOUR_APP_KEY"
 ```
-**Quota:** 1,000 calls/month on free tier  
+**Quota:** 25/minute, 250/day, 1,000/week, 2,500/month by default (developer.adzuna.com/docs/terms_of_service)  
 **Note:** Primary source — most important one to register first.
 
 ---
@@ -56,7 +56,7 @@ instead of the Official API. No API key or email header required; 125 jobs in te
 apify:
   api_key: "YOUR_APIFY_API_KEY"
 ```
-**Quota:** Free tier includes actor run credits (~$5/month equivalent)  
+**Quota:** $5/month free credit — access is blocked once it's used up, unused credit doesn't roll over  
 **Note:** `job_room_swiss.py` no longer needs this key — rebuilt 2026-09-15 against a public,
 unauthenticated endpoint discovered on the site itself (see `src/discovery/CLAUDE.md`). Only
 `infojobs_api` still uses the Apify actor path, and it runs synchronously, waiting up to 2 minutes
@@ -64,15 +64,15 @@ for results.
 
 ---
 
-## 7. Careerjet  *(E1 source, currently SKIPPED)*
-**Register:** https://www.careerjet.com/partners/  
-**What you get:** `affid` (affiliate ID)  
+## 7. Careerjet  *(runs by default when the key is set)*
+**Register:** https://www.careerjet.com/partners/api  
+**What you get:** an API key (v4 API, sent as Basic auth)  
 **Config keys:**
 ```yaml
 careerjet:
-  affid: "YOUR_AFFID"
+  api_key: "YOUR_API_KEY"
 ```
-**Quota:** Unlimited  
+**Quota:** No number on Careerjet's own page; third-party docs cite ~1,000 requests/hour  
 **Note:** Careerjet has listings across many countries including Spain and France.
 
 ---

@@ -47,21 +47,39 @@ def load_plugins() -> list[tuple]:
     return plugins
 
 
+# Adzuna's published default limits (developer.adzuna.com/docs/terms_of_service):
+# 25/minute, 250/day, 1,000/week, 2,500/month. The per-minute limit isn't tracked here —
+# it can only be respected inside adzuna.py itself (a pause between calls).
+ADZUNA_LIMITS = {"daily": 250, "weekly": 1000, "monthly": 2500}
+
+
 def _record_adzuna_quota(config: dict, profile: dict) -> None:
-    """Estimate this run's Adzuna call count and record it against the monthly
-    quota. Uses the worst-case formula (keywords x countries x page_cap) —
-    adzuna.py's pagination can exit early on a partial/empty page, so this is a
-    safe upper bound, not an exact count. Overcounting is the safe direction
-    for a hard monthly cap; see scripts/quota_status.py to review usage."""
-    countries = config.get("adzuna", {}).get("countries") or []
+    """Estimate this run's Adzuna call count and record it against the daily,
+    weekly and monthly limits. Uses the worst-case formula (keywords x countries
+    x page_cap) — adzuna.py's pagination can exit early on a partial/empty page,
+    so this is a safe upper bound, not an exact count. Only called when the run
+    actually hit the API (not when adzuna.py served the day's cache file).
+    Weeks are ISO weeks (Mon-Sun); Adzuna doesn't document how it defines a week."""
+    adzuna_cfg = config.get("adzuna", {}) or {}
+    if not adzuna_cfg.get("app_id") or not adzuna_cfg.get("app_key"):
+        return  # adzuna.py skips itself without credentials — no calls made
+    countries = adzuna_cfg.get("countries") or []
     keywords = (profile.get("keywords") or [])[:5]
     page_cap = 2  # matches adzuna.py's own cap
     calls = len(keywords) * len(countries) * page_cap
     if calls == 0:
         return
-    month_key = date.today().strftime("%Y-%m")
+    today = date.today()
+    iso_year, iso_week, _ = today.isocalendar()
+    periods = {
+        "daily": today.isoformat(),
+        "weekly": f"{iso_year}-W{iso_week:02d}",
+        "monthly": today.strftime("%Y-%m"),
+    }
     conn = db.get_connection()
-    db.record_api_call(conn, "adzuna", "monthly", month_key, calls, quota_limit=1000)
+    for period_type, period_key in periods.items():
+        db.record_api_call(conn, "adzuna", period_type, period_key, calls,
+                           quota_limit=ADZUNA_LIMITS[period_type])
     conn.close()
 
 
@@ -143,6 +161,15 @@ def main() -> None:
             except Exception:
                 pass
 
+        # Adzuna serves a same-day rerun from its cache file without calling the API —
+        # check before running so quota tracking only counts real API calls.
+        adzuna_from_cache = False
+        if source_name == "adzuna":
+            try:
+                adzuna_from_cache = source._load_cache() is not None
+            except Exception:
+                adzuna_from_cache = False
+
         # Run
         try:
             jobs = source.run(profile)
@@ -163,7 +190,8 @@ def main() -> None:
                         seen_hashes.add(h)
                     all_jobs.append(job)
 
-            if source_name == "adzuna" and count > 0:
+            # Counted even when 0 jobs are kept — the API calls still happened.
+            if source_name == "adzuna" and not adzuna_from_cache:
                 _record_adzuna_quota(config, profile)
 
         except Exception as e:

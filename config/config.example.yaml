@@ -11,7 +11,10 @@ default_profile: SG
 profiles:
 
   SG:                          # Rename to anything — initials, role name, etc.
-    keywords:                  # Search terms for job boards
+    keywords:                  # Search terms — ORDER MATTERS: most sources only use the first 3-5
+      - "Jira Administrator"
+      - "Product Ops"
+      - "Atlassian Consultant"
       - "Product Operations"
       - "Delivery Manager"
       - "Delivery Operations"
@@ -56,7 +59,7 @@ adzuna:
   app_id: ""       # Register free at developer.adzuna.com
   app_key: ""
   countries:       # Adzuna country codes to search (e.g. es, gb, fr, de, nl, at).
-    - ""           # Quota: N countries × 5 pages × 30 days ≤ 1,000/month → max 6 for daily runs.
+    - ""           # Each run: 5 keywords × N countries × 2 pages calls. Limits: 250/day, 2,500/month, 25/minute.
 
 jooble:
   api_key: ""      # Register at jooble.org/api/about

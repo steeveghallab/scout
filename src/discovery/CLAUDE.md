@@ -150,7 +150,7 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | workable.py | **OK (0 jobs)** | 0 | ATS; tokens: Skyscanner, Factorial, GFT — no current openings; re-verify field names on first real response |
 | lever.py | **OK** | 19 | ATS; tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
 | ashby.py | **OK** | 604 | ATS; tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen, ramp |
-| adzuna.py | **OK** | 206 | Needs `adzuna.app_id` + `adzuna.app_key`; per-keyword (top 5), 2 pages/country; 1,000 calls/month |
+| adzuna.py | **OK** | 206 | Needs `adzuna.app_id` + `adzuna.app_key`; per-keyword (top 5), 2 pages/country — up to 50 calls/run; limits 25/min, 250/day, 1,000/week, 2,500/month |
 | linkedin.py | **OK** | 60 | `/jobs/search/?f_WT=2` server-rendered; `ul.jobs-search__results-list li`; single-page only (`start` param doesn't advance) |
 
 ### Best-effort
@@ -170,8 +170,8 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | remotefr.py | **OK** | 22 | `li+a[/emploi-teletravail/]`; posting_language=fr |
 | jobfluent.py | **OK** | 25 | Barcelona board; `h3.offer-title` "Title at Company"; salary parsed |
 | jobgether.py | **OK** | 107 | `div.group` cards; `/offer/[hex]-[slug]` |
-| careerjet.py | **SKIPPED** | — | Needs `careerjet.api_key`; register free at careerjet.com/partners/api |
-| infojobs_api.py | **SKIPPED** | — | Client-side rendered; no public endpoint; Apify actor fallback needs `apify.api_key` |
+| careerjet.py | **RUNS (0 in master)** | 0 | `careerjet.api_key` is set, so it runs by default. Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
+| infojobs_api.py | **RUNS (0 in master)** | 0 | `apify.api_key` is set, so it runs by default — 3 paid Apify actor runs/day. A replay of its cached response keeps 5 jobs, but none are in `jobs_master.json` — cause not yet investigated |
 
 ### Experimental
 

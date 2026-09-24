@@ -3,9 +3,10 @@
 Register at https://developer.adzuna.com to get app_id + app_key.
 Set adzuna.app_id and adzuna.app_key in config.yaml.
 
-Searches multiple country endpoints in one run. Adzuna has 1,000 calls/month
-on the free tier — each page across each country costs one call.
---historical mode can exhaust the quota in a single run (see run.py quota gate).
+Searches multiple country endpoints in one run — each page across each country costs
+one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
+25/minute, 250/day, 1,000/week, 2,500/month. scripts/run_jobs.py records an estimate
+of each run's calls; scripts/quota_status.py shows usage against those limits.
 """
 
 import requests
@@ -38,8 +39,9 @@ class AdzunaSource(BaseSource):
             print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config.yaml")
             return []
 
-        # Quota: 1,000 calls/month free. Cap at 2 pages per keyword/country to stay safe
-        # on daily runs (5 keywords × 5 countries × 2 pages × 22 weekdays ≈ 1,100/month).
+        # Cap at 2 pages per keyword/country: 5 keywords × 5 countries × 2 pages = up to
+        # 50 calls per run (limits: 250/day, 2,500/month). The calls run back to back —
+        # nothing here keeps a run under Adzuna's 25/minute limit.
         page_cap = min(self.max_pages, 2)
 
         # Use the 5 most role-specific keywords; generic tools (Jira, SAFe, RTE) are too broad.
