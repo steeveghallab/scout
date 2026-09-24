@@ -72,6 +72,33 @@ salary currency counts).
   the `scout` package's runtime)
 - Overwrites the xlsx silently; not meant to be scheduled, just re-run when you want a fresh look
 
+## build_jobs_db.py — load jobs_master.json into data/scout.db
+
+**Purpose:** upsert every job into the `jobs` table (schema in `src/db.py`). New jobs are
+inserted with `stage='Saved'`; existing jobs (matched on `dedup_hash`) have their descriptive
+fields refreshed but `stage`/`stage_updated_at`/`notes` are never touched. `raw_data` is not
+copied into the DB — see `src/db.py`'s module docstring.
+
+- No flags. Run: `python scripts/build_jobs_db.py` after `consolidate_jobs.py`
+- Idempotent — safe to re-run any time
+
+## query_jobs.py / set_job_stage.py / quota_status.py — DB browsing & pipeline updates
+
+- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--limit N]` — list jobs
+- `set_job_stage.py <id> <stage>` — move a job to Saved/Applied/Interview/Offer/Rejected, logs to
+  `pipeline_history`
+- `quota_status.py` — print recorded API call usage vs quota per source/period
+
+## db_dump.py / db_restore.py — cross-laptop sync for data/scout.db
+
+**Purpose:** `data/scout.db` is gitignored (binary, can't merge). `db_dump.py` exports it to
+`data/scout_dump.sql` (text, git-tracked) via `sqlite3.iterdump()`. `db_restore.py` rebuilds the
+local `.db` from that dump, backing up any existing local file to `data/scout.db.bak.<timestamp>`
+first — it never silently overwrites.
+
+- Run `db_dump.py` before switching laptops or ending a session, then commit + push the dump.
+- Run `db_restore.py` after `git pull` on the other laptop, before making any changes there.
+
 ---
 
 Helper scripts run on their own (`python scripts/<name>.py`), depend only on `requests` +

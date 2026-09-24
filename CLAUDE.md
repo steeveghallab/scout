@@ -2,17 +2,19 @@
 
 ## Project overview
 
-Personal Python tool for the user. Storage is flat JSON files, checked into git so they sync
-between the user's two laptops. Two tracks (passive jobs + active companies) run via dedicated,
-independent scripts:
+Personal Python tool for the user. Raw collection is flat JSON files, checked into git so they
+sync between the user's two laptops. A SQLite database (`data/scout.db`, not committed) sits on
+top of the passive track for pipeline-stage tracking and API quota counters — see "Database"
+below. Two tracks (passive jobs + active companies) run via dedicated, independent scripts:
 
 | Track | What it does | Output |
 |---|---|---|
-| **Passive** | Finds job postings from job boards | `data/raw_jobs/jobs_master.json` |
+| **Passive** | Finds job postings from job boards | `data/raw_jobs/jobs_master.json` → `data/scout.db` |
 | **Active** | Discovers companies to target directly | `data/raw_companies/companies_master.json` |
 
-Each track's script is a separate, standalone run — there is no unified orchestrator and no
-pipeline-stage tracking (Saved → Applied → Interview, Target → Outreach → Meeting, etc.).
+Each track's script is a separate, standalone run — there is no unified orchestrator. Pipeline-stage
+tracking (Saved → Applied → Interview → Offer → Rejected) exists for the passive track via the
+database; the active track has no equivalent yet (Target → Outreach → Meeting, etc.).
 
 ---
 
@@ -27,8 +29,14 @@ and writes `data/raw_jobs/jobs_master.json`. See `scripts/CLAUDE.md`.
 `data/raw_companies/companies_master.json`. See `src/discovery/sources/active/CLAUDE.md` and
 `docs/dead-sources.md` § "Resolved — passive dead ends that led to a built ACTIVE-track source".
 
+**Database (passive track only):** `data/scout.db`, schema in `src/db.py`. `scripts/build_jobs_db.py`
+loads `jobs_master.json` into it (inserts new jobs as stage `Saved`, refreshes existing jobs'
+fields without ever touching their stage). `scripts/query_jobs.py` browses/filters,
+`scripts/set_job_stage.py <id> <stage>` moves a job through the pipeline, `scripts/quota_status.py`
+shows recorded API usage. Full detail → "Database" section below.
+
 `src/config.py` loads `config/config.yaml` and is used by `run_jobs.py`. There is no CLI —
-`scripts/run_jobs.py` and `scripts/run_companies.py` are run directly.
+every script above is run directly.
 
 If contact or outreach features are ever built: only send where it's legal to do so; prefer a
 contact already present in a job posting's own description over any contact-enrichment tool; if no
@@ -50,13 +58,14 @@ accurate, so the manual checklist still matters.
 5. **Never build a feature without confirming the approach first** — propose → confirm → implement
 6. **Store everything** — `raw_data` on every externally-sourced record; cache every response before processing
 7. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
-8. **Never commit:** `config/config.yaml`, `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/` and `data/raw_companies/` (including their `*_master.json` files) **are** committed for now, so collected data travels between the user's two laptops via git.
+8. **Never commit:** `config/config.yaml`, `data/scout.db` (and any `data/scout.db.bak.*`), `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/`, `data/raw_companies/` (including their `*_master.json` files), and `data/scout_dump.sql` **are** committed, so state travels between the user's two laptops via git.
 9. **Always test before a full run** — `--source <name>` to isolate a new or changed source before running everything
 10. **Fetch in parallel where wired up** — `network.max_concurrent` from config
 11. **Cache first** — check cache before any fetch; re-process from cache before re-fetching
 12. **No silent failures** — every error printed clearly; soft-fail per source; 0 rows on an OK response = `SUSPECT`
 13. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
 14. **Experimental sources are opt-in** — `--include-experimental` only; never in the default run
+15. **Sync the database via dump/restore, never the binary file** — `scripts/db_dump.py` before switching laptops or ending a session, `scripts/db_restore.py` after pulling on the other one. Writing on both laptops without syncing in between produces a real git conflict in the `.sql` dump — resolve it, don't force-push over it.
 
 ---
 
@@ -81,7 +90,7 @@ Detailed implementation rules live in module-level files. Load them when working
 |---|---|
 | Language | Python 3.11+ |
 | CLI | Click — group named `main` (not currently wired up) |
-| Storage | Flat JSON files |
+| Storage | Flat JSON files (raw collection, both tracks) + SQLite (passive-track pipeline state, `data/scout.db`, not committed) |
 | HTML parsing | BeautifulSoup + lxml |
 | RSS | feedparser (Working Nomads) |
 | Browser (optional) | Playwright — remaining JS-rendered experimental sources only (wellfound, collective_work, apec_fr, dynamite_jobs, pagepersonnel_fr), `pip install scout[browser]` |
@@ -111,6 +120,8 @@ scout/
 │   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
 │   ├── raw_jobs/                 # Daily + master JSON from scripts/run_jobs.py — IN git (temporary exception, see rule 8)
 │   ├── raw_companies/            # Master JSON from scripts/run_companies.py — IN git (temporary exception, see rule 8)
+│   ├── scout.db                  # SQLite — passive-track pipeline state — NOT in git (binary, see rule 15)
+│   ├── scout_dump.sql            # Text dump of scout.db, for cross-laptop sync — IN git
 │   └── analysis/                 # Ad hoc analysis outputs (e.g. xlsx overviews) — NOT in git
 │
 ├── cache/                        # NOT in git
@@ -128,12 +139,19 @@ scout/
 │   ├── run_jobs.py                # full passive run → data/raw_jobs/jobs_YYYY-MM-DD.json
 │   ├── consolidate_jobs.py        # merges daily files → data/raw_jobs/jobs_master.json
 │   ├── run_companies.py           # active-track run → data/raw_companies/companies_master.json
-│   └── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
+│   ├── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
+│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage)
+│   ├── query_jobs.py              # browse/filter jobs in data/scout.db
+│   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
+│   ├── quota_status.py            # show recorded API call usage vs quota
+│   ├── db_dump.py                 # data/scout.db → data/scout_dump.sql (for cross-laptop sync)
+│   └── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
 │
 ├── tests/                       # pytest — pure-function tests only (normalize, dedup_hash…)
 │
 └── src/                         # every subpackage has an __init__.py (see Build notes)
     ├── config.py                # Config loader + profile resolver
+    ├── db.py                    # SQLite schema + helpers (jobs, pipeline_history, api_quota_usage)
     ├── discovery/
     │   ├── CLAUDE.md
     │   ├── base.py               # Abstract base: fetch(), normalize(), compute_dedup_hash()
@@ -160,6 +178,37 @@ file — zero extra API calls. If a new API field appears, it's preserved in the
 even before any script extracts it.
 
 Full cache rules → `src/discovery/CLAUDE.md`
+
+---
+
+## Database
+
+`data/scout.db` (SQLite, `src/db.py` has the schema). No ORM, no Alembic — `CREATE TABLE IF NOT
+EXISTS` on every connection, proportionate to a personal single-user tool. Covers the passive
+track only; the active track has no equivalent.
+
+**Tables:**
+- `jobs` — one row per job, keyed on `dedup_hash`. Loaded from `jobs_master.json` by
+  `build_jobs_db.py`, which never overwrites `stage`/`stage_updated_at`/`notes` on a job that's
+  already in the database. `raw_data` is NOT stored here (already in `jobs_master.json` — storing
+  it twice roughly tripled the sync dump's size for no benefit).
+- `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
+- `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
+  `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count after a
+  successful run (worst-case formula: keywords × countries × page_cap — a safe upper bound, not
+  exact metering, since Adzuna's own pagination can exit early). Other quota-capped sources aren't
+  wired up yet; add them the same way in `run_jobs.py` if/when they become active.
+
+**Stages:** Saved → Applied → Interview → Offer → Rejected (any transition allowed, not just
+forward).
+
+**Sync between the user's two laptops:** `data/scout.db` is never committed — it's binary, git
+can't merge two divergent copies. `db_dump.py` exports it to `data/scout_dump.sql` (plain text,
+git-tracked); `db_restore.py` rebuilds the local `.db` from that dump (backs up any existing local
+`.db` to `data/scout.db.bak.<timestamp>` first, never silently overwrites). Workflow: dump before
+switching laptops or ending a session, commit + push the dump, then on the other laptop pull and
+restore before making changes. Both laptops can write; the discipline is the same as any other
+git-tracked file — don't write on both without syncing in between.
 
 ---
 
@@ -234,8 +283,4 @@ Integration = run `scripts/run_jobs.py` or `scripts/run_companies.py`, verify ou
 
 **Done:** `setup.py` entry point, `__init__.py` on all code folders, `beautifulsoup4`/`lxml`/`feedparser`/`browser`-extra requirements, `.pre-commit-config.yaml` (blocks committing `config/config.yaml`, runs `scripts/check_docs.py --strict` on every commit — **run `pip install pre-commit && pre-commit install` once per clone/laptop to activate**), `requirements.txt` pinned to exact versions, `tests/` (`requirements-dev.txt` adds `pytest`).
 
-### Open questions — pending source research, not to be guessed
-
-1. **Quota-counter storage** — where per-source call counts persist between runs (Remotive/day,
-   Jooble/lifetime). Depends on how each limit is reported. Relevant once any E2 (API-key) source
-   is run enough to approach its cap — currently nothing tracks cumulative usage across runs.
+Quota-counter storage is resolved — `data/scout.db`'s `api_quota_usage` table, see "Database" above.

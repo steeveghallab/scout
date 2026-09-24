@@ -1,4 +1,6 @@
 config/config.yaml
+data/scout.db
+data/scout.db.bak.*
 data/source_reports/
 data/exports/
 data/analysis/

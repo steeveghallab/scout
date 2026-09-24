@@ -1,0 +1,195 @@
+"""
+src/db.py — SQLite layer for the passive (jobs) track.
+
+Deliberately lightweight: no ORM, no Alembic. `init_schema()` uses
+`CREATE TABLE IF NOT EXISTS`, safe to call on every run. If a column ever
+needs to be added later, add an `ALTER TABLE ... ADD COLUMN` guarded by a
+`try/except sqlite3.OperationalError` in `init_schema()` — proportionate to
+a personal single-user tool, not a migrations framework.
+
+The database file (`data/scout.db`) is NOT committed to git — it's binary
+and git can't merge it. `scripts/db_dump.py` / `scripts/db_restore.py` are
+the sync mechanism between the user's two laptops: dump to a text `.sql`
+file (committed), restore from it on the other machine.
+"""
+
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).parent.parent
+DB_PATH = PROJECT_ROOT / "data" / "scout.db"
+DUMP_PATH = PROJECT_ROOT / "data" / "scout_dump.sql"
+
+STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
+
+JOB_FIELDS = [
+    "dedup_hash", "profile", "source", "external_id", "title", "company_name",
+    "company_domain", "url", "location", "remote", "salary_min", "salary_max",
+    "salary_currency", "posting_language", "date_posted", "date_found",
+    "tags", "description", "apply_url", "contact_email", "contact_name",
+    "contact_phone",
+]
+# raw_data is deliberately NOT stored here — it's already preserved in full in
+# data/raw_jobs/jobs_master.json (git-tracked). Duplicating it would roughly
+# double the size of every synced dump for no benefit; look it up there by
+# dedup_hash if you ever need the original payload.
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dedup_hash TEXT UNIQUE NOT NULL,
+    profile TEXT,
+    source TEXT,
+    external_id TEXT,
+    title TEXT,
+    company_name TEXT,
+    company_domain TEXT,
+    url TEXT,
+    location TEXT,
+    remote INTEGER,
+    salary_min INTEGER,
+    salary_max INTEGER,
+    salary_currency TEXT,
+    posting_language TEXT,
+    date_posted TEXT,
+    date_found TEXT,
+    tags TEXT,
+    description TEXT,
+    apply_url TEXT,
+    contact_email TEXT,
+    contact_name TEXT,
+    contact_phone TEXT,
+    stage TEXT NOT NULL DEFAULT 'Saved',
+    stage_updated_at TEXT,
+    notes TEXT,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pipeline_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES jobs(id),
+    from_stage TEXT,
+    to_stage TEXT NOT NULL,
+    changed_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS api_quota_usage (
+    source TEXT NOT NULL,
+    period_type TEXT NOT NULL,
+    period_key TEXT NOT NULL,
+    calls_used INTEGER NOT NULL DEFAULT 0,
+    quota_limit INTEGER,
+    last_updated TEXT NOT NULL,
+    PRIMARY KEY (source, period_type, period_key)
+);
+"""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def get_connection() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    init_schema(conn)
+    return conn
+
+
+def init_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
+    conn.commit()
+
+
+def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
+    """Insert a new job (stage='Saved') or refresh an existing one's descriptive
+    fields — never touches stage/stage_updated_at/notes on an existing row.
+    Returns 'inserted' or 'updated'.
+    """
+    dedup_hash = job.get("dedup_hash")
+    if not dedup_hash:
+        raise ValueError("job record has no dedup_hash — cannot upsert")
+
+    now = _now()
+    existing = conn.execute(
+        "SELECT id FROM jobs WHERE dedup_hash = ?", (dedup_hash,)
+    ).fetchone()
+
+    values = {k: job.get(k) for k in JOB_FIELDS}
+    values["remote"] = 1 if job.get("remote") else 0
+    for json_field in ("tags",):
+        v = values.get(json_field)
+        if v is not None and not isinstance(v, str):
+            values[json_field] = json.dumps(v, ensure_ascii=False, default=str)
+
+    if existing:
+        set_clause = ", ".join(f"{k} = :{k}" for k in JOB_FIELDS)
+        conn.execute(
+            f"UPDATE jobs SET {set_clause}, last_seen_at = :last_seen_at "
+            "WHERE dedup_hash = :dedup_hash",
+            {**values, "last_seen_at": now},
+        )
+        return "updated"
+    else:
+        cols = JOB_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
+        placeholders = ", ".join(f":{c}" for c in cols)
+        conn.execute(
+            f"INSERT INTO jobs ({', '.join(cols)}) VALUES ({placeholders})",
+            {**values, "stage": "Saved", "stage_updated_at": now,
+             "first_seen_at": now, "last_seen_at": now},
+        )
+        return "inserted"
+
+
+def set_job_stage(conn: sqlite3.Connection, job_id: int, new_stage: str) -> dict:
+    if new_stage not in STAGES:
+        raise ValueError(f"'{new_stage}' is not a valid stage — use one of {STAGES}")
+
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    if not row:
+        raise ValueError(f"No job with id {job_id}")
+
+    old_stage = row["stage"]
+    now = _now()
+    conn.execute(
+        "UPDATE jobs SET stage = ?, stage_updated_at = ? WHERE id = ?",
+        (new_stage, now, job_id),
+    )
+    conn.execute(
+        "INSERT INTO pipeline_history (job_id, from_stage, to_stage, changed_at) "
+        "VALUES (?, ?, ?, ?)",
+        (job_id, old_stage, new_stage, now),
+    )
+    conn.commit()
+    return {"id": job_id, "title": row["title"], "company_name": row["company_name"],
+            "from_stage": old_stage, "to_stage": new_stage}
+
+
+def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
+                     period_key: str, calls: int, quota_limit: int | None = None) -> None:
+    """Increment a source's call counter for the given period. Best-effort estimate
+    based on each source's documented request pattern — not exact request-level
+    metering (would need instrumenting every plugin's HTTP calls individually)."""
+    now = _now()
+    existing = conn.execute(
+        "SELECT calls_used FROM api_quota_usage WHERE source = ? AND period_type = ? AND period_key = ?",
+        (source, period_type, period_key),
+    ).fetchone()
+    if existing:
+        conn.execute(
+            "UPDATE api_quota_usage SET calls_used = calls_used + ?, last_updated = ?, "
+            "quota_limit = COALESCE(?, quota_limit) "
+            "WHERE source = ? AND period_type = ? AND period_key = ?",
+            (calls, now, quota_limit, source, period_type, period_key),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO api_quota_usage (source, period_type, period_key, calls_used, "
+            "quota_limit, last_updated) VALUES (?, ?, ?, ?, ?, ?)",
+            (source, period_type, period_key, calls, quota_limit, now),
+        )
+    conn.commit()

@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import load_config, get_profile  # noqa: E402
+import db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
@@ -44,6 +45,24 @@ def load_plugins() -> list[tuple]:
             continue
         plugins.append((mod, getattr(mod, cls_name)))
     return plugins
+
+
+def _record_adzuna_quota(config: dict, profile: dict) -> None:
+    """Estimate this run's Adzuna call count and record it against the monthly
+    quota. Uses the worst-case formula (keywords x countries x page_cap) —
+    adzuna.py's pagination can exit early on a partial/empty page, so this is a
+    safe upper bound, not an exact count. Overcounting is the safe direction
+    for a hard monthly cap; see scripts/quota_status.py to review usage."""
+    countries = config.get("adzuna", {}).get("countries") or []
+    keywords = (profile.get("keywords") or [])[:5]
+    page_cap = 2  # matches adzuna.py's own cap
+    calls = len(keywords) * len(countries) * page_cap
+    if calls == 0:
+        return
+    month_key = date.today().strftime("%Y-%m")
+    conn = db.get_connection()
+    db.record_api_call(conn, "adzuna", "monthly", month_key, calls, quota_limit=1000)
+    conn.close()
 
 
 def main() -> None:
@@ -135,6 +154,7 @@ def main() -> None:
             sources_run += 1
 
             for job in jobs:
+                job["profile"] = profile_name
                 h = job.get("dedup_hash")
                 if h and h in seen_hashes:
                     duplicates += 1
@@ -142,6 +162,9 @@ def main() -> None:
                     if h:
                         seen_hashes.add(h)
                     all_jobs.append(job)
+
+            if source_name == "adzuna" and count > 0:
+                _record_adzuna_quota(config, profile)
 
         except Exception as e:
             print(f"  ERR {source_name}: {e}")

@@ -90,9 +90,6 @@ to the one master file.
 
 ## Viewing results
 
-There is no `scout list`/`scout view` yet — read the JSON files directly, or generate a quick
-spreadsheet view:
-
 ```bash
 # One-off: jobs_master.json -> data/analysis/jobs_master_overview.xlsx (Jobs + Summary sheets)
 python scripts/export_jobs_xlsx.py
@@ -100,6 +97,38 @@ python scripts/export_jobs_xlsx.py
 
 `export_jobs_xlsx.py` needs `openpyxl`, which isn't in `requirements.txt` (install it ad hoc —
 it's not part of the daily pipeline).
+
+---
+
+## Job pipeline tracking (database)
+
+```bash
+# Load jobs_master.json into data/scout.db (run after consolidate_jobs.py)
+python scripts/build_jobs_db.py
+
+# Browse
+python scripts/query_jobs.py
+python scripts/query_jobs.py --stage Applied
+python scripts/query_jobs.py --search "product manager" --limit 20
+
+# Move a job to a new stage (id comes from query_jobs.py)
+python scripts/set_job_stage.py 42 Applied
+
+# Check API quota usage
+python scripts/quota_status.py
+```
+
+`data/scout.db` is never committed — it's a binary SQLite file and git can't merge it. To move
+state between your two laptops:
+
+```bash
+# Before switching laptops / ending a session
+python scripts/db_dump.py
+git add data/scout_dump.sql && git commit -m "sync db" && git push
+
+# On the other laptop, after git pull
+python scripts/db_restore.py
+```
 
 ---
 
