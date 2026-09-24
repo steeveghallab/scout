@@ -5,6 +5,7 @@ data/scout.db.sync
 data/source_reports/
 data/exports/
 data/analysis/
+viewer/scout_viewer.html
 data/jobs_*.json
 cache/
 __pycache__/
@@ -16,4 +17,3 @@ dist/
 venv/
 *.webm
 *.mp4
-viewer/scout_viewer.html

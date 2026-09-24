@@ -112,6 +112,20 @@ copied into the DB — see `src/db.py`'s module docstring.
   `pipeline_history`
 - `quota_status.py` — print recorded API call usage vs quota per source/period
 
+## generate_viewer.py — self-contained HTML job viewer
+
+**Purpose:** read every job from `data/scout.db` and embed it as JSON directly inside
+`viewer/scout_viewer.html` (from `viewer/template.html`), so the file opens in any browser with
+no server and no network access — job data never leaves the machine. Search by keyword
+(title/description/company), filter by location, date-found range, stage, profile, and
+remote-only. Read-only: stage changes still go through `set_job_stage.py`.
+
+- Run: `python scripts/generate_viewer.py` any time you want it to reflect the latest data
+- `viewer/scout_viewer.html` is gitignored (regenerable, ~10MB, would bloat every commit) —
+  `viewer/template.html` is the tracked source; edit that, not the generated file
+- Escapes a literal `</script` in any job text before embedding it, so one bad record can't
+  break the whole page
+
 ## db_dump.py / db_restore.py — cross-laptop sync for data/scout.db
 
 **Purpose:** `data/scout.db` is gitignored (binary, can't merge). `db_dump.py` exports it to

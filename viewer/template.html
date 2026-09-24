@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scout — Job Viewer</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --border: #dde1e6; --text: #1a1d23;
+    --muted: #6b7280; --accent: #2563eb; --accent-bg: #eff6ff;
+    --saved: #6b7280; --applied: #2563eb; --interview: #d97706;
+    --offer: #16a34a; --rejected: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; padding: 20px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .filters {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: flex-end;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .field input, .field select {
+    padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; min-width: 130px;
+  }
+  #keyword { min-width: 220px; }
+  .checkbox-field { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
+  .checkbox-field label { font-size: 13px; color: var(--text); font-weight: 400; }
+  .count { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel);
+          border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { background: #fafbfc; font-size: 12px; text-transform: uppercase; color: var(--muted);
+       letter-spacing: .03em; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbfc; }
+  .job-title { font-weight: 600; }
+  .job-title a { color: var(--text); text-decoration: none; }
+  .job-title a:hover { color: var(--accent); text-decoration: underline; }
+  .company { color: var(--muted); }
+  .stage-badge {
+    display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px;
+    font-weight: 600; color: #fff; white-space: nowrap;
+  }
+  .stage-Saved { background: var(--saved); }
+  .stage-Applied { background: var(--applied); }
+  .stage-Interview { background: var(--interview); }
+  .stage-Offer { background: var(--offer); }
+  .stage-Rejected { background: var(--rejected); }
+  .remote-tag { font-size: 11px; color: var(--accent); background: var(--accent-bg);
+                padding: 1px 7px; border-radius: 99px; }
+  .desc-toggle { color: var(--accent); cursor: pointer; font-size: 12px; }
+  .desc-full { display: none; margin-top: 6px; white-space: pre-wrap; color: var(--text);
+               font-size: 12.5px; max-width: 520px; }
+  .no-results { text-align: center; padding: 40px; color: var(--muted); }
+  .clear-btn {
+    padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel); cursor: pointer; font-size: 13px; color: var(--muted);
+  }
+  .clear-btn:hover { background: #fafbfc; color: var(--text); }
+</style>
+</head>
+<body>
+
+<h1>Scout — Job Viewer</h1>
+<div class="meta">Generated __GENERATED_AT__ · read-only snapshot of data/scout.db — re-run <code>scripts/generate_viewer.py</code> for fresh data</div>
+
+<div class="filters">
+  <div class="field">
+    <label for="keyword">Keyword</label>
+    <input id="keyword" type="text" placeholder="title, description, company…">
+  </div>
+  <div class="field">
+    <label for="location">Location</label>
+    <input id="location" type="text" placeholder="e.g. Barcelona">
+  </div>
+  <div class="field">
+    <label for="dateFrom">Found from</label>
+    <input id="dateFrom" type="date">
+  </div>
+  <div class="field">
+    <label for="dateTo">Found to</label>
+    <input id="dateTo" type="date">
+  </div>
+  <div class="field">
+    <label for="stage">Stage</label>
+    <select id="stage">
+      <option value="">All</option>
+      <option>Saved</option>
+      <option>Applied</option>
+      <option>Interview</option>
+      <option>Offer</option>
+      <option>Rejected</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="profile">Profile</label>
+    <select id="profile"><option value="">All</option></select>
+  </div>
+  <div class="field checkbox-field">
+    <input id="remoteOnly" type="checkbox">
+    <label for="remoteOnly">Remote only</label>
+  </div>
+  <button class="clear-btn" id="clearBtn">Clear filters</button>
+</div>
+
+<div class="count" id="count"></div>
+<div id="results"></div>
+
+<script>
+const JOBS = __JOBS_DATA__;
+
+const els = {
+  keyword: document.getElementById('keyword'),
+  location: document.getElementById('location'),
+  dateFrom: document.getElementById('dateFrom'),
+  dateTo: document.getElementById('dateTo'),
+  stage: document.getElementById('stage'),
+  profile: document.getElementById('profile'),
+  remoteOnly: document.getElementById('remoteOnly'),
+  results: document.getElementById('results'),
+  count: document.getElementById('count'),
+  clearBtn: document.getElementById('clearBtn'),
+};
+
+let sortKey = 'date_found';
+let sortDir = -1;
+
+// Populate profile dropdown from actual data
+const profiles = [...new Set(JOBS.map(j => j.profile).filter(Boolean))].sort();
+for (const p of profiles) {
+  const opt = document.createElement('option');
+  opt.value = p; opt.textContent = p;
+  els.profile.appendChild(opt);
+}
+
+function esc(s) {
+  return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function matchesFilters(job) {
+  const kw = els.keyword.value.trim().toLowerCase();
+  if (kw) {
+    const hay = `${job.title || ''} ${job.description || ''} ${job.company_name || ''}`.toLowerCase();
+    if (!hay.includes(kw)) return false;
+  }
+  const loc = els.location.value.trim().toLowerCase();
+  if (loc) {
+    const jobLoc = (job.location || '').toLowerCase();
+    if (!jobLoc.includes(loc)) return false;
+  }
+  if (els.remoteOnly.checked && !job.remote) return false;
+  if (els.stage.value && job.stage !== els.stage.value) return false;
+  if (els.profile.value && job.profile !== els.profile.value) return false;
+  const found = job.date_found || '';
+  if (els.dateFrom.value && found < els.dateFrom.value) return false;
+  if (els.dateTo.value && found > els.dateTo.value) return false;
+  return true;
+}
+
+function salaryText(job) {
+  if (!job.salary_min && !job.salary_max) return '';
+  const cur = job.salary_currency || '';
+  if (job.salary_min && job.salary_max && job.salary_min !== job.salary_max)
+    return `${job.salary_min.toLocaleString()}–${job.salary_max.toLocaleString()} ${cur}`;
+  return `${(job.salary_min || job.salary_max).toLocaleString()} ${cur}`;
+}
+
+function render() {
+  const filtered = JOBS.filter(matchesFilters);
+  filtered.sort((a, b) => {
+    const av = a[sortKey] ?? '', bv = b[sortKey] ?? '';
+    if (av < bv) return -1 * sortDir;
+    if (av > bv) return 1 * sortDir;
+    return 0;
+  });
+
+  els.count.textContent = `${filtered.length.toLocaleString()} of ${JOBS.length.toLocaleString()} jobs`;
+
+  if (filtered.length === 0) {
+    els.results.innerHTML = '<div class="no-results">No jobs match these filters.</div>';
+    return;
+  }
+
+  let html = '<table><thead><tr>' +
+    '<th data-sort="title">Title</th>' +
+    '<th data-sort="company_name">Company</th>' +
+    '<th data-sort="location">Location</th>' +
+    '<th data-sort="salary_min">Salary</th>' +
+    '<th data-sort="stage">Stage</th>' +
+    '<th data-sort="date_found">Found</th>' +
+    '</tr></thead><tbody>';
+
+  filtered.forEach((job, i) => {
+    const remoteTag = job.remote ? '<span class="remote-tag">Remote</span>' : '';
+    const descId = `desc-${i}`;
+    html += `<tr>
+      <td>
+        <div class="job-title"><a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.title)}</a></div>
+        ${job.description ? `<span class="desc-toggle" onclick="toggleDesc('${descId}')">show description</span>
+        <div class="desc-full" id="${descId}">${esc(job.description).slice(0, 2000)}</div>` : ''}
+      </td>
+      <td class="company">${esc(job.company_name)}</td>
+      <td>${esc(job.location)} ${remoteTag}</td>
+      <td>${esc(salaryText(job))}</td>
+      <td><span class="stage-badge stage-${job.stage}">${esc(job.stage)}</span></td>
+      <td>${esc(job.date_found)}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  els.results.innerHTML = html;
+}
+
+function toggleDesc(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+    render();
+  });
+});
+
+[els.keyword, els.location, els.dateFrom, els.dateTo, els.stage, els.profile].forEach(el =>
+  el.addEventListener('input', render)
+);
+els.remoteOnly.addEventListener('change', render);
+els.clearBtn.addEventListener('click', () => {
+  els.keyword.value = ''; els.location.value = ''; els.dateFrom.value = '';
+  els.dateTo.value = ''; els.stage.value = ''; els.profile.value = '';
+  els.remoteOnly.checked = false;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

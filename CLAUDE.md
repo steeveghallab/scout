@@ -177,7 +177,12 @@ scout/
 │   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
 │   ├── quota_status.py            # show recorded API call usage vs quota
 │   ├── db_dump.py                 # data/scout.db → data/scout_dump.sql (for cross-laptop sync)
-│   └── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
+│   ├── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
+│   └── generate_viewer.py         # data/scout.db → viewer/scout_viewer.html (search/filter UI)
+│
+├── viewer/
+│   ├── template.html             # Source — search/filter UI, data injected at __JOBS_DATA__
+│   └── scout_viewer.html         # Generated — NOT in git (~10MB, regenerate any time)
 │
 ├── tests/                       # pytest — pure-function tests only (normalize, dedup_hash…)
 │
@@ -249,6 +254,12 @@ score only ranks: no job is filtered out or deleted because of it. Settings: the
 database file (e.g. a copy for testing, rule 16). Its dump and sync record then sit next to that
 file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can write the real
 `data/scout_dump.sql`.
+
+**Viewer:** `scripts/generate_viewer.py` reads the `jobs` table and embeds it as JSON directly in
+`viewer/scout_viewer.html` — open the file in a browser, no server needed, nothing leaves the
+machine. Search by keyword, filter by location/date-found/stage/profile/remote. Read-only —
+stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,
+regenerate on demand); `viewer/template.html` is the tracked source.
 
 **Sync between the user's two laptops:** `data/scout.db` is never committed — it's binary, git
 can't merge two divergent copies. `db_dump.py` exports it to `data/scout_dump.sql` (plain text,
