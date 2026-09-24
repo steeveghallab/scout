@@ -44,10 +44,16 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22), relevance (E19).
    - **Wellfound**: Cloudflare-protected (E8 notes); check it still works in a full run.
    - **ageelink, licorne_society, working_nomads**: fetch nothing today (on-site France only / no
      jobs section / paywall). Re-probe each live; report what would make them useful.
-4. **Revival — TieTalent** (retired, plugin deleted; see `docs/dead-sources.md`): it needs a login.
+4. **Page-loop protection, then a higher ceiling.** These paginating sources stop on an empty
+   page but have no guard against a site that ignores the page number and repeats page 1:
+   arbeitnow, careerjet, dailyremote, job_room_swiss, jobup_ch, landing_jobs, remote_es_list,
+   themuse, tecnoempleo (checked 2026-09-24 — confirm each). Add "stop when a page brings no new
+   job ids" to each, test with `--source`, then propose raising `network.max_pages_per_source`
+   (default 20) — the user wants as many pages as possible.
+5. **Revival — TieTalent** (retired, plugin deleted; see `docs/dead-sources.md`): it needs a login.
    Ask the user whether they have an account and want to use it; if yes, propose how to store the
    credentials in `config.yaml` (never committed) and rebuild it.
-5. **Re-run** a full run at the end and compare with the baseline.
+6. **Re-run** a full run at the end and compare with the baseline.
 
 ## Rules
 
