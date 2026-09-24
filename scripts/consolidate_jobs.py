@@ -4,8 +4,8 @@ then move every merged daily file older than today into data/raw_jobs/archived/<
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in
   data/raw_jobs/. Deduplication key: source + external_id (the earliest sighting is kept).
-- Today's file stays in place — a second run today rewrites it — and is archived on the first
-  merge after today.
+- Today's file stays in place — a later run today still adds to it — and is archived on the
+  first merge after today.
 - jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
   half-written master.
 - --rebuild recreates jobs_master.json from scratch using every archived and current daily file.

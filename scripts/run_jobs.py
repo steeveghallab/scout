@@ -86,6 +86,27 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     conn.close()
 
 
+def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict], int]:
+    """Combine today's already-saved jobs with this run's jobs.
+
+    A source's earlier jobs are replaced only if that source returned jobs this run; sources
+    that didn't run, failed, or returned nothing keep what they collected earlier today.
+    Duplicates (same dedup_hash) are dropped, keeping the first. Returns (jobs, kept_count)."""
+    refreshed = {j.get("source") for j in new}
+    kept_jobs = [j for j in existing if j.get("source") not in refreshed]
+    combined: list[dict] = []
+    seen: set[str] = set()
+    for job in kept_jobs + new:
+        h = job.get("dedup_hash")
+        if h and h in seen:
+            continue
+        if h:
+            seen.add(h)
+        combined.append(job)
+    kept = sum(1 for j in combined if j.get("source") not in refreshed)
+    return combined, kept
+
+
 _browser_ok: bool | None = None
 
 
@@ -209,14 +230,22 @@ def main() -> None:
             print(f"  ERR {source_name}: {e}")
             sources_failed += 1
 
-    # Write output
+    # Write output — merged with anything already collected today, so a single-source run or a
+    # source that fails this time never wipes jobs collected earlier today.
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     out_path = DATA_DIR / f"jobs_{today}.json"
-    out_path.write_text(
-        json.dumps(all_jobs, ensure_ascii=False, indent=2, default=str),
-        encoding="utf-8",
-    )
+    existing: list[dict] = []
+    if out_path.exists():
+        try:
+            existing = json.loads(out_path.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"ERROR: today's file {out_path.name} is unreadable ({e}) — not overwriting it.")
+            sys.exit(1)
+    final_jobs, kept = merge_with_today(existing, all_jobs)
+    tmp = out_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(final_jobs, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    tmp.replace(out_path)
 
     jobs_fetched = len(all_jobs) + duplicates
     print()
@@ -227,7 +256,9 @@ def main() -> None:
     print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {jobs_fetched:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
-    print(f"Jobs written:       {len(all_jobs):>6,}  ->  {out_path}")
+    if kept:
+        print(f"Kept from earlier:  {kept:>6,}  (today's jobs from sources not refreshed this run)")
+    print(f"Jobs in today file: {len(final_jobs):>6,}  ->  {out_path}")
     print("-" * 45)
 
 

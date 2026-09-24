@@ -35,7 +35,10 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22), relevance (E19).
      search: hours_old, job_type & is_remote, easy_apply", but both plugins pass `is_remote=True`
      and `hours_old=72`. Keep `hours_old`; Scout's keep filter already handles remote/Barcelona.
    - **Careerjet / InfoJobs**: both run, yet neither has any job in `jobs_master.json`. Replaying
-     their cached 2026-09-17 responses keeps 1 and 5 jobs. Find where they are lost. Careerjet
+     their cached 2026-09-17 responses keeps 1 and 5 jobs. Part of the cause is known: a
+     `--source infojobs_api` run on 09-17 overwrote that day's file (fixed — `run_jobs.py` now
+     merges into today's file), and its 5 jobs were restored into `jobs_2026-09-17.json`, so the
+     next merge should add them. Confirm, then find where Careerjet's job is lost. Careerjet
      returns mostly UK locations — check for a locale/country parameter. Read the 2026-09-17 daily
      file but don't modify it.
    - **Wellfound**: Cloudflare-protected (E8 notes); check it still works in a full run.

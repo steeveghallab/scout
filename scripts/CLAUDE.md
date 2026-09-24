@@ -30,9 +30,12 @@ decides whether it runs at all. Not meant to be run standalone.
 
 ## run_jobs.py — full passive run
 
-**Purpose:** run every working passive plugin and dump results to
-`data/raw_jobs/jobs_YYYY-MM-DD.json` (one file per day, overwritten on same-day reruns), ahead of
-`consolidate_jobs.py`.
+**Purpose:** run every passive plugin and save results to `data/raw_jobs/jobs_YYYY-MM-DD.json`
+(one file per day), ahead of `consolidate_jobs.py`. A later run the same day merges into that file
+(`merge_with_today()`): a source's earlier jobs are replaced only if it returned jobs this run, so a
+`--source` test run or a source that fails never wipes jobs collected earlier today. The file is
+written to a temp file and swapped in; an unreadable existing file stops the run instead of being
+overwritten. Tests: `tests/test_run_jobs_merge.py`.
 
 - Run: `python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]`
 - A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
