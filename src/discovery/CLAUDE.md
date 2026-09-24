@@ -2,7 +2,9 @@
 
 ## What this module does
 
-Fetches job postings from multiple sources (APIs + scrapers), normalizes them, deduplicates, and writes to the `jobs` table. All fetchers run in parallel during `scout search`.
+Fetches job postings from multiple sources (APIs + scrapers), normalizes them, and deduplicates.
+Every plugin runs under `scripts/run_jobs.py`, which writes the result to
+`data/raw_jobs/jobs_YYYY-MM-DD.json`. See root `CLAUDE.md` "Current implementation status".
 
 ## Plugin pattern
 
@@ -110,12 +112,13 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
 | `contact_name` | france_travail (`contact.nom`), usajobs (`AgencyContact[0].ContactName`, unverified field name) | `null` for all other sources. |
 | `contact_phone` | france_travail (`contact.telephone`), job_room_swiss (`jobContent.applyChannel.phoneNumber`), usajobs (`AgencyContact[0].ContactPhone`, unverified field name) | `null` for all other sources. |
 
-## deduplicator.py
+## Dedup
 
-- Checks `dedup_hash` against the `jobs` table UNIQUE constraint.
-- On collision: skip silently + increment counter.
+- Within a run: `compute_dedup_hash()` collision → skip silently + increment counter.
+- Across days: `scripts/consolidate_jobs.py` dedupes on `source` + `external_id` across all
+  `data/raw_jobs/jobs_YYYY-MM-DD.json` files (earliest occurrence wins) when it builds
+  `jobs_master.json`.
 - Print total skipped at end: "X duplicates skipped across all sources."
-- Dedup is cross-source and cross-run — checks full DB, not just current run.
 
 ---
 

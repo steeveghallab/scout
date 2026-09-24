@@ -1,19 +1,14 @@
 # src/discovery/sources/active — Active Track Company Discovery
 
-## Current status (2026-09-13)
+## Current status
 
-**2 real, working source plugins exist**, collected via a DB-free JSON script
+**2 real, working source plugins exist**, collected via a JSON script
 (`scripts/run_companies.py` → `data/raw_companies/companies_master.json`) — the same pattern as
-the passive track's `scripts/run_jobs.py`. This is a *different* pair of sources than the original
-3-source spec (`remote_es.py`, `curated_list.py`, `wellfound_active.py`, all DB/`active_targets`-
-table-oriented) — that spec is still 0/3 built and archived in full at `docs/full-tool-spec.md`
-§ "src/discovery/sources/active — Active Track Company Discovery". Treat that section as the
-target design for whenever the DB layer exists; this file describes what's actually running today.
+the passive track's `scripts/run_jobs.py`.
 
-Both were built 2026-09-13 after re-investigating two passive-track dead ends
-(`la_french_tech.py`, `licorne_society.py`) — see `docs/dead-sources.md`
-§ "Resolved — passive dead ends that led to a built ACTIVE-track source" for the
-full story of how each was found.
+Found by re-investigating two passive-track dead ends (`la_french_tech.py`, `licorne_society.py`)
+— see `docs/dead-sources.md` § "Resolved — passive dead ends that led to a built ACTIVE-track
+source" for the full story of how each was found.
 
 ## Plugin pattern (different from passive — no profile, no keep-filter)
 
@@ -46,9 +41,9 @@ file name is NOT date-stamped, unlike passive's 24h TTL — see `_base.py`'s doc
 | `licorne_society.py` | licornesociety.com "French unicorns" list | Static HTML scrape | core | 30 companies: name, valuation, description. No domain per entry (dedup falls back to normalized name). Only one of that site's several list pages is scraped so far (Web3, Made in France, Impact 40/120, Next40/FT120 lists exist at the same `/startup-lists/<slug>` pattern, not yet added). |
 | `frenchtech120.py` | frenchtech120.numeum.fr French Tech 120/Next40/Green20 directory | Static HTML scrape (looked JS-heavy, verified live it isn't — plain `requests` returns the same cards as a full Playwright render) | core | 263 companies across 8 pages: name, description, **website URL** (`domain` populated directly — no name-only fallback needed for this source), program/tech tags. Paginated via `?p=N`; stops when the page's own pagination widget reports no further pages. |
 
-Both verified live 2026-09-13 — see `docs/dead-sources.md` for the investigation trail.
+See `docs/dead-sources.md` for the investigation trail.
 
-## Dedup rule (resolves root CLAUDE.md's "Open questions" §1 for these two sources)
+## Dedup rule
 
 `scripts/run_companies.py` keys each record on `domain` (normalized) when present, else
 `normalize(name)`. Since `frenchtech120.py` always has a domain and `licorne_society.py` never
@@ -64,8 +59,6 @@ separate rows in `companies_master.json` if the names don't match exactly after 
 - The official `lafrenchtech.gouv.fr` directory or the other third-party trackers noted in
   `docs/dead-sources.md` (`lespepitestech.com`, `annuaire-startups.pro`) — not checked for
   scrape-friendliness yet.
-- Any DB write path — `data/raw_companies/companies_master.json` is the only output. Wiring this
-  into an `active_targets` table is part of the still-unbuilt full spec.
+- `data/raw_companies/companies_master.json` is the only output.
 - Contact lookup, outreach, or anything past "collect the company list" — out of scope per the
-  current legal-only/no-forced-enrichment policy (see root `CLAUDE.md` "Current implementation
-  status").
+  legal-only/no-forced-enrichment policy (see root `CLAUDE.md` "Current implementation status").

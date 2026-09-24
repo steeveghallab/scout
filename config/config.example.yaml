@@ -11,9 +11,6 @@ default_profile: SG
 profiles:
 
   SG:                          # Rename to anything — initials, role name, etc.
-    sender_name: ""            # Full name used in outreach email/LinkedIn templates
-    sender_email: ""           # Email address outreach is sent from
-    profile_summary: ""        # One-line pitch used in templates: {{ profile_summary }}
     keywords:                  # Search terms for job boards
       - "Product Operations"
       - "Delivery Manager"
@@ -36,22 +33,11 @@ profiles:
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR
-    followup_reminder_days: 7  # Days before flagging an unanswered outreach
-    outreach_targets:
-      titles:                  # Decision-maker job titles to look for
-        - ""
-      company_size_min: 0      # Minimum number of employees
-      company_size_max: 0      # Maximum number of employees (0 = no limit)
-      industries:              # Target industries
-        - ""
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
   #
   # profileB:
-  #   sender_name: ""
-  #   sender_email: ""
-  #   profile_summary: ""
   #   keywords:
   #     - ""
   #   languages:
@@ -61,14 +47,6 @@ profiles:
   #   salary_min_employee: 0
   #   salary_min_independent: 0
   #   salary_currency: EUR
-  #   followup_reminder_days: 7
-  #   outreach_targets:
-  #     titles:
-  #       - ""
-  #     company_size_min: 0
-  #     company_size_max: 0
-  #     industries:
-  #       - ""
 
 # ── PASSIVE TRACK: Job board APIs ───────────────────────────────────────────
 # Arbeitnow, Remotive, RemoteOK, Working Nomads: no credentials needed (open APIs)
@@ -103,50 +81,6 @@ teamtailor:
     - softonic     # factorial + travelperk return 404 — they don't use TeamTailor
                    # typeform excluded (already covered by greenhouse.py)
 
-# ── ACTIVE TRACK: Contact finding ───────────────────────────────────────────
-
-apollo:
-  api_key: ""      # Register free at apollo.io — 100 email credits/month, High-signal only
-
-snov:
-  client_id: ""
-  client_secret: ""   # 50-credit one-time trial only — use for verification, not bulk
-
-# QuickEnrich: no credentials needed (300 lookups/month, no login required)
-# Lusha: Chrome extension only — not integrated in CLI
-
-hunter:
-  api_key: ""      # 50 verifications/month free — hunter.io
-
-zerobounce:
-  api_key: ""      # 100 verifications/month free — zerobounce.net
-
-dropcontact:
-  api_key: ""      # France-focused B2B enrichment — dropcontact.com (layer 6 verification for FR)
-
-kaspr:
-  api_key: ""      # EU-focused contact enrichment — kaspr.io (layer 6 verification for EU)
-
-# ── EMAIL OUTREACH ───────────────────────────────────────────────────────────
-# Note: sender address per outreach is taken from the active profile's sender_email
-
-email:
-  smtp_host: smtp.gmail.com
-  smtp_port: 587
-  password: ""            # Gmail App Password — NOT your main Gmail password
-  alert_recipient: ""     # Address to receive run-summary alerts
-  send_max_per_run: 20    # Hard cap on real outreach sends per `scout` invocation
-  send_gap_seconds: [45, 90]  # Random pause between sends — [min, max]
-  # sender_email per outreach comes from the active profile; it MUST be the
-  # authenticated Gmail account or a verified Gmail "Send As" alias, or mail is spam-filed.
-
-# ── VERIFICATION ────────────────────────────────────────────────────────────
-
-verification:
-  smtp_probe: false   # Email-verifier layers 2 and 7 (live SMTP probing). Off by default —
-                      # SMTP probes hurt sender reputation and fail against Google/Microsoft.
-                      # Enable only from a throwaway IP.
-
 # ── NETWORK ─────────────────────────────────────────────────────────────────
 
 network:
@@ -156,12 +90,8 @@ network:
   max_pages_per_source: 5   # Page cap per source on a normal run (only --historical exceeds it)
   scraper_delay_seconds: 2  # Politeness delay between requests to the same scraped domain
 
-# ── CACHE + DATABASE ─────────────────────────────────────────────────────────
+# ── CACHE ───────────────────────────────────────────────────────────────────
 
 cache:
   ttl_passive_hours: 24
   ttl_active_days: 7
-  ttl_contacts_days: 30
-
-database:
-  path: data/scout.db

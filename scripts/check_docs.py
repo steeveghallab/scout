@@ -27,7 +27,6 @@ ACTIVE_DIR = ROOT / "src" / "discovery" / "sources" / "active"
 ROOT_CLAUDE = ROOT / "CLAUDE.md"
 DISCOVERY_CLAUDE = ROOT / "src" / "discovery" / "CLAUDE.md"
 DEAD_SOURCES = ROOT / "docs" / "dead-sources.md"
-FULL_TOOL_SPEC = ROOT / "docs" / "full-tool-spec.md"
 PLUGIN_HISTORY_ARCHIVE = ROOT / "docs" / "source-research" / "plugin-history-archive.md"
 
 findings: list[str] = []
@@ -68,7 +67,6 @@ def check_cross_references():
     not every §-ref anywhere else in the file — a file can legitimately reference
     multiple different docs with their own §-refs in different places."""
     targets = {
-        "docs/full-tool-spec.md": real_headings(FULL_TOOL_SPEC),
         "docs/dead-sources.md": real_headings(DEAD_SOURCES),
         "docs/source-research/plugin-history-archive.md": real_headings(PLUGIN_HISTORY_ARCHIVE),
     }

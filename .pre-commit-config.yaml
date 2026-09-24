@@ -5,10 +5,10 @@ repos:
   - repo: local
     hooks:
       - id: block-secrets
-        name: Block committing config/config.yaml or *.db
+        name: Block committing config/config.yaml
         entry: python scripts/block_secrets.py
         language: system
-        files: '(^config/config\.yaml$|\.db$)'
+        files: '^config/config\.yaml$'
         pass_filenames: false
 
       - id: check-docs

@@ -31,16 +31,6 @@ make sense, not just does it reference real things), use `/check-structure`.
       signature, cache rules)
 - [ ] `src/discovery/sources/active/CLAUDE.md` — if the active-track shared helpers changed
 - [ ] Root `CLAUDE.md` — if CLI commands, orchestration flow, or constraints changed
-- [ ] Relevant sub-CLAUDE.md (e.g. `src/pipeline/CLAUDE.md`, `src/contacts/CLAUDE.md`) — most of
-      these are currently short "not built" stubs; if the change is to the archived spec rather
-      than to real code, edit `docs/full-tool-spec.md` instead
-
-## After any DB or schema change (currently: not applicable — no DB exists yet)
-
-- [ ] `src/db/CLAUDE.md` is a stub; the schema spec lives in `docs/full-tool-spec.md` § "src/db —
-      Database Layer" — edit that instead until the DB is actually built
-- [ ] `migrations/versions/` — Alembic migration created (never `create_all()`), once this
-      applies again
 
 ## After any change to what actually runs today (`scripts/*.py`)
 

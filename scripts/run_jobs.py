@@ -1,5 +1,5 @@
 """
-scripts/run_jobs.py — DB-free full run.
+scripts/run_jobs.py — full passive run.
 
 Runs all working passive plugins and writes data/raw_jobs/jobs_YYYY-MM-DD.json.
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
@@ -47,7 +47,7 @@ def load_plugins() -> list[tuple]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run passive plugins — no DB required.")
+    parser = argparse.ArgumentParser(description="Run passive plugins.")
     parser.add_argument("--profile", help="Profile name from config.yaml")
     parser.add_argument("--include-experimental", action="store_true",
                         help="Also run experimental-tier sources")

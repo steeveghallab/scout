@@ -8,20 +8,15 @@ Run the following steps in order. Be thorough but concise in your report.
 Read every CLAUDE.md in the project:
 - `CLAUDE.md` (root)
 - `config/CLAUDE.md`
-- `src/db/CLAUDE.md`
+- `docs/CLAUDE.md`
+- `scripts/CLAUDE.md`
 - `src/discovery/CLAUDE.md`
 - `src/discovery/sources/active/CLAUDE.md`
-- `src/contacts/CLAUDE.md`
-- `src/intelligence/CLAUDE.md`
-- `src/pipeline/CLAUDE.md`
-- `src/outreach/CLAUDE.md`
-- `src/notifications/CLAUDE.md`
-- `src/reminders/CLAUDE.md`
-- `src/export/CLAUDE.md`
 - `src/source_finder/CLAUDE.md` (deferred — flag if its DEFERRED banner is gone)
-- `templates/CLAUDE.md`
 
-If any of these files is missing, flag it immediately.
+If any of these files is missing, flag it immediately. `src/db/`, `src/contacts/`,
+`src/outreach/`, `src/pipeline/`, `src/notifications/`, `src/reminders/`, `src/export/`,
+`src/intelligence/`, and `templates/` do not exist and are not expected to.
 
 ## Step 2 — Scan the actual file system
 
@@ -54,7 +49,7 @@ item is done (e.g. `requirements.txt` pinned, `env.py` wired), it should move ou
 
 ## Step 5 — Check sub-CLAUDE.md completeness
 
-For each module folder that exists on disk (`src/db/`, `src/discovery/`, etc.):
+For each module folder that exists on disk (`src/discovery/`, `src/source_finder/`, etc.):
 - Does it have a `CLAUDE.md`?
 - Does the CLAUDE.md cover all files that exist in that folder?
 

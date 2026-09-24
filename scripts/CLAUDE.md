@@ -1,13 +1,12 @@
 # scripts — Standalone repo utilities (NOT part of the `scout` package)
 
 **`data/analysis/` is gitignored; `data/raw_jobs/` and `data/raw_companies/` are committed**
-(temporary exception, 2026-09-12/13) so collected data syncs between the user's two laptops via
-git until a real sync/DB solution exists. See root `CLAUDE.md` rule 10.
+so collected data syncs between the user's two laptops via git. See root `CLAUDE.md` rule 8.
 
 ## check_docs.py — deterministic documentation consistency checker
 
 **Purpose:** catch the mechanically-checkable class of doc drift automatically — stale plugin
-counts, dangling `§`-heading cross-references to `docs/full-tool-spec.md`/`docs/dead-sources.md`/
+counts, dangling `§`-heading cross-references to `docs/dead-sources.md`/
 `docs/source-research/plugin-history-archive.md`, leftover live status-table rows for deleted
 plugins, module folders missing a `CLAUDE.md`, plugins missing `SOURCE_NAME`/`SOURCE_TIER`, and
 `docs/update-checklist.md` referencing a file that doesn't exist. Pure stdlib, no network, no LLM
@@ -25,24 +24,24 @@ prose is still accurate, only whether counts and references resolve.
 ## block_secrets.py — pre-commit hook body
 
 **Purpose:** the actual check run by the `block-secrets` pre-commit hook when `config/config.yaml`
-or a `*.db` file is staged (via `git add -f`, since `.gitignore` already blocks a plain `git add`).
+is staged (via `git add -f`, since `.gitignore` already blocks a plain `git add`).
 Always exits 1 when invoked — the hook's `files` pattern in `.pre-commit-config.yaml` is what
 decides whether it runs at all. Not meant to be run standalone.
 
-## run_jobs.py — DB-free full run
+## run_jobs.py — full passive run
 
-**Purpose:** run every working passive plugin outside the DB/writer pipeline and dump results to
-`data/raw_jobs/jobs_YYYY-MM-DD.json` (one file per day, overwritten on same-day reruns). Used to
-build up raw job data ahead of `consolidate_jobs.py` without touching `scout.db`.
+**Purpose:** run every working passive plugin and dump results to
+`data/raw_jobs/jobs_YYYY-MM-DD.json` (one file per day, overwritten on same-day reruns), ahead of
+`consolidate_jobs.py`.
 
 - Run: `python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]`
-- Respects the same cache TTL and per-source page cap as `scout search`
+- Respects the cache TTL and per-source page cap described in `src/discovery/CLAUDE.md`
 
-## run_companies.py — active-track company collection, DB-free
+## run_companies.py — active-track company collection
 
 **Purpose:** run every active-track source plugin (`src/discovery/sources/active/*.py`) and
 upsert results into `data/raw_companies/companies_master.json`, deduped by domain (when known)
-else normalized company name. Built 2026-09-13 — see `src/discovery/sources/active/CLAUDE.md`
+else normalized company name. See `src/discovery/sources/active/CLAUDE.md`
 and `docs/dead-sources.md` § "Resolved" for how the two current sources (licorne_society,
 frenchtech120) were found.
 

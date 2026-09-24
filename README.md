@@ -1,6 +1,9 @@
 # Scout
 
-Personal Python CLI tool for market research and pipeline tracking. Two tracks run on every `scout search` call.
+Personal Python tool for market research: finding job postings (passive track) and companies to
+target directly (active track). Storage is flat JSON files, checked into git so they sync between
+the user's two laptops. There is no unified `scout` CLI today; each track is run as a standalone
+script.
 
 ---
 
@@ -24,196 +27,92 @@ cd scout
 # 2. Install all required Python packages
 pip install -r requirements.txt
 
-# 3. Install the CLI tool itself
-pip install -e .
-
-# 4. Copy the config template
+# 3. Copy the config template
 copy config\config.example.yaml config\config.yaml
 ```
 
-Then open `config\config.yaml` in any text editor and fill in your API keys.
+Then open `config\config.yaml` in any text editor and fill in your API keys and profile details.
+The scripts below read `config.yaml` directly.
+
+Optional (only if you plan to change code, not just run it):
 
 ```bash
-# 5. Initialize the database and test all API keys
-scout init
-```
-
-If everything is green, you're ready to go.
-
----
-
-## Daily use
-
-```bash
-# Check everything is healthy before running
-scout status
-
-# Run a full search
-scout search
-
-# Run a quick test first (3 results per source, nothing saved)
-scout search --test
-
-# Check for overdue follow-ups
-scout reminders
+pip install -r requirements-dev.txt   # adds pytest
+pip install pre-commit && pre-commit install   # activates the doc-consistency + secrets hooks
 ```
 
 ---
 
-## Discovery commands
+## Daily use — passive track (job postings)
 
 ```bash
-# Full search — all sources, all tracks
-scout search
+# Full run — every core + best_effort source — writes data/raw_jobs/jobs_YYYY-MM-DD.json
+python scripts/run_jobs.py
 
-# Test run — 3 results per source, no database writes
-scout search --test
+# Merge all daily files into one deduped, sorted master file
+python scripts/consolidate_jobs.py
 
-# Search one specific source only
-scout search --source adzuna --test
-scout search --source france_travail --test
-scout search --source infojobs --test
+# Test one source in isolation before trusting it in a full run
+python scripts/run_jobs.py --source adzuna
 
-# Force re-fetch even if cache is still fresh
-scout search --refresh
+# Also run the fragile/anti-bot experimental-tier sources (off by default)
+python scripts/run_jobs.py --include-experimental
 
-# Fetch historical data (up to 24 months back — will ask for confirmation)
-scout search --historical
+# Ignore cache and re-fetch everything
+python scripts/run_jobs.py --refresh
 
-# Search for a specific profile
-scout search --profile SG
+# Use a specific profile
+python scripts/run_jobs.py --profile SG
 ```
+
+Run `run_jobs.py` then `consolidate_jobs.py` — that pair is the whole passive-track pipeline.
+`data/raw_jobs/jobs_master.json` is the result you actually read.
+
+---
+
+## Daily use — active track (companies)
+
+```bash
+# Full run — writes/updates data/raw_companies/companies_master.json
+python scripts/run_companies.py
+
+# Test one source in isolation
+python scripts/run_companies.py --source frenchtech120
+
+# Ignore cache and re-fetch
+python scripts/run_companies.py --refresh
+```
+
+No daily-file + consolidate step here — active sources have a 7-day cache TTL and write straight
+to the one master file.
 
 ---
 
 ## Viewing results
 
-```bash
-# List all entries
-scout list
-
-# List with filters
-scout list --status saved
-scout list --profile SG --status applied
-
-# See full details of one entry (use the ID from scout list)
-scout view 42
-
-# Update status or notes
-scout update 42
-
-# List active pipeline (companies you're targeting)
-scout active list
-scout active list --status target
-```
-
----
-
-## Company commands
+There is no `scout list`/`scout view` yet — read the JSON files directly, or generate a quick
+spreadsheet view:
 
 ```bash
-# List all companies
-scout companies list
-
-# Top 10 companies by signal
-scout companies top
-
-# High-signal companies only
-scout companies list --signal high
-
-# See all details for one company
-scout companies view 15
+# One-off: jobs_master.json -> data/analysis/jobs_master_overview.xlsx (Jobs + Summary sheets)
+python scripts/export_jobs_xlsx.py
 ```
 
----
-
-## Contact commands
-
-```bash
-# List all contacts
-scout contact list
-
-# Contacts for a specific company
-scout contact list --company 15
-
-# See full contact history
-scout contact view 8
-
-# Look up contacts for a company on demand
-scout contact lookup 15
-
-# Add a contact manually
-scout contact add
-
-# Edit a contact
-scout contact update 8
-
-# Full interaction history for a contact
-scout contact timeline 8
-```
-
----
-
-## Outreach commands
-
-```bash
-# Send an email to a contact (will show preview before sending)
-scout outreach email 8
-
-# Test mode — shows the email without sending
-scout outreach email 8 --test
-
-# LinkedIn message (drafts it and opens your browser)
-scout outreach linkedin 8
-
-# Test mode — shows the draft without opening browser
-scout outreach linkedin 8 --test
-
-# Log a reply you received
-scout log-reply 24
-```
-
----
-
-## Active pipeline commands
-
-```bash
-# Move a company to the next stage
-scout active move 5 "Outreach sent"
-scout active move 5 "Reply received"
-scout active move 5 "Meeting"
-
-# Add a company to the active pipeline manually
-scout active add 15
-
-# Promote a record's company into the active pipeline
-scout promote 42
-```
+`export_jobs_xlsx.py` needs `openpyxl`, which isn't in `requirements.txt` (install it ad hoc —
+it's not part of the daily pipeline).
 
 ---
 
 ## Source management
 
-> **Deferred (post-v1).** `scout sources discover` is designed but not built yet.
-> Add new sources manually for now — see `src/discovery/CLAUDE.md`.
+> **Deferred (post-v1).** Automated source discovery (`src/source_finder/`) is designed but not
+> built. Add new sources by hand for now — one plugin file per source in
+> `src/discovery/sources/{passive,active}/`. See `src/discovery/CLAUDE.md`.
 
----
-
-## Export and utilities
+To probe candidate sources before building a plugin for them:
 
 ```bash
-# Export everything to CSV files
-scout export
-
-# Export for a specific profile only
-scout export --profile SG
-
-# List CV versions available
-scout cv list
-
-# Check overdue follow-ups
-scout reminders
-scout reminders --profile SG
+python scripts/check_sources.py
 ```
 
 ---
@@ -227,48 +126,33 @@ When working inside Claude Code, type this slash command to audit the project:
 ```
 
 This will:
-- Compare the actual files on disk against the spec
+- Compare the actual files on disk against the documentation
 - Flag missing or unexpected files
 - Update CLAUDE.md files for any clear factual changes
 - Propose improvements for your review
 
 ---
 
-## Common flags (work on most commands)
+## Common flags (passive + active scripts)
 
 | Flag | What it does |
 |---|---|
-| `--profile SG` | Use the `SG` profile (the default profile) |
-| `--test` | Dry run — shows output but saves nothing |
+| `--profile SG` | Use the `SG` profile (passive track only; the default profile) |
 | `--source <name>` | Run one specific source only |
-| `--include-experimental` | Also run experimental-tier sources (off by default) |
+| `--include-experimental` | Also run experimental-tier sources (off by default, passive track only) |
 | `--refresh` | Ignore cache, re-fetch everything |
-| `--status <value>` | Filter by pipeline status |
-| `--signal high` | Filter companies by signal |
-
----
-
-## Pipeline status values
-
-**Passive:** `saved` → `applied` → `interview` → `offer` → `rejected`
-
-**Active targets:** `target` → `outreach sent` → `reply received` → `meeting` → `opportunity`
 
 ---
 
 ## Troubleshooting
 
-**"command not found: scout"**
-Run `pip install -e .` again from inside the `scout/` folder.
-
-**"config.yaml not found"**
+**"Config not found" / `FileNotFoundError`**
 Run `copy config\config.example.yaml config\config.yaml` and fill in your API keys.
 
-**"database not initialized"**
-Run `scout init` first.
-
 **A source returns 0 results**
-Run `scout search --source <name> --test` to test that source alone. Check if the API key is set in config.yaml.
+Run `python scripts/run_jobs.py --source <name>` to test that source alone. Check if the API key
+is set in `config.yaml`. "0 results, no error" often means a wrong field name, not an empty
+source — see `src/discovery/CLAUDE.md`.
 
 **SSL errors on every source (`certificate verify failed: unable to get local issuer certificate`)**
 This happens on corporate networks where a proxy intercepts TLS connections (e.g. ALPEGA).

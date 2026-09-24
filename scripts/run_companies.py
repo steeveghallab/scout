@@ -1,5 +1,5 @@
 """
-scripts/run_companies.py — active-track company collection, DB-free.
+scripts/run_companies.py — active-track company collection.
 
 Runs every active-track source plugin (src/discovery/sources/active/*.py) and
 upserts results into data/raw_companies/companies_master.json, deduped by
@@ -68,7 +68,7 @@ def load_master() -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run active-track company sources — no DB required.")
+    parser = argparse.ArgumentParser(description="Run active-track company sources.")
     parser.add_argument("--source", metavar="NAME", help="Run only this one source")
     parser.add_argument("--refresh", action="store_true", help="Bypass cache — force re-fetch")
     args = parser.parse_args()
