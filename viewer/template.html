@@ -7,14 +7,33 @@
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --border: #dde1e6; --text: #1a1d23;
     --muted: #6b7280; --accent: #2563eb; --accent-bg: #eff6ff;
+    --row-hover: #fafbfc; --th-bg: #fafbfc;
     --saved: #6b7280; --applied: #2563eb; --interview: #d97706;
     --offer: #16a34a; --rejected: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14161a; --panel: #1c1f24; --border: #2c3038; --text: #e7e9ec;
+      --muted: #9aa1ab; --accent: #5b9dff; --accent-bg: #17253f;
+      --row-hover: #22262c; --th-bg: #191c21;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --panel: #1c1f24; --border: #2c3038; --text: #e7e9ec;
+    --muted: #9aa1ab; --accent: #5b9dff; --accent-bg: #17253f;
+    --row-hover: #22262c; --th-bg: #191c21;
   }
   * { box-sizing: border-box; }
   body {
     font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     background: var(--bg); color: var(--text); margin: 0; padding: 20px;
   }
+  .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .theme-toggle {
+    padding: 6px 12px; border: 1px solid var(--border); border-radius: 99px;
+    background: var(--panel); color: var(--text); cursor: pointer; font-size: 13px;
+  }
+  .theme-toggle:hover { background: var(--row-hover); }
   h1 { font-size: 20px; margin: 0 0 4px; }
   .meta { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
   .filters {
@@ -35,11 +54,11 @@
   table { width: 100%; border-collapse: collapse; background: var(--panel);
           border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
-  th { background: #fafbfc; font-size: 12px; text-transform: uppercase; color: var(--muted);
+  th { background: var(--th-bg); font-size: 12px; text-transform: uppercase; color: var(--muted);
        letter-spacing: .03em; cursor: pointer; user-select: none; }
   th:hover { color: var(--text); }
   tr:last-child td { border-bottom: none; }
-  tr:hover td { background: #fafbfc; }
+  tr:hover td { background: var(--row-hover); }
   .job-title { font-weight: 600; }
   .job-title a { color: var(--text); text-decoration: none; }
   .job-title a:hover { color: var(--accent); text-decoration: underline; }
@@ -63,12 +82,15 @@
     padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;
     background: var(--panel); cursor: pointer; font-size: 13px; color: var(--muted);
   }
-  .clear-btn:hover { background: #fafbfc; color: var(--text); }
+  .clear-btn:hover { background: var(--row-hover); color: var(--text); }
 </style>
 </head>
 <body>
 
-<h1>Scout — Job Viewer</h1>
+<div class="header-row">
+  <h1>Scout — Job Viewer</h1>
+  <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
+</div>
 <div class="meta">Generated __GENERATED_AT__ · read-only snapshot of data/scout.db — re-run <code>scripts/generate_viewer.py</code> for fresh data</div>
 
 <div class="filters">
@@ -131,6 +153,23 @@ const els = {
 
 let sortKey = 'date_found';
 let sortDir = -1;
+
+// Theme: respects the OS preference by default, remembers an explicit override per-browser.
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+}
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('scout-viewer-theme'); } catch (e) { /* private mode etc. */ }
+  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (systemDark ? 'dark' : 'light'));
+})();
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('scout-viewer-theme', next); } catch (e) { /* ignore */ }
+});
 
 // Populate profile dropdown from actual data
 const profiles = [...new Set(JOBS.map(j => j.profile).filter(Boolean))].sort();
