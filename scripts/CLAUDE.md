@@ -17,7 +17,7 @@ prose is still accurate, only whether counts and references resolve.
 - Run: `python scripts/check_docs.py` (prints findings, always exits 0) or
   `python scripts/check_docs.py --strict` (exits 1 on any finding — what the pre-commit hook uses)
 - Wired into `.pre-commit-config.yaml` — runs automatically on every commit once
-  `pip install pre-commit && pre-commit install` has been run once per clone/laptop. Both hooks
+  `pip install pre-commit && pre-commit install` has been run once per clone/laptop. All hooks
   use `language: system` and invoke a bare `python` — assumes `python` (not `python3`) resolves
   on PATH, true on both of the user's Windows laptops as of 2026-09-13.
 
@@ -34,7 +34,9 @@ decides whether it runs at all. Not meant to be run standalone.
 `data/raw_jobs/jobs_YYYY-MM-DD.json` (one file per day, overwritten on same-day reruns), ahead of
 `consolidate_jobs.py`.
 
-- Run: `python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]`
+- Run: `python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]`
+- A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
+  otherwise the summary lists them as skipped (no browser)
 - Respects the cache TTL and per-source page cap described in `src/discovery/CLAUDE.md`
 
 ## run_companies.py — active-track company collection
@@ -52,13 +54,24 @@ frenchtech120) were found.
 
 ## consolidate_jobs.py — daily-file merger
 
-**Purpose:** Scan `data/raw_jobs/jobs_YYYY-MM-DD.json` files, deduplicate on `source + external_id`
-(earliest occurrence wins), and write `data/raw_jobs/jobs_master.json` sorted by `date_found` descending.
+**Purpose:** add the daily `data/raw_jobs/jobs_YYYY-MM-DD.json` files to the existing
+`data/raw_jobs/jobs_master.json` (dedup on `source + external_id`, earliest sighting kept, sorted by
+`date_found` descending), then move every merged daily file older than today into
+`data/raw_jobs/archived/<YYYY-MM-DD>/`. Today's file stays until the first merge after today.
 
-- No flags. Run: `python scripts/consolidate_jobs.py`
-- Prints: files read, total records, duplicates removed, written count, top 5 sources by count
-- Skips unparseable files with a warning; overwrites `jobs_master.json` silently
-- Idempotent — same output on repeated runs
+- Run: `python scripts/consolidate_jobs.py`
+- `--rebuild` recreates `jobs_master.json` from `archived/jobs_master_baseline.json` + every
+  archived and current daily file. It refuses to write if the result would have fewer jobs than
+  the current master.
+- `archived/jobs_master_baseline.json` is written once, on the first merge: the master's jobs that
+  no daily file contains. Never delete it — `--rebuild` depends on it.
+- The master is written to a temp file and swapped in, so a crash never leaves it half-written.
+- The archive never overwrites: an identical file is dropped, a different one is stored as
+  `jobs_<date>_2.json`.
+- Unreadable daily files are skipped with a warning and left in place, not archived.
+- Prints: baseline notice (first run only), files merged, jobs before/after, duplicates, archived
+  files, top 5 sources.
+- Tests: `tests/test_consolidate.py`
 
 ## export_jobs_xlsx.py — ad hoc jobs overview
 
@@ -96,8 +109,29 @@ copied into the DB — see `src/db.py`'s module docstring.
 local `.db` from that dump, backing up any existing local file to `data/scout.db.bak.<timestamp>`
 first — it never silently overwrites.
 
-- Run `db_dump.py` before switching laptops or ending a session, then commit + push the dump.
-- Run `db_restore.py` after `git pull` on the other laptop, before making any changes there.
+- `db_dump.py` runs before every commit: the `db-dump` pre-commit hook calls `db_dump.py --hook`
+  (no database on this laptop → passes; dump changed → the commit stops once, `git add
+  data/scout_dump.sql` and commit again). `daily.py` runs it before its own commit.
+- `db_dump.py` refuses (exit 1, nothing written) when `db.sync_status()` is `remote_newer`,
+  `conflict` or `unknown`, and prints the two ways out. `--force` writes anyway — only when the
+  user chooses to keep this laptop's version.
+- `db_restore.py` after `git pull` on the other laptop, before making changes. It records the
+  restored dump's hash in `data/scout.db.sync`.
+- Tests: `tests/test_db_sync.py`
+
+## daily.py — the whole daily routine in one command
+
+**Purpose:** run every step in order and commit the results. Order: sync check (auto-restore when
+the dump in git is newer and this laptop has no local changes; stop on `conflict`/`unknown`) →
+`run_jobs.py` → `consolidate_jobs.py` → `build_jobs_db.py` → `run_companies.py` →
+`generate_viewer.py` (only if the script exists on this branch) → `db_dump.py` → commit.
+
+- Run: `python scripts/daily.py [--profile SG] [--no-commit] [--dry-run]`
+- Stops at the first step that exits non-zero, names it, and commits nothing.
+- Commits only the changed files under `data/raw_jobs/`, `data/raw_companies/` and
+  `data/scout_dump.sql` (listed with `--no-renames`, so both halves of an archive move land in the
+  same commit), even if other changes are staged. Message: `Daily run <date>: <N> jobs in master`.
+  Commits on the current branch. Never pushes.
 
 ---
 

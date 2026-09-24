@@ -1,71 +1,201 @@
 """
-Merge all data/raw_jobs/jobs_YYYY-MM-DD.json files into data/raw_jobs/jobs_master.json.
-Deduplication key: source + external_id (earliest date_found wins).
-Output sorted by date_found descending.
+Merge daily data/raw_jobs/jobs_YYYY-MM-DD.json files into data/raw_jobs/jobs_master.json,
+then move every merged daily file older than today into data/raw_jobs/archived/<date>/.
+
+- The merge starts from the existing jobs_master.json and adds the daily files still in
+  data/raw_jobs/. Deduplication key: source + external_id (the earliest sighting is kept).
+- Today's file stays in place — a second run today rewrites it — and is archived on the first
+  merge after today.
+- jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
+  half-written master.
+- --rebuild recreates jobs_master.json from scratch using every archived and current daily file.
+
+Output is sorted by date_found, newest first.
+
+Usage:
+    python scripts/consolidate_jobs.py
+    python scripts/consolidate_jobs.py --rebuild
 """
+import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent.parent / "data" / "raw_jobs"
-MASTER_FILE = DATA_DIR / "jobs_master.json"
-DATE_PATTERN = re.compile(r"^jobs_\d{4}-\d{2}-\d{2}\.json$")
+DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")
+BASELINE_NAME = "jobs_master_baseline.json"
 
 
-def load_daily_files():
-    files = sorted(
-        f for f in DATA_DIR.iterdir()
-        if f.is_file() and DATE_PATTERN.match(f.name)
-    )
-    return files
+class RebuildWouldLoseJobs(Exception):
+    pass
 
 
-def main():
-    files = load_daily_files()
-    if not files:
-        print("No jobs_YYYY-MM-DD.json files found in data/")
-        sys.exit(0)
+def _daily_files(folder: Path) -> list[Path]:
+    return sorted(f for f in folder.iterdir() if f.is_file() and DATE_PATTERN.match(f.name))
 
-    seen = {}      # (source, external_id) -> record
+
+def _archived_files(archive_dir: Path) -> list[Path]:
+    if not archive_dir.exists():
+        return []
+    return sorted(f for d in archive_dir.iterdir() if d.is_dir() for f in _daily_files(d))
+
+
+def _key(rec: dict) -> tuple:
+    return (rec.get("source"), rec.get("external_id"))
+
+
+def _archive(src: Path, archive_dir: Path) -> Path:
+    """Move a daily file into archive_dir/<date>/. Never overwrites: an identical file already
+    there just removes the source; a different one is stored with a _2, _3… suffix."""
+    file_date = DATE_PATTERN.match(src.name).group(1)
+    dest_dir = archive_dir / file_date
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / src.name
+    if dest.exists():
+        if dest.read_bytes() == src.read_bytes():
+            src.unlink()
+            return dest
+        n = 2
+        while (dest_dir / f"{src.stem}_{n}.json").exists():
+            n += 1
+        dest = dest_dir / f"{src.stem}_{n}.json"
+    src.replace(dest)
+    return dest
+
+
+def _load(path: Path) -> list[dict]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _ensure_baseline(master_file: Path, data_dir: Path, archive_dir: Path) -> int | None:
+    """Once: save the master's jobs that no daily file contains (their daily files were lost),
+    so --rebuild can always reproduce the full master. Returns records saved, or None if the
+    baseline already exists or there's no master yet."""
+    baseline = archive_dir / BASELINE_NAME
+    if baseline.exists() or not master_file.exists():
+        return None
+    daily_keys = set()
+    for f in _archived_files(archive_dir) + _daily_files(data_dir):
+        try:
+            daily_keys.update(_key(r) for r in _load(f))
+        except Exception:
+            pass
+    only_in_master = [r for r in _load(master_file) if _key(r) not in daily_keys]
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    baseline.write_text(json.dumps(only_in_master, ensure_ascii=False, indent=2), encoding="utf-8")
+    return len(only_in_master)
+
+
+def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
+    master_file = data_dir / "jobs_master.json"
+    archive_dir = data_dir / "archived"
+    baseline_saved = _ensure_baseline(master_file, data_dir, archive_dir)
+
+    seen: dict[tuple, dict] = {}
+    if rebuild:
+        baseline = archive_dir / BASELINE_NAME
+        if baseline.exists():
+            for rec in _load(baseline):
+                seen.setdefault(_key(rec), rec)
+        sources = _archived_files(archive_dir) + _daily_files(data_dir)
+        # Oldest first so the earliest sighting wins, same as a normal merge.
+        sources.sort(key=lambda f: DATE_PATTERN.match(f.name).group(1))
+    else:
+        if master_file.exists():
+            for rec in json.loads(master_file.read_text(encoding="utf-8")):
+                seen.setdefault(_key(rec), rec)
+        sources = _daily_files(data_dir)
+    master_before = 0 if rebuild else len(seen)
+
     total = 0
     duplicates = 0
-
-    for f in files:
+    merged_files: list[Path] = []
+    for f in sources:
         try:
             records = json.loads(f.read_text(encoding="utf-8"))
         except Exception as e:
-            print(f"WARNING: skipping {f.name} — {e}")
+            print(f"WARNING: skipping unreadable {f.name} — {e} (left in place, not archived)")
             continue
-
+        merged_files.append(f)
         for rec in records:
             total += 1
-            key = (rec.get("source"), rec.get("external_id"))
-            if key in seen:
+            k = _key(rec)
+            if k in seen:
                 duplicates += 1
             else:
-                seen[key] = rec
+                seen[k] = rec
 
-    merged = sorted(
-        seen.values(),
-        key=lambda r: r.get("date_found") or "",
-        reverse=True,
-    )
+    merged = sorted(seen.values(), key=lambda r: r.get("date_found") or "", reverse=True)
 
-    MASTER_FILE.write_text(
-        json.dumps(merged, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    if rebuild and master_file.exists():
+        current = len(_load(master_file))
+        if len(merged) < current:
+            raise RebuildWouldLoseJobs(
+                f"Rebuild would produce {len(merged):,} jobs but the current master has "
+                f"{current:,} — master left unchanged.")
 
-    file_names = ", ".join(f.name for f in files)
-    written = len(merged)
-    print(f"Files read: {len(files)} ({file_names})")
-    print(f"Total records: {total:,}")
-    print(f"Duplicates removed: {duplicates:,}")
-    print(f"Written: {MASTER_FILE} ({written:,} jobs)")
+    tmp = master_file.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, master_file)
 
-    source_counts = Counter(r.get("source") for r in merged)
+    archived: list[Path] = []
+    for f in merged_files:
+        if f.parent != data_dir:
+            continue  # already in the archive (rebuild)
+        file_date = date.fromisoformat(DATE_PATTERN.match(f.name).group(1))
+        if file_date < today:
+            archived.append(_archive(f, archive_dir))
+
+    return {
+        "baseline_saved": baseline_saved,
+        "files_read": [f.name for f in merged_files],
+        "master_before": master_before,
+        "records_read": total,
+        "duplicates": duplicates,
+        "master_after": len(merged),
+        "archived": archived,
+        "merged": merged,
+        "master_file": master_file,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Merge daily job files into jobs_master.json and archive them.")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="Recreate jobs_master.json from every archived and current daily file")
+    args = parser.parse_args()
+
+    if not DATA_DIR.exists():
+        print(f"No {DATA_DIR} folder found.")
+        sys.exit(0)
+
+    try:
+        result = consolidate(DATA_DIR, date.today(), rebuild=args.rebuild)
+    except RebuildWouldLoseJobs as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+
+    if result["baseline_saved"] is not None:
+        print(f"Saved {result['baseline_saved']:,} jobs that exist only in the master to "
+              f"archived/{BASELINE_NAME} (one-time, used by --rebuild)")
+    if not result["files_read"] and not args.rebuild:
+        print("No new daily files to merge.")
+    print(f"Files merged: {len(result['files_read'])} ({', '.join(result['files_read']) or '-'})")
+    if not args.rebuild:
+        print(f"Jobs in master before: {result['master_before']:,}")
+    print(f"Records read: {result['records_read']:,}")
+    print(f"Duplicates skipped: {result['duplicates']:,}")
+    print(f"Jobs in master now: {result['master_after']:,}  ->  {result['master_file']}")
+    if result["archived"]:
+        print(f"Archived {len(result['archived'])} file(s):")
+        for p in result["archived"]:
+            print(f"  {p.relative_to(DATA_DIR)}")
+
+    source_counts = Counter(r.get("source") for r in result["merged"])
     print("\nTop 5 sources:")
     for source, count in source_counts.most_common(5):
         print(f"  {source}: {count:,}")

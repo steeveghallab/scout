@@ -19,7 +19,10 @@ class BaseSource(ABC):
         self.cache_dir = Path(config.get("cache_dir", "cache/passive"))
         self.timeout_api = net.get("timeout_api", 10)
         self.timeout_scraper = net.get("timeout_scraper", 15)
-        self.max_pages = net.get("max_pages_per_source", 5)
+        # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
+        # It exists because some sites ignore the page number and keep serving page 1.
+        self.max_pages = net.get("max_pages_per_source", 20)
+        self._description_cache: dict[str, str | None] = {}
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -153,6 +156,14 @@ class BaseSource(ABC):
         """
         if not url:
             return None
+        # A site that repeats the same jobs across pages must not cost a detail request per repeat.
+        if url in self._description_cache:
+            return self._description_cache[url]
+        text = self._fetch_description_uncached(url, selector)
+        self._description_cache[url] = text
+        return text
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
         try:
             import requests
             from bs4 import BeautifulSoup

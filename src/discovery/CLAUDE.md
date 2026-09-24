@@ -15,7 +15,7 @@ at startup — no manual registration. To add a source: drop a file in `sources/
 | Attribute | Type | Meaning |
 |---|---|---|
 | `SOURCE_NAME` | `str` | Unique id used by `--source`, cache filenames, logs |
-| `SOURCE_TIER` | `"core" \| "best_effort" \| "experimental"` | `core` + `best_effort` run by default; `experimental` needs `--include-experimental` |
+| `SOURCE_TIER` | `"core" \| "best_effort" \| "experimental"` | Reliability label only — every source runs in a full run whatever its tier |
 | `MIN_EXPECTED_RESULTS` | `int` (default 1) | A normal run returning fewer → logged `SUSPECT` (see Failure mode) |
 | `NEEDS_BROWSER` | `bool` (default `False`) | Requires Playwright (`scout[browser]`); skipped with a warning if unavailable |
 
@@ -23,13 +23,13 @@ Active track sources live in `src/discovery/sources/active/` — same pattern.
 
 ## Source tiers
 
-Set `SOURCE_TIER` on every source file. Default `scout search` runs **core + best_effort**.
+Set `SOURCE_TIER` on every source file. It describes how reliable a source is; it never decides
+whether the source runs. Every full run runs every source.
 
-- **core** — APIs, stable contracts, low breakage risk. Expected to work every run.
-- **best_effort** — scrapers/RSS with reasonable stability. Allowed to fail or return 0 often;
-  failures are warnings, not errors.
-- **experimental** — **off by default**, `--include-experimental` to run. Aggressive anti-bot,
-  brittle markup, ToS-restricted, quota-capped, or browser-dependent. Do not rely on these.
+- **core** — APIs, stable contracts, low breakage risk.
+- **best_effort** — scrapers/RSS with reasonable stability.
+- **experimental** — anti-bot protection, brittle markup, or browser-dependent; most likely to
+  fail. A failure is a warning, the run continues, and the source should be fixed rather than dropped.
 
 ## base.py — interface every fetcher must implement
 
@@ -170,8 +170,8 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | remotefr.py | **OK** | 22 | `li+a[/emploi-teletravail/]`; posting_language=fr |
 | jobfluent.py | **OK** | 25 | Barcelona board; `h3.offer-title` "Title at Company"; salary parsed |
 | jobgether.py | **OK** | 107 | `div.group` cards; `/offer/[hex]-[slug]` |
-| careerjet.py | **RUNS (0 in master)** | 0 | `careerjet.api_key` is set, so it runs by default. Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
-| infojobs_api.py | **RUNS (0 in master)** | 0 | `apify.api_key` is set, so it runs by default — 3 paid Apify actor runs/day. A replay of its cached response keeps 5 jobs, but none are in `jobs_master.json` — cause not yet investigated |
+| careerjet.py | **RUNS (0 in master)** | 0 | Runs in every full run (`careerjet.api_key` is set). Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
+| infojobs_api.py | **RUNS (0 in master)** | 0 | Runs in every full run (`apify.api_key` is set) — 3 paid Apify actor runs/day. A replay of its cached response keeps 5 jobs, but none are in `jobs_master.json` — cause not yet investigated |
 
 ### Experimental
 

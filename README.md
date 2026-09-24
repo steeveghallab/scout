@@ -43,10 +43,26 @@ pip install pre-commit && pre-commit install   # activates the doc-consistency +
 
 ---
 
-## Daily use — passive track (job postings)
+## Daily use — one command
 
 ```bash
-# Full run — every core + best_effort source — writes data/raw_jobs/jobs_YYYY-MM-DD.json
+python scripts/daily.py
+```
+
+It runs every step below in order, then commits the collected data and the database dump
+(`data/raw_jobs/`, `data/raw_companies/`, `data/scout_dump.sql`) — nothing else, and it never
+pushes. If the other laptop pushed a newer database dump, it restores it first. It stops at the
+first step that fails and tells you which.
+
+```bash
+python scripts/daily.py --dry-run     # show the steps without running anything
+python scripts/daily.py --no-commit   # run everything except the commit
+```
+
+## Individual steps — passive track (job postings)
+
+```bash
+# Full run — every source — writes data/raw_jobs/jobs_YYYY-MM-DD.json
 python scripts/run_jobs.py
 
 # Merge all daily files into one deduped, sorted master file
@@ -54,9 +70,6 @@ python scripts/consolidate_jobs.py
 
 # Test one source in isolation before trusting it in a full run
 python scripts/run_jobs.py --source adzuna
-
-# Also run the fragile/anti-bot experimental-tier sources (off by default)
-python scripts/run_jobs.py --include-experimental
 
 # Ignore cache and re-fetch everything
 python scripts/run_jobs.py --refresh
@@ -66,6 +79,9 @@ python scripts/run_jobs.py --profile SG
 ```
 
 Run `run_jobs.py` then `consolidate_jobs.py` — that pair is the whole passive-track pipeline.
+The merge adds the daily files to `jobs_master.json`, then moves every daily file older than today
+into `data/raw_jobs/archived/<date>/`. If the master is ever damaged,
+`python scripts/consolidate_jobs.py --rebuild` recreates it from the archive.
 `data/raw_jobs/jobs_master.json` is the result you actually read.
 
 ---
@@ -118,17 +134,18 @@ python scripts/set_job_stage.py 42 Applied
 python scripts/quota_status.py
 ```
 
-`data/scout.db` is never committed — it's a binary SQLite file and git can't merge it. To move
-state between your two laptops:
+`data/scout.db` is never committed — it's a binary SQLite file and git can't merge it. Its text
+dump, `data/scout_dump.sql`, is refreshed before every commit (a pre-commit hook does it; if the
+dump changed, the commit stops once — run `git add data/scout_dump.sql` and commit again).
 
 ```bash
-# Before switching laptops / ending a session
-python scripts/db_dump.py
-git add data/scout_dump.sql && git commit -m "sync db" && git push
-
-# On the other laptop, after git pull
+# On the other laptop, after git pull (daily.py does this for you when it's safe)
 python scripts/db_restore.py
 ```
+
+If the dump refuses because both laptops changed the database, it tells you the two choices:
+`python scripts/db_restore.py` (take the other laptop's version; yours is kept as a `.bak` file) or
+`python scripts/db_dump.py --force` (keep this laptop's version).
 
 ---
 
@@ -168,7 +185,6 @@ This will:
 |---|---|
 | `--profile SG` | Use the `SG` profile (passive track only; the default profile) |
 | `--source <name>` | Run one specific source only |
-| `--include-experimental` | Also run experimental-tier sources (off by default, passive track only) |
 | `--refresh` | Ignore cache, re-fetch everything |
 
 ---

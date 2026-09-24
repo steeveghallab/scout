@@ -90,7 +90,7 @@ network:
   timeout_api: 10           # Timeout for all API calls (seconds)
   timeout_scraper: 15       # Timeout for all scrapers (seconds)
   max_concurrent: 5         # Max parallel source fetchers
-  max_pages_per_source: 5   # Page cap per source on a normal run (only --historical exceeds it)
+  max_pages_per_source: 20  # Safety ceiling per source — sources stop earlier when a page comes back empty
   scraper_delay_seconds: 2  # Politeness delay between requests to the same scraped domain
 
 # ── CACHE ───────────────────────────────────────────────────────────────────

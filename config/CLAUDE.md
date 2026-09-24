@@ -46,9 +46,9 @@ Full registration guide with URLs → `docs/api-registrations.md`
 | Reed | No key — __NEXT_DATA__ scraper (2026-09-14) | — | No registration needed |
 | Findwork | No key — public HTML scraper (2026-09-14) | — | No registration needed |
 | USAJobs | No key — internal POST endpoint (2026-09-14) | — | No registration needed |
-| Apify | $5/month free credit — access blocked once it's used up, no rollover | `apify.api_key` | apify.com — InfoJobs only; runs by default when the key is set (3 actor runs/day) |
-| Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — never in `--historical` |
-| Careerjet | No published number on Careerjet's own page; third-party docs cite ~1,000/hour | `careerjet.api_key` | careerjet.com/partners/api — runs by default when the key is set (up to 5 calls/day) |
+| Apify | $5/month free credit — access blocked once it's used up, no rollover | `apify.api_key` | apify.com — InfoJobs only; runs in every full run when the key is set (3 actor runs/day) |
+| Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — no plugin uses it today |
+| Careerjet | No published number on Careerjet's own page; third-party docs cite ~1,000/hour | `careerjet.api_key` | careerjet.com/partners/api — runs in every full run when the key is set (up to 5 calls/day) |
 | The Muse | Public — 500/hour without a key | — | No registration needed; up to 20 calls/day |
 | TeamTailor | Public (no key) | `teamtailor.company_slugs` | List of company subdomains to check — not an API key |
 
@@ -58,7 +58,7 @@ No `anthropic` key: `scout sources discover` (the only Claude-powered feature) i
 
 | Key | Default | Purpose |
 |---|---|---|
-| `network.max_pages_per_source` | 5 | Page cap on normal (non-`--historical`) runs |
+| `network.max_pages_per_source` | 20 | Safety ceiling per source — sources stop earlier on an empty page |
 | `network.scraper_delay_seconds` | 2 | Per-domain politeness delay for scrapers |
 
 ## Adding a new API key

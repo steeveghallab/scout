@@ -64,7 +64,7 @@ for results.
 
 ---
 
-## 7. Careerjet  *(runs by default when the key is set)*
+## 7. Careerjet  *(runs in every full run when the key is set)*
 **Register:** https://www.careerjet.com/partners/api  
 **What you get:** an API key (v4 API, sent as Basic auth)  
 **Config keys:**

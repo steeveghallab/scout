@@ -1,11 +1,14 @@
 """
 scripts/run_jobs.py — full passive run.
 
-Runs all working passive plugins and writes data/raw_jobs/jobs_YYYY-MM-DD.json.
+Runs every passive plugin and writes data/raw_jobs/jobs_YYYY-MM-DD.json.
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
+A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
+Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
+
 Usage:
-    python scripts/run_jobs.py [--profile SG] [--include-experimental] [--refresh] [--source <name>]
+    python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]
 """
 
 import argparse
@@ -83,15 +86,30 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     conn.close()
 
 
+_browser_ok: bool | None = None
+
+
+def _browser_available() -> bool:
+    """True if Playwright can launch Chromium on this machine. Checked once per run."""
+    global _browser_ok
+    if _browser_ok is None:
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                p.chromium.launch().close()
+            _browser_ok = True
+        except Exception:
+            _browser_ok = False
+    return _browser_ok
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run passive plugins.")
+    parser = argparse.ArgumentParser(description="Run every passive plugin.")
     parser.add_argument("--profile", help="Profile name from config.yaml")
-    parser.add_argument("--include-experimental", action="store_true",
-                        help="Also run experimental-tier sources")
     parser.add_argument("--refresh", action="store_true",
                         help="Bypass cache — force re-fetch all sources")
     parser.add_argument("--source", metavar="NAME",
-                        help="Run only this one source (bypasses tier/browser filters)")
+                        help="Run only this one source")
     args = parser.parse_args()
 
     # Config + profile
@@ -119,7 +137,7 @@ def main() -> None:
     all_plugins = load_plugins()
 
     sources_run = 0
-    sources_skipped = 0
+    skipped_no_browser: list[str] = []
     sources_failed = 0
     all_jobs: list[dict] = []
     seen_hashes: set[str] = set()
@@ -128,21 +146,14 @@ def main() -> None:
     for mod, cls in all_plugins:
         source_name = getattr(mod, "SOURCE_NAME", "") or cls.__name__
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
-        source_tier = getattr(mod, "SOURCE_TIER", "best_effort")
 
-        if args.source:
-            # Single-source mode: skip everything else, ignore tier/browser filters
-            if source_name != args.source:
-                continue
-            if needs_browser:
-                print(f"  NOTE: {source_name} has NEEDS_BROWSER=True — may fail without Playwright")
-        else:
-            if needs_browser:
-                sources_skipped += 1
-                continue
-            if source_tier == "experimental" and not args.include_experimental:
-                sources_skipped += 1
-                continue
+        if args.source and source_name != args.source:
+            continue
+        if needs_browser and not _browser_available():
+            print(f"  SKIPPED {source_name}: needs a browser, but Playwright can't launch Chromium "
+                  f"here (pip install playwright && playwright install chromium)")
+            skipped_no_browser.append(source_name)
+            continue
 
         # Instantiate
         try:
@@ -211,7 +222,8 @@ def main() -> None:
     print()
     print("-" * 45)
     print(f"Sources run:        {sources_run:>6}")
-    print(f"Sources skipped:    {sources_skipped:>6}  (NEEDS_BROWSER or experimental)")
+    print(f"Sources skipped:    {len(skipped_no_browser):>6}  (no browser available)"
+          + (f": {', '.join(skipped_no_browser)}" if skipped_no_browser else ""))
     print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {jobs_fetched:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
