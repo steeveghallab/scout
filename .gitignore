@@ -16,3 +16,4 @@ dist/
 venv/
 *.webm
 *.mp4
+viewer/scout_viewer.html
