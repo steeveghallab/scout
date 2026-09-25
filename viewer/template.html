@@ -48,8 +48,6 @@
     font-size: 14px; min-width: 130px;
   }
   #keyword { min-width: 220px; }
-  .checkbox-field { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
-  .checkbox-field label { font-size: 13px; color: var(--text); font-weight: 400; }
   .count { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
   table { width: 100%; border-collapse: collapse; background: var(--panel);
           border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -74,9 +72,10 @@
   .stage-Rejected { background: var(--rejected); }
   .remote-tag { font-size: 11px; color: var(--accent); background: var(--accent-bg);
                 padding: 1px 7px; border-radius: 99px; }
+  .remote-tag.mode-unknown { color: var(--muted); background: transparent; border: 1px dashed var(--border); }
   .desc-toggle { color: var(--accent); cursor: pointer; font-size: 12px; }
   .desc-full { display: none; margin-top: 6px; white-space: pre-wrap; color: var(--text);
-               font-size: 12.5px; max-width: 520px; }
+               font-size: 12.5px; max-width: 640px; }
   .no-results { text-align: center; padding: 40px; color: var(--muted); }
   .clear-btn {
     padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;
@@ -126,9 +125,15 @@
     <label for="profile">Profile</label>
     <select id="profile"><option value="">All</option></select>
   </div>
-  <div class="field checkbox-field">
-    <input id="remoteOnly" type="checkbox">
-    <label for="remoteOnly">Remote only</label>
+  <div class="field">
+    <label for="workMode">Work mode</label>
+    <select id="workMode">
+      <option value="">All</option>
+      <option value="remote">Remote</option>
+      <option value="hybrid">Hybrid (mentioned)</option>
+      <option value="onsite">On-site (mentioned)</option>
+      <option value="unknown">Not stated (needs more info)</option>
+    </select>
   </div>
   <button class="clear-btn" id="clearBtn">Clear filters</button>
 </div>
@@ -146,7 +151,7 @@ const els = {
   dateTo: document.getElementById('dateTo'),
   stage: document.getElementById('stage'),
   profile: document.getElementById('profile'),
-  remoteOnly: document.getElementById('remoteOnly'),
+  workMode: document.getElementById('workMode'),
   results: document.getElementById('results'),
   count: document.getElementById('count'),
   clearBtn: document.getElementById('clearBtn'),
@@ -186,6 +191,23 @@ function esc(s) {
   return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+// Work mode is worked out from the data: "remote" is the source's remote flag; "hybrid" and
+// "on-site" only when the title, location or description says so. A job can have several
+// (e.g. "remote or hybrid"); a job with none is "unknown" — the source didn't say.
+const HYBRID_RE = /\b(hybrid|hybride|h[ií]brido)\b/i;
+const ONSITE_RE = /\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b/i;
+function workModes(job) {
+  if (job._modes) return job._modes;
+  const text = `${job.title || ''} ${job.location || ''} ${job.description || ''}`;
+  const modes = [];
+  if (job.remote) modes.push('remote');
+  if (HYBRID_RE.test(text)) modes.push('hybrid');
+  if (ONSITE_RE.test(text)) modes.push('onsite');
+  if (!modes.length) modes.push('unknown');
+  return (job._modes = modes);
+}
+const MODE_LABEL = {remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site', unknown: 'Work mode not stated'};
+
 function matchesFilters(job) {
   const kw = els.keyword.value.trim().toLowerCase();
   if (kw) {
@@ -197,7 +219,7 @@ function matchesFilters(job) {
     const jobLoc = (job.location || '').toLowerCase();
     if (!jobLoc.includes(loc)) return false;
   }
-  if (els.remoteOnly.checked && !job.remote) return false;
+  if (els.workMode.value && !workModes(job).includes(els.workMode.value)) return false;
   if (els.stage.value && job.stage !== els.stage.value) return false;
   if (els.profile.value && job.profile !== els.profile.value) return false;
   const found = job.date_found || '';
@@ -245,13 +267,14 @@ function render() {
   }).join('') + '</tr></thead><tbody>';
 
   filtered.forEach((job, i) => {
-    const remoteTag = job.remote ? '<span class="remote-tag">Remote</span>' : '';
+    const remoteTag = workModes(job).map(m =>
+      `<span class="remote-tag${m === 'unknown' ? ' mode-unknown' : ''}">${MODE_LABEL[m]}</span>`).join(' ');
     const descId = `desc-${i}`;
     html += `<tr>
       <td>
         <div class="job-title"><a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.title)}</a></div>
         ${job.description ? `<span class="desc-toggle" onclick="toggleDesc('${descId}')">show description</span>
-        <div class="desc-full" id="${descId}">${esc(job.description).slice(0, 2000)}</div>` : ''}
+        <div class="desc-full" id="${descId}">${esc(job.description)}</div>` : ''}
       </td>
       <td class="company">${esc(job.company_name)}</td>
       <td>${esc(job.location)} ${remoteTag}</td>
@@ -280,14 +303,13 @@ els.results.addEventListener('click', e => {
   render();
 });
 
-[els.keyword, els.location, els.dateFrom, els.dateTo, els.stage, els.profile].forEach(el =>
+[els.keyword, els.location, els.dateFrom, els.dateTo, els.stage, els.profile, els.workMode].forEach(el =>
   el.addEventListener('input', render)
 );
-els.remoteOnly.addEventListener('change', render);
 els.clearBtn.addEventListener('click', () => {
   els.keyword.value = ''; els.location.value = ''; els.dateFrom.value = '';
   els.dateTo.value = ''; els.stage.value = ''; els.profile.value = '';
-  els.remoteOnly.checked = false;
+  els.workMode.value = '';
   render();
 });
 

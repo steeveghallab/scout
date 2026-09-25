@@ -245,7 +245,7 @@ file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can wr
 **Viewer:** `scripts/generate_viewer.py` reads the `jobs` table and embeds it as JSON directly in
 `viewer/scout_viewer.html` — open the file in a browser, no server needed, nothing leaves the
 machine. It shows every job, newest first; every column header sorts. Search by keyword,
-filter by location/date-found/stage/profile/remote. Read-only —
+filter by location/date-found/stage/profile/work mode. Read-only —
 stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,
 regenerate on demand); `viewer/template.html` is the tracked source.
 

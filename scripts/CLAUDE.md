@@ -110,8 +110,15 @@ copied into the DB — see `src/db.py`'s module docstring.
 **Purpose:** read every job from `data/scout.db` and embed it as JSON directly inside
 `viewer/scout_viewer.html` (from `viewer/template.html`), so the file opens in any browser with
 no server and no network access — job data never leaves the machine. Search by keyword
-(title/description/company), filter by location, date-found range, stage, profile, and
-remote-only. Read-only: stage changes still go through `set_job_stage.py`.
+(title/description/company), filter by location, date-found range, stage, profile, and work mode.
+Read-only: stage changes still go through `set_job_stage.py`.
+
+- Work mode is worked out in the page from the data (no database column): **Remote** = the
+  source's remote flag; **Hybrid** / **On-site** = the word appears in the title, location or
+  description (hybrid/hybride/híbrido; on-site/in-office/presencial/sur site/présentiel);
+  **Work mode not stated** = none of the three. A job can carry several labels (e.g. remote and
+  hybrid), and each filter matches every job that has that label.
+- Descriptions are shown in full ("show description" under the title).
 
 - Default view: every job, newest `date_found` first — nothing is hidden. Clicking a column
   header sorts by it; clicking again reverses.
