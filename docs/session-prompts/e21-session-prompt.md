@@ -9,7 +9,7 @@ keyword is covered within their limits. After this session, keyword order in `co
 longer decides what gets searched (except the rotation start point).
 
 Not in scope: making failing sources work, incl. the Indeed parameter fix and the Careerjet/InfoJobs
-investigation (E20); new sources (E22); relevance scoring (E19); incremental fetching (E24);
+investigation (E20); new sources (E22); incremental fetching (E24);
 pacing Adzuna under 25/minute (user declined for now).
 
 ## Setup steps
@@ -69,7 +69,6 @@ Same record schema as `normalize()` today — no new fields.
 
 ## What NOT to build
 
-- No relevance filtering or scoring (E19).
 - No fixes to failing sources (E20).
 - No Adzuna pacing (declined).
 

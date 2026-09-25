@@ -119,14 +119,13 @@ it's not part of the daily pipeline).
 ## Job pipeline tracking (database)
 
 ```bash
-# Load jobs_master.json into data/scout.db and rescore every job (run after consolidate_jobs.py)
+# Load jobs_master.json into data/scout.db (run after consolidate_jobs.py)
 python scripts/build_jobs_db.py
 
 # Browse
 python scripts/query_jobs.py
 python scripts/query_jobs.py --stage Applied
 python scripts/query_jobs.py --search "product manager" --limit 20
-python scripts/query_jobs.py --min-score 3        # only jobs with relevance score 3 or more
 
 # Move a job to a new stage (id comes from query_jobs.py)
 python scripts/set_job_stage.py 42 Applied
@@ -138,18 +137,11 @@ python scripts/quota_status.py
 python scripts/generate_viewer.py
 ```
 
-`viewer/scout_viewer.html` opens directly in any browser. It lists jobs with relevance score 1 or
-more, highest score first; "Minimum relevance" raises the bar or shows all jobs. Each job shows its
-score and the keywords it matched. Also: keyword search (title/description/company), location
-filter, date-found range, stage, profile, remote-only; click a column header to sort. Read-only — it doesn't
-write back to the database, so still use `set_job_stage.py` to move a job. Re-run
-`generate_viewer.py` any time you want it to reflect the latest data; the file itself isn't
-committed to git (regenerable, ~10MB).
-
-Every job gets a relevance score: +3 per profile keyword in the title, +1 per keyword only in the
-description, 0 if the title has an exclude word. `query_jobs.py` lists the highest scores first.
-Nothing is removed. Synonyms, French/Spanish terms and exclude words are in your profile's
-`relevance:` block in `config/config.yaml` (see `config/CLAUDE.md`).
+`viewer/scout_viewer.html` opens directly in any browser, newest jobs first. Keyword search
+(title/description/company), location filter, date-found range, stage, profile, remote-only;
+click a column header to sort. Read-only — it doesn't write back to the database, so still use
+`set_job_stage.py` to move a job. Re-run `generate_viewer.py` any time you want it to reflect
+the latest data; the file itself isn't committed to git (regenerable, ~10MB).
 
 To try something on a copy of the database, point the scripts at it with `SCOUT_DB_PATH`
 (Git Bash: `SCOUT_DB_PATH=/path/to/copy.db python scripts/query_jobs.py`).

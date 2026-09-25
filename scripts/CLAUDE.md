@@ -95,19 +95,12 @@ inserted with `stage='Saved'`; existing jobs (matched on `dedup_hash`) have thei
 fields refreshed but `stage`/`stage_updated_at`/`notes` are never touched. `raw_data` is not
 copied into the DB — see `src/db.py`'s module docstring.
 
-- Then rescores every job in the database (`src/relevance.py`): `relevance_score` and
-  `matched_keywords`, from the job's profile in `config/config.yaml` (keywords + `relevance:`
-  block). Jobs with no profile use `default_profile`; a profile missing from `config.yaml` prints a
-  WARNING and uses `default_profile`. Needs `config/config.yaml`.
 - No flags. Run: `python scripts/build_jobs_db.py` after `consolidate_jobs.py`
-- Prints: jobs read/inserted/updated, jobs by stage, jobs scoring ≥1 and ≥3, jobs scored 0 by an
-  exclude word
 - Idempotent — safe to re-run any time
 
 ## query_jobs.py / set_job_stage.py / quota_status.py — DB browsing & pipeline updates
 
-- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--min-score N] [--limit N]` — list
-  jobs with their relevance score, highest score first, then newest `date_found`
+- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--limit N]` — list jobs
 - `set_job_stage.py <id> <stage>` — move a job to Saved/Applied/Interview/Offer/Rejected, logs to
   `pipeline_history`
 - `quota_status.py` — print recorded API call usage vs quota per source/period
@@ -120,13 +113,8 @@ no server and no network access — job data never leaves the machine. Search by
 (title/description/company), filter by location, date-found range, stage, profile, and
 remote-only. Read-only: stage changes still go through `set_job_stage.py`.
 
-- Default view: every job ("All jobs"), sorted by score (highest first), then newest
-  `date_found` — nothing is hidden. "Minimum relevance" can narrow it (1–6); the count line shows
-  how many matching jobs sit below the chosen minimum. "Clear filters" resets it to "All jobs".
-- Each row shows a Score column and the `matched_keywords` as labels under the title. Clicking a
-  column header sorts by it; clicking again reverses.
-- Prints a WARNING when no job has a score yet (`build_jobs_db.py` not run on this database) —
-  the list is then unranked.
+- Default view: every job, newest `date_found` first — nothing is hidden. Clicking a column
+  header sorts by it; clicking again reverses.
 
 - Run: `python scripts/generate_viewer.py` any time you want it to reflect the latest data
 - `viewer/scout_viewer.html` is gitignored (regenerable, ~10MB, would bloat every commit) —

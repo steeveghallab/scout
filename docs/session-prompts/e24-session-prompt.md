@@ -6,7 +6,7 @@ Stop re-loading a job's detail page when that job was already collected on an ea
 **new** job still gets its full description — nothing is filtered by title. This makes daily runs
 faster and less likely to get blocked. It adds no new jobs by itself.
 
-Not in scope: which sources run (E20), keyword coverage (E21), relevance (E19).
+Not in scope: which sources run (E20), keyword coverage (E21).
 
 ## Setup steps
 

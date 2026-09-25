@@ -7,7 +7,7 @@ used by `indeed_es.py`/`indeed_fr.py`). Today `linkedin.py` (own guest scraper, 
 `experimental`) has contributed 0 jobs to `jobs_master.json`; there is no Google Jobs source;
 `glassdoor.py` is a requests+BeautifulSoup scraper (tier `experimental`).
 
-Not in scope: keyword coverage of other sources (E21), relevance scoring (E19), fixing other
+Not in scope: keyword coverage of other sources (E21), fixing other
 failing sources (E20).
 
 ## Setup steps

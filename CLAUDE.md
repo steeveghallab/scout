@@ -6,7 +6,7 @@ Personal Python tool for the user's job search.
 
 **Goal:** a script run once a day that fetches every source and keeps every job relevant to the
 active profile (Barcelona or remote; English, French or Spanish postings). A job is never dropped
-because of its title — relevance is judged on title and description together.
+because of its title. The user filters jobs themselves, in the viewer or with database queries.
 
 Raw collection is flat JSON files, checked into git so they sync between the user's two laptops. A SQLite database (`data/scout.db`, not committed) sits on
 top of the passive track for pipeline-stage tracking and API quota counters — see "Database"
@@ -42,8 +42,7 @@ and writes `data/raw_jobs/jobs_master.json`. See `scripts/CLAUDE.md`.
 
 **Database (passive track only):** `data/scout.db`, schema in `src/db.py`. `scripts/build_jobs_db.py`
 loads `jobs_master.json` into it (inserts new jobs as stage `Saved`, refreshes existing jobs'
-fields without ever touching their stage) and gives every job a relevance score.
-`scripts/query_jobs.py` browses/filters, highest score first,
+fields without ever touching their stage). `scripts/query_jobs.py` browses/filters,
 `scripts/set_job_stage.py <id> <stage>` moves a job through the pipeline, `scripts/quota_status.py`
 shows recorded API usage. Full detail → "Database" section below.
 
@@ -53,13 +52,13 @@ on branch `dev/job-viewer`. It is not merged into `main` until the user approves
 `src/config.py` loads `config/config.yaml` and is used by `run_jobs.py`. There is no CLI —
 every script above is run directly.
 
-**Known gaps** (fixes planned as session prompts E19–E25, see `docs/session-prompts/README.md`):
+**Known gaps** (fixes planned as session prompts E20–E24, see `docs/session-prompts/README.md`):
 - Not every source has been checked in a full run yet; some may return nothing or fail. 3 fetch
   nothing today: ageelink (on-site France only), licorne_society (no jobs section),
   working_nomads (paywall).
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
-  can only score on their title.
+  can only be found by their title.
 - Every run re-loads the detail page of jobs already collected on earlier days.
 - No tracking of jobs that are no longer posted.
 - LinkedIn, Careerjet and InfoJobs have no jobs in `jobs_master.json`.
@@ -171,7 +170,7 @@ scout/
 │   ├── consolidate_jobs.py        # adds daily files to data/raw_jobs/jobs_master.json, then archives them
 │   ├── run_companies.py           # active-track run → data/raw_companies/companies_master.json
 │   ├── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
-│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage, rescores every job)
+│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage)
 │   ├── query_jobs.py              # browse/filter jobs in data/scout.db
 │   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
 │   ├── quota_status.py            # show recorded API call usage vs quota
@@ -188,7 +187,6 @@ scout/
 └── src/                         # every subpackage has an __init__.py (see Build notes)
     ├── config.py                # Config loader + profile resolver
     ├── db.py                    # SQLite schema + helpers (jobs, pipeline_history, api_quota_usage)
-    ├── relevance.py             # Relevance score of a job vs a profile's keywords (pure functions)
     ├── discovery/
     │   ├── CLAUDE.md
     │   ├── base.py               # Abstract base: fetch(), normalize(), compute_dedup_hash()
@@ -227,8 +225,6 @@ EXISTS` on every connection. Covers the passive track only.
 - `jobs` — one row per job, keyed on `dedup_hash`. Loaded from `jobs_master.json` by
   `build_jobs_db.py`, which never overwrites `stage`/`stage_updated_at`/`notes` on a job that's
   already in the database. `raw_data` is not stored here; it stays in `jobs_master.json`.
-  `relevance_score` (integer) and `matched_keywords` (JSON list) are recomputed for every row
-  on every `build_jobs_db.py` run — see "Relevance score" below.
 - `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
 - `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
   `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count against its
@@ -241,14 +237,6 @@ EXISTS` on every connection. Covers the passive track only.
 **Stages:** Saved → Applied → Interview → Offer → Rejected (any transition allowed, not just
 forward).
 
-**Relevance score** (`src/relevance.py`, pure functions): each distinct profile keyword scores
-+3 if it is in the title, +1 if it is only in the description; a title containing an `exclude`
-word scores 0. Matching is by whole word, ignores accents and ignores capitals except for the
-profile's `case_sensitive` terms (`SAFe`, `RTE`). Synonyms and extra terms count as the keyword
-they map to, once per keyword. Jobs with no `profile` are scored against `default_profile`. The
-score only ranks: no job is filtered out or deleted because of it. Settings: the profile's
-`relevance:` block, see `config/CLAUDE.md`.
-
 **Test database:** the environment variable `SCOUT_DB_PATH` points every script at another
 database file (e.g. a copy for testing, rule 16). Its dump and sync record then sit next to that
 file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can write the real
@@ -256,10 +244,8 @@ file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can wr
 
 **Viewer:** `scripts/generate_viewer.py` reads the `jobs` table and embeds it as JSON directly in
 `viewer/scout_viewer.html` — open the file in a browser, no server needed, nothing leaves the
-machine. By default it shows every job, highest relevance score first, then newest; a
-"Minimum relevance" control can narrow it to higher scores. Each row shows
-the score and the matched keywords as labels under the title; every column header sorts. Search
-by keyword, filter by location/date-found/stage/profile/remote. Read-only —
+machine. It shows every job, newest first; every column header sorts. Search by keyword,
+filter by location/date-found/stage/profile/remote. Read-only —
 stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,
 regenerate on demand); `viewer/template.html` is the tracked source.
 
@@ -335,8 +321,8 @@ Until then, add a source by hand: one plugin file per source in `src/discovery/s
 
 **`tests/`** — a `pytest` suite over the pure functions currently built:
 `BaseSource._norm`, `_detect_language`, `_matches_profile`, `_parse_salary_range`,
-`compute_dedup_hash` (`src/discovery/base.py`), `config.get_profile`, `src/relevance.py` scoring,
-the relevance columns added by `db.init_schema()`, and the merge/archive/rebuild
+`compute_dedup_hash` (`src/discovery/base.py`), `config.get_profile`, the database sync check,
+the merge/archive/rebuild
 behaviour of `scripts/consolidate_jobs.py` (on temp folders). Run with
 `pip install -r requirements-dev.txt` then `pytest tests/`.
 Integration = run `scripts/run_jobs.py` or `scripts/run_companies.py`, verify output manually.

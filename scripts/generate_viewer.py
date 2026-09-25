@@ -1,8 +1,7 @@
 """
 scripts/generate_viewer.py — build a self-contained job viewer from data/scout.db.
 
-Reads every job from the database (with its relevance score and matched keywords,
-set by build_jobs_db.py) and embeds it as JSON directly inside a single
+Reads every job from the database and embeds it as JSON directly inside a single
 HTML file (viewer/scout_viewer.html). No server, no separate data file, no
 network access — just open the file in any browser. Job data never leaves your
 machine.
@@ -33,9 +32,8 @@ def load_jobs() -> list[dict]:
     rows = conn.execute(
         "SELECT id, title, company_name, company_domain, url, location, remote, "
         "salary_min, salary_max, salary_currency, posting_language, date_posted, "
-        "date_found, tags, description, apply_url, profile, stage, notes, "
-        "relevance_score, matched_keywords "
-        "FROM jobs ORDER BY COALESCE(relevance_score, 0) DESC, date_found DESC"
+        "date_found, tags, description, apply_url, profile, stage, notes "
+        "FROM jobs ORDER BY date_found DESC"
     ).fetchall()
     conn.close()
 
@@ -50,10 +48,6 @@ def load_jobs() -> list[dict]:
         else:
             job["tags"] = []
         job["remote"] = bool(job["remote"])
-        try:
-            job["matched_keywords"] = json.loads(job["matched_keywords"] or "[]")
-        except (TypeError, json.JSONDecodeError):
-            job["matched_keywords"] = []
         jobs.append(job)
     return jobs
 
@@ -63,10 +57,6 @@ def main() -> None:
     if not jobs:
         print("No jobs in data/scout.db — run scripts/build_jobs_db.py first.")
         sys.exit(1)
-
-    if all(j["relevance_score"] is None for j in jobs):
-        print("WARNING: no job has a relevance score yet — run scripts/build_jobs_db.py first. "
-              "Until then the viewer lists every job unranked.")
 
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     data_json = json.dumps(jobs, ensure_ascii=False)

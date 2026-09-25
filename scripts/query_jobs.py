@@ -2,8 +2,7 @@
 scripts/query_jobs.py — list jobs from data/scout.db for review.
 
 Usage:
-    python scripts/query_jobs.py                       # everything, highest relevance first, then newest
-    python scripts/query_jobs.py --min-score 3          # only jobs with relevance score >= 3
+    python scripts/query_jobs.py                       # everything, newest first
     python scripts/query_jobs.py --stage Applied        # only one stage
     python scripts/query_jobs.py --profile SG           # only one profile
     python scripts/query_jobs.py --search "product"     # title/company contains text
@@ -24,13 +23,11 @@ def main() -> None:
     parser.add_argument("--stage", choices=db.STAGES, help="Filter by pipeline stage")
     parser.add_argument("--profile", help="Filter by profile name")
     parser.add_argument("--search", help="Substring match on title or company_name")
-    parser.add_argument("--min-score", type=int, help="Only jobs with relevance score >= N")
     parser.add_argument("--limit", type=int, default=50, help="Max rows to print (default 50)")
     args = parser.parse_args()
 
     conn = db.get_connection()
-    query = ("SELECT id, title, company_name, location, remote, stage, date_found, url, "
-             "relevance_score FROM jobs WHERE 1=1")
+    query = "SELECT id, title, company_name, location, remote, stage, date_found, url FROM jobs WHERE 1=1"
     params: list = []
     if args.stage:
         query += " AND stage = ?"
@@ -41,10 +38,7 @@ def main() -> None:
     if args.search:
         query += " AND (title LIKE ? OR company_name LIKE ?)"
         params += [f"%{args.search}%", f"%{args.search}%"]
-    if args.min_score is not None:
-        query += " AND COALESCE(relevance_score, 0) >= ?"
-        params.append(args.min_score)
-    query += " ORDER BY COALESCE(relevance_score, 0) DESC, date_found DESC LIMIT ?"
+    query += " ORDER BY date_found DESC LIMIT ?"
     params.append(args.limit)
 
     rows = conn.execute(query, params).fetchall()
@@ -57,7 +51,7 @@ def main() -> None:
 
     for r in rows:
         remote_tag = "Remote" if r["remote"] else (r["location"] or "?")
-        print(f"[{r['id']:>5}] score {r['relevance_score'] or 0:>2}  {r['stage']:<10} {r['date_found'] or '?':<12} "
+        print(f"[{r['id']:>5}] {r['stage']:<10} {r['date_found'] or '?':<12} "
               f"{(r['title'] or '')[:45]:<45} @ {(r['company_name'] or '')[:25]:<25} ({remote_tag})")
 
     print(f"\nShowing {len(rows)} of {total:,} total jobs in database.")

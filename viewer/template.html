@@ -83,11 +83,6 @@
     background: var(--panel); cursor: pointer; font-size: 13px; color: var(--muted);
   }
   .clear-btn:hover { background: var(--row-hover); color: var(--text); }
-  .kw-labels { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
-  .kw-label { font-size: 11px; color: var(--muted); border: 1px solid var(--border);
-              padding: 0 6px; border-radius: 4px; white-space: nowrap; }
-  .score { font-weight: 600; text-align: right; white-space: nowrap; }
-  .score-0 { color: var(--muted); font-weight: 400; }
   th.sorted { color: var(--text); }
 </style>
 </head>
@@ -100,18 +95,6 @@
 <div class="meta">Generated __GENERATED_AT__ · read-only snapshot of data/scout.db — re-run <code>scripts/generate_viewer.py</code> for fresh data</div>
 
 <div class="filters">
-  <div class="field">
-    <label for="minScore">Minimum relevance</label>
-    <select id="minScore">
-      <option value="0" selected>All jobs (best matches first)</option>
-      <option value="1">1+ (a keyword anywhere)</option>
-      <option value="2">2+</option>
-      <option value="3">3+ (e.g. a keyword in the title)</option>
-      <option value="4">4+</option>
-      <option value="5">5+</option>
-      <option value="6">6+</option>
-    </select>
-  </div>
   <div class="field">
     <label for="keyword">Keyword</label>
     <input id="keyword" type="text" placeholder="title, description, company…">
@@ -156,10 +139,7 @@
 <script>
 const JOBS = __JOBS_DATA__;
 
-const DEFAULT_MIN_SCORE = '0';
-
 const els = {
-  minScore: document.getElementById('minScore'),
   keyword: document.getElementById('keyword'),
   location: document.getElementById('location'),
   dateFrom: document.getElementById('dateFrom'),
@@ -172,10 +152,10 @@ const els = {
   clearBtn: document.getElementById('clearBtn'),
 };
 
-// Default order: relevance score, highest first; ties broken by newest date found.
-let sortKey = 'relevance_score';
+// Default order: newest date found first.
+let sortKey = 'date_found';
 let sortDir = -1;
-const DESC_FIRST = new Set(['relevance_score', 'date_found', 'salary_min']);
+const DESC_FIRST = new Set(['date_found', 'salary_min']);
 
 // Theme: respects the OS preference by default, remembers an explicit override per-browser.
 function applyTheme(theme) {
@@ -206,10 +186,6 @@ function esc(s) {
   return (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function score(job) { return job.relevance_score ?? 0; }
-
-function passesMinScore(job) { return score(job) >= Number(els.minScore.value); }
-
 function matchesFilters(job) {
   const kw = els.keyword.value.trim().toLowerCase();
   if (kw) {
@@ -239,12 +215,11 @@ function salaryText(job) {
 }
 
 function sortValue(job, key) {
-  return key === 'relevance_score' ? score(job) : (job[key] ?? '');
+  return job[key] ?? '';
 }
 
 function render() {
-  const matching = JOBS.filter(matchesFilters);
-  const filtered = matching.filter(passesMinScore);
+  const filtered = JOBS.filter(matchesFilters);
   filtered.sort((a, b) => {
     const av = sortValue(a, sortKey), bv = sortValue(b, sortKey);
     if (av < bv) return -1 * sortDir;
@@ -253,9 +228,7 @@ function render() {
     return ad < bd ? 1 : ad > bd ? -1 : 0;
   });
 
-  const belowMin = matching.length - filtered.length;
-  els.count.textContent = `${filtered.length.toLocaleString()} of ${JOBS.length.toLocaleString()} jobs` +
-    (belowMin ? ` · ${belowMin.toLocaleString()} more below the minimum relevance` : '');
+  els.count.textContent = `${filtered.length.toLocaleString()} of ${JOBS.length.toLocaleString()} jobs`;
 
   if (filtered.length === 0) {
     els.results.innerHTML = '<div class="no-results">No jobs match these filters.</div>';
@@ -263,7 +236,7 @@ function render() {
   }
 
   const columns = [
-    ['relevance_score', 'Score'], ['title', 'Title'], ['company_name', 'Company'],
+    ['title', 'Title'], ['company_name', 'Company'],
     ['location', 'Location'], ['salary_min', 'Salary'], ['stage', 'Stage'], ['date_found', 'Found'],
   ];
   let html = '<table><thead><tr>' + columns.map(([key, label]) => {
@@ -274,14 +247,9 @@ function render() {
   filtered.forEach((job, i) => {
     const remoteTag = job.remote ? '<span class="remote-tag">Remote</span>' : '';
     const descId = `desc-${i}`;
-    const kws = job.matched_keywords || [];
-    const kwLabels = kws.length
-      ? `<div class="kw-labels">${kws.map(k => `<span class="kw-label">${esc(k)}</span>`).join('')}</div>` : '';
     html += `<tr>
-      <td class="score${score(job) ? '' : ' score-0'}">${score(job)}</td>
       <td>
         <div class="job-title"><a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.title)}</a></div>
-        ${kwLabels}
         ${job.description ? `<span class="desc-toggle" onclick="toggleDesc('${descId}')">show description</span>
         <div class="desc-full" id="${descId}">${esc(job.description).slice(0, 2000)}</div>` : ''}
       </td>
@@ -312,14 +280,14 @@ els.results.addEventListener('click', e => {
   render();
 });
 
-[els.minScore, els.keyword, els.location, els.dateFrom, els.dateTo, els.stage, els.profile].forEach(el =>
+[els.keyword, els.location, els.dateFrom, els.dateTo, els.stage, els.profile].forEach(el =>
   el.addEventListener('input', render)
 );
 els.remoteOnly.addEventListener('change', render);
 els.clearBtn.addEventListener('click', () => {
   els.keyword.value = ''; els.location.value = ''; els.dateFrom.value = '';
   els.dateTo.value = ''; els.stage.value = ''; els.profile.value = '';
-  els.remoteOnly.checked = false; els.minScore.value = DEFAULT_MIN_SCORE;
+  els.remoteOnly.checked = false;
   render();
 });
 
