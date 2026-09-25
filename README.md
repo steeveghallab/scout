@@ -138,8 +138,10 @@ python scripts/quota_status.py
 python scripts/generate_viewer.py
 ```
 
-`viewer/scout_viewer.html` opens directly in any browser: keyword search (title/description/
-company), location filter, date-found range, stage, profile, remote-only. Read-only — it doesn't
+`viewer/scout_viewer.html` opens directly in any browser. It lists jobs with relevance score 1 or
+more, highest score first; "Minimum relevance" raises the bar or shows all jobs. Each job shows its
+score and the keywords it matched. Also: keyword search (title/description/company), location
+filter, date-found range, stage, profile, remote-only; click a column header to sort. Read-only — it doesn't
 write back to the database, so still use `set_job_stage.py` to move a job. Re-run
 `generate_viewer.py` any time you want it to reflect the latest data; the file itself isn't
 committed to git (regenerable, ~10MB).

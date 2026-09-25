@@ -58,7 +58,6 @@ every script above is run directly.
   nothing today: ageelink (on-site France only), licorne_society (no jobs section),
   working_nomads (paywall).
 - Most keyword-based sources only search the first 1–5 profile keywords.
-- The viewer on `dev/job-viewer` does not show or sort by the relevance score yet.
 - Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
   can only score on their title.
 - Every run re-loads the detail page of jobs already collected on earlier days.
@@ -178,7 +177,7 @@ scout/
 │   ├── quota_status.py            # show recorded API call usage vs quota
 │   ├── db_dump.py                 # data/scout.db → data/scout_dump.sql (for cross-laptop sync)
 │   ├── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
-│   └── generate_viewer.py         # data/scout.db → viewer/scout_viewer.html (search/filter UI)
+│   └── generate_viewer.py         # data/scout.db → viewer/scout_viewer.html (ranked search/filter UI)
 │
 ├── viewer/
 │   ├── template.html             # Source — search/filter UI, data injected at __JOBS_DATA__
@@ -257,7 +256,10 @@ file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can wr
 
 **Viewer:** `scripts/generate_viewer.py` reads the `jobs` table and embeds it as JSON directly in
 `viewer/scout_viewer.html` — open the file in a browser, no server needed, nothing leaves the
-machine. Search by keyword, filter by location/date-found/stage/profile/remote. Read-only —
+machine. By default it shows jobs with relevance score ≥1, highest score first, then newest; a
+"Minimum relevance" control changes the threshold or shows all jobs (score 0 too). Each row shows
+the score and the matched keywords as labels under the title; every column header sorts. Search
+by keyword, filter by location/date-found/stage/profile/remote. Read-only —
 stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,
 regenerate on demand); `viewer/template.html` is the tracked source.
 
