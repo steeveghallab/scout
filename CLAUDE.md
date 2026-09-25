@@ -42,7 +42,8 @@ and writes `data/raw_jobs/jobs_master.json`. See `scripts/CLAUDE.md`.
 
 **Database (passive track only):** `data/scout.db`, schema in `src/db.py`. `scripts/build_jobs_db.py`
 loads `jobs_master.json` into it (inserts new jobs as stage `Saved`, refreshes existing jobs'
-fields without ever touching their stage). `scripts/query_jobs.py` browses/filters,
+fields without ever touching their stage) and gives every job a relevance score.
+`scripts/query_jobs.py` browses/filters, highest score first,
 `scripts/set_job_stage.py <id> <stage>` moves a job through the pipeline, `scripts/quota_status.py`
 shows recorded API usage. Full detail → "Database" section below.
 
@@ -57,7 +58,9 @@ every script above is run directly.
   nothing today: ageelink (on-site France only), licorne_society (no jobs section),
   working_nomads (paywall).
 - Most keyword-based sources only search the first 1–5 profile keywords.
-- No relevance ranking — the viewer shows every collected job unranked.
+- The viewer on `dev/job-viewer` does not show or sort by the relevance score yet.
+- Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
+  can only score on their title.
 - Every run re-loads the detail page of jobs already collected on earlier days.
 - No tracking of jobs that are no longer posted.
 - LinkedIn, Careerjet and InfoJobs have no jobs in `jobs_master.json`.
@@ -90,7 +93,7 @@ accurate, so the manual checklist still matters.
 13. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
 14. **A full run runs every source** — nothing is excluded by tier. Sources with `NEEDS_BROWSER=True` run whenever Playwright can launch Chromium; the run lists any it had to skip for lack of a browser.
 15. **Dump the database before every commit** — run `scripts/db_dump.py` before any `git commit`. The `db-dump` pre-commit hook enforces it, and `scripts/daily.py` does it before its own commit. Never commit `data/scout.db` itself. After `git pull` on the other laptop, run `scripts/db_restore.py` before changing anything (`daily.py` does it automatically when safe). If the dump refuses because both laptops changed the database, stop and let the user choose — never use `--force` on your own.
-16. **Never test against the real `data/scout.db`** — copy it to a temp file and test on the copy. Before reporting done, confirm no test write reached the real database.
+16. **Never test against the real `data/scout.db`** — copy it to a temp file and test on the copy (set `SCOUT_DB_PATH` to the copy's path). Before reporting done, confirm no test write reached the real database.
 17. **Stage files by name** — never commit changes you didn't make (e.g. the user's in-progress `data/raw_jobs/` files).
 
 ---
@@ -169,7 +172,7 @@ scout/
 │   ├── consolidate_jobs.py        # adds daily files to data/raw_jobs/jobs_master.json, then archives them
 │   ├── run_companies.py           # active-track run → data/raw_companies/companies_master.json
 │   ├── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
-│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage)
+│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage, rescores every job)
 │   ├── query_jobs.py              # browse/filter jobs in data/scout.db
 │   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
 │   ├── quota_status.py            # show recorded API call usage vs quota
@@ -181,6 +184,7 @@ scout/
 └── src/                         # every subpackage has an __init__.py (see Build notes)
     ├── config.py                # Config loader + profile resolver
     ├── db.py                    # SQLite schema + helpers (jobs, pipeline_history, api_quota_usage)
+    ├── relevance.py             # Relevance score of a job vs a profile's keywords (pure functions)
     ├── discovery/
     │   ├── CLAUDE.md
     │   ├── base.py               # Abstract base: fetch(), normalize(), compute_dedup_hash()
@@ -219,6 +223,8 @@ EXISTS` on every connection. Covers the passive track only.
 - `jobs` — one row per job, keyed on `dedup_hash`. Loaded from `jobs_master.json` by
   `build_jobs_db.py`, which never overwrites `stage`/`stage_updated_at`/`notes` on a job that's
   already in the database. `raw_data` is not stored here; it stays in `jobs_master.json`.
+  `relevance_score` (integer) and `matched_keywords` (JSON list) are recomputed for every row
+  on every `build_jobs_db.py` run — see "Relevance score" below.
 - `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
 - `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
   `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count against its
@@ -230,6 +236,19 @@ EXISTS` on every connection. Covers the passive track only.
 
 **Stages:** Saved → Applied → Interview → Offer → Rejected (any transition allowed, not just
 forward).
+
+**Relevance score** (`src/relevance.py`, pure functions): each distinct profile keyword scores
++3 if it is in the title, +1 if it is only in the description; a title containing an `exclude`
+word scores 0. Matching is by whole word, ignores accents and ignores capitals except for the
+profile's `case_sensitive` terms (`SAFe`, `RTE`). Synonyms and extra terms count as the keyword
+they map to, once per keyword. Jobs with no `profile` are scored against `default_profile`. The
+score only ranks: no job is filtered out or deleted because of it. Settings: the profile's
+`relevance:` block, see `config/CLAUDE.md`.
+
+**Test database:** the environment variable `SCOUT_DB_PATH` points every script at another
+database file (e.g. a copy for testing, rule 16). Its dump and sync record then sit next to that
+file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can write the real
+`data/scout_dump.sql`.
 
 **Sync between the user's two laptops:** `data/scout.db` is never committed — it's binary, git
 can't merge two divergent copies. `db_dump.py` exports it to `data/scout_dump.sql` (plain text,
@@ -303,7 +322,8 @@ Until then, add a source by hand: one plugin file per source in `src/discovery/s
 
 **`tests/`** — a `pytest` suite over the pure functions currently built:
 `BaseSource._norm`, `_detect_language`, `_matches_profile`, `_parse_salary_range`,
-`compute_dedup_hash` (`src/discovery/base.py`), `config.get_profile`, and the merge/archive/rebuild
+`compute_dedup_hash` (`src/discovery/base.py`), `config.get_profile`, `src/relevance.py` scoring,
+the relevance columns added by `db.init_schema()`, and the merge/archive/rebuild
 behaviour of `scripts/consolidate_jobs.py` (on temp folders). Run with
 `pip install -r requirements-dev.txt` then `pytest tests/`.
 Integration = run `scripts/run_jobs.py` or `scripts/run_companies.py`, verify output manually.

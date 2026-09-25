@@ -2,10 +2,11 @@
 src/db.py — SQLite layer for the passive (jobs) track.
 
 Deliberately lightweight: no ORM, no Alembic. `init_schema()` uses
-`CREATE TABLE IF NOT EXISTS`, safe to call on every run. If a column ever
-needs to be added later, add an `ALTER TABLE ... ADD COLUMN` guarded by a
-`try/except sqlite3.OperationalError` in `init_schema()` — proportionate to
-a personal single-user tool, not a migrations framework.
+`CREATE TABLE IF NOT EXISTS`, safe to call on every run. A new column goes in
+`SCHEMA` and in `ADDED_JOB_COLUMNS`; `init_schema()` adds it to existing
+databases with `ALTER TABLE ... ADD COLUMN` (an "already exists" error is
+ignored) — proportionate to a personal single-user tool, not a migrations
+framework.
 
 The database file (`data/scout.db`) is NOT committed to git — it's binary
 and git can't merge it. `scripts/db_dump.py` / `scripts/db_restore.py` are
@@ -15,15 +16,19 @@ file (committed), restore from it on the other machine.
 
 import hashlib
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent
-DB_PATH = PROJECT_ROOT / "data" / "scout.db"
-DUMP_PATH = PROJECT_ROOT / "data" / "scout_dump.sql"
+# SCOUT_DB_PATH points every script at another database file (e.g. a test copy). Its dump and
+# sync record then live next to it, so a test can never write the real data/scout_dump.sql.
+_TEST_DB = os.environ.get("SCOUT_DB_PATH")
+DB_PATH = Path(_TEST_DB) if _TEST_DB else PROJECT_ROOT / "data" / "scout.db"
+DUMP_PATH = DB_PATH.with_name(DB_PATH.stem + "_dump.sql") if _TEST_DB else PROJECT_ROOT / "data" / "scout_dump.sql"
 # Per-laptop, gitignored: hash of the dump this laptop last wrote or restored.
-SYNC_PATH = PROJECT_ROOT / "data" / "scout.db.sync"
+SYNC_PATH = DB_PATH.with_name(DB_PATH.name + ".sync") if _TEST_DB else PROJECT_ROOT / "data" / "scout.db.sync"
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -68,7 +73,9 @@ CREATE TABLE IF NOT EXISTS jobs (
     stage_updated_at TEXT,
     notes TEXT,
     first_seen_at TEXT NOT NULL,
-    last_seen_at TEXT NOT NULL
+    last_seen_at TEXT NOT NULL,
+    relevance_score INTEGER,
+    matched_keywords TEXT
 );
 
 CREATE TABLE IF NOT EXISTS pipeline_history (
@@ -103,8 +110,20 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+# Columns added after the jobs table was first created — added to older databases here.
+ADDED_JOB_COLUMNS = [
+    ("relevance_score", "INTEGER"),
+    ("matched_keywords", "TEXT"),
+]
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    for name, sql_type in ADDED_JOB_COLUMNS:
+        try:
+            conn.execute(f"ALTER TABLE jobs ADD COLUMN {name} {sql_type}")
+        except sqlite3.OperationalError:
+            pass  # column already exists
     conn.commit()
 
 
@@ -146,6 +165,15 @@ def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
              "first_seen_at": now, "last_seen_at": now},
         )
         return "inserted"
+
+
+def set_relevance(conn: sqlite3.Connection, rows: list[tuple[int, int, list[str]]]) -> None:
+    """Store (job_id, score, matched_keywords) for each row. matched_keywords is saved as a JSON list."""
+    conn.executemany(
+        "UPDATE jobs SET relevance_score = ?, matched_keywords = ? WHERE id = ?",
+        [(score, json.dumps(matched, ensure_ascii=False), job_id) for job_id, score, matched in rows],
+    )
+    conn.commit()
 
 
 def set_job_stage(conn: sqlite3.Connection, job_id: int, new_stage: str) -> dict:

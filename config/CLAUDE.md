@@ -31,6 +31,22 @@ Each profile under `profiles:` must have:
 | `salary_min_employee` | Yes | Annual minimum in `salary_currency` |
 | `salary_min_independent` | Yes | Annual minimum for freelance/contract |
 | `salary_currency` | Yes | e.g. EUR, USD, GBP |
+| `relevance` | No | How jobs are scored for ranking — see below |
+
+### `relevance` (optional, per profile)
+
+Used by `scripts/build_jobs_db.py` through `src/relevance.py`. Changes nothing about what is
+fetched or kept; it only sets each job's `relevance_score` and `matched_keywords`.
+
+| Key | Format | Effect |
+|---|---|---|
+| `synonyms` | `{alias: keyword}` | The alias counts as that keyword. A keyword can map to another keyword (e.g. `"Senior Scrum Master": "Scrum Master"`) so the two count once. |
+| `extra_terms` | `{term: keyword}` or `[term, ...]` | More words that count as a keyword (French/Spanish equivalents). A plain list entry counts as itself. |
+| `case_sensitive` | `[term, ...]` | Terms matched with exact capitals only (`SAFe` does not match "safe"). All other matching ignores capitals and accents. |
+| `exclude` | `[word, ...]` | A job whose title contains one of these scores 0. The job is still kept. |
+
+Scoring: +3 per distinct keyword in the title, +1 per distinct keyword found only in the
+description. Matching is by whole word ("RTE" does not match "shortest").
 
 ## API key quotas (reference)
 

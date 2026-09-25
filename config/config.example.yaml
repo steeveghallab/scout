@@ -36,6 +36,54 @@ profiles:
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR
+    relevance:                 # Ranking only — scores every job; never removes one (src/relevance.py)
+      synonyms:                # alias -> keyword it counts as (the alias is found, the keyword is scored)
+        "Product Ops": "Product Operations"
+        "Jira Admin": "Jira Administrator"
+        "Atlassian Administrator": "Jira Administrator"
+        "Atlassian Admin": "Jira Administrator"
+        "Scaled Agile": "SAFe"
+        "Delivery Lead": "Delivery Manager"
+        "Senior Scrum Master": "Scrum Master"
+        "RTE": "Release Train Engineer"
+      extra_terms:             # term -> keyword it counts as (French/Spanish equivalents)
+        "Administrateur Jira": "Jira Administrator"
+        "Administrador de Jira": "Jira Administrator"
+        "Administrador Jira": "Jira Administrator"
+        "Consultant Atlassian": "Atlassian Consultant"
+        "Consultor Atlassian": "Atlassian Consultant"
+        "Responsable delivery": "Delivery Manager"
+        "Responsable de delivery": "Delivery Manager"
+        "Gerente de delivery": "Delivery Manager"
+        "Coach agile": "Agile Coach"
+        "Coach ágil": "Agile Coach"
+        "Chef de projet agile": "Agile Project Manager"
+        "Jefe de proyecto ágil": "Agile Project Manager"
+        "Amélioration des processus": "Process Improvement"
+        "Mejora de procesos": "Process Improvement"
+        "Amélioration continue": "Continuous Improvement"
+        "Mejora continua": "Continuous Improvement"
+        "Operaciones de producto": "Product Operations"
+        "Atlassian": "Atlassian"
+      case_sensitive:          # matched with exact capitals only ("SAFe" does not match "safe")
+        - "SAFe"
+        - "RTE"
+      exclude:                 # a title containing one of these scores 0 — the job is still kept
+        - "Home Delivery"
+        - "Retail"
+        - "Transport"
+        - "Fire"
+        - "Payroll"
+        - "Housing"
+        - "Facilities"
+        - "Warehouse"
+        - "Driver"
+        - "HGV"
+        - "Intern"
+        - "Internship"
+        - "Buyer"
+        - "Cardiology"
+        - "Clinical"
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
