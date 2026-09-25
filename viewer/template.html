@@ -103,8 +103,8 @@
   <div class="field">
     <label for="minScore">Minimum relevance</label>
     <select id="minScore">
-      <option value="0">All jobs (incl. score 0)</option>
-      <option value="1" selected>1+ (a keyword anywhere)</option>
+      <option value="0" selected>All jobs (best matches first)</option>
+      <option value="1">1+ (a keyword anywhere)</option>
       <option value="2">2+</option>
       <option value="3">3+ (e.g. a keyword in the title)</option>
       <option value="4">4+</option>
@@ -156,7 +156,7 @@
 <script>
 const JOBS = __JOBS_DATA__;
 
-const DEFAULT_MIN_SCORE = '1';
+const DEFAULT_MIN_SCORE = '0';
 
 const els = {
   minScore: document.getElementById('minScore'),

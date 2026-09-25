@@ -120,13 +120,13 @@ no server and no network access — job data never leaves the machine. Search by
 (title/description/company), filter by location, date-found range, stage, profile, and
 remote-only. Read-only: stage changes still go through `set_job_stage.py`.
 
-- Default view: jobs with `relevance_score` ≥1, sorted by score (highest first), then newest
-  `date_found`. "Minimum relevance" sets the threshold (1–6) or "All jobs" (score 0 included);
-  the count line shows how many matching jobs sit below it. "Clear filters" resets it to 1.
+- Default view: every job ("All jobs"), sorted by score (highest first), then newest
+  `date_found` — nothing is hidden. "Minimum relevance" can narrow it (1–6); the count line shows
+  how many matching jobs sit below the chosen minimum. "Clear filters" resets it to "All jobs".
 - Each row shows a Score column and the `matched_keywords` as labels under the title. Clicking a
   column header sorts by it; clicking again reverses.
 - Prints a WARNING when no job has a score yet (`build_jobs_db.py` not run on this database) —
-  the default view is then empty.
+  the list is then unranked.
 
 - Run: `python scripts/generate_viewer.py` any time you want it to reflect the latest data
 - `viewer/scout_viewer.html` is gitignored (regenerable, ~10MB, would bloat every commit) —

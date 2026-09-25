@@ -256,8 +256,8 @@ file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can wr
 
 **Viewer:** `scripts/generate_viewer.py` reads the `jobs` table and embeds it as JSON directly in
 `viewer/scout_viewer.html` — open the file in a browser, no server needed, nothing leaves the
-machine. By default it shows jobs with relevance score ≥1, highest score first, then newest; a
-"Minimum relevance" control changes the threshold or shows all jobs (score 0 too). Each row shows
+machine. By default it shows every job, highest relevance score first, then newest; a
+"Minimum relevance" control can narrow it to higher scores. Each row shows
 the score and the matched keywords as labels under the title; every column header sorts. Search
 by keyword, filter by location/date-found/stage/profile/remote. Read-only —
 stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,

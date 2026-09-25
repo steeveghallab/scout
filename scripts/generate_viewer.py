@@ -66,7 +66,7 @@ def main() -> None:
 
     if all(j["relevance_score"] is None for j in jobs):
         print("WARNING: no job has a relevance score yet — run scripts/build_jobs_db.py first. "
-              "The viewer's default minimum relevance (1) will show no jobs until then.")
+              "Until then the viewer lists every job unranked.")
 
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     data_json = json.dumps(jobs, ensure_ascii=False)
