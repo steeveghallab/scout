@@ -48,6 +48,11 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      only be found by their title. Find why per source (e.g. greenhouse's `content=true`,
      detail pages not fetched) and fix; descriptions for jobs already collected can be filled on
      their next sighting.
+   - **Truncated descriptions (Adzuna)**: Adzuna's API returns only the first 500 characters
+     of each description, and `adzuna.py` stores that snippet as the description (251 of its
+     jobs end in "…"; France Travail and Reed have 2 each). Fetch the full text from the job's
+     detail page (`redirect_url`, an adzuna.es/details link — check it isn't blocked, and that
+     each detail fetch costs a request, not an API call), keep the snippet as fallback.
    - **ageelink, licorne_society, working_nomads**: fetch nothing today (on-site France only / no
      jobs section / paywall). Re-probe each live; report what would make them useful.
 4. **Page-loop protection, then a higher ceiling.** These paginating sources stop on an empty
