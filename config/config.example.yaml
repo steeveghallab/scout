@@ -68,22 +68,7 @@ profiles:
       case_sensitive:          # matched with exact capitals only ("SAFe" does not match "safe")
         - "SAFe"
         - "RTE"
-      exclude:                 # a title containing one of these scores 0 — the job is still kept
-        - "Home Delivery"
-        - "Retail"
-        - "Transport"
-        - "Fire"
-        - "Payroll"
-        - "Housing"
-        - "Facilities"
-        - "Warehouse"
-        - "Driver"
-        - "HGV"
-        - "Intern"
-        - "Internship"
-        - "Buyer"
-        - "Cardiology"
-        - "Clinical"
+      exclude: []               # title words that would score a job 0 — empty: nothing is pushed down
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
