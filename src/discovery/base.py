@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from abc import ABC, abstractmethod
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -12,6 +13,10 @@ class BaseSource(ABC):
     SOURCE_TIER: str = "best_effort"
     MIN_EXPECTED_RESULTS: int = 1
     NEEDS_BROWSER: bool = False
+    # Sites that throttle detail requests set a pause (seconds) before each one.
+    DETAIL_DELAY_SECONDS: float = 0
+    _RETRY_WAIT_SECONDS = 10   # wait after a 429 that gives no Retry-After
+    _MAX_THROTTLED = 3         # 429s in a row (after the retry) before detail pages are skipped
 
     def __init__(self, config: dict):
         self.config = config
@@ -26,6 +31,8 @@ class BaseSource(ABC):
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
         self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
         self._detail_loaded = 0
+        self._throttled_in_a_row = 0
+        self._details_paused = False
         self._detail_reused = 0
 
     @abstractmethod
@@ -219,15 +226,33 @@ class BaseSource(ABC):
                   f"{self._detail_reused} reused from earlier runs")
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        if self._details_paused:
+            return None  # the site keeps answering 429: no more detail pages this run
         try:
             import requests
             from bs4 import BeautifulSoup
 
-            resp = requests.get(
-                url,
-                headers={"User-Agent": "scout-job-tool/1.0"},
-                timeout=self.timeout_scraper,
-            )
+            if self.DETAIL_DELAY_SECONDS:
+                time.sleep(self.DETAIL_DELAY_SECONDS)
+            headers = {"User-Agent": "scout-job-tool/1.0"}
+            resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
+            if resp.status_code == 429:
+                try:
+                    wait = int(resp.headers.get("Retry-After", ""))
+                except ValueError:
+                    wait = self._RETRY_WAIT_SECONDS
+                print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
+                time.sleep(wait)
+                resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
+                if resp.status_code == 429:
+                    self._throttled_in_a_row += 1
+                    if self._throttled_in_a_row >= self._MAX_THROTTLED:
+                        self._details_paused = True
+                        print(f"  WARN [{self._src_name()}] {self._MAX_THROTTLED} throttled detail pages in a "
+                              f"row — no more detail pages this run; the jobs are saved without a "
+                              f"description and get one on a later run")
+                    return None
+            self._throttled_in_a_row = 0
             resp.raise_for_status()
             soup = BeautifulSoup(resp.text, "lxml")
             for tag in soup.select("nav, header, footer, script, style"):

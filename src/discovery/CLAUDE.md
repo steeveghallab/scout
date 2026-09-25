@@ -58,6 +58,9 @@ class BaseSource:
   `run()` calls `normalize()` first with detail pages switched off (`_fetch_description` returns
   `None`) to apply the keep filter, then calls it again for kept jobs only — so `normalize()` must
   set `remote` and `location` without the detail page, and may be called twice per record.
+  A detail page that answers 429 is retried once after `Retry-After` (else 10 s); three throttled
+  jobs in a row switch detail pages off for the rest of the run (the jobs are saved without a
+  description). A plugin for a site that throttles sets `DETAIL_DELAY_SECONDS`.
   Use `self._clean_description(html_or_text)` to strip HTML down to plain text before storing.
 - Use `self._parse_salary_range(text)` to extract `(min, max, currency)` from a free-text salary
   string (handles `$70,000 - $90,000`, `€40K-€60K`, EU/CH/FR thousands-separator variants).
@@ -170,8 +173,8 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | personio.py | **OK** | 1 | ATS; tokens: fever, preply; XML `<position>` tags |
 | france_travail.py | **OK** | 12 | Public website scraper; `li.result[data-id-offre]` on `candidat.francetravail.fr`; 20/keyword; description via `_fetch_description()` |
 | themuse.py | **OK** | 49 | Public API; category-based (no keyword search); categories: `["Product Management", "Project Management", "Business Operations", "Management"]` |
-| reed.py | **OK** | 326 | `__NEXT_DATA__` scraper; `props.pageProps.searchResults.jobs`; 25/page; full description from detail page `props.pageProps.consolidatedJobDetails.jobDetails.description` |
-| findwork.py | **OK** | 242 | Django server-rendered; `div[id^='job-']`; description from detail pages |
+| reed.py | **OK** | 431 | `__NEXT_DATA__` scraper; `props.pageProps.searchResults.jobs`; 25/page; full description from detail page `props.pageProps.consolidatedJobDetails.jobDetails.description`; its own fetch (`_fetch_full_description`) does not reuse saved descriptions, so every run loads all detail pages: 842 s on 2026-09-25, close to the 900 s limit |
+| findwork.py | **OK** | 378 | Django server-rendered; `div[id^='job-']`; description from the detail page: longest `div.col-12.pr-md-5.pl-md-5` block that does not start with "Keywords" (the generic selectors found one on only 80 of 378 pages, and only a fragment of it). Cold run 391 s (400 detail pages); loads its detail pages inside `fetch()`, so the keep-filter-first change does not apply and a cached list is reused for 24 h |
 | usajobs.py | **OK** | 500 | `POST /Search/ExecuteSearch`; US federal remote jobs only; description from `PositionURI` detail page; first run ~370 s (500 detail pages), later runs reuse them |
 | job_room_swiss.py | **OK** | 32 | Undocumented public endpoint: `POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search`; no key/cookie; fields from `jobContent`; no salary; `posting_language` detected from content (API's own `languageIsoCode` unreliable) |
 | weworkremotely.py | **OK** | 81 | RSS — single all-jobs feed; title format "Company: Title"; always remote=True |
@@ -198,7 +201,7 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | pagepersonnel_fr.py | **OK** | 14 | Playwright; `class="job-tile"`; `company_name` empty by design (Michael Page hides hiring companies) |
 | collective_work.py | **OK** | 2 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 4 | Playwright; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` |
-| fourday_week.py | **OK** | 125 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted` ts; locations array; `is_expired` filter; NEEDS_BROWSER=False (was Playwright) |
+| fourday_week.py | **OK** | 215 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted` ts; locations array; `is_expired` filter; NEEDS_BROWSER=False (was Playwright); one detail page per job with `DETAIL_DELAY_SECONDS = 1.0` (4dayweek.io answered 429 to fast requests): 215 jobs, 401 s cold, 0 429s |
 | dynamite_jobs.py | **OK** | 80 | Playwright; `li.result-item`; `h2[href]` for URL; remote=True for all; E18 probe: 79KB server-side HTML has no job content — JS-rendered, Playwright required |
 | lennys_jobs.py | **OK** | 4 | Playwright; links out to original ATS pages (Ashby, Greenhouse, etc.) |
 | germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; all filtered (German office) |

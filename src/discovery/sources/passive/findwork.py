@@ -6,7 +6,9 @@ Replaced Token API with public HTML scraper — 2026-09-14.
 The search page (findwork.dev/?search=<kw>&page=<n>) is server-rendered Django HTML.
 Cards: div[id^='job-'] rows. Title/company in h4, location in first small, remote
 detected from badge-secondary, tags from badge-primary links, date from float-right small.
-Full descriptions fetched from detail pages via _fetch_description().
+Full descriptions fetched from detail pages via _fetch_description(): the description is the
+longest `div.col-12.pr-md-5.pl-md-5` block on the page that does not start with "Keywords" (the
+generic selectors of the base class miss it on most pages; checked 2026-09-25).
 """
 
 import re
@@ -143,6 +145,23 @@ class FindworkSource(BaseSource):
 
         self._save_cache(records)
         return records
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        try:
+            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "lxml")
+            blocks = [b for b in soup.select("div.col-12.pr-md-5.pl-md-5")
+                      if not b.get_text(strip=True).startswith("Keywords")]
+            if blocks:
+                best = max(blocks, key=lambda b: len(b.get_text(strip=True)))
+                text = self._clean_description(str(best))
+                if text and len(text) > 40:
+                    return text
+        except Exception as exc:
+            print(f"  WARN [findwork] description fetch failed for {url}: {exc}")
+            return None
+        return super()._fetch_description_uncached(url, selector)
 
     def normalize(self, raw: dict) -> dict:
         location_str = raw.get("location", "")

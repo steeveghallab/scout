@@ -92,3 +92,61 @@ def test_dropped_jobs_never_load_a_detail_page():
     assert [j["url"] for j in jobs] == ["https://a/kept", "https://a/remote"]
     assert s.requests == ["https://a/kept", "https://a/remote"]  # nothing for the Tokyo job
     assert all(j["description"].startswith("fetched") for j in jobs)
+
+
+class FakeResponse:
+    def __init__(self, status, text="<html><main>" + "job text " * 20 + "</main></html>", headers=None):
+        self.status_code, self.text, self.headers = status, text, headers or {}
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+def throttled_source(monkeypatch, statuses):
+    """A BaseSource whose detail requests answer `statuses` in turn (last one repeats)."""
+    import requests
+    import discovery.base as base
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return FakeResponse(statuses[min(len(calls), len(statuses)) - 1])
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+
+    class Plain(BaseSource):
+        def fetch(self, profile):
+            return []
+
+        def normalize(self, raw):
+            return {}
+
+    s = Plain({})
+    s.calls = calls
+    return s
+
+
+def test_a_429_is_retried_once_and_then_succeeds(monkeypatch):
+    s = throttled_source(monkeypatch, [429, 200])
+    assert s._fetch_description("https://a/1")
+    assert len(s.calls) == 2 and not s._details_paused
+
+
+def test_three_throttled_jobs_in_a_row_stop_the_detail_pages(monkeypatch):
+    s = throttled_source(monkeypatch, [429])
+    for n in range(3):
+        assert s._fetch_description(f"https://a/{n}") is None
+    assert s._details_paused
+    before = len(s.calls)
+    assert s._fetch_description("https://a/99") is None
+    assert len(s.calls) == before  # no request once paused
+
+
+def test_a_success_resets_the_throttle_counter(monkeypatch):
+    s = throttled_source(monkeypatch, [429, 429, 200])
+    assert s._fetch_description("https://a/1") is None   # 429 then 429
+    assert s._throttled_in_a_row == 1
+    assert s._fetch_description("https://a/2")            # 200
+    assert s._throttled_in_a_row == 0

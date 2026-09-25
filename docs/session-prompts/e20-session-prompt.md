@@ -67,18 +67,28 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      dailyremote rebuilt (paywalled description → skill tags, company size and industry in `tags`
      and `raw_data["detail"]`; 408 s → 4 s), usajobs (500 jobs with descriptions, 369 s first run) and
      jobs_ch (2 kept of 437, 2 s; was 1 h 52 min). Still to re-run with `--source` and measure:
-     - **fourday_week**: a detail request per job, and 4dayweek.io answers `429 Too Many Requests`
-       plus one connection reset; the timeout also fired late (823 s).
      - **jobup_ch**: every detail page answers `403 Forbidden`.
      - **jobs_ch title parsing**: 1 of 3 cached records tested on 2026-09-25 came out with the title
        "Last week" (a date label, not the job title); its description text also includes page noise.
-     - **reed**: has its own `_fetch_full_description`, so the reuse does not cover it.
-     - **findwork**: loads its detail pages inside `fetch()`, so the keep-filter-first change does
-       not cover it (reuse does).
+     - **reed**: 431 jobs in 842 s on 2026-09-25 (limit 900 s). It has its own `_fetch_full_description`, so
+       the reuse does not cover it: make it reuse saved descriptions, or it will hit the limit.
+     - **findwork**: cold run 391 s. Description selector fixed 2026-09-25 (was 80 of 378 with a
+       description, mostly 300–1,000-character fragments; the new selector gives 780–12,000
+       characters on 6 of 6 empty pages tested). Jobs already saved with a short fragment are reused
+       as is — run `--source findwork --refresh` once to replace them. It loads its detail pages
+       inside `fetch()`, so the keep-filter-first change does not cover it (reuse does).
      - **dynamite_jobs**, **wellfound** (browser sources): cause not yet read.
      - **The time limit itself is not reliable**: it fired at 823 s instead of 300 s while abandoned
        sources kept running in their threads, and the shell's `timeout` cannot kill a native Windows
        Python process. Make `run_jobs.py` start each source as a subprocess with its own timeout.
+   - **Stale cache from an abandoned run** (found 2026-09-25): a source that hit the time limit keeps
+     running in its thread and can still write its cache file later. findwork's `cache/passive/`
+     file dated 11:41 came from such a run (400 records, none with a description) and was then
+     served as a valid cache, so a later run returned 378 jobs in 0 s without fetching anything.
+     Make sure a real run always fetches: never let an abandoned or failed run write a cache file
+     (write it only after the source finished inside its limit), and print `served from cache`
+     in the log when it is used. Decide with the user how the cache should treat records whose
+     detail data is missing.
    - **apec_fr**: returned 0 records in 1 s (2026-09-25), so it was served from cache and
      everything was dropped. Find whether the keep filter or the parsing drops them.
    - **Keep filter and empty locations**: ageelink kept 63 of 70 jobs although only 3 are remote;
