@@ -7,6 +7,7 @@ Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date</span>.
 Pagination via ?pagina=N.
 """
 
+import json
 import re
 import time
 import requests
@@ -125,6 +126,27 @@ class TecnoempleoSource(BaseSource):
 
         self._save_cache(records)
         return records
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        """Each detail page embeds a schema.org JobPosting JSON block with the full description;
+        the generic CSS selectors of the base class find nothing on this site."""
+        try:
+            resp = requests.get(url, headers={"User-Agent": "scout-job-tool/1.0"},
+                                timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            for tag in BeautifulSoup(resp.text, "lxml").find_all("script", type="application/ld+json"):
+                try:
+                    data = json.loads(tag.string or "")
+                except ValueError:
+                    continue
+                for item in data if isinstance(data, list) else [data]:
+                    if isinstance(item, dict) and item.get("@type") == "JobPosting" and item.get("description"):
+                        return self._clean_description(item["description"])
+        except Exception as exc:
+            print(f"  WARN [tecnoempleo] description fetch failed for {url}: {exc}")
+            return None
+        # Pages without the JSON block hold the text in this container
+        return super()._fetch_description_uncached(url, selector or "div.fs--16.text-gray-800")
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")

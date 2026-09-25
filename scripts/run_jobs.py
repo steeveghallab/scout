@@ -15,7 +15,9 @@ import argparse
 import importlib
 import json
 import sys
-from datetime import date
+import threading
+import time
+from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -107,6 +109,65 @@ def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict],
     return combined, kept
 
 
+def _read_today(path: Path) -> list[dict]:
+    """Jobs already saved in today's file; [] when there is none. An unreadable file raises
+    ValueError so the run stops instead of overwriting it."""
+    if not path.exists():
+        return []
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise ValueError(f"today's file {path.name} is unreadable ({e}) — not overwriting it.")
+
+
+def write_today(path: Path, new_jobs: list[dict]) -> tuple[int, int]:
+    """Merge one source's jobs into today's file and save it (temp file, then swap, so a crash
+    never leaves it half-written). Returns (jobs in the file, kept from other sources)."""
+    merged, kept = merge_with_today(_read_today(path), new_jobs)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    tmp.replace(path)
+    return len(merged), kept
+
+
+class SourceTimeout(Exception):
+    """A source did not finish within the per-source time limit."""
+
+
+def _run_with_timeout(fn, seconds: float):
+    """Run fn() and return its result, or raise SourceTimeout after `seconds`. The work runs in
+    a daemon thread; on timeout the thread is abandoned (it cannot be killed) so the run moves on."""
+    box: dict = {}
+
+    def target():
+        try:
+            box["result"] = fn()
+        except BaseException as e:  # noqa: BLE001 — handed back to the caller
+            box["error"] = e
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if thread.is_alive():
+        raise SourceTimeout()
+    if "error" in box:
+        raise box["error"]
+    return box["result"]
+
+
+def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str) -> None:
+    """Write one source's result (status, jobs kept, seconds, time, note) into the run-status
+    file, so afterwards every source that ran is on record — even with 0 jobs."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        data[source] = {"status": status, "jobs": jobs, "seconds": round(seconds, 1),
+                        "finished_at": datetime.now().isoformat(timespec="seconds"), "note": note}
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as e:
+        print(f"  WARN: could not write the run-status file ({e})")
+
+
 _browser_ok: bool | None = None
 
 
@@ -133,6 +194,12 @@ def main() -> None:
                         help="Run only this one source")
     args = parser.parse_args()
 
+    # Every line shows up at once even when the output goes to a file
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
+
     # Config + profile
     try:
         config = load_config()
@@ -156,24 +223,49 @@ def main() -> None:
     config["cache_dir"] = str(CACHE_DIR)
 
     all_plugins = load_plugins()
+    if args.source:
+        all_plugins = [(m, c) for m, c in all_plugins
+                       if (getattr(m, "SOURCE_NAME", "") or c.__name__) == args.source]
+
+    # Today's file is updated after every source, so a crash or a stop part-way through a run
+    # keeps everything fetched so far. Check it is readable now, before hours of fetching.
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat()
+    out_path = DATA_DIR / f"jobs_{today}.json"
+    status_path = CACHE_DIR / f"run_status_{today}.json"
+    try:
+        _read_today(out_path)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+    # Plugins reuse the description of a job already collected instead of loading its detail page
+    # again. --refresh turns that off, like it does for the cache.
+    config["known_jobs_files"] = [] if args.refresh else [str(DATA_DIR / "jobs_master.json"), str(out_path)]
+    max_seconds = (config.get("network", {}) or {}).get("max_seconds_per_source", 900)
 
     sources_run = 0
     skipped_no_browser: list[str] = []
     sources_failed = 0
-    all_jobs: list[dict] = []
+    sources_timed_out: list[str] = []
     seen_hashes: set[str] = set()
     duplicates = 0
+    fetched_new = 0
+    final_count = len(_read_today(out_path))
+    run_started = time.monotonic()
+    total = len(all_plugins)
 
-    for mod, cls in all_plugins:
+    for position, (mod, cls) in enumerate(all_plugins, start=1):
         source_name = getattr(mod, "SOURCE_NAME", "") or cls.__name__
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
+        started = time.monotonic()
 
-        if args.source and source_name != args.source:
-            continue
+        print(f"[{position}/{total}] START {source_name}  ({datetime.now():%H:%M:%S})")
+
         if needs_browser and not _browser_available():
             print(f"  SKIPPED {source_name}: needs a browser, but Playwright can't launch Chromium "
                   f"here (pip install playwright && playwright install chromium)")
             skipped_no_browser.append(source_name)
+            _record_status(status_path, source_name, "SKIPPED", 0, 0.0, "no browser")
             continue
 
         # Instantiate
@@ -182,6 +274,7 @@ def main() -> None:
         except Exception as e:
             print(f"  ERR {source_name}: failed to instantiate -- {e}")
             sources_failed += 1
+            _record_status(status_path, source_name, "ERR", 0, time.monotonic() - started, str(e))
             continue
 
         # Clear cache if --refresh
@@ -202,63 +295,67 @@ def main() -> None:
             except Exception:
                 adzuna_from_cache = False
 
-        # Run
+        # Run — a source that takes longer than max_seconds is abandoned and reported, not waited for
         try:
-            jobs = source.run(profile)
-            count = len(jobs)
-            if count == 0:
-                print(f"  SUSPECT {source_name}: 0 records returned")
-            else:
-                print(f"  OK {source_name}: {count} jobs")
-            sources_run += 1
-
-            for job in jobs:
-                job["profile"] = profile_name
-                h = job.get("dedup_hash")
-                if h and h in seen_hashes:
-                    duplicates += 1
-                else:
-                    if h:
-                        seen_hashes.add(h)
-                    all_jobs.append(job)
-
-            # Counted even when 0 jobs are kept — the API calls still happened.
-            if source_name == "adzuna" and not adzuna_from_cache:
-                _record_adzuna_quota(config, profile)
-
-        except Exception as e:
-            print(f"  ERR {source_name}: {e}")
+            jobs = _run_with_timeout(lambda: source.run(profile), max_seconds)
+        except SourceTimeout:
+            seconds = time.monotonic() - started
+            print(f"  TIMEOUT {source_name}: no result after {seconds:.0f}s (limit {max_seconds}s) "
+                  f"— suspicious, moved on to the next source")
             sources_failed += 1
-
-    # Write output — merged with anything already collected today, so a single-source run or a
-    # source that fails this time never wipes jobs collected earlier today.
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    today = date.today().isoformat()
-    out_path = DATA_DIR / f"jobs_{today}.json"
-    existing: list[dict] = []
-    if out_path.exists():
-        try:
-            existing = json.loads(out_path.read_text(encoding="utf-8"))
+            sources_timed_out.append(source_name)
+            _record_status(status_path, source_name, "TIMEOUT", 0, seconds, f"limit {max_seconds}s")
+            continue
         except Exception as e:
-            print(f"ERROR: today's file {out_path.name} is unreadable ({e}) — not overwriting it.")
-            sys.exit(1)
-    final_jobs, kept = merge_with_today(existing, all_jobs)
-    tmp = out_path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(final_jobs, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    tmp.replace(out_path)
+            seconds = time.monotonic() - started
+            print(f"  ERR {source_name}: {e}  ({seconds:.0f}s)")
+            sources_failed += 1
+            _record_status(status_path, source_name, "ERR", 0, seconds, str(e))
+            continue
 
-    jobs_fetched = len(all_jobs) + duplicates
+        seconds = time.monotonic() - started
+        count = len(jobs)
+        status = "OK" if count else "SUSPECT"
+        if count == 0:
+            print(f"  SUSPECT {source_name}: 0 records returned  ({seconds:.0f}s)")
+        else:
+            print(f"  OK {source_name}: {count} jobs  ({seconds:.0f}s)")
+        sources_run += 1
+
+        new_jobs: list[dict] = []
+        for job in jobs:
+            job["profile"] = profile_name
+            h = job.get("dedup_hash")
+            if h and h in seen_hashes:
+                duplicates += 1
+            else:
+                if h:
+                    seen_hashes.add(h)
+                new_jobs.append(job)
+        fetched_new += len(new_jobs)
+
+        # Counted even when 0 jobs are kept — the API calls still happened.
+        if source_name == "adzuna" and not adzuna_from_cache:
+            _record_adzuna_quota(config, profile)
+
+        # Save now, not at the end of the run: merged with what is already collected today, so
+        # a single-source run or a source that returns nothing never wipes earlier jobs.
+        final_count, _ = write_today(out_path, new_jobs)
+        _record_status(status_path, source_name, status, count, seconds, "")
+        print(f"  saved: {final_count:,} jobs in today's file")
+
     print()
     print("-" * 45)
     print(f"Sources run:        {sources_run:>6}")
     print(f"Sources skipped:    {len(skipped_no_browser):>6}  (no browser available)"
           + (f": {', '.join(skipped_no_browser)}" if skipped_no_browser else ""))
-    print(f"Sources failed:     {sources_failed:>6}")
-    print(f"Jobs fetched:       {jobs_fetched:>6,}")
+    print(f"Sources failed:     {sources_failed:>6}"
+          + (f"  (timed out: {', '.join(sources_timed_out)})" if sources_timed_out else ""))
+    print(f"Jobs fetched:       {fetched_new + duplicates:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
-    if kept:
-        print(f"Kept from earlier:  {kept:>6,}  (today's jobs from sources not refreshed this run)")
-    print(f"Jobs in today file: {len(final_jobs):>6,}  ->  {out_path}")
+    print(f"Jobs in today file: {final_count:>6,}  ->  {out_path}")
+    print(f"Per-source results: {status_path}")
+    print(f"Total time:         {(time.monotonic() - run_started) / 60:>6.1f} min")
     print("-" * 45)
 
 

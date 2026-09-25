@@ -53,9 +53,15 @@ on branch `dev/job-viewer`. It is not merged into `main` until the user approves
 every script above is run directly.
 
 **Known gaps** (fixes planned as session prompts E20–E24, see `docs/session-prompts/README.md`):
-- Not every source has been checked in a full run yet; some may return nothing or fail. 3 fetch
-  nothing today: ageelink (on-site France only), licorne_society (no jobs section),
-  working_nomads (paywall).
+- Full run of 2026-09-25 (profile `SGManager`, keyword "Manager", per-source results in
+  `cache/passive/run_status_2026-09-25.json`): 35 sources OK (arbeitnow and hellowork after fixes the same day), 8 returned 0 records (apec_fr,
+  careerjet, france_travail, paradigma_digital, talent_com_fr, workable, swissdevjobs_ch,
+  licorne_society), 9 hit the 300 s limit
+  (dailyremote, dynamite_jobs, findwork, fourday_week, jobup_ch, reed, tecnoempleo, usajobs,
+  wellfound) and jobs_ch ran 1 h 52 min until killed. Causes → `docs/session-prompts/e20-session-prompt.md`.
+  2 fetch nothing today: ageelink (its 6 listed jobs are all hybrid/on-site in France, re-checked
+  2026-09-25) and licorne_society (jobs site does not resolve). working_nomads was rebuilt
+  on 2026-09-25 on its public JSON API (58 remote jobs).
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
   can only be found by their title.
@@ -293,7 +299,7 @@ Until then, add a source by hand: one plugin file per source in `src/discovery/s
 - **Concurrency:** fetch in parallel where wired up (`network.max_concurrent`, default 5)
 - **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
 - **Pages:** paginating sources fetch until a page comes back empty, up to a safety ceiling of `network.max_pages_per_source` (default 20). The ceiling stops sites that ignore the page number from looping forever. Adzuna stays at 2 pages per keyword and country to fit its quota.
-- **Detail pages:** `_fetch_description()` never loads the same URL twice in one run
+- **Detail pages:** `_fetch_description()` never loads the same URL twice in one run, reuses the description of a job already saved in `jobs_master.json` or today's file (`--refresh` turns that off), and only loads it for jobs that pass the keep filter (`BaseSource.run()` normalizes twice: once without detail pages to decide keep/drop, then again for kept jobs)
 - **Keep filter:** at normalization, discard a job unless `remote` is true **or** its location matches a profile `locations` entry (e.g. "Barcelona"). Scanning many countries' boards is for their remote listings — on-site roles far from Barcelona are dropped here, not by disabling sources
 - **Scraper failure:** soft — warn per source, continue the run
 - **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses

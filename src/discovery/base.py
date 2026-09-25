@@ -23,6 +23,10 @@ class BaseSource(ABC):
         # It exists because some sites ignore the page number and keep serving page 1.
         self.max_pages = net.get("max_pages_per_source", 20)
         self._description_cache: dict[str, str | None] = {}
+        self._known_jobs: dict[str, dict] | None = None  # loaded on first use
+        self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
+        self._detail_loaded = 0
+        self._detail_reused = 0
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -55,9 +59,18 @@ class BaseSource(ABC):
         raw_records = self.fetch(profile)
         results = []
         for raw in raw_records:
-            normalized = self.normalize(raw)
+            # First pass without detail pages: the keep filter only needs remote + location, and a
+            # job that is dropped never needs its description (one request saved per dropped job).
+            self._defer_details = True
+            try:
+                normalized = self.normalize(raw)
+            finally:
+                self._defer_details = False
             if not normalized.get("title"):
                 continue
+            if not self._matches_profile(normalized, profile):
+                continue
+            normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
             if normalized.get("tags"):
                 seen_tags = set()
                 deduped = []
@@ -67,8 +80,6 @@ class BaseSource(ABC):
                         seen_tags.add(key_t)
                         deduped.append(t)
                 normalized["tags"] = deduped
-            if not self._matches_profile(normalized, profile):
-                continue
             key = normalized.get("company_domain") or self._norm(normalized.get("company_name", ""))
             normalized["dedup_hash"] = self.compute_dedup_hash(
                 normalized["title"], key, normalized.get("external_id", "")
@@ -154,14 +165,58 @@ class BaseSource(ABC):
         `selector` is a CSS selector for the description container; if omitted,
         tries a list of common content-container selectors before giving up.
         """
-        if not url:
+        if not url or self._defer_details:
             return None
         # A site that repeats the same jobs across pages must not cost a detail request per repeat.
         if url in self._description_cache:
             return self._description_cache[url]
+        # A job collected on an earlier run keeps its description: no request for it.
+        known = self._known_description(url)
+        if known:
+            self._count_detail(reused=True)
+            self._description_cache[url] = known
+            return known
         text = self._fetch_description_uncached(url, selector)
         self._description_cache[url] = text
+        self._count_detail(reused=False)
         return text
+
+    def _known_job(self, url: str) -> dict | None:
+        """What an earlier run saved for this url, from `config['known_jobs_files']`
+        (jobs_master.json and today's file, set by run_jobs.py): {"description", "detail"}.
+        `detail` is the `raw_data["detail"]` a plugin stored when it loaded the detail page."""
+        if self._known_jobs is None:
+            self._known_jobs = {}
+            for path in self.config.get("known_jobs_files") or []:
+                try:
+                    jobs = json.loads(Path(path).read_text(encoding="utf-8"))
+                except Exception:
+                    continue  # file missing or unreadable: nothing to reuse from it
+                for job in jobs if isinstance(jobs, list) else []:
+                    url_ = job.get("url")
+                    if not url_:
+                        continue
+                    raw = job.get("raw_data")
+                    self._known_jobs[url_] = {
+                        "description": (job.get("description") or "").strip(),
+                        "detail": raw.get("detail") if isinstance(raw, dict) else None,
+                    }
+        return self._known_jobs.get(url)
+
+    def _known_description(self, url: str) -> str | None:
+        """Non-empty description already saved for this url; a job with none is fetched again."""
+        known = self._known_job(url)
+        return (known or {}).get("description") or None
+
+    def _count_detail(self, reused: bool) -> None:
+        """Count a detail page (loaded or reused) and print progress every 25 loaded."""
+        if reused:
+            self._detail_reused += 1
+            return
+        self._detail_loaded += 1
+        if self._detail_loaded % 25 == 0:
+            print(f"  [{self._src_name()}] detail pages: {self._detail_loaded} loaded, "
+                  f"{self._detail_reused} reused from earlier runs")
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
         try:

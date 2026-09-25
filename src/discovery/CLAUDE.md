@@ -50,6 +50,14 @@ class BaseSource:
   3. **A genuinely separate detail call** — use `self._fetch_description(url)` (generic
      detail-page scrape via common CSS selectors) or a source-specific detail-endpoint call.
      This adds one request per kept job — acceptable; `null` only if the detail fetch fails.
+  `_fetch_description()` reuses the description of a url already saved (non-empty) in
+  `config['known_jobs_files']` — `run_jobs.py` sets it to `jobs_master.json` and today's file — and
+  prints `detail pages: N loaded, M reused from earlier runs` every 25 requests.
+  A plugin that stores data from the detail page other than the description puts it in
+  `raw_data["detail"]` and reads it back with `self._known_job(url)["detail"]` (see `dailyremote.py`).
+  `run()` calls `normalize()` first with detail pages switched off (`_fetch_description` returns
+  `None`) to apply the keep filter, then calls it again for kept jobs only — so `normalize()` must
+  set `remote` and `location` without the detail page, and may be called twice per record.
   Use `self._clean_description(html_or_text)` to strip HTML down to plain text before storing.
 - Use `self._parse_salary_range(text)` to extract `(min, max, currency)` from a free-text salary
   string (handles `$70,000 - $90,000`, `€40K-€60K`, EU/CH/FR thousands-separator variants).
@@ -134,23 +142,25 @@ urban_linker, comet, talroo, reforge_jobs, product_led_alliance, tietalent.
 `la_french_tech.py` and `licorne_society.py` are kept (files still present, dead for job search)
 because each led to a real active-track source — see `src/discovery/sources/active/CLAUDE.md`.
 
+`~Count` = jobs kept in the 2026-09-25 full run with profile `SGManager` (one keyword, "Manager"). It moves with the keyword and with the site, so read it as a sign the source works, not as a fixed number.
+
 ### Core
 
 | Plugin | Status | ~Count | Notes |
 |---|---|---|---|
-| remoteok.py | **OK** | 100 | Public JSON API |
-| remotive.py | **OK** | 34 | Product + management-finance categories |
-| himalayas.py | **OK** | 100 | `guid`, `pubDate` unix ts |
-| jobicy.py | **OK** | 10 | Public JSON API |
-| arbeitnow.py | **OK** | 113 | `created_at` unix timestamp |
-| greenhouse.py | **OK** | 441 | ATS; tokens: typeform, wallapop, newrelic, gitlab, remotecom, n26, dataiku, doctolib, mirakl |
-| smartrecruiters.py | **OK** | 22 | ATS; tokens: DeliveryHero, Wallbox |
-| landing_jobs.py | **OK** | 11 | Salary: `gross_salary_low/high`; company from URL slug |
-| recruitee.py | **OK** | 9 | ATS; token: holded |
+| remoteok.py | **OK** | 99 | Public JSON API |
+| remotive.py | **OK** | 38 | Product + management-finance categories |
+| himalayas.py | **OK** | 20 | `guid`, `pubDate` unix ts |
+| jobicy.py | **OK** | 12 | Public JSON API |
+| arbeitnow.py | **OK** | 227 | `created_at` unix timestamp; `scraper_delay_seconds` pause between pages (a burst got `429` at page 15); one retry after a wait on a 429; a page that still fails keeps the earlier pages, uncached; stops when a page brings no new slug |
+| greenhouse.py | **OK** | 398 | ATS; tokens: typeform, wallapop, newrelic, gitlab, remotecom, n26, dataiku, doctolib, mirakl |
+| smartrecruiters.py | **OK** | 12 | ATS; tokens: DeliveryHero, Wallbox |
+| landing_jobs.py | **OK** | 9 | Salary: `gross_salary_low/high`; company from URL slug |
+| recruitee.py | **OK** | 10 | ATS; token: holded |
 | workable.py | **OK (0 jobs)** | 0 | ATS; tokens: Skyscanner, Factorial, GFT — no current openings; re-verify field names on first real response |
-| lever.py | **OK** | 19 | ATS; tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
-| ashby.py | **OK** | 604 | ATS; tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen, ramp |
-| adzuna.py | **OK** | 206 | Needs `adzuna.app_id` + `adzuna.app_key`; per-keyword (top 5), 2 pages/country — up to 50 calls/run; limits 25/min, 250/day, 1,000/week, 2,500/month |
+| lever.py | **OK** | 74 | ATS; tokens: qonto, aircall, contentsquare, ledger, swile, pigment, doctrine, agicap, malt |
+| ashby.py | **OK** | 651 | ATS; tokens: perk, preply, docplanner, alan, spendesk, pennylane, backmarket, voodoo, sorare, kaizen, ramp |
+| adzuna.py | **OK** | 29 | Needs `adzuna.app_id` + `adzuna.app_key`; per-keyword (top 5), 2 pages/country — up to 50 calls/run; limits 25/min, 250/day, 1,000/week, 2,500/month |
 | linkedin.py | **OK** | 60 | `/jobs/search/?f_WT=2` server-rendered; `ul.jobs-search__results-list li`; single-page only (`start` param doesn't advance) |
 
 ### Best-effort
@@ -159,17 +169,17 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 |---|---|---|---|
 | personio.py | **OK** | 1 | ATS; tokens: fever, preply; XML `<position>` tags |
 | france_travail.py | **OK** | 12 | Public website scraper; `li.result[data-id-offre]` on `candidat.francetravail.fr`; 20/keyword; description via `_fetch_description()` |
-| themuse.py | **OK** | 15 | Public API; category-based (no keyword search); categories: `["Product Management", "Project Management", "Business Operations", "Management"]` |
+| themuse.py | **OK** | 49 | Public API; category-based (no keyword search); categories: `["Product Management", "Project Management", "Business Operations", "Management"]` |
 | reed.py | **OK** | 326 | `__NEXT_DATA__` scraper; `props.pageProps.searchResults.jobs`; 25/page; full description from detail page `props.pageProps.consolidatedJobDetails.jobDetails.description` |
 | findwork.py | **OK** | 242 | Django server-rendered; `div[id^='job-']`; description from detail pages |
 | usajobs.py | **OK** | 125 | `POST /Search/ExecuteSearch`; US federal remote jobs only; description from `PositionURI` detail page |
-| job_room_swiss.py | **OK** | 5 | Undocumented public endpoint: `POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search`; no key/cookie; fields from `jobContent`; no salary; `posting_language` detected from content (API's own `languageIsoCode` unreliable) |
-| weworkremotely.py | **OK** | 91 | RSS — single all-jobs feed; title format "Company: Title"; always remote=True |
-| teamtailor.py | **OK** | 3+ | ATS JSON Feed; config key `teamtailor.company_slugs`; defaults: schibsted, softonic |
-| dailyremote.py | **OK** | 150 | `article.lst-card`; product category; `?page=N` |
-| remotefr.py | **OK** | 22 | `li+a[/emploi-teletravail/]`; posting_language=fr |
+| job_room_swiss.py | **OK** | 32 | Undocumented public endpoint: `POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search`; no key/cookie; fields from `jobContent`; no salary; `posting_language` detected from content (API's own `languageIsoCode` unreliable) |
+| weworkremotely.py | **OK** | 81 | RSS — single all-jobs feed; title format "Company: Title"; always remote=True |
+| teamtailor.py | **OK** | 3 | ATS JSON Feed; config key `teamtailor.company_slugs`; defaults: schibsted, softonic |
+| dailyremote.py | **OK** | 600 | `article.lst-card`; product category; `?page=N`. No description: the detail page's description block is paywalled (placeholder Latin text). Instead each detail page gives skill tags, company size + industry (→ `tags`) and sometimes the company name; stored in `raw_data["detail"]` and reused, so the first run takes ~7 min (600 pages) and later runs seconds. 592 of 600 have skill tags |
+| remotefr.py | **OK** | 21 | `li+a[/emploi-teletravail/]`; posting_language=fr |
 | jobfluent.py | **OK** | 25 | Barcelona board; `h3.offer-title` "Title at Company"; salary parsed |
-| jobgether.py | **OK** | 107 | `div.group` cards; `/offer/[hex]-[slug]` |
+| jobgether.py | **OK** | 83 | `div.group` cards; `/offer/[hex]-[slug]` |
 | careerjet.py | **RUNS (0 in master)** | 0 | Runs in every full run (`careerjet.api_key` is set). Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
 | infojobs_api.py | **RUNS (0 in master)** | 0 | Runs in every full run (`apify.api_key` is set) — 3 paid Apify actor runs/day. A replay of its cached response keeps 5 jobs, but none are in `jobs_master.json` — cause not yet investigated |
 
@@ -177,31 +187,31 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 
 | Plugin | Status | ~Count | Notes |
 |---|---|---|---|
-| indeed_es.py | **OK** | 39 | python-jobspy; `country_indeed="SPAIN"`, `is_remote=True`, `hours_old=72` |
-| indeed_fr.py | **OK** | 19 | python-jobspy; `country_indeed="FRANCE"`, same params |
-| glassdoor.py | **OK** | 19 | requests+BS4; `li[data-jobid]` cards; `remoteWorkType=1`; `tldp=1` cookie (US locale) |
+| indeed_es.py | **OK** | 123 | python-jobspy; `country_indeed="SPAIN"`, `is_remote=True`, `hours_old=72` |
+| indeed_fr.py | **OK** | 21 | python-jobspy; `country_indeed="FRANCE"`, same params |
+| glassdoor.py | **OK** | 25 | requests+BS4; `li[data-jobid]` cards; `remoteWorkType=1`; `tldp=1` cookie (US locale) |
 | jobspresso.py | **OK** | 20 | WP Job Manager; `li.job_listing`; remote=True for all |
 | nodesk.py | **OK** | 49 | `li.bt` cards; remote=True for all; salary from "$XK–$YK" text |
-| tecnoempleo.py | **OK** | 57 | `/rf-[hex]` hrefs; `span>b` for location; posting_language=es |
-| manfred.py | **OK** | 9 | REST API `/api/v2/public/offers`; `remotePercentage==100` → remote; es lang |
-| hellowork.py | **OK** | 14 | `/emploi/metier_product-manager.html`; `aria-label` packs all fields; `?p=N` |
-| pagepersonnel_fr.py | **OK** | 26 | Playwright; `class="job-tile"`; `company_name` empty by design (Michael Page hides hiring companies) |
-| collective_work.py | **OK** | 23 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
+| tecnoempleo.py | **OK** | 280 | `/rf-[hex]` hrefs; `span>b` for location; posting_language=es; description from the detail page's schema.org `JobPosting` JSON, else `div.fs--16.text-gray-800` (278 of 280 have one; 2 pages are 404). First run ~230 s, later runs ~90 s (descriptions reused) |
+| manfred.py | **OK** | 8 | REST API `/api/v2/public/offers`; `remotePercentage==100` → remote; es lang |
+| hellowork.py | **OK** | 145 | `/emploi/metier_product-manager.html`; `aria-label` packs all fields; `?p=N`; 20 pages × 20 = 400 listed (the ceiling is reached, more exist), 145 kept. One detail page per job (~0.6 s each): ~4 min, plus ~1 min to list, so a fresh run sits at the 300 s limit. A connection reset or timeout on a page is retried once, then the earlier pages are kept, uncached |
+| pagepersonnel_fr.py | **OK** | 14 | Playwright; `class="job-tile"`; `company_name` empty by design (Michael Page hides hiring companies) |
+| collective_work.py | **OK** | 2 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 4 | Playwright; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` |
 | fourday_week.py | **OK** | 125 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted` ts; locations array; `is_expired` filter; NEEDS_BROWSER=False (was Playwright) |
 | dynamite_jobs.py | **OK** | 80 | Playwright; `li.result-item`; `h2[href]` for URL; remote=True for all; E18 probe: 79KB server-side HTML has no job content — JS-rendered, Playwright required |
-| lennys_jobs.py | **OK** | — | Playwright; links out to original ATS pages (Ashby, Greenhouse, etc.) |
-| germantechjobs_de.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (German office) |
+| lennys_jobs.py | **OK** | 4 | Playwright; links out to original ATS pages (Ashby, Greenhouse, etc.) |
+| germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; all filtered (German office) |
 | swissdevjobs_ch.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (Swiss office) |
 | wellfound.py | **OK** | 39/page | Playwright; `/role/r/product-manager?remote=true&page=N`; `a[href^="/jobs/"]`; 39 pages |
 | jobs_ch.py | **OK** | 2 remote | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page |
 | jobup_ch.py | **OK** | ~20/page | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value`=UUID as external_id; `datePosted` is ISO 8601; detail page still needed for real description |
-| remote_es_list.py | **OK** | ~12 | Public JSON API `/api/jobs?page=N`; `article.job-row`; client-side keyword filter; reverted from GitHub README approach (company leads have no job titles — useless as a job feed) |
+| remote_es_list.py | **OK** | 22 | Public JSON API `/api/jobs?page=N`; `article.job-row`; client-side keyword filter; reverted from GitHub README approach (company leads have no job titles — useless as a job feed) |
 | talent_com_fr.py | **OK** | 20 | `data-job-id` cards; `[class*="JobCard_title/company/location"]` (class prefix stable, hash suffix may change) |
-| kairosds.py | **OK** | 10 | Single-company (Kairós DS); `div.kt-widget4__info`; posting_language=es |
+| kairosds.py | **OK** | 11 | Single-company (Kairós DS); `div.kt-widget4__info`; posting_language=es |
 | paradigma_digital.py | **OK** | 14 | Single-company (Paradigma Digital); `div.grid.pd-accordion`; titles may truncate with "…" |
-| ageelink.py | **SKIP** | — | All roles are French in-person/hybrid — filtered every run by design, not a bug |
-| working_nomads.py | **PAYWALL** | — | PM category behind premium subscription |
+| ageelink.py | **OK** | 63 | Rebuilt 2026-09-25: listing `/offres-emploi?keywords=&page=N` (6 jobs/page, 70 jobs on 12 pages), one detail page per job for contract, work mode, city and description (~200 s per run). 3 jobs are fully remote; most are CDI hybride in Paris. `location` is empty for ~61 of 70 (format varies), and the keep filter lets empty locations through |
+| working_nomads.py | **OK** | 58 | Public JSON API `/api/exposed_jobs/`; same ~58 remote jobs whatever the keyword (`?category=` ignored); fields title, company_name, location, tags, description, pub_date; remote=True for all. The site's PM pages are still premium-only, but this API is not |
 | licorne_society.py | **DEAD** | — | DNS dead for job search; kept as pointer to active-track source only |
 
 ---

@@ -2,6 +2,13 @@
 
 Server-rendered HTML. Job cards are <article class="lst-card">; pagination via ?page=N.
 Company names are often hidden ("Company hidden"). All jobs are remote.
+
+The detail page has no usable description: that block is paywalled and shows placeholder Latin
+text (checked 2026-09-25), and there is no JobPosting JSON. What it does show is the skill tags
+(`div.dj-tags a.dj-tag`), the company size and industry (`.dj-company-card__tag`) and sometimes
+the real company name (`.dj-company-card__name`). Those go into `tags` / `company_name`, and the
+parsed values are kept in `raw_data["detail"]` so later runs reuse them instead of loading the
+page again. `description` stays empty.
 """
 
 import time
@@ -28,6 +35,10 @@ _HEADERS = {
 
 
 class DailyremoteSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._detail_cache: dict[str, dict] = {}
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -104,6 +115,46 @@ class DailyremoteSource(BaseSource):
         self._save_cache(records)
         return records
 
+    @staticmethod
+    def _parse_detail(html: str) -> dict:
+        """Skills, company facts and company name from a detail page (empty pieces left out)."""
+        soup = BeautifulSoup(html, "lxml")
+        skills = [a.get_text(strip=True) for a in soup.select("div.dj-tags a.dj-tag")]
+        facts = [" ".join(s.get_text(" ", strip=True).split())
+                 for s in soup.select(".dj-company-card__tag")]
+        name_el = soup.select_one(".dj-company-card__name")
+        name = name_el.get_text(strip=True) if name_el else ""
+        detail: dict = {}
+        if skills:
+            detail["skills"] = skills
+        if facts:
+            detail["facts"] = [f for f in facts if f]
+        if name and "hidden" not in name.lower():
+            detail["company"] = name
+        return detail
+
+    def _detail(self, url: str) -> dict:
+        """Detail-page data for a job: reused from an earlier run when saved, else loaded once.
+        Nothing is loaded while run() is only deciding keep/drop."""
+        if not url or self._defer_details:
+            return {}
+        known = (self._known_job(url) or {}).get("detail")
+        if known is not None:
+            self._count_detail(reused=True)
+            return known
+        if url in self._detail_cache:
+            return self._detail_cache[url]
+        try:
+            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            detail = self._parse_detail(resp.text)
+        except Exception as exc:
+            print(f"  WARN [dailyremote] detail page failed for {url}: {exc}")
+            detail = {}
+        self._detail_cache[url] = detail
+        self._count_detail(reused=False)
+        return detail
+
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
@@ -122,11 +173,14 @@ class DailyremoteSource(BaseSource):
         location = ", ".join(location_parts) or "Remote"
         salary_min, salary_max, salary_currency = self._parse_salary_range(salary_text)
 
+        detail = self._detail(url)
+        tags = ([exp_tag] if exp_tag else []) + detail.get("skills", []) + detail.get("facts", [])
+
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
-            "company_name": raw.get("company_name") or "",
+            "company_name": raw.get("company_name") or detail.get("company", ""),
             "company_domain": None,
             "url": url,
             "location": location,
@@ -137,11 +191,11 @@ class DailyremoteSource(BaseSource):
             "posting_language": self._detect_language(title),
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [exp_tag] if exp_tag else [],
-            "description": self._fetch_description(url),
+            "tags": tags,
+            "description": None,  # paywalled on the site, see the module docstring
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": detail} if detail else raw,
         }

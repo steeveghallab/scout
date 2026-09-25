@@ -1,5 +1,6 @@
 """Arbeitnow — E1 free JSON API, no auth. EU + remote jobs."""
 
+import time
 import requests
 from datetime import date, datetime
 
@@ -21,24 +22,54 @@ class ArbeitnowSource(BaseSource):
             return cached
 
         records = []
+        seen_slugs: set[str] = set()
         headers = {"User-Agent": "scout-job-tool/1.0"}
+        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        complete = True
 
         for page in range(1, self.max_pages + 1):
-            resp = requests.get(
-                _API_URL,
-                params={"page": page},
-                headers=headers,
-                timeout=self.timeout_api,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            batch = data.get("data", [])
-            records.extend(batch)
-            if not data.get("links", {}).get("next") or not batch:
+            try:
+                resp = self._get_page(page, headers)
+            except requests.RequestException as exc:
+                if not records:
+                    raise
+                print(f"  WARN [arbeitnow]: page {page} failed ({exc}) — keeping the {len(records)} jobs "
+                      f"from pages 1-{page - 1}, not cached")
+                complete = False
+                break
+            if resp is None:
+                print(f"  WARN [arbeitnow]: still 429 on page {page} after a wait — keeping the "
+                      f"{len(records)} jobs from pages 1-{page - 1}, not cached")
+                complete = False
                 break
 
-        self._save_cache(records)
+            data = resp.json()
+            batch = data.get("data", [])
+            new = [r for r in batch if r.get("slug") not in seen_slugs]
+            seen_slugs.update(r.get("slug") for r in new)
+            records.extend(new)
+            # No new job = the site repeats a page; stop instead of looping to the ceiling
+            if not new or not data.get("links", {}).get("next"):
+                break
+            time.sleep(delay)
+
+        if complete:
+            self._save_cache(records)
         return records
+
+    def _get_page(self, page: int, headers: dict):
+        """One page of the API. On a 429, wait once and retry; returns None if it still says 429."""
+        for attempt in (1, 2):
+            resp = requests.get(_API_URL, params={"page": page}, headers=headers,
+                                timeout=self.timeout_api)
+            if resp.status_code != 429:
+                resp.raise_for_status()
+                return resp
+            if attempt == 1:
+                wait = int(resp.headers.get("Retry-After", 30))
+                print(f"  WARN [arbeitnow]: 429 on page {page} — waiting {wait}s, then retrying once")
+                time.sleep(wait)
+        return None
 
     def normalize(self, raw: dict) -> dict:
         created_at = raw.get("created_at")

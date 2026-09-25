@@ -52,17 +52,29 @@ class HelloWorkSource(BaseSource):
         records = []
         seen_ids: set[str] = set()
 
+        complete = True
+
         for page in range(1, self.max_pages + 1):
-            try:
-                resp = requests.get(
-                    _SEARCH_URL,
-                    params={"p": page},
-                    headers=_HEADERS,
-                    timeout=self.timeout_scraper,
-                )
-            except requests.exceptions.Timeout:
-                import logging
-                logging.warning("hellowork: timeout on page %d", page)
+            resp = None
+            for attempt in (1, 2):
+                try:
+                    resp = requests.get(
+                        _SEARCH_URL,
+                        params={"p": page},
+                        headers=_HEADERS,
+                        timeout=self.timeout_scraper,
+                    )
+                    break
+                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                    if attempt == 1:
+                        print(f"  WARN [hellowork]: page {page} failed ({type(exc).__name__}) — "
+                              f"retrying once in {scraper_delay * 2}s")
+                        time.sleep(scraper_delay * 2)
+                    else:
+                        print(f"  WARN [hellowork]: page {page} failed again ({exc}) — keeping the "
+                              f"{len(records)} jobs from pages 1-{page - 1}, not cached")
+            if resp is None:
+                complete = False
                 break
 
             if resp.status_code in (403, 404):
@@ -97,7 +109,8 @@ class HelloWorkSource(BaseSource):
             if page < self.max_pages:
                 time.sleep(scraper_delay)
 
-        self._save_cache(records)
+        if complete:
+            self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:

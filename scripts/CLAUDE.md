@@ -37,6 +37,17 @@ decides whether it runs at all. Not meant to be run standalone.
 written to a temp file and swapped in; an unreadable existing file stops the run instead of being
 overwritten. Tests: `tests/test_run_jobs_merge.py`.
 
+- **Saved after every source:** today's file is merged and rewritten as each source finishes (not at
+  the end), so a crash or a stop part-way keeps everything fetched so far. An unreadable file stops
+  the run before any fetching starts.
+- **Live log:** each source prints `[n/N] START <name> (HH:MM:SS)`, then `OK` / `SUSPECT` / `ERR` /
+  `TIMEOUT` with its seconds, then `saved: N jobs in today's file`. Output is line-buffered, so it
+  appears at once even when redirected to a file.
+- **Time limit:** a source that has not finished after `network.max_seconds_per_source` (default
+  900) is reported `TIMEOUT` (suspicious) and the run moves on; the abandoned thread cannot be
+  killed and its jobs are not saved.
+- **Per-source record:** `cache/passive/run_status_YYYY-MM-DD.json` gets one entry per source that
+  ran (status, jobs, seconds, finish time, note), including sources that returned 0 jobs.
 - Run: `python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]`
 - A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
   otherwise the summary lists them as skipped (no browser)

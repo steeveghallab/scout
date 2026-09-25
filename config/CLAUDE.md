@@ -60,6 +60,7 @@ No `anthropic` key: `scout sources discover` (the only Claude-powered feature) i
 |---|---|---|
 | `network.max_pages_per_source` | 20 | Safety ceiling per source — sources stop earlier on an empty page |
 | `network.scraper_delay_seconds` | 2 | Per-domain politeness delay for scrapers |
+| `network.max_seconds_per_source` | 900 | `run_jobs.py` abandons a source that has not finished after this many seconds and reports `TIMEOUT` |
 
 ## Adding a new API key
 

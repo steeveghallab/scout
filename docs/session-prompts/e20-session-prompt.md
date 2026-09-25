@@ -53,11 +53,43 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      jobs end in "…"; France Travail and Reed have 2 each). Fetch the full text from the job's
      detail page (`redirect_url`, an adzuna.es/details link — check it isn't blocked, and that
      each detail fetch costs a request, not an API call), keep the snippet as fallback.
-   - **ageelink, licorne_society, working_nomads**: fetch nothing today (on-site France only / no
-     jobs section / paywall). Re-probe each live; report what would make them useful.
+   - **licorne_society**: fetches nothing (`jobs.licornesociety.com` does not resolve; the main site
+     is the active-track source). Re-probe it live. ageelink and working_nomads were rebuilt on
+     2026-09-25 (ageelink: 70 jobs over 12 pages, 3 fully remote; working_nomads: 58 remote jobs) —
+     confirm both in the baseline.
+   - **Slow sources and TIMEOUT.** In the 2026-09-25 `SGManager` full run (limit then 300 s, now
+     900 s) these hit the limit: dailyremote, dynamite_jobs, findwork, fourday_week, jobup_ch, reed,
+     tecnoempleo, usajobs, wellfound, and jobs_ch (ran 1 h 52 min until killed by hand).
+     Already changed the same day: `BaseSource._fetch_description` reuses descriptions saved in
+     `jobs_master.json` / today's file; `BaseSource.run()` loads detail pages only for jobs that pass
+     the keep filter; the log prints `detail pages: N loaded, M reused`. Results: hellowork 217 s →
+     1 s (list cached), tecnoempleo fixed (JobPosting JSON: 278 of 280 descriptions, 229 s → 94 s),
+     dailyremote rebuilt (paywalled description → skill tags, company size and industry in `tags`
+     and `raw_data["detail"]`; 408 s → 4 s). Still to re-run with `--source` and measure:
+     - **fourday_week**: a detail request per job, and 4dayweek.io answers `429 Too Many Requests`
+       plus one connection reset; the timeout also fired late (823 s).
+     - **jobup_ch**: every detail page answers `403 Forbidden`.
+     - **jobs_ch**: list cached after ~1 min, then a detail page per job; one job's title came out
+       as "Last week" — check the title parsing; the description text includes page noise.
+     - **usajobs**: descriptions work with the current code (the master file is just old).
+     - **reed**: has its own `_fetch_full_description`, so the reuse does not cover it.
+     - **findwork**: loads its detail pages inside `fetch()`, so the keep-filter-first change does
+       not cover it (reuse does).
+     - **dynamite_jobs**, **wellfound** (browser sources): cause not yet read.
+     - **The time limit itself is not reliable**: it fired at 823 s instead of 300 s while abandoned
+       sources kept running in their threads, and the shell's `timeout` cannot kill a native Windows
+       Python process. Make `run_jobs.py` start each source as a subprocess with its own timeout.
+   - **apec_fr**: returned 0 records in 1 s (2026-09-25), so it was served from cache and
+     everything was dropped. Find whether the keep filter or the parsing drops them.
+   - **Keep filter and empty locations**: ageelink kept 63 of 70 jobs although only 3 are remote;
+     61 of its jobs have an empty `location`. Read `BaseSource._matches_profile` and confirm
+     whether an empty location passes; tell the user, they decide whether that is wanted.
+   - **Careerjet** returns `403 Unauthorized access from IP <address>`: the key is tied to a
+     whitelisted IP. The user is checking their Careerjet partner dashboard; do not touch it
+     before they report back.
 4. **Page-loop protection, then a higher ceiling.** These paginating sources stop on an empty
    page but have no guard against a site that ignores the page number and repeats page 1:
-   arbeitnow, careerjet, dailyremote, job_room_swiss, jobup_ch, landing_jobs, remote_es_list,
+   careerjet, dailyremote, job_room_swiss, jobup_ch, landing_jobs, remote_es_list,
    themuse, tecnoempleo (checked 2026-09-24 — confirm each). Add "stop when a page brings no new
    job ids" to each, test with `--source`, then propose raising `network.max_pages_per_source`
    (default 20) — the user wants as many pages as possible.
