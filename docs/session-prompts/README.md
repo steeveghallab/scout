@@ -86,4 +86,5 @@ Keep it precise and literal. Claude follows the prompt exactly — ambiguity bec
 | [e21-session-prompt.md](e21-session-prompt.md) *(planned)* | Search every keyword on every searchable source | Per-keyword loops, Adzuna/InfoJobs rotation. |
 | [e22-session-prompt.md](e22-session-prompt.md) *(planned)* | LinkedIn, Google Jobs, Glassdoor + every other JobSpy board | Probe first; remote jobs from any country's board. |
 | [e23-session-prompt.md](e23-session-prompt.md) *(planned)* | First/last seen + "still posted" flag | Data-derived last_seen; viewer hides not-recently-seen jobs by default. |
-| [e24-session-prompt.md](e24-session-prompt.md) *(planned)* | Only load detail pages for new jobs | ~33 plugins; may need two sessions. |
+| [e24-session-prompt.md](e24-session-prompt.md) *(planned)* | Only load detail pages for new jobs | ~33 plugins; may need two sessions. Mostly done in E20 on 2026-09-25: `BaseSource._fetch_description` reuses saved descriptions and `run()` loads detail pages only for jobs that pass the keep filter. |
+| [e25-session-prompt.md](e25-session-prompt.md) *(planned)* | A second profile: another job, Spanish sources only | Asks the user for the job first; a per-profile source list (Spanish sources), remote jobs still kept; per-profile cache, daily file and consolidation. |

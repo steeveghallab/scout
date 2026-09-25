@@ -208,7 +208,7 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | swissdevjobs_ch.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (Swiss office) |
 | wellfound.py | **OK** | 39/page | Playwright; `/role/r/product-manager?remote=true&page=N`; `a[href^="/jobs/"]`; 39 pages |
 | jobs_ch.py | **OK** | 2 | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page; 437 listed, 2 pass the keep filter (Swiss board); 2 s per run since only kept jobs load a detail page |
-| jobup_ch.py | **OK** | ~20/page | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value`=UUID as external_id; `datePosted` is ISO 8601; detail page still needed for real description |
+| jobup_ch.py | **OK** | 403 | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value`=UUID as external_id; `datePosted` is ISO 8601; detail page still needed for real description: cold run 231 s; 59 of 403 detail pages answered 403 (intermittent), so 342 of 401 saved jobs have a description and the rest are tried again on the next run |
 | remote_es_list.py | **OK** | 22 | Public JSON API `/api/jobs?page=N`; `article.job-row`; client-side keyword filter; reverted from GitHub README approach (company leads have no job titles — useless as a job feed) |
 | talent_com_fr.py | **OK** | 20 | `data-job-id` cards; `[class*="JobCard_title/company/location"]` (class prefix stable, hash suffix may change) |
 | kairosds.py | **OK** | 11 | Single-company (Kairós DS); `div.kt-widget4__info`; posting_language=es |

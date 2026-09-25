@@ -67,7 +67,9 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      dailyremote rebuilt (paywalled description → skill tags, company size and industry in `tags`
      and `raw_data["detail"]`; 408 s → 4 s), usajobs (500 jobs with descriptions, 369 s first run) and
      jobs_ch (2 kept of 437, 2 s; was 1 h 52 min). Still to re-run with `--source` and measure:
-     - **jobup_ch**: every detail page answers `403 Forbidden`.
+     - **jobup_ch**: 403 jobs in 231 s (2026-09-25); 59 of 403 detail pages answer `403 Forbidden`, so
+       342 of 401 saved jobs have a description. Try `DETAIL_DELAY_SECONDS` (e.g. 1 s) and see
+       whether the 403s drop.
      - **jobs_ch title parsing**: 1 of 3 cached records tested on 2026-09-25 came out with the title
        "Last week" (a date label, not the job title); its description text also includes page noise.
      - **reed**: 431 jobs in 842 s on 2026-09-25 (limit 900 s). It has its own `_fetch_full_description`, so
@@ -77,7 +79,12 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
        characters on 6 of 6 empty pages tested). Jobs already saved with a short fragment are reused
        as is — run `--source findwork --refresh` once to replace them. It loads its detail pages
        inside `fetch()`, so the keep-filter-first change does not cover it (reuse does).
-     - **dynamite_jobs**, **wellfound** (browser sources): cause not yet read.
+     - **dynamite_jobs** (browser source): a cold run on 2026-09-25 (limit 900 s) was still running after
+       1 h 25 min, no result and no TIMEOUT line, and was killed by hand. So the in-process time
+       limit does not fire for it (browser sources run Playwright inside the timed thread). Cause
+       of the slowness not found: it renders up to 20 listing pages (25 s wait each) and then loads a
+       detail page per job with plain `requests`, which cannot see a JS-rendered page.
+     - **wellfound** (browser source): not yet re-tested; expect the same time-limit problem.
      - **The time limit itself is not reliable**: it fired at 823 s instead of 300 s while abandoned
        sources kept running in their threads, and the shell's `timeout` cannot kill a native Windows
        Python process. Make `run_jobs.py` start each source as a subprocess with its own timeout.
@@ -107,6 +114,30 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
    Ask the user whether they have an account and want to use it; if yes, propose how to store the
    credentials in `config.yaml` (never committed) and rebuild it.
 6. **Re-run** a full run at the end and compare with the baseline.
+7. **Left to do** (status 2026-09-25, in this order). Everything else in this prompt is done or
+   recorded in the Output tracker.
+   1. **A time limit that really kills.** The in-process limit did not fire for browser sources
+      (dynamite_jobs ran 1 h 25 min against a 900 s limit; fourday_week 823 s against 300 s). Make
+      `run_jobs.py` start each source as its own process and kill the process and its browser when
+      `network.max_seconds_per_source` is reached. Show the plan to the user first.
+   2. **dynamite_jobs and wellfound** (browser sources, never finished a cold run): read the code,
+      cap listing pages and waits, and do not load detail pages with plain `requests` on a
+      JS-rendered site. Test each with `--source`.
+   3. **Always fetch fresh.** No cache file from an abandoned or failed run; print `served from
+      cache` in the log when a cache is used; propose a `--from-cache` flag for re-processing.
+   4. **reed**: reuse saved descriptions (it took 842 of 900 s).
+   5. **The 8 sources with 0 records**: apec_fr, france_travail, paradigma_digital, talent_com_fr
+      (unexplained); careerjet (IP whitelist — the user is checking); workable, swissdevjobs_ch,
+      licorne_society (expected).
+   6. **Decisions for the user**: does the keep filter let an empty location through (ageelink kept
+      63 of 70 jobs); TieTalent account; how the cache treats records with missing details.
+   7. **Data checks**: do LinkedIn, InfoJobs and Careerjet jobs reach `jobs_master.json` after
+      `consolidate_jobs.py`; recount the empty descriptions; Adzuna's 500-character snippets; the
+      jobs_ch "Last week" title; `--source findwork --refresh` once to replace short descriptions.
+   8. **Page-loop guards and a higher ceiling** (step 4; arbeitnow is done, hellowork hit the
+      20-page ceiling with 400 jobs).
+   9. **Final full run** with the default profile, `consolidate_jobs.py`, and a comparison with the
+      baseline. Push: commits `e1aeff1` and `67c058f` and later ones are local only.
 
 ## Rules
 
@@ -140,6 +171,26 @@ Same record schema as `normalize()` today — no new fields.
 
 | Source | Baseline status | Jobs | Seconds | Problem found | Fix agreed | Jobs after |
 |---|---|---|---|---|---|---|
+| working_nomads | stub (paywall) | 0 | — | public JSON API works | rebuilt | 58 |
+| ageelink | stub | 0 | — | 12 listing pages, detail pages, 3 fully remote | rebuilt | 63 kept of 70 |
+| arbeitnow | ERR | 0 | 12 | 429 at page 15, all pages lost | pause + retry + keep partial | 227 |
+| hellowork | ERR | 0 | 373 | connection reset lost everything; detail page per job | retry, filter first, reuse | 145 (1 s cached) |
+| tecnoempleo | TIMEOUT | 0 | 300 | no description found on the page | JobPosting JSON + selector | 280 (229 s, then 94 s) |
+| dailyremote | TIMEOUT | 0 | 300 | description paywalled, detail page per job | tags and company facts kept | 600 (408 s, then 4 s) |
+| usajobs | TIMEOUT | 0 | 300 | detail page per job | limit 900 s | 500 (369 s) |
+| jobs_ch | killed | 0 | 6,720 | detail pages of jobs that get dropped | filter first | 2 (2 s) |
+| findwork | TIMEOUT | 0 | 300 | description selector missed most pages | selector fix | 378 (391 s) |
+| fourday_week | TIMEOUT | 0 | 823 | 429 on detail pages | 1 s pause, retry, stop on 429 | 215 (401 s) |
+| jobup_ch | TIMEOUT | 0 | 300 | 403 on 15% of detail pages | none yet | 403 (231 s; 342 with description) |
+| reed | TIMEOUT | 0 | 300 | own detail fetch, no reuse | limit 900 s | 431 (842 s) |
+| dynamite_jobs | TIMEOUT | 0 | 300 | cold run 1 h 25 min, limit did not fire | open (left to do 1, 2) | — |
+| wellfound | TIMEOUT | 0 | 300 | not read | open (left to do 2) | — |
+| apec_fr | SUSPECT | 0 | 1 | 0 records, cause not read | open | — |
+| france_travail | SUSPECT | 0 | 16 | 0 records, cause not read | open | — |
+| paradigma_digital | SUSPECT | 0 | 5 | 0 records (docs said 14) | open | — |
+| talent_com_fr | SUSPECT | 0 | 28 | 0 records (docs said 20) | open | — |
+| careerjet | SUSPECT | 0 | 1 | 403, IP not whitelisted | user checks the dashboard | — |
+| workable, swissdevjobs_ch, licorne_society | SUSPECT | 0 | 1–114 | no openings / Swiss-office jobs dropped / dead site | none, expected | 0 |
 
 ## Standing rules
 
