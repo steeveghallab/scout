@@ -65,13 +65,13 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      the keep filter; the log prints `detail pages: N loaded, M reused`. Results: hellowork 217 s →
      1 s (list cached), tecnoempleo fixed (JobPosting JSON: 278 of 280 descriptions, 229 s → 94 s),
      dailyremote rebuilt (paywalled description → skill tags, company size and industry in `tags`
-     and `raw_data["detail"]`; 408 s → 4 s). Still to re-run with `--source` and measure:
+     and `raw_data["detail"]`; 408 s → 4 s), usajobs (500 jobs with descriptions, 369 s first run) and
+     jobs_ch (2 kept of 437, 2 s; was 1 h 52 min). Still to re-run with `--source` and measure:
      - **fourday_week**: a detail request per job, and 4dayweek.io answers `429 Too Many Requests`
        plus one connection reset; the timeout also fired late (823 s).
      - **jobup_ch**: every detail page answers `403 Forbidden`.
-     - **jobs_ch**: list cached after ~1 min, then a detail page per job; one job's title came out
-       as "Last week" — check the title parsing; the description text includes page noise.
-     - **usajobs**: descriptions work with the current code (the master file is just old).
+     - **jobs_ch title parsing**: 1 of 3 cached records tested on 2026-09-25 came out with the title
+       "Last week" (a date label, not the job title); its description text also includes page noise.
      - **reed**: has its own `_fetch_full_description`, so the reuse does not cover it.
      - **findwork**: loads its detail pages inside `fetch()`, so the keep-filter-first change does
        not cover it (reuse does).

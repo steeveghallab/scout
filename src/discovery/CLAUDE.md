@@ -172,7 +172,7 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | themuse.py | **OK** | 49 | Public API; category-based (no keyword search); categories: `["Product Management", "Project Management", "Business Operations", "Management"]` |
 | reed.py | **OK** | 326 | `__NEXT_DATA__` scraper; `props.pageProps.searchResults.jobs`; 25/page; full description from detail page `props.pageProps.consolidatedJobDetails.jobDetails.description` |
 | findwork.py | **OK** | 242 | Django server-rendered; `div[id^='job-']`; description from detail pages |
-| usajobs.py | **OK** | 125 | `POST /Search/ExecuteSearch`; US federal remote jobs only; description from `PositionURI` detail page |
+| usajobs.py | **OK** | 500 | `POST /Search/ExecuteSearch`; US federal remote jobs only; description from `PositionURI` detail page; first run ~370 s (500 detail pages), later runs reuse them |
 | job_room_swiss.py | **OK** | 32 | Undocumented public endpoint: `POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search`; no key/cookie; fields from `jobContent`; no salary; `posting_language` detected from content (API's own `languageIsoCode` unreliable) |
 | weworkremotely.py | **OK** | 81 | RSS — single all-jobs feed; title format "Company: Title"; always remote=True |
 | teamtailor.py | **OK** | 3 | ATS JSON Feed; config key `teamtailor.company_slugs`; defaults: schibsted, softonic |
@@ -204,7 +204,7 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; all filtered (German office) |
 | swissdevjobs_ch.py | **OK (0 kept)** | 0 | Playwright; LD+JSON ItemList; all filtered (Swiss office) |
 | wellfound.py | **OK** | 39/page | Playwright; `/role/r/product-manager?remote=true&page=N`; `a[href^="/jobs/"]`; 39 pages |
-| jobs_ch.py | **OK** | 2 remote | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page |
+| jobs_ch.py | **OK** | 2 | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page; 437 listed, 2 pass the keep filter (Swiss board); 2 s per run since only kept jobs load a detail page |
 | jobup_ch.py | **OK** | ~20/page | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value`=UUID as external_id; `datePosted` is ISO 8601; detail page still needed for real description |
 | remote_es_list.py | **OK** | 22 | Public JSON API `/api/jobs?page=N`; `article.job-row`; client-side keyword filter; reverted from GitHub README approach (company leads have no job titles — useless as a job feed) |
 | talent_com_fr.py | **OK** | 20 | `data-job-id` cards; `[class*="JobCard_title/company/location"]` (class prefix stable, hash suffix may change) |
