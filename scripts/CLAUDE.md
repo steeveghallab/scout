@@ -95,19 +95,12 @@ inserted with `stage='Saved'`; existing jobs (matched on `dedup_hash`) have thei
 fields refreshed but `stage`/`stage_updated_at`/`notes` are never touched. `raw_data` is not
 copied into the DB — see `src/db.py`'s module docstring.
 
-- Then rescores every job in the database (`src/relevance.py`): `relevance_score` and
-  `matched_keywords`, from the job's profile in `config/config.yaml` (keywords + `relevance:`
-  block). Jobs with no profile use `default_profile`; a profile missing from `config.yaml` prints a
-  WARNING and uses `default_profile`. Needs `config/config.yaml`.
 - No flags. Run: `python scripts/build_jobs_db.py` after `consolidate_jobs.py`
-- Prints: jobs read/inserted/updated, jobs by stage, jobs scoring ≥1 and ≥3, jobs scored 0 by an
-  exclude word
 - Idempotent — safe to re-run any time
 
 ## query_jobs.py / set_job_stage.py / quota_status.py — DB browsing & pipeline updates
 
-- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--min-score N] [--limit N]` — list
-  jobs with their relevance score, highest score first, then newest `date_found`
+- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--limit N]` — list jobs
 - `set_job_stage.py <id> <stage>` — move a job to Saved/Applied/Interview/Offer/Rejected, logs to
   `pipeline_history`
 - `quota_status.py` — print recorded API call usage vs quota per source/period

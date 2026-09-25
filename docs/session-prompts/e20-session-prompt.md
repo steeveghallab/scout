@@ -8,7 +8,7 @@ sources run when Playwright can launch Chromium). This session makes each source
 `jobs_master.json`, and fix them one by one. The user needs every source working — a failing
 source is fixed, not dropped.
 
-Not in scope: keyword coverage (E21), new JobSpy boards (E22), relevance (E19).
+Not in scope: keyword coverage (E21), new JobSpy boards (E22).
 
 ## Setup steps
 
@@ -44,8 +44,8 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22), relevance (E19).
    - **Wellfound**: Cloudflare-protected (E8 notes); check it still works in a full run.
    - **Missing descriptions**: 2,407 of 4,111 jobs in `jobs_master.json` have an empty
      `description` (top sources: greenhouse 465, dailyremote 425, jobgether 293, arbeitnow 247,
-     findwork 200). That breaks the rule that every record has a description, and E19's relevance
-     score can then only use the title. Find why per source (e.g. greenhouse's `content=true`,
+     findwork 200). That breaks the rule that every record has a description, and those jobs can then
+     only be found by their title. Find why per source (e.g. greenhouse's `content=true`,
      detail pages not fetched) and fix; descriptions for jobs already collected can be filled on
      their next sighting.
    - **ageelink, licorne_society, working_nomads**: fetch nothing today (on-site France only / no
@@ -82,7 +82,7 @@ Same record schema as `normalize()` today — no new fields.
 
 ## What NOT to build
 
-- No keyword changes (E21), no new JobSpy boards (E22), no relevance scoring (E19).
+- No keyword changes (E21), no new JobSpy boards (E22).
 
 ## Test
 

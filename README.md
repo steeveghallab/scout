@@ -119,14 +119,13 @@ it's not part of the daily pipeline).
 ## Job pipeline tracking (database)
 
 ```bash
-# Load jobs_master.json into data/scout.db and rescore every job (run after consolidate_jobs.py)
+# Load jobs_master.json into data/scout.db (run after consolidate_jobs.py)
 python scripts/build_jobs_db.py
 
 # Browse
 python scripts/query_jobs.py
 python scripts/query_jobs.py --stage Applied
 python scripts/query_jobs.py --search "product manager" --limit 20
-python scripts/query_jobs.py --min-score 3        # only jobs with relevance score 3 or more
 
 # Move a job to a new stage (id comes from query_jobs.py)
 python scripts/set_job_stage.py 42 Applied
@@ -134,11 +133,6 @@ python scripts/set_job_stage.py 42 Applied
 # Check API quota usage
 python scripts/quota_status.py
 ```
-
-Every job gets a relevance score: +3 per profile keyword in the title, +1 per keyword only in the
-description, 0 if the title has an exclude word. `query_jobs.py` lists the highest scores first.
-Nothing is removed. Synonyms, French/Spanish terms and exclude words are in your profile's
-`relevance:` block in `config/config.yaml` (see `config/CLAUDE.md`).
 
 To try something on a copy of the database, point the scripts at it with `SCOUT_DB_PATH`
 (Git Bash: `SCOUT_DB_PATH=/path/to/copy.db python scripts/query_jobs.py`).

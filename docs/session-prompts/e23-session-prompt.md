@@ -6,7 +6,7 @@ Record when each job was first and last seen in a collection run, and mark jobs 
 seen for a while as probably no longer posted, so the user doesn't spend time applying to dead ads.
 Nothing is deleted.
 
-Not in scope: incremental fetching (E24), relevance scoring (E19).
+Not in scope: incremental fetching (E24).
 
 ## Setup steps
 
