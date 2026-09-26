@@ -1,7 +1,7 @@
 """
 scripts/run_jobs.py — full passive run.
 
-Runs every passive plugin and writes data/raw_jobs/jobs_YYYY-MM-DD.json.
+Runs every passive plugin of a profile and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json.
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
@@ -25,11 +25,11 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import load_config, get_profile  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
+from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
-DATA_DIR = PROJECT_ROOT / "data" / "raw_jobs"
 CACHE_DIR = PROJECT_ROOT / "cache" / "passive"
 
 
@@ -300,9 +300,10 @@ def main() -> None:
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    data_dir = raw_jobs_dir(profile_name)          # this profile's own folder
+    data_dir.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
-    out_path = DATA_DIR / f"jobs_{today}.json"
+    out_path = data_dir / f"jobs_{today}.json"
     status_path = CACHE_DIR / f"run_status_{today}_{profile_slug(profile_name)}.json"
     try:
         _read_today(out_path)
@@ -311,7 +312,9 @@ def main() -> None:
         sys.exit(1)
     # Plugins reuse the description of a job already collected instead of loading its detail page
     # again. --refresh turns that off, like it does for the cache.
-    config["known_jobs_files"] = [] if args.refresh else [str(DATA_DIR / "jobs_master.json"), str(out_path)]
+    # (a job's description is the same whoever searches, so every profile's master is read)
+    config["known_jobs_files"] = [] if args.refresh else (
+        [str(p) for p in sorted(RAW_JOBS_ROOT.glob("*/jobs_master.json"))] + [str(out_path)])
     max_seconds = (config.get("network", {}) or {}).get("max_seconds_per_source", 900)
 
     sources_run = 0

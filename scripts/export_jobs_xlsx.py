@@ -1,9 +1,12 @@
 """
-One-off: export data/raw_jobs/jobs_master.json to an .xlsx for manual inspection.
+One-off: export one profile's data/raw_jobs/<profile>/jobs_master.json to an .xlsx for manual inspection.
+Usage: python scripts/export_jobs_xlsx.py --profile SG
 Sheets: Jobs (flattened records), Summary (field completeness + distributions).
 Not part of the scout package — ad hoc analysis helper.
 """
+import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -11,9 +14,11 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from paths import raw_jobs_dir  # noqa: E402
+
 DATA_DIR = Path(__file__).parent.parent / "data"
-MASTER_FILE = DATA_DIR / "raw_jobs" / "jobs_master.json"
-OUT_FILE = DATA_DIR / "analysis" / "jobs_master_overview.xlsx"
 
 FIELDS = [
     "source", "external_id", "title", "company_name", "company_domain",
@@ -45,6 +50,11 @@ def autosize(ws, ncols, cap=60):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Export a profile's master file to Excel.")
+    parser.add_argument("--profile", required=True, help="Profile to export (required)")
+    args = parser.parse_args()
+    MASTER_FILE = raw_jobs_dir(args.profile) / "jobs_master.json"
+    OUT_FILE = DATA_DIR / "analysis" / f"jobs_master_overview_{args.profile}.xlsx"
     records = json.loads(MASTER_FILE.read_text(encoding="utf-8"))
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
 

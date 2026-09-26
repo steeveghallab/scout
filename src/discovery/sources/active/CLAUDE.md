@@ -3,7 +3,7 @@
 ## Current status
 
 **2 real, working source plugins exist**, collected via a JSON script
-(`scripts/run_companies.py` → `data/raw_companies/companies_master.json`) — the same pattern as
+(`scripts/run_companies.py --profile X` → `data/raw_companies/X/companies_master.json`) — the same pattern as
 the passive track's `scripts/run_jobs.py`.
 
 Found by re-investigating two passive-track dead ends (`la_french_tech.py`, `licorne_society.py`)
@@ -59,6 +59,6 @@ separate rows in `companies_master.json` if the names don't match exactly after 
 - The official `lafrenchtech.gouv.fr` directory or the other third-party trackers noted in
   `docs/dead-sources.md` (`lespepitestech.com`, `annuaire-startups.pro`) — not checked for
   scrape-friendliness yet.
-- `data/raw_companies/companies_master.json` is the only output.
+- `data/raw_companies/<profile>/companies_master.json` is the only output.
 - Contact lookup, outreach, or anything past "collect the company list" — out of scope per the
   legal-only/no-forced-enrichment policy (see root `CLAUDE.md` "Current implementation status").

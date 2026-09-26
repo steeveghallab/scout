@@ -30,8 +30,8 @@ decides whether it runs at all. Not meant to be run standalone.
 
 ## run_jobs.py — full passive run
 
-**Purpose:** run every passive plugin and save results to `data/raw_jobs/jobs_YYYY-MM-DD.json`
-(one file per day), ahead of `consolidate_jobs.py`. A later run the same day merges into that file
+**Purpose:** run every passive plugin of a profile and save results to
+`data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json` (one file per day), ahead of `consolidate_jobs.py`. A later run the same day merges into that file
 (`merge_with_today()`): a source's earlier jobs are replaced only if it returned jobs this run, so a
 `--source` test run or a source that fails never wipes jobs collected earlier today. The file is
 written to a temp file and swapped in; an unreadable existing file stops the run instead of being
@@ -63,24 +63,25 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
 ## run_companies.py — active-track company collection
 
 **Purpose:** run every active-track source plugin (`src/discovery/sources/active/*.py`) and
-upsert results into `data/raw_companies/companies_master.json`, deduped by domain (when known)
+upsert results into `data/raw_companies/<profile>/companies_master.json`, deduped by domain (when known)
 else normalized company name. See `src/discovery/sources/active/CLAUDE.md`
 and `docs/dead-sources.md` § "Resolved" for how the two current sources (licorne_society,
 frenchtech120) were found.
 
-- Run: `python scripts/run_companies.py [--source <name>] [--refresh]`
+- Run: `python scripts/run_companies.py --profile SG [--source <name>] [--refresh]` (`--profile` is required)
 - No daily-file + consolidate step like `run_jobs.py` — active sources are slow-changing
   directories (7-day cache TTL), so writing straight to one master file per run is enough
 - Prints: sources run/failed, new companies, updated-existing count, total in master
 
 ## consolidate_jobs.py — daily-file merger
 
-**Purpose:** add the daily `data/raw_jobs/jobs_YYYY-MM-DD.json` files to the existing
-`data/raw_jobs/jobs_master.json` (dedup on `source + external_id`, earliest sighting kept, sorted by
+**Purpose:** add a profile's daily `data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json` files to its existing
+`jobs_master.json` (dedup on `source + external_id`, earliest sighting kept, sorted by
 `date_found` descending), then move every merged daily file older than today into
-`data/raw_jobs/archived/<YYYY-MM-DD>/`. Today's file stays until the first merge after today.
+`data/raw_jobs/<profile>/archived/<YYYY-MM-DD>/`. Today's file stays until the first merge after today.
+It never touches another profile's folder.
 
-- Run: `python scripts/consolidate_jobs.py`
+- Run: `python scripts/consolidate_jobs.py --profile SG` (`--profile` is required)
 - `--rebuild` recreates `jobs_master.json` from `archived/jobs_master_baseline.json` + every
   archived and current daily file. It refuses to write if the result would have fewer jobs than
   the current master.
@@ -96,29 +97,30 @@ frenchtech120) were found.
 
 ## export_jobs_xlsx.py — ad hoc jobs overview
 
-**Purpose:** one-off manual-inspection export. Reads `data/raw_jobs/jobs_master.json`, writes
-`data/analysis/jobs_master_overview.xlsx` with two sheets: `Jobs` (flattened records, autofilter)
+**Purpose:** one-off manual-inspection export. Reads a profile's `data/raw_jobs/<profile>/jobs_master.json`,
+writes `data/analysis/jobs_master_overview_<profile>.xlsx` with two sheets: `Jobs` (flattened records, autofilter)
 and `Summary` (per-field completeness %, jobs by source, remote/on-site split, posting language,
 salary currency counts).
 
-- No flags. Run: `python scripts/export_jobs_xlsx.py`
+- Run: `python scripts/export_jobs_xlsx.py --profile SG` (`--profile` is required)
 - Depends on `openpyxl` (not in `requirements.txt` — install ad hoc, this script is not part of
   the `scout` package's runtime)
 - Overwrites the xlsx silently; not meant to be scheduled, just re-run when you want a fresh look
 
-## build_jobs_db.py — load jobs_master.json into data/scout.db
+## build_jobs_db.py — load a profile's jobs_master.json into data/scout.db
 
-**Purpose:** upsert every job into the `jobs` table (schema in `src/db.py`). New jobs are
+**Purpose:** upsert every job of the profile's master into the `jobs` table (schema in `src/db.py`). New jobs are
 inserted with `stage='Saved'`; existing jobs (matched on `dedup_hash`) have their descriptive
 fields refreshed but `stage`/`stage_updated_at`/`notes` are never touched. `raw_data` is not
 copied into the DB — see `src/db.py`'s module docstring.
 
-- No flags. Run: `python scripts/build_jobs_db.py` after `consolidate_jobs.py`
+- Run: `python scripts/build_jobs_db.py --profile SG` after `consolidate_jobs.py` (`--profile` is required).
+  A job without a `profile` field (collected before profiles existed) is loaded as that profile's.
 - Idempotent — safe to re-run any time
 
 ## query_jobs.py / set_job_stage.py / quota_status.py — DB browsing & pipeline updates
 
-- `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--limit N]` — list jobs
+- `query_jobs.py --profile X [--stage X] [--search TEXT] [--limit N]` — list one profile's jobs (`--profile` is required)
 - `set_job_stage.py <id> <stage>` — move a job to Saved/Applied/Interview/Offer/Rejected, logs to
   `pipeline_history`
 - `quota_status.py` — print money spent per profile on Apify this cycle (with what is left and the reset day),
@@ -145,15 +147,17 @@ first — it never silently overwrites.
 
 **Purpose:** run every step in order and commit the results. Order: sync check (auto-restore when
 the dump in git is newer and this laptop has no local changes; stop on `conflict`/`unknown`) →
-`run_jobs.py` → `consolidate_jobs.py` → `build_jobs_db.py` → `run_companies.py` →
-`generate_viewer.py` (only if the script exists on this branch) → `db_dump.py` → commit.
+`run_jobs.py` → `consolidate_jobs.py` → `build_jobs_db.py` → `run_companies.py` (skipped when the profile
+has `companies: false`) → `generate_viewer.py` (only if the script exists) → `db_dump.py` → commit. Every
+step that knows a profile gets `--profile`.
 
 - Run: `python scripts/daily.py --profile SG [--no-commit] [--dry-run]` (`--profile` is required)
 - Stops at the first step that exits non-zero, names it, and commits nothing.
-- Commits only the changed files under `data/raw_jobs/`, `data/raw_companies/` and
-  `data/scout_dump.sql` (listed with `--no-renames`, so both halves of an archive move land in the
-  same commit), even if other changes are staged. Message: `Daily run <date>: <N> jobs in master`.
-  Commits on the current branch. Never pushes.
+- Commits only the changed files under this profile's `data/raw_jobs/<profile>/` and
+  `data/raw_companies/<profile>/` and `data/scout_dump.sql` (listed with `--no-renames`, so both halves
+  of an archive move land in the same commit), even if other changes are staged. Message:
+  `Daily run <date> [<profile>]: <N> jobs in master`. A profile whose name ends in `_test` is never
+  committed. Commits on the current branch. Never pushes.
 
 ---
 

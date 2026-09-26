@@ -2,11 +2,10 @@
 scripts/query_jobs.py — list jobs from data/scout.db for review.
 
 Usage:
-    python scripts/query_jobs.py                       # everything, newest first
-    python scripts/query_jobs.py --stage Applied        # only one stage
-    python scripts/query_jobs.py --profile SG           # only one profile
-    python scripts/query_jobs.py --search "product"     # title/company contains text
-    python scripts/query_jobs.py --limit 20
+    python scripts/query_jobs.py --profile SG                    # one profile, newest first (--profile is required)
+    python scripts/query_jobs.py --profile SG --stage Applied    # only one stage
+    python scripts/query_jobs.py --profile SG --search "product" # title/company contains text
+    python scripts/query_jobs.py --profile SG --limit 20
 """
 
 import argparse
@@ -21,7 +20,7 @@ import db  # noqa: E402
 def main() -> None:
     parser = argparse.ArgumentParser(description="List jobs from the database.")
     parser.add_argument("--stage", choices=db.STAGES, help="Filter by pipeline stage")
-    parser.add_argument("--profile", help="Filter by profile name")
+    parser.add_argument("--profile", required=True, help="Profile whose jobs are listed (required: profiles never mix)")
     parser.add_argument("--search", help="Substring match on title or company_name")
     parser.add_argument("--limit", type=int, default=50, help="Max rows to print (default 50)")
     args = parser.parse_args()
@@ -32,9 +31,8 @@ def main() -> None:
     if args.stage:
         query += " AND stage = ?"
         params.append(args.stage)
-    if args.profile:
-        query += " AND profile = ?"
-        params.append(args.profile)
+    query += " AND profile = ?"
+    params.append(args.profile)
     if args.search:
         query += " AND (title LIKE ? OR company_name LIKE ?)"
         params += [f"%{args.search}%", f"%{args.search}%"]
@@ -42,11 +40,11 @@ def main() -> None:
     params.append(args.limit)
 
     rows = conn.execute(query, params).fetchall()
-    total = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+    total = conn.execute("SELECT COUNT(*) FROM jobs WHERE profile = ?", (args.profile,)).fetchone()[0]
     conn.close()
 
     if not rows:
-        print("No matching jobs.")
+        print(f"No matching jobs for profile {args.profile}.")
         return
 
     for r in rows:
@@ -54,7 +52,7 @@ def main() -> None:
         print(f"[{r['id']:>5}] {r['stage']:<10} {r['date_found'] or '?':<12} "
               f"{(r['title'] or '')[:45]:<45} @ {(r['company_name'] or '')[:25]:<25} ({remote_tag})")
 
-    print(f"\nShowing {len(rows)} of {total:,} total jobs in database.")
+    print(f"\nShowing {len(rows)} of {total:,} jobs of profile {args.profile} in the database.")
     print("Move a job to a new stage: python scripts/set_job_stage.py <id> <stage>")
 
 

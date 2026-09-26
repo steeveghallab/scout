@@ -18,9 +18,10 @@ def test_get_profile_by_name():
     assert profile["keywords"] == ["backend"]
 
 
-def test_get_profile_defaults_to_default_profile():
-    profile = get_profile(CONFIG, None)
-    assert profile["_name"] == "sg"
+def test_get_profile_never_falls_back_to_default_profile():
+    """A run never guesses whose search it is, even when default_profile is set."""
+    with pytest.raises(ValueError, match="No profile specified"):
+        get_profile(CONFIG, None)
 
 
 def test_get_profile_unknown_name_raises():

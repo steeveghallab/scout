@@ -1,5 +1,5 @@
 """
-scripts/build_jobs_db.py — load data/raw_jobs/jobs_master.json into data/scout.db.
+scripts/build_jobs_db.py — load one profile's data/raw_jobs/<profile>/jobs_master.json into data/scout.db.
 
 Run this after scripts/consolidate_jobs.py. Safe to re-run any time: new jobs are
 inserted with stage='Saved'; jobs already in the DB have their descriptive fields
@@ -7,10 +7,14 @@ refreshed (title, description, salary, etc., in case the source data changed) bu
 their stage/notes are never touched — your pipeline progress is never overwritten
 by a re-collection run.
 
+A job in the master without a `profile` field (collected before profiles existed) is loaded
+as belonging to the profile given here.
+
 Usage:
-    python scripts/build_jobs_db.py
+    python scripts/build_jobs_db.py --profile SG
 """
 
+import argparse
 import json
 import sys
 from collections import Counter
@@ -19,11 +23,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
-
-MASTER_FILE = Path(__file__).parent.parent / "data" / "raw_jobs" / "jobs_master.json"
+from paths import raw_jobs_dir  # noqa: E402
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Load a profile's master file into the database.")
+    parser.add_argument("--profile", required=True, help="Profile whose master file is loaded (required)")
+    args = parser.parse_args()
+    MASTER_FILE = raw_jobs_dir(args.profile) / "jobs_master.json"
+    print(f"Profile: {args.profile}   master: {MASTER_FILE}")
+
     if not MASTER_FILE.exists():
         print(f"ERROR: {MASTER_FILE} not found — run scripts/consolidate_jobs.py first.")
         sys.exit(1)
@@ -39,6 +48,9 @@ def main() -> None:
         if not job.get("dedup_hash"):
             skipped += 1
             continue
+        job.setdefault("profile", args.profile)
+        if not job["profile"]:
+            job["profile"] = args.profile
         result = db.upsert_job(conn, job)
         if result == "inserted":
             inserted += 1

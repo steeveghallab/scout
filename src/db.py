@@ -39,7 +39,7 @@ JOB_FIELDS = [
     "contact_phone",
 ]
 # raw_data is deliberately NOT stored here — it's already preserved in full in
-# data/raw_jobs/jobs_master.json (git-tracked). Duplicating it would roughly
+# data/raw_jobs/<profile>/jobs_master.json (git-tracked). Duplicating it would roughly
 # double the size of every synced dump for no benefit; look it up there by
 # dedup_hash if you ever need the original payload.
 

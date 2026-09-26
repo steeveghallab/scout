@@ -14,8 +14,8 @@ below. Two tracks (passive jobs + active companies) run via dedicated, independe
 
 | Track | What it does | Output |
 |---|---|---|
-| **Passive** | Finds job postings from job boards | `data/raw_jobs/jobs_master.json` → `data/scout.db` |
-| **Active** | Discovers companies to target directly | `data/raw_companies/companies_master.json` |
+| **Passive** | Finds job postings from job boards | `data/raw_jobs/<profile>/jobs_master.json` → `data/scout.db` |
+| **Active** | Discovers companies to target directly | `data/raw_companies/<profile>/companies_master.json` |
 
 Each track's script is a separate, standalone run — there is no unified orchestrator. Pipeline-stage
 tracking (Saved → Applied → Interview → Offer → Rejected) exists for the passive track via the
@@ -28,20 +28,20 @@ database; the active track has no equivalent yet (Target → Outreach → Meetin
 **Daily routine — one command:** `python scripts/daily.py --profile <name>` runs, in order: sync check (restores
 the database if the other laptop's dump is newer) → `run_jobs.py` → `consolidate_jobs.py` →
 `build_jobs_db.py` → `run_companies.py` → `generate_viewer.py` (where it exists) → `db_dump.py` →
-`git commit` of `data/raw_jobs/`, `data/raw_companies/` and `data/scout_dump.sql` only. It stops at
-the first failing step and never pushes. `--no-commit` skips the commit; `--dry-run` prints the steps.
+`git commit` of that profile's folders (`data/raw_jobs/<profile>/`, `data/raw_companies/<profile>/`) and
+`data/scout_dump.sql` only. It stops at the first failing step and never pushes. `--no-commit` skips the commit; `--dry-run` prints the steps.
 
 **Passive track:** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`. Runs every working
 passive plugin, dedupes within a run (`dedup_hash`) and across days (`source` + `external_id`),
-and writes `data/raw_jobs/jobs_master.json`. See `scripts/CLAUDE.md`.
+and writes `data/raw_jobs/<profile>/jobs_master.json`. See `scripts/CLAUDE.md`.
 
 **Active track:** `scripts/run_companies.py`. Runs `licorne_society.py` and `frenchtech120.py`
 (`src/discovery/sources/active/`), deduped by domain/name, writing
-`data/raw_companies/companies_master.json`. See `src/discovery/sources/active/CLAUDE.md` and
+`data/raw_companies/<profile>/companies_master.json`. See `src/discovery/sources/active/CLAUDE.md` and
 `docs/dead-sources.md` § "Resolved — passive dead ends that led to a built ACTIVE-track source".
 
 **Database (passive track only):** `data/scout.db`, schema in `src/db.py`. `scripts/build_jobs_db.py`
-loads `jobs_master.json` into it (inserts new jobs as stage `Saved`, refreshes existing jobs'
+loads a profile's `jobs_master.json` into it (inserts new jobs as stage `Saved`, refreshes existing jobs'
 fields without ever touching their stage). `scripts/query_jobs.py` browses/filters,
 `scripts/set_job_stage.py <id> <stage>` moves a job through the pipeline, `scripts/quota_status.py`
 shows recorded API usage. Full detail → "Database" section below.
@@ -153,9 +153,9 @@ scout/
 │
 ├── data/
 │   ├── source_reports/           # Output of `scout sources discover` (deferred) — NOT in git
-│   ├── raw_jobs/                 # Today's daily JSON + jobs_master.json — IN git (temporary exception, see rule 8)
+│   ├── raw_jobs/<profile>/       # One folder per profile: today's daily JSON + jobs_master.json — IN git (temporary exception, see rule 8; `*_test` folders are ignored)
 │   │   └── archived/             # Merged daily files, one folder per date, + jobs_master_baseline.json — IN git
-│   ├── raw_companies/            # Master JSON from scripts/run_companies.py — IN git (temporary exception, see rule 8)
+│   ├── raw_companies/<profile>/  # companies_master.json from scripts/run_companies.py — IN git (temporary exception, see rule 8)
 │   ├── scout.db                  # SQLite — passive-track pipeline state — NOT in git (binary, see rule 15)
 │   ├── scout.db.sync             # This laptop's last-synced dump hash — NOT in git
 │   ├── scout_dump.sql            # Text dump of scout.db, for cross-laptop sync — IN git
@@ -174,12 +174,12 @@ scout/
 │   ├── CLAUDE.md
 │   ├── daily.py                  # the whole daily routine in one command, then commit
 │   ├── check_sources.py          # source feasibility prober
-│   ├── run_jobs.py                # full passive run → data/raw_jobs/jobs_YYYY-MM-DD.json
-│   ├── consolidate_jobs.py        # adds daily files to data/raw_jobs/jobs_master.json, then archives them
-│   ├── run_companies.py           # active-track run → data/raw_companies/companies_master.json
-│   ├── export_jobs_xlsx.py        # ad hoc: jobs_master.json → data/analysis/*.xlsx
-│   ├── build_jobs_db.py           # jobs_master.json → data/scout.db (upsert, preserves stage)
-│   ├── query_jobs.py              # browse/filter jobs in data/scout.db
+│   ├── run_jobs.py                # full passive run of a profile → data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json
+│   ├── consolidate_jobs.py        # adds a profile's daily files to its jobs_master.json, then archives them
+│   ├── run_companies.py           # active-track run → data/raw_companies/<profile>/companies_master.json
+│   ├── export_jobs_xlsx.py        # ad hoc: a profile's jobs_master.json → data/analysis/*.xlsx
+│   ├── build_jobs_db.py           # a profile's jobs_master.json → data/scout.db (upsert, preserves stage)
+│   ├── query_jobs.py              # browse/filter one profile's jobs in data/scout.db
 │   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
 │   ├── quota_status.py            # show recorded API call usage vs quota
 │   ├── db_dump.py                 # data/scout.db → data/scout_dump.sql (for cross-laptop sync)
@@ -225,9 +225,10 @@ Full cache rules → `src/discovery/CLAUDE.md`
 EXISTS` on every connection. Covers the passive track only.
 
 **Tables:**
-- `jobs` — one row per job, keyed on `dedup_hash`. Loaded from `jobs_master.json` by
-  `build_jobs_db.py`, which never overwrites `stage`/`stage_updated_at`/`notes` on a job that's
-  already in the database. `raw_data` is not stored here; it stays in `jobs_master.json`.
+- `jobs` — one row per job, keyed on `dedup_hash`. Loaded from a profile's `jobs_master.json` by
+  `build_jobs_db.py --profile X` (a job without a `profile` field is loaded as X's), which never
+  overwrites `stage`/`stage_updated_at`/`notes` on a job that's already in the database. `raw_data` is
+  not stored here; it stays in `jobs_master.json`.
 - `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
 - `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
   `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count against its
@@ -285,14 +286,24 @@ Each profile is a fully self-contained search configuration for one person or on
 
 `--profile <name>` is **required** on `scripts/run_jobs.py` and `scripts/daily.py` — a run never guesses whose search it is. `default_profile:` in `config.yaml` no longer picks a profile to run; it only names the profile that keeps the plain job key (see below).
 
-**Profiles stay apart** (each person has their own results): the source cache is
-`cache/passive/<source>_<profile>_<date>.json`, the run record `cache/passive/run_status_<date>_<profile>.json`,
-and a source's jobs in today's file are replaced only for the same profile. A profile other than
-`default_profile` gets its own job key (`scope_hash` in `run_jobs.py`), so the same posting found by two
-profiles is two database rows with separate pipeline stages; `consolidate_jobs.py` dedupes on source +
-external_id + profile. The default profile keeps the plain key, so its existing rows stay valid — changing
-`default_profile` changes which profile that is. To run two profiles in one day, run `daily.py --profile X`
-once per profile.
+**Profiles stay apart** (each person has their own results). Every step takes `--profile X` and only
+touches that profile's own places:
+
+| What | Where |
+|---|---|
+| Daily files, master file, archive | `data/raw_jobs/<profile>/` (path helper: `src/paths.py`) |
+| Company list (active track) | `data/raw_companies/<profile>/` — a profile can switch it off with `companies: false` |
+| Source cache / run record | `cache/passive/<source>_<profile>_<date>.json`, `run_status_<date>_<profile>.json` |
+| Last-run day, Apify spend | database tables `source_runs`, `spend_log` (per profile) |
+| HTML viewer | `viewer/scout_viewer_<profile>.html` — only that profile's jobs |
+| Database | one shared `data/scout.db`; `jobs.profile` tells whose job a row is |
+
+A profile other than `default_profile` gets its own job key (`scope_hash` in `run_jobs.py`), so the same
+posting found by two profiles is two database rows with separate pipeline stages. The default profile keeps
+the plain key, so its existing rows stay valid — changing `default_profile` changes which profile that is.
+The API quota table is shared on purpose: quotas belong to your API keys, not to a profile. A profile whose
+name ends in `_test` is a temporary test profile: its folders are git-ignored and `daily.py` never commits
+it. To run two profiles in one day, run `daily.py --profile X` once per profile.
 CVs stored in `config/cv_versions/` — one file per version.
 
 Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary, industries) → `docs/CLAUDE.md`
@@ -340,7 +351,8 @@ Until then, add a source by hand: one plugin file per source in `src/discovery/s
 `BaseSource._norm`, `_detect_language`, `_matches_profile`, `_parse_salary_range`,
 `compute_dedup_hash` (`src/discovery/base.py`), `config.get_profile`, the database sync check,
 the merge/archive/rebuild
-behaviour of `scripts/consolidate_jobs.py` (on temp folders). Run with
+behaviour of `scripts/consolidate_jobs.py` (on temp folders), the per-profile folders, database loader
+and `daily.py` plan. Run with
 `pip install -r requirements-dev.txt` then `pytest tests/`.
 Integration = run `scripts/run_jobs.py` or `scripts/run_companies.py`, verify output manually.
 
@@ -348,7 +360,7 @@ Integration = run `scripts/run_jobs.py` or `scripts/run_companies.py`, verify ou
 |---|---|
 | Pure functions — `normalize()`, `compute_dedup_hash()`, salary parsing, `posting_language` detection | `pytest tests/` — fast, no network |
 | New or changed source | `python scripts/run_jobs.py --source <name>` (or `run_companies.py --source <name>`) — isolate it before a full run |
-| Full run | `python scripts/run_jobs.py`, then `python scripts/consolidate_jobs.py` |
+| Full run | `python scripts/run_jobs.py --profile <name>`, then `python scripts/consolidate_jobs.py --profile <name>` |
 | Scrapers | Spot-check 5–10 results from a single-source run per source |
 
 **Rule:** Never run a new source in a full run without isolating it with `--source` first. Wrong output → stop, discuss, do not auto-fix.

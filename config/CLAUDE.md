@@ -35,6 +35,7 @@ Each profile under `profiles:` must have:
 | `use_apify` | No | `true` lets InfoJobs use Apify for this profile; off by default; overrides `infojobs.use_apify` |
 | `apify_max_items` | No | Jobs per Apify run for this profile (default 60) |
 | `sources` | No | List of `SOURCE_NAME`s this profile runs, for a profile that searches only some sources (e.g. Spanish ones). Absent or empty = every source. A name that matches no plugin stops the run with an error. `--source <name>` on the command line overrides the list |
+| `companies` | No | `false` = `daily.py` skips the active-track company list (`run_companies.py`) for this profile. Default `true` |
 
 ## API key quotas (reference)
 

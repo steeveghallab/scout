@@ -50,8 +50,8 @@ python scripts/daily.py --profile SG      # --profile is required: name the prof
 ```
 
 It runs every step below in order, then commits the collected data and the database dump
-(`data/raw_jobs/`, `data/raw_companies/`, `data/scout_dump.sql`) — nothing else, and it never
-pushes. If the other laptop pushed a newer database dump, it restores it first. It stops at the
+(that profile's `data/raw_jobs/<profile>/` and `data/raw_companies/<profile>/` folders and
+`data/scout_dump.sql`) — nothing else, and it never pushes. If the other laptop pushed a newer database dump, it restores it first. It stops at the
 first step that fails and tells you which.
 
 ```bash
@@ -62,11 +62,11 @@ python scripts/daily.py --profile SG --no-commit   # run everything except the c
 ## Individual steps — passive track (job postings)
 
 ```bash
-# Full run — every source — writes data/raw_jobs/jobs_YYYY-MM-DD.json
+# Full run — the profile's sources — writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json
 python scripts/run_jobs.py --profile SG
 
-# Merge all daily files into one deduped, sorted master file
-python scripts/consolidate_jobs.py
+# Merge the profile's daily files into its deduped, sorted master file
+python scripts/consolidate_jobs.py --profile SG
 
 # Test one source in isolation before trusting it in a full run
 python scripts/run_jobs.py --profile SG --source adzuna
@@ -74,29 +74,30 @@ python scripts/run_jobs.py --profile SG --source adzuna
 # Ignore cache and re-fetch everything
 python scripts/run_jobs.py --profile SG --refresh
 
-# Use a specific profile
-python scripts/run_jobs.py --profile SG
+# Another person's profile — separate folder, cache and database rows
+python scripts/run_jobs.py --profile colombiana
 ```
 
 Run `run_jobs.py` then `consolidate_jobs.py` — that pair is the whole passive-track pipeline.
 The merge adds the daily files to `jobs_master.json`, then moves every daily file older than today
 into `data/raw_jobs/archived/<date>/`. If the master is ever damaged,
-`python scripts/consolidate_jobs.py --rebuild` recreates it from the archive.
-`data/raw_jobs/jobs_master.json` is the result you actually read.
+`python scripts/consolidate_jobs.py --profile SG --rebuild` recreates it from the archive.
+`data/raw_jobs/<profile>/jobs_master.json` is the result you actually read.
+Each profile has its own folder, so profiles never mix.
 
 ---
 
 ## Daily use — active track (companies)
 
 ```bash
-# Full run — writes/updates data/raw_companies/companies_master.json
-python scripts/run_companies.py
+# Full run — writes/updates data/raw_companies/<profile>/companies_master.json
+python scripts/run_companies.py --profile SG
 
 # Test one source in isolation
-python scripts/run_companies.py --source frenchtech120
+python scripts/run_companies.py --profile SG --source frenchtech120
 
 # Ignore cache and re-fetch
-python scripts/run_companies.py --refresh
+python scripts/run_companies.py --profile SG --refresh
 ```
 
 No daily-file + consolidate step here — active sources have a 7-day cache TTL and write straight
@@ -107,8 +108,8 @@ to the one master file.
 ## Viewing results
 
 ```bash
-# One-off: jobs_master.json -> data/analysis/jobs_master_overview.xlsx (Jobs + Summary sheets)
-python scripts/export_jobs_xlsx.py
+# One-off: a profile's jobs_master.json -> data/analysis/jobs_master_overview_<profile>.xlsx (Jobs + Summary sheets)
+python scripts/export_jobs_xlsx.py --profile SG
 ```
 
 `export_jobs_xlsx.py` needs `openpyxl`, which isn't in `requirements.txt` (install it ad hoc —
@@ -119,13 +120,13 @@ it's not part of the daily pipeline).
 ## Job pipeline tracking (database)
 
 ```bash
-# Load jobs_master.json into data/scout.db (run after consolidate_jobs.py)
-python scripts/build_jobs_db.py
+# Load a profile's jobs_master.json into data/scout.db (run after consolidate_jobs.py)
+python scripts/build_jobs_db.py --profile SG
 
-# Browse
-python scripts/query_jobs.py
-python scripts/query_jobs.py --stage Applied
-python scripts/query_jobs.py --search "product manager" --limit 20
+# Browse one profile's jobs (--profile is required)
+python scripts/query_jobs.py --profile SG
+python scripts/query_jobs.py --profile SG --stage Applied
+python scripts/query_jobs.py --profile SG --search "product manager" --limit 20
 
 # Move a job to a new stage (id comes from query_jobs.py)
 python scripts/set_job_stage.py 42 Applied
@@ -135,7 +136,8 @@ python scripts/quota_status.py
 ```
 
 To try something on a copy of the database, point the scripts at it with `SCOUT_DB_PATH`
-(Git Bash: `SCOUT_DB_PATH=/path/to/copy.db python scripts/query_jobs.py`).
+(Git Bash: `SCOUT_DB_PATH=/path/to/copy.db python scripts/query_jobs.py --profile SG`).
+`SCOUT_RAW_JOBS_DIR` and `SCOUT_RAW_COMPANIES_DIR` do the same for the data folders.
 
 `data/scout.db` is never committed — it's a binary SQLite file and git can't merge it. Its text
 dump, `data/scout_dump.sql`, is refreshed before every commit (a pre-commit hook does it; if the

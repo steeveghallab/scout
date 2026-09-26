@@ -14,8 +14,7 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
 
 - Read root `CLAUDE.md`, `src/discovery/CLAUDE.md`, `docs/dead-sources.md`, `scripts/CLAUDE.md`,
   `docs/update-checklist.md`.
-- Work on `main`. Never stage the user's uncommitted `data/raw_jobs/jobs_2026-09-17.json` and
-  `data/raw_jobs/jobs_2026-09-23.json`.
+- Work on `main`. Never stage the user's uncommitted files under `data/raw_jobs/<profile>/`.
 - Playwright + Chromium work on the main laptop (checked 2026-09-24). The second laptop may need
   `pip install playwright && playwright install chromium`.
 

@@ -18,13 +18,15 @@ today, and `posting_language` is a title-only guess that falls back to `en`, so 
 drop jobs.
 
 The job (user, 2026-09-25): an administrative job ("administrativa" or similar), not IT. Draft
-keywords to confirm with the user: administrativa, auxiliar administrativo, administrativo,
-asistente administrativo, secretaria, recepcionista.
+keywords to confirm with the user (12, 2026-09-26; administrative plus HR support): administrativa,
+recursos humanos, auxiliar administrativo, administrativo, asistente administrativo, secretaria,
+recepcionista, auxiliar de recursos humanos, técnico de recursos humanos, asistente de recursos
+humanos, administrativo de personal, gestión de nóminas.
 
 ## Status (2026-09-26)
 
 Built and tested: the profile `sources` list (`run_jobs.py select_plugins`), a source cache, run record and
-job key per profile (`scope_hash`; `consolidate_jobs.py` key = source + external_id + profile), and the
+job key per profile (`scope_hash`), a folder per profile for jobs and companies, and the
 profile `colombiana` in the user's local `config.yaml` with its own Apify token and a DRAFT Spanish source
 list (infojobs_api, careerjet, indeed_es, tecnoempleo, jobfluent, manfred, kairosds, paradigma_digital,
 remote_es_list). Proven on jobfluent: both profiles keep their 25 jobs in today's file, and a temp database
@@ -55,21 +57,12 @@ fix the source list (step 4 below), confirm her keywords, decide the active-trac
    unchanged) and make `run_jobs.py` honour it. The keep filter stays as it is: remote **or**
    a location that matches the profile's `locations` (Barcelona; add Spain-wide entries if the
    user wants them). Get the user's OK on the field and on the source list before editing code.
-3. **Keep the two profiles apart.** Read the code and fix each of these — they mix profiles today:
-   - The source cache path is `cache/passive/<source>_<date>.json`, with no profile in it
-     (`BaseSource._cache_path`), so a run with this profile on the same day as `SG` reads `SG`'s
-     cached results (and the other way round).
-   - `run_jobs.py` merges into one `data/raw_jobs/jobs_<date>.json`, and a source's earlier jobs are
-     replaced when it returns jobs (`merge_with_today`): this profile would overwrite `SG`'s jobs
-     from the same source.
-   - `consolidate_jobs.py` dedupes on `source + external_id`: a job found by both profiles is
-     stored once, under the earlier profile. Decide with the user how a job that matches both
-     should be tagged.
-   - `source_runs` and `spend_log` are already per profile; the last-run day of `infojobs_api` is
-  read and written under the profile's name.
-- `data/scout.db` has a `profile` column, and `query_jobs.py --profile` filters on it; check that
-     `build_jobs_db.py` and the viewer keep it correctly.
-   - `scripts/daily.py --profile X` runs one profile; decide how to run both in one day.
+3. **Keep the two profiles apart.** DONE (2026-09-26): one folder per profile
+   (`data/raw_jobs/<profile>/`, `data/raw_companies/<profile>/`, `src/paths.py`), per-profile source cache and
+   run record, `scope_hash` job keys, `--profile` required on every script and no fallback in
+   `config.get_profile`, `daily.py` commits only the profile's folders, `companies: false` switches the
+   active track off for a profile, `*_test` profiles are git-ignored and never committed. Still to do:
+   the viewer per profile (`generate_viewer.py --profile`).
 4. **Pick the Spanish sources.** Candidates to verify from the code and one `--source` run each
    (do not trust this list): jobfluent (a Barcelona board),
    tecnoempleo, infojobs_api (official API, needs the user's `infojobs.client_id`/`client_secret`; the Apify route is per profile: `apify_api_key`, `use_apify`),

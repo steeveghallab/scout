@@ -4,7 +4,7 @@
 
 Fetches job postings from multiple sources (APIs + scrapers), normalizes them, and deduplicates.
 Every plugin runs under `scripts/run_jobs.py`, which writes the result to
-`data/raw_jobs/jobs_YYYY-MM-DD.json`. See root `CLAUDE.md` "Current implementation status".
+`data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json`. See root `CLAUDE.md` "Current implementation status".
 
 ## Plugin pattern
 
@@ -51,7 +51,8 @@ class BaseSource:
      detail-page scrape via common CSS selectors) or a source-specific detail-endpoint call.
      This adds one request per kept job — acceptable; `null` only if the detail fetch fails.
   `_fetch_description()` reuses the description of a url already saved (non-empty) in
-  `config['known_jobs_files']` — `run_jobs.py` sets it to `jobs_master.json` and today's file — and
+  `config['known_jobs_files']` — `run_jobs.py` sets it to every profile's `jobs_master.json` and this profile's
+  today's file — and
   prints `detail pages: N loaded, M reused from earlier runs` every 25 requests.
   A plugin that stores data from the detail page other than the description puts it in
   `raw_data["detail"]` and reads it back with `self._known_job(url)["detail"]` (see `dailyremote.py`).
@@ -143,8 +144,8 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
 ## Dedup
 
 - Within a run: `compute_dedup_hash()` collision → skip silently + increment counter.
-- Across days: `scripts/consolidate_jobs.py` dedupes on `source` + `external_id` across all
-  `data/raw_jobs/jobs_YYYY-MM-DD.json` files (earliest occurrence wins) when it builds
+- Across days: `scripts/consolidate_jobs.py --profile X` dedupes on `source` + `external_id` across all
+  `data/raw_jobs/X/jobs_YYYY-MM-DD.json` files (earliest occurrence wins) when it builds X's
   `jobs_master.json`.
 - Print total skipped at end: "X duplicates skipped across all sources."
 

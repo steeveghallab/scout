@@ -2,7 +2,7 @@
 scripts/run_companies.py — active-track company collection.
 
 Runs every active-track source plugin (src/discovery/sources/active/*.py) and
-upserts results into data/raw_companies/companies_master.json, deduped by
+upserts results into data/raw_companies/<profile>/companies_master.json, deduped by
 domain (when known) else normalized company name.
 
 Unlike scripts/run_jobs.py, there's no daily-file + consolidate step: active
@@ -11,7 +11,7 @@ to one master file on each run is enough — no need to preserve day-by-day
 snapshots the way job postings need them.
 
 Usage:
-    python scripts/run_companies.py [--source <name>] [--refresh]
+    python scripts/run_companies.py --profile SG [--source <name>] [--refresh]
 """
 
 import argparse
@@ -24,12 +24,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
+from paths import raw_companies_dir  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 ACTIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "active"
-DATA_DIR = PROJECT_ROOT / "data" / "raw_companies"
-CACHE_DIR = PROJECT_ROOT / "cache" / "active"
-MASTER_FILE = DATA_DIR / "companies_master.json"
+CACHE_DIR = PROJECT_ROOT / "cache" / "active"   # the company directories are the same for everyone
+DATA_DIR = None       # set in main(): data/raw_companies/<profile>/
+MASTER_FILE = None
 
 
 def load_plugins():
@@ -68,10 +69,16 @@ def load_master() -> dict:
 
 
 def main() -> None:
+    global DATA_DIR, MASTER_FILE
     parser = argparse.ArgumentParser(description="Run active-track company sources.")
+    parser.add_argument("--profile", required=True, help="Profile whose company list is updated (required)")
     parser.add_argument("--source", metavar="NAME", help="Run only this one source")
     parser.add_argument("--refresh", action="store_true", help="Bypass cache — force re-fetch")
     args = parser.parse_args()
+
+    DATA_DIR = raw_companies_dir(args.profile)
+    MASTER_FILE = DATA_DIR / "companies_master.json"
+    print(f"Profile: {args.profile}   companies file: {MASTER_FILE}")
 
     config = {"cache_active_dir": str(CACHE_DIR), "network": {}}
 

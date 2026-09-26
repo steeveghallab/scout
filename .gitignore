@@ -17,3 +17,8 @@ venv/
 *.webm
 *.mp4
 viewer/scout_viewer.html
+viewer/scout_viewer_*.html
+
+# Temporary test profiles (name ends in _test) keep their data in their own folders — never committed
+data/raw_jobs/*_test/
+data/raw_companies/*_test/

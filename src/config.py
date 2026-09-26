@@ -17,9 +17,11 @@ def load_config(path: str | None = None) -> dict:
 
 
 def get_profile(config: dict, profile_name: str | None = None) -> dict:
-    name = profile_name or config.get("default_profile")
+    """The profile called `profile_name`. A name is always required: nothing here guesses whose
+    search it is (`default_profile` only says which profile keeps the plain job key)."""
+    name = profile_name
     if not name:
-        raise ValueError("No profile specified and no default_profile set in config.")
+        raise ValueError("No profile specified — pass a profile name.")
     profiles = config.get("profiles", {})
     if name not in profiles:
         raise ValueError(f"Profile '{name}' not found. Available: {list(profiles)}")

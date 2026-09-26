@@ -108,13 +108,12 @@ def test_rebuild_refuses_to_shrink_the_master(tmp_path):
     assert keys(read(tmp_path / "jobs_master.json")) == {("a", 1), ("b", 2)}
 
 
-def test_the_same_posting_found_by_two_profiles_is_kept_once_for_each(tmp_path):
-    sg = {**job("jobfluent", "x1"), "profile": "SG"}
-    col = {**job("jobfluent", "x1"), "profile": "colombiana"}
-    write(tmp_path / "jobs_2026-09-20.json", [sg, col, dict(sg)])
+def test_a_job_saved_before_profiles_existed_is_not_doubled_by_a_tagged_run(tmp_path):
+    """The committed master has no `profile` field; the same job in a later run has one."""
+    write(tmp_path / "jobs_master.json", [job("reed", 1)])
+    write(tmp_path / "jobs_2026-09-20.json", [{**job("reed", 1), "profile": "SG"}])
 
     r = cj.consolidate(tmp_path, TODAY)
 
-    master = read(tmp_path / "jobs_master.json")
-    assert sorted(j["profile"] for j in master) == ["SG", "colombiana"]
-    assert r["duplicates"] == 1                      # only the repeated SG record
+    assert len(read(tmp_path / "jobs_master.json")) == 1
+    assert r["duplicates"] == 1

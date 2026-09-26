@@ -42,6 +42,7 @@ profiles:
     # apify_max_items: 60    # jobs per Apify run for this profile
     # sources: []            # optional: the only sources this profile runs (SOURCE_NAME values, e.g. jobfluent).
                              # Absent or empty = every source. `--source <name>` still runs that one source.
+    # companies: true       # optional: false = `daily.py` skips the active-track company list for this profile
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
