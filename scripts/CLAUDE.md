@@ -126,6 +126,33 @@ copied into the DB — see `src/db.py`'s module docstring.
 - `quota_status.py` — print money spent per profile on Apify this cycle (with what is left and the reset day),
   then recorded API call usage vs quota per source/period
 
+## generate_viewer.py — self-contained HTML job viewer
+
+**Purpose:** read one profile's jobs from `data/scout.db` (`WHERE profile = ?`) and embed them as JSON
+directly inside `viewer/scout_viewer_<profile>.html` (from `viewer/template.html`), so the file opens in any
+browser with no server and no network access — job data never leaves the machine. Nothing of another
+profile is in the file. A profile with no jobs in the database writes no file and says to run
+`build_jobs_db.py --profile X`. Search by keyword
+(title/description/company), filter by location, date-found range, stage, profile, and work mode.
+Read-only: stage changes still go through `set_job_stage.py`.
+
+- Work mode is worked out in the page from the data (no database column): **Remote** = the
+  source's remote flag; **Hybrid** / **On-site** = the word appears in the title, location or
+  description (hybrid/hybride/híbrido; on-site/in-office/presencial/sur site/présentiel);
+  **Work mode not stated** = none of the three. A job can carry several labels (e.g. remote and
+  hybrid), and each filter matches every job that has that label.
+- Descriptions are shown in full ("show description" under the title).
+
+- Default view: every job, newest `date_found` first — nothing is hidden. Clicking a column
+  header sorts by it; clicking again reverses.
+
+- Run: `python scripts/generate_viewer.py --profile SG` any time you want it to reflect the latest data
+  (`--profile` is required; `daily.py` runs it for its profile)
+- `viewer/scout_viewer_<profile>.html` is gitignored (regenerable, ~10MB, would bloat every commit) —
+  `viewer/template.html` is the tracked source; edit that, not the generated file
+- Escapes a literal `</script` in any job text before embedding it, so one bad record can't
+  break the whole page
+
 ## db_dump.py / db_restore.py — cross-laptop sync for data/scout.db
 
 **Purpose:** `data/scout.db` is gitignored (binary, can't merge). `db_dump.py` exports it to

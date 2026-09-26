@@ -133,7 +133,16 @@ python scripts/set_job_stage.py 42 Applied
 
 # Check API quota usage
 python scripts/quota_status.py
+
+# Generate one profile's searchable/filterable HTML view (no server needed — just open the file)
+python scripts/generate_viewer.py --profile SG
 ```
+
+`viewer/scout_viewer_<profile>.html` (one file per profile, only that profile's jobs) opens directly in any browser, newest jobs first. Keyword search
+(title/description/company), location filter, date-found range, stage, profile, work mode (remote / hybrid / on-site / not stated);
+click a column header to sort. Read-only — it doesn't write back to the database, so still use
+`set_job_stage.py` to move a job. Re-run `generate_viewer.py --profile <name>` any time you want it to reflect
+the latest data; the file itself isn't committed to git (regenerable, ~10MB).
 
 To try something on a copy of the database, point the scripts at it with `SCOUT_DB_PATH`
 (Git Bash: `SCOUT_DB_PATH=/path/to/copy.db python scripts/query_jobs.py --profile SG`).

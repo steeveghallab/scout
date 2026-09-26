@@ -61,8 +61,8 @@ fix the source list (step 4 below), confirm her keywords, decide the active-trac
    (`data/raw_jobs/<profile>/`, `data/raw_companies/<profile>/`, `src/paths.py`), per-profile source cache and
    run record, `scope_hash` job keys, `--profile` required on every script and no fallback in
    `config.get_profile`, `daily.py` commits only the profile's folders, `companies: false` switches the
-   active track off for a profile, `*_test` profiles are git-ignored and never committed. Still to do:
-   the viewer per profile (`generate_viewer.py --profile`).
+   active track off for a profile, `*_test` profiles are git-ignored and never committed. The viewer is per profile too
+   (`generate_viewer.py --profile X` → `viewer/scout_viewer_X.html`, only that profile's jobs).
 4. **Pick the Spanish sources.** Candidates to verify from the code and one `--source` run each
    (do not trust this list): jobfluent (a Barcelona board),
    tecnoempleo, infojobs_api (official API, needs the user's `infojobs.client_id`/`client_secret`; the Apify route is per profile: `apify_api_key`, `use_apify`),

@@ -46,8 +46,8 @@ fields without ever touching their stage). `scripts/query_jobs.py` browses/filte
 `scripts/set_job_stage.py <id> <stage>` moves a job through the pipeline, `scripts/quota_status.py`
 shows recorded API usage. Full detail → "Database" section below.
 
-**Viewer:** a searchable HTML page of the database (`scripts/generate_viewer.py`, `viewer/`) lives
-on branch `dev/job-viewer`. It is not merged into `main` until the user approves it.
+**Viewer:** one searchable HTML page per profile (`scripts/generate_viewer.py --profile X`, `viewer/`),
+merged into `main` on 2026-09-26. Each file holds only that profile's jobs.
 
 `src/config.py` loads `config/config.yaml` and is used by `run_jobs.py`. There is no CLI —
 every script above is run directly.
@@ -183,7 +183,12 @@ scout/
 │   ├── set_job_stage.py           # move a job to a new pipeline stage + log to pipeline_history
 │   ├── quota_status.py            # show recorded API call usage vs quota
 │   ├── db_dump.py                 # data/scout.db → data/scout_dump.sql (for cross-laptop sync)
-│   └── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
+│   ├── db_restore.py              # data/scout_dump.sql → data/scout.db (backs up existing file first)
+│   └── generate_viewer.py         # a profile's jobs in data/scout.db → viewer/scout_viewer_<profile>.html
+│
+├── viewer/
+│   ├── template.html             # Source — search/filter UI, data injected at __JOBS_DATA__
+│   └── scout_viewer_<profile>.html  # Generated, one per profile — NOT in git (~10MB, regenerate any time)
 │
 ├── tests/                       # pytest — pure-function tests only (normalize, dedup_hash…)
 │
@@ -255,6 +260,14 @@ forward).
 database file (e.g. a copy for testing, rule 16). Its dump and sync record then sit next to that
 file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can write the real
 `data/scout_dump.sql`.
+
+**Viewer:** `scripts/generate_viewer.py --profile X` reads that profile's rows of the `jobs` table and
+embeds them as JSON directly in `viewer/scout_viewer_X.html` — open the file in a browser, no server
+needed, nothing leaves the machine. The file contains nothing of any other profile (jobs, stages, notes),
+so it can be given to its owner. It shows every job, newest first; every column header sorts. Search by keyword,
+filter by location/date-found/stage/profile/work mode. Read-only —
+stage changes still go through `set_job_stage.py`. The generated file is gitignored (~10MB,
+regenerate on demand); `viewer/template.html` is the tracked source.
 
 **Sync between the user's two laptops:** `data/scout.db` is never committed — it's binary, git
 can't merge two divergent copies. `db_dump.py` exports it to `data/scout_dump.sql` (plain text,
