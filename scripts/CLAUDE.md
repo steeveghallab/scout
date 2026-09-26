@@ -50,7 +50,7 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
   (this profile, this source); after it runs, the day moves to today only if `source.fetch_completed`
   is true, and the source's `spend_events` go to `spend_log`. A database error prints a warning and
   never stops the run.
-- **Profile:** `--profile` picks the profile; if it has a `sources` list only those sources run (`--source`
+- **Profile:** `--profile` (every script that collects, merges, loads, exports or lists jobs requires it; `config.add_profile_argument`) picks the profile. Missing or unknown, the script stops and prints the profiles that exist plus an example command. A profile has its own `sources` list: if it has a `sources` list only those sources run (`--source`
   overrides), an unknown name stops the run. The source cache, the run record and the job keys are per
   profile (root `CLAUDE.md`, "Profile system"), so two profiles can run on the same day.
 - **Per-source record:** `cache/passive/run_status_YYYY-MM-DD_<profile>.json` gets one entry per source that

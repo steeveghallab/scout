@@ -30,7 +30,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import db  # noqa: E402
-from config import load_config, get_profile  # noqa: E402
+from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from paths import raw_companies_dir, raw_jobs_dir  # noqa: E402
 
 
@@ -113,8 +113,7 @@ def commit(profile: str, companies: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the whole daily routine in one command.")
-    parser.add_argument("--profile", required=True,
-                        help="Profile name from config.yaml (required: a run never guesses whose search it is)")
+    add_profile_argument(parser, "Profile name from config.yaml; a run never guesses whose search it is")
     parser.add_argument("--no-commit", action="store_true", help="Do every step except the git commit")
     parser.add_argument("--dry-run", action="store_true", help="Only print the steps, run nothing")
     args = parser.parse_args()

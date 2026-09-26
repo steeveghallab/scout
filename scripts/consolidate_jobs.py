@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from config import add_profile_argument  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")
@@ -170,7 +171,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Merge a profile's daily job files into its jobs_master.json and archive them.")
-    parser.add_argument("--profile", required=True, help="Profile whose folder is merged (required)")
+    add_profile_argument(parser, "Profile whose folder is merged")
     parser.add_argument("--rebuild", action="store_true",
                         help="Recreate jobs_master.json from every archived and current daily file")
     args = parser.parse_args()

@@ -76,3 +76,28 @@ def test_query_lists_only_the_asked_profile(monkeypatch, tmp_path, capsys):
     load_script("query_jobs").main()
     out = capsys.readouterr().out
     assert "job of colombiana" in out and "job of SG" not in out
+
+
+def test_a_missing_profile_lists_the_profiles_that_exist(monkeypatch, capsys):
+    import argparse
+    import config
+    monkeypatch.setattr(config, "load_config", lambda path=None: {"profiles": {"SG": {}, "colombiana": {}}})
+    parser = argparse.ArgumentParser(prog="run_jobs.py")
+    config.add_profile_argument(parser)
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args([])
+    err = capsys.readouterr().err
+    assert exc.value.code == 2
+    assert "Available profiles: SG, colombiana" in err and "python scripts/run_jobs.py --profile SG" in err
+
+
+def test_an_unknown_profile_is_refused_with_the_list(monkeypatch, capsys):
+    import argparse
+    import config
+    monkeypatch.setattr(config, "load_config", lambda path=None: {"profiles": {"SG": {}, "colombiana": {}}})
+    parser = argparse.ArgumentParser(prog="query_jobs.py")
+    config.add_profile_argument(parser)
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--profile", "colombina"])
+    assert "'colombina' is not a profile. Available profiles: SG, colombiana" in capsys.readouterr().err
+    assert config.add_profile_argument and parser.parse_args(["--profile", "SG"]).profile == "SG"

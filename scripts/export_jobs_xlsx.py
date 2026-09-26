@@ -16,6 +16,7 @@ from openpyxl.utils import get_column_letter
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from config import add_profile_argument  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATA_DIR = Path(__file__).parent.parent / "data"
@@ -51,7 +52,7 @@ def autosize(ws, ncols, cap=60):
 
 def main():
     parser = argparse.ArgumentParser(description="Export a profile's master file to Excel.")
-    parser.add_argument("--profile", required=True, help="Profile to export (required)")
+    add_profile_argument(parser, "Profile to export")
     args = parser.parse_args()
     MASTER_FILE = raw_jobs_dir(args.profile) / "jobs_master.json"
     OUT_FILE = DATA_DIR / "analysis" / f"jobs_master_overview_{args.profile}.xlsx"

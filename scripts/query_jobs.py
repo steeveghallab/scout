@@ -15,12 +15,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
+from config import add_profile_argument  # noqa: E402
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="List jobs from the database.")
     parser.add_argument("--stage", choices=db.STAGES, help="Filter by pipeline stage")
-    parser.add_argument("--profile", required=True, help="Profile whose jobs are listed (required: profiles never mix)")
+    add_profile_argument(parser, "Profile whose jobs are listed; profiles never mix")
     parser.add_argument("--search", help="Substring match on title or company_name")
     parser.add_argument("--limit", type=int, default=50, help="Max rows to print (default 50)")
     args = parser.parse_args()

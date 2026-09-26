@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from config import load_config, get_profile  # noqa: E402
+from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
@@ -252,8 +252,7 @@ def _browser_available() -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run every passive plugin.")
-    parser.add_argument("--profile", required=True,
-                        help="Profile name from config.yaml (required: a run never guesses whose search it is)")
+    add_profile_argument(parser, "Profile name from config.yaml; a run never guesses whose search it is")
     parser.add_argument("--refresh", action="store_true",
                         help="Bypass cache — force re-fetch all sources")
     parser.add_argument("--source", metavar="NAME",
@@ -279,7 +278,7 @@ def main() -> None:
         print(f"ERROR: {e}")
         sys.exit(1)
 
-    profile_name = profile.get("_name", args.profile or config.get("default_profile", "?"))
+    profile_name = profile["_name"]
     print(f"Profile:   {profile_name}")
     print(f"Keywords:  {profile.get('keywords', [])}")
     print(f"Locations: {profile.get('locations', [])}")

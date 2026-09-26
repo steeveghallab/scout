@@ -1,3 +1,4 @@
+import argparse
 from pathlib import Path
 
 import yaml
@@ -26,3 +27,36 @@ def get_profile(config: dict, profile_name: str | None = None) -> dict:
     if name not in profiles:
         raise ValueError(f"Profile '{name}' not found. Available: {list(profiles)}")
     return {"_name": name, **profiles[name]}
+
+
+def available_profiles() -> list[str]:
+    """The profile names in config.yaml ([] when the config cannot be read, e.g. on a new laptop)."""
+    try:
+        return list((load_config().get("profiles") or {}))
+    except Exception:
+        return []
+
+
+def add_profile_argument(parser: argparse.ArgumentParser, help_text: str = "Profile name from config.yaml") -> None:
+    """Add a required --profile that names the profiles that exist when it is missing or unknown,
+    with a ready-to-copy example command. Validates the name when the config can be read."""
+    names = available_profiles()
+    listing = ", ".join(names) if names else "(none found - is config/config.yaml there?)"
+
+    def known(value: str) -> str:
+        if names and value not in names:
+            raise argparse.ArgumentTypeError(f"'{value}' is not a profile. Available profiles: {listing}")
+        return value
+
+    parser.add_argument("--profile", required=True, type=known,
+                        help=f"{help_text} (required). Available: {listing}")
+    original_error = parser.error
+
+    def error(message: str):
+        if "--profile" in message and "not a profile" not in message:
+            example = names[0] if names else "SG"
+            message += (f"\nAvailable profiles: {listing}\n"
+                        f"Example: python scripts/{parser.prog} --profile {example}")
+        original_error(message)
+
+    parser.error = error

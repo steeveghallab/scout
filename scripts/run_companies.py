@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
+from config import add_profile_argument  # noqa: E402
 from paths import raw_companies_dir  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -71,7 +72,7 @@ def load_master() -> dict:
 def main() -> None:
     global DATA_DIR, MASTER_FILE
     parser = argparse.ArgumentParser(description="Run active-track company sources.")
-    parser.add_argument("--profile", required=True, help="Profile whose company list is updated (required)")
+    add_profile_argument(parser, "Profile whose company list is updated")
     parser.add_argument("--source", metavar="NAME", help="Run only this one source")
     parser.add_argument("--refresh", action="store_true", help="Bypass cache — force re-fetch")
     args = parser.parse_args()

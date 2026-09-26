@@ -23,12 +23,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
+from config import add_profile_argument  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load a profile's master file into the database.")
-    parser.add_argument("--profile", required=True, help="Profile whose master file is loaded (required)")
+    add_profile_argument(parser, "Profile whose master file is loaded")
     args = parser.parse_args()
     MASTER_FILE = raw_jobs_dir(args.profile) / "jobs_master.json"
     print(f"Profile: {args.profile}   master: {MASTER_FILE}")
