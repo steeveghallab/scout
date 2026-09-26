@@ -40,6 +40,8 @@ profiles:
     # apify_api_key: ""      # this profile's own Apify key; falls back to apify.api_key when empty
     # use_apify: false       # true = InfoJobs may use Apify for this profile (off by default)
     # apify_max_items: 60    # jobs per Apify run for this profile
+    # sources: []            # optional: the only sources this profile runs (SOURCE_NAME values, e.g. jobfluent).
+                             # Absent or empty = every source. `--source <name>` still runs that one source.
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
@@ -91,7 +93,8 @@ careerjet:
                    # The outgoing IP of the machine running Scout must be added in the Careerjet publisher
                    # dashboard (whitelist, up to 8 IPs) or every call answers 403.
   # locale_code: es_ES   # optional, default es_ES (Spain); without a locale Careerjet answers with UK jobs
-  # user_ip: "1.0.0.1"   # optional, sent as the required user_ip parameter
+  # user_ip: ""         # optional; the API asks for the IP of the user. Default: this machine's public IP (looked up on api.ipify.org)
+  # user_agent: ""       # optional; default "scout-job-tool/1.0"
 
 teamtailor:
   company_slugs:   # List of TeamTailor company slugs (subdomain of <slug>.teamtailor.com)

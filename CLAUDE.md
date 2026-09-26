@@ -25,7 +25,7 @@ database; the active track has no equivalent yet (Target → Outreach → Meetin
 
 ## Current implementation status
 
-**Daily routine — one command:** `python scripts/daily.py` runs, in order: sync check (restores
+**Daily routine — one command:** `python scripts/daily.py --profile <name>` runs, in order: sync check (restores
 the database if the other laptop's dump is newer) → `run_jobs.py` → `consolidate_jobs.py` →
 `build_jobs_db.py` → `run_companies.py` → `generate_viewer.py` (where it exists) → `db_dump.py` →
 `git commit` of `data/raw_jobs/`, `data/raw_companies/` and `data/scout_dump.sql` only. It stops at
@@ -82,6 +82,7 @@ hook (`scripts/check_docs.py`, see `docs/update-checklist.md`) automatically cat
 and dangling cross-references on every commit — but it can't judge whether prose is still
 accurate, so the manual checklist still matters.
 
+0. **My code is not perfect — suspect it first.** When something is not returning correctly (0 results, truncated, wrong, blocked), check my own code before blaming the source or the API: print the exact request sent, read the full response, compare with the official docs and with a real example, and test the edge cases (the last page, empty values, other locales). Only when my side is ruled out, with evidence, say it is the other side. Check every new result for wrong values (dates, descriptions, counts) even when the run reports "OK".
 1. **Always update this CLAUDE.md** when architecture, CLI commands, or decisions change
 2. **Always update the relevant sub-CLAUDE.md** when implementation rules change in a module
 3. **Always update memory files** in `~/.claude/projects/.../memory/` when new decisions are made
@@ -99,6 +100,7 @@ accurate, so the manual checklist still matters.
 15. **Dump the database before every commit** — run `scripts/db_dump.py` before any `git commit`. The `db-dump` pre-commit hook enforces it, and `scripts/daily.py` does it before its own commit. Never commit `data/scout.db` itself. After `git pull` on the other laptop, run `scripts/db_restore.py` before changing anything (`daily.py` does it automatically when safe). If the dump refuses because both laptops changed the database, stop and let the user choose — never use `--force` on your own.
 16. **Never test against the real `data/scout.db`** — copy it to a temp file and test on the copy (set `SCOUT_DB_PATH` to the copy's path). Before reporting done, confirm no test write reached the real database.
 17. **Stage files by name** — never commit changes you didn't make (e.g. the user's in-progress `data/raw_jobs/` files).
+18. **Aim for the best real solution, not the first result.** Before saying something is impossible, truncated or blocked, exhaust every legitimate route: read the full official documentation (not a summary of one page), test the real API or page, try the documented parameters, look for alternatives. Report what was verified live and what was only unit-tested with fake data — never call the second "done". Legitimate routes only: no defeating captchas or anti-bot checks, no accounts or keys the user has not approved.
 
 ---
 
@@ -279,7 +281,18 @@ Each profile is a fully self-contained search configuration for one person or on
   rely on the location/remote keep filter.
 - `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
 
-Use `--profile <name>` on `scripts/run_jobs.py`. Default profile set in `config.yaml` under `default_profile:`.
+- `sources` (optional) — the only sources the profile runs; absent = every source.
+
+`--profile <name>` is **required** on `scripts/run_jobs.py` and `scripts/daily.py` — a run never guesses whose search it is. `default_profile:` in `config.yaml` no longer picks a profile to run; it only names the profile that keeps the plain job key (see below).
+
+**Profiles stay apart** (each person has their own results): the source cache is
+`cache/passive/<source>_<profile>_<date>.json`, the run record `cache/passive/run_status_<date>_<profile>.json`,
+and a source's jobs in today's file are replaced only for the same profile. A profile other than
+`default_profile` gets its own job key (`scope_hash` in `run_jobs.py`), so the same posting found by two
+profiles is two database rows with separate pipeline stages; `consolidate_jobs.py` dedupes on source +
+external_id + profile. The default profile keeps the plain key, so its existing rows stay valid — changing
+`default_profile` changes which profile that is. To run two profiles in one day, run `daily.py --profile X`
+once per profile.
 CVs stored in `config/cv_versions/` — one file per version.
 
 Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary, industries) → `docs/CLAUDE.md`

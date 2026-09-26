@@ -9,9 +9,11 @@ v4 uses Basic auth: base64(api_key + ":") in Authorization header.
 """
 
 import base64
+import re
 import time
 import requests
-from datetime import date
+from datetime import date, timezone
+from email.utils import parsedate_to_datetime
 
 from discovery.base import BaseSource
 
@@ -21,9 +23,34 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://search.api.careerjet.net/v4/query"
+_IP_LOOKUP_URL = "https://api.ipify.org"
+_FALLBACK_IP = "1.0.0.1"
+_MAX_OFFSET = 999  # documented upper limit of the `offset` parameter
+
+
+def _posted_day(value) -> str | None:
+    """The API's date is an RFC 2822 string ("Fri, 25 Sep 2026 01:51:39 GMT"); the day, YYYY-MM-DD."""
+    try:
+        return parsedate_to_datetime(value).astimezone(timezone.utc).date().isoformat()
+    except (TypeError, ValueError):
+        return None
 
 
 class CareerjetSource(BaseSource):
+
+    def _user_ip(self, cfg: dict) -> str:
+        """The API asks for "the IP address of the user whose action(s) triggered the API call":
+        `careerjet.user_ip` from the config, else this machine's public IP (looked up once)."""
+        if cfg.get("user_ip"):
+            return cfg["user_ip"]
+        try:
+            resp = requests.get(_IP_LOOKUP_URL, timeout=self.timeout_api)
+            resp.raise_for_status()
+            return resp.text.strip()
+        except requests.RequestException as exc:
+            print(f"  WARN [careerjet]: public IP not found ({exc}) — sending {_FALLBACK_IP}; "
+                  f"set careerjet.user_ip in config.yaml")
+            return _FALLBACK_IP
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -46,21 +73,27 @@ class CareerjetSource(BaseSource):
         locale = cfg.get("locale_code", "es_ES")
         location = next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
         delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        user_ip = self._user_ip(cfg)
+        user_agent = cfg.get("user_agent", "scout-job-tool/1.0")
 
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
         records, seen, complete = [], set(), True
 
         for kw in keywords:
-            for page in range(1, min(self.max_pages, 10) + 1):  # the API allows pages 1-10
+            # `page` stops at 10 (200 jobs), so the list is walked with `offset`, which reaches
+            # further (checked 2026-09-26: 299 hits, offset 280 returned the last 19).
+            offset, hits = 0, None
+            for page in range(1, self.max_pages + 1):
                 params = {
                     "locale_code": locale,
                     "keywords": kw,
-                    "page": page,
-                    "page_size": 99,
+                    "page_size": 100,  # documented maximum; the API has answered 20 per call regardless
                     "sort": "date",
-                    "user_ip": cfg.get("user_ip", "1.0.0.1"),
-                    "user_agent": "scout-job-tool/1.0",
+                    "user_ip": user_ip,
+                    "user_agent": user_agent,
                 }
+                if offset:
+                    params["offset"] = offset
                 if location:
                     params["location"] = location
                 try:
@@ -76,13 +109,25 @@ class CareerjetSource(BaseSource):
                     complete = False
                     break
 
-                new = [j for j in data.get("jobs", []) if j.get("url") not in seen]
+                jobs = data.get("jobs", [])
+                hits = data.get("hits", hits)
+                new = [j for j in jobs if j.get("url") not in seen]
                 seen.update(j.get("url") for j in new)
                 records.extend(new)
-                # No new job = last page (or a repeated page): stop this keyword
-                if not new or page >= data.get("pages", 1):
+                offset += len(jobs)
+                # No new job = last page (or a repeated page); offset past the last hit = done
+                if not new or (hits is not None and offset >= hits):
+                    break
+                if hits is None and page >= data.get("pages", 1):   # an answer without `hits`
+                    break
+                if offset > _MAX_OFFSET:
+                    print(f"  WARN [careerjet {kw!r}]: the API's offset limit ({_MAX_OFFSET}) is reached, "
+                          f"{hits - offset} of {hits} jobs not fetched")
                     break
                 time.sleep(delay)
+            else:
+                print(f"  WARN [careerjet {kw!r}]: stopped at the page ceiling "
+                      f"(network.max_pages_per_source={self.max_pages}); {offset} of {hits} jobs fetched")
 
         if complete:
             self._save_cache(records)
@@ -105,10 +150,12 @@ class CareerjetSource(BaseSource):
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency_code"),
             "posting_language": self._detect_language(title),
-            "date_posted": (raw.get("date") or "")[:10] or None,
+            "date_posted": _posted_day(raw.get("date")),
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._fetch_description(url) if url else None,
+            # The API sends a snippet of at most ~200 characters. The job link opens a generic page
+            # (same page for different jobs), so no detail page is loaded.
+            "description": self._clean_description(re.sub(r"</?b>", "", raw.get("description") or "")) or None,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

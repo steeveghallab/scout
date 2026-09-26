@@ -3,7 +3,7 @@ Merge daily data/raw_jobs/jobs_YYYY-MM-DD.json files into data/raw_jobs/jobs_mas
 then move every merged daily file older than today into data/raw_jobs/archived/<date>/.
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in
-  data/raw_jobs/. Deduplication key: source + external_id (the earliest sighting is kept).
+  data/raw_jobs/. Deduplication key: source + external_id + profile (the earliest sighting is kept; the same posting found by two profiles is kept once for each).
 - Today's file stays in place — a later run today still adds to it — and is archived on the
   first merge after today.
 - jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
@@ -45,7 +45,7 @@ def _archived_files(archive_dir: Path) -> list[Path]:
 
 
 def _key(rec: dict) -> tuple:
-    return (rec.get("source"), rec.get("external_id"))
+    return (rec.get("source"), rec.get("external_id"), rec.get("profile"))
 
 
 def _archive(src: Path, archive_dir: Path) -> Path:

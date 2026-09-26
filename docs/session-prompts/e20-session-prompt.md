@@ -21,7 +21,7 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
 
 ## Exact behaviour
 
-1. **Baseline.** Ask the user before starting: one full `python scripts/run_jobs.py` (it calls every
+1. **Baseline.** Ask the user before starting: one full `python scripts/run_jobs.py --profile <name>` (`--profile` is required; it calls every
    real site; Adzuna uses ~50 of its 250/day; InfoJobs spends Apify credit). Record per source:
    OK / SUSPECT / ERR, jobs, seconds. Fill the Output tracker.
 2. **Triage** every source that is ERR, SUSPECT, or returns jobs that never reach
@@ -53,6 +53,11 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
      jobs end in "…"; France Travail and Reed have 2 each). Fetch the full text from the job's
      detail page (`redirect_url`, an adzuna.es/details link — check it isn't blocked, and that
      each detail fetch costs a request, not an API call), keep the snippet as fallback.
+   - **Truncated descriptions (Careerjet)**: the API returns a snippet of about 200 characters,
+     stored as the description. The job link (`jobviewtrack.com/v2/…`) redirects to an
+     opcionempleo.com page that answers a script with a Cloudflare / captcha page (checked
+     2026-09-26), so the full text is not reachable today. Re-check; if it stays blocked, the
+     snippet stays and the job's URL is the record.
    - **licorne_society**: fetches nothing (`jobs.licornesociety.com` does not resolve; the main site
      is the active-track source). Re-probe it live. ageelink and working_nomads were rebuilt on
      2026-09-25 (ageelink: 70 jobs over 12 pages, 3 fully remote; working_nomads: 58 remote jobs) —

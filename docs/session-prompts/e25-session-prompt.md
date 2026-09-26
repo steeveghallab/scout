@@ -21,6 +21,17 @@ The job (user, 2026-09-25): an administrative job ("administrativa" or similar),
 keywords to confirm with the user: administrativa, auxiliar administrativo, administrativo,
 asistente administrativo, secretaria, recepcionista.
 
+## Status (2026-09-26)
+
+Built and tested: the profile `sources` list (`run_jobs.py select_plugins`), a source cache, run record and
+job key per profile (`scope_hash`; `consolidate_jobs.py` key = source + external_id + profile), and the
+profile `colombiana` in the user's local `config.yaml` with its own Apify token and a DRAFT Spanish source
+list (infojobs_api, careerjet, indeed_es, tecnoempleo, jobfluent, manfred, kairosds, paradigma_digital,
+remote_es_list). Proven on jobfluent: both profiles keep their 25 jobs in today's file, and a temp database
+holds two rows, one per profile. Still open: run each Spanish source with the profile's real keywords and
+fix the source list (step 4 below), confirm her keywords, decide the active-track option, and run
+`viewer`/`daily.py` for two profiles.
+
 ## Setup steps
 
 - Read root `CLAUDE.md`, `config/CLAUDE.md` (profile fields), `src/discovery/CLAUDE.md`,

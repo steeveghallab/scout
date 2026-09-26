@@ -34,6 +34,7 @@ Each profile under `profiles:` must have:
 | `apify_api_key` | No | This profile's own Apify key (one account per person: Apify's terms forbid one person having several). Falls back to the global `apify.api_key` |
 | `use_apify` | No | `true` lets InfoJobs use Apify for this profile; off by default; overrides `infojobs.use_apify` |
 | `apify_max_items` | No | Jobs per Apify run for this profile (default 60) |
+| `sources` | No | List of `SOURCE_NAME`s this profile runs, for a profile that searches only some sources (e.g. Spanish ones). Absent or empty = every source. A name that matches no plugin stops the run with an error. `--source <name>` on the command line overrides the list |
 
 ## API key quotas (reference)
 

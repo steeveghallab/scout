@@ -106,3 +106,15 @@ def test_rebuild_refuses_to_shrink_the_master(tmp_path):
         cj.consolidate(tmp_path, TODAY, rebuild=True)
 
     assert keys(read(tmp_path / "jobs_master.json")) == {("a", 1), ("b", 2)}
+
+
+def test_the_same_posting_found_by_two_profiles_is_kept_once_for_each(tmp_path):
+    sg = {**job("jobfluent", "x1"), "profile": "SG"}
+    col = {**job("jobfluent", "x1"), "profile": "colombiana"}
+    write(tmp_path / "jobs_2026-09-20.json", [sg, col, dict(sg)])
+
+    r = cj.consolidate(tmp_path, TODAY)
+
+    master = read(tmp_path / "jobs_master.json")
+    assert sorted(j["profile"] for j in master) == ["SG", "colombiana"]
+    assert r["duplicates"] == 1                      # only the repeated SG record

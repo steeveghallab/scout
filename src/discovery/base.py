@@ -8,6 +8,11 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 
+def profile_slug(name: str) -> str:
+    """A profile name made safe for a file name."""
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name)).strip("_") or "profile"
+
+
 class BaseSource(ABC):
     SOURCE_NAME: str = ""
     SOURCE_TIER: str = "best_effort"
@@ -37,6 +42,9 @@ class BaseSource(ABC):
         # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
         # (a `date`, or None). A source that supports it fetches from that day on, that day included.
         self.since_date = None
+        # Set by run_jobs.py: the profile this run is for. It goes into the cache file name, so two
+        # profiles never read each other's cached results. None = old name (scripts without a profile).
+        self.profile_name = None
         # A source sets this True only when its fetch finished, so run_jobs.py may move the last-run day.
         self.fetch_completed = False
         # Money spent by this run, one dict per paid call (see infojobs_api.py); run_jobs.py stores them.
@@ -128,7 +136,8 @@ class BaseSource(ABC):
 
     def _cache_path(self) -> Path:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        return self.cache_dir / f"{self._src_name()}_{date.today().isoformat()}.json"
+        who = f"_{profile_slug(self.profile_name)}" if self.profile_name else ""
+        return self.cache_dir / f"{self._src_name()}{who}_{date.today().isoformat()}.json"
 
     def _load_cache(self) -> list[dict] | None:
         path = self._cache_path()

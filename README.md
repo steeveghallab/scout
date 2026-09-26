@@ -46,7 +46,7 @@ pip install pre-commit && pre-commit install   # activates the doc-consistency +
 ## Daily use — one command
 
 ```bash
-python scripts/daily.py
+python scripts/daily.py --profile SG      # --profile is required: name the profile every time
 ```
 
 It runs every step below in order, then commits the collected data and the database dump
@@ -55,24 +55,24 @@ pushes. If the other laptop pushed a newer database dump, it restores it first. 
 first step that fails and tells you which.
 
 ```bash
-python scripts/daily.py --dry-run     # show the steps without running anything
-python scripts/daily.py --no-commit   # run everything except the commit
+python scripts/daily.py --profile SG --dry-run     # show the steps without running anything
+python scripts/daily.py --profile SG --no-commit   # run everything except the commit
 ```
 
 ## Individual steps — passive track (job postings)
 
 ```bash
 # Full run — every source — writes data/raw_jobs/jobs_YYYY-MM-DD.json
-python scripts/run_jobs.py
+python scripts/run_jobs.py --profile SG
 
 # Merge all daily files into one deduped, sorted master file
 python scripts/consolidate_jobs.py
 
 # Test one source in isolation before trusting it in a full run
-python scripts/run_jobs.py --source adzuna
+python scripts/run_jobs.py --profile SG --source adzuna
 
 # Ignore cache and re-fetch everything
-python scripts/run_jobs.py --refresh
+python scripts/run_jobs.py --profile SG --refresh
 
 # Use a specific profile
 python scripts/run_jobs.py --profile SG
@@ -198,7 +198,7 @@ This will:
 Run `copy config\config.example.yaml config\config.yaml` and fill in your API keys.
 
 **A source returns 0 results**
-Run `python scripts/run_jobs.py --source <name>` to test that source alone. Check if the API key
+Run `python scripts/run_jobs.py --profile <name> --source <name>` to test that source alone. Check if the API key
 is set in `config.yaml`. "0 results, no error" often means a wrong field name, not an empty
 source — see `src/discovery/CLAUDE.md`.
 

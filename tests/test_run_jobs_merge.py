@@ -97,3 +97,27 @@ def test_record_status_keeps_every_source_even_with_zero_jobs(tmp_path):
     rj._record_status(path, "ageelink", "SUSPECT", 0, 1.0, "")
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["reed"]["jobs"] == 5 and data["ageelink"]["status"] == "SUSPECT"
+
+
+def pjob(source, n, profile):
+    return {**job(source, n), "profile": profile}
+
+
+def test_another_profile_running_the_same_source_keeps_the_first_profiles_jobs():
+    existing = [pjob("jobfluent", 1, "SG"), pjob("reed", 2, "SG")]
+    merged, kept = rj.merge_with_today(existing, [pjob("jobfluent", 3, "colombiana")])
+    assert ids(merged) == [("jobfluent", "1"), ("reed", "2"), ("jobfluent", "3")]
+    assert kept == 2
+
+
+def test_the_same_profile_rerunning_a_source_still_replaces_its_own_jobs():
+    existing = [pjob("jobfluent", 1, "SG"), pjob("jobfluent", 3, "colombiana")]
+    merged, _ = rj.merge_with_today(existing, [pjob("jobfluent", 9, "colombiana")])
+    assert ids(merged) == [("jobfluent", "1"), ("jobfluent", "9")]
+
+
+def test_a_job_both_profiles_find_is_stored_once_under_the_first_profile():
+    both = {**pjob("jobfluent", 1, "SG")}
+    same = {**pjob("jobfluent", 1, "colombiana")}
+    merged, _ = rj.merge_with_today([both], [same])
+    assert [j["profile"] for j in merged] == ["SG"]

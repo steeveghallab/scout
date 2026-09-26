@@ -24,7 +24,7 @@ class Resp:
 
 def make(tmp_path, **extra):
     return CareerjetSource({"cache_dir": str(tmp_path), "network": {"scraper_delay_seconds": 0},
-                            "careerjet": {"api_key": "k", **extra}})
+                            "careerjet": {"api_key": "k", "user_ip": "203.0.113.5", **extra}})
 
 
 def job(n):
@@ -53,17 +53,44 @@ def test_locale_can_be_changed_in_the_config(tmp_path, monkeypatch):
     assert seen[0]["locale_code"] == "en_GB" and "location" not in seen[0]
 
 
-def test_pages_stop_when_no_new_job(tmp_path, monkeypatch):
-    pages = []
+def test_the_list_is_walked_with_offset_past_200_jobs(tmp_path, monkeypatch):
+    """299 hits at 20 per call: `page` would stop at 10 (200 jobs); offset reaches all of them."""
+    offsets = []
 
     def fake_get(url, params=None, **kw):
-        pages.append(params["page"])
-        return Resp(200, {"jobs": [job(1)], "pages": 10})   # a site repeating page 1
+        assert "page" not in params
+        start = params.get("offset", 0)
+        offsets.append(start)
+        return Resp(200, {"jobs": [job(n) for n in range(start, min(start + 20, 299))], "hits": 299, "pages": 15})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    recs = make(tmp_path).fetch({"keywords": ["a"]})
+    assert len(recs) == 299
+    assert offsets == list(range(0, 300, 20))          # the first call sends no offset, the last one 280
+
+
+def test_pages_stop_when_no_new_job(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_get(url, params=None, **kw):
+        calls.append(params.get("offset", 0))
+        return Resp(200, {"jobs": [job(1)], "hits": 500})   # a site repeating the same page
 
     monkeypatch.setattr(requests, "get", fake_get)
     monkeypatch.setattr(cj.time, "sleep", lambda s: None)
     assert len(make(tmp_path).fetch({"keywords": ["a"]})) == 1
-    assert pages == [1, 2]
+    assert len(calls) == 2
+
+
+def test_the_page_ceiling_is_reported_not_silent(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
+        200, {"jobs": [job(n) for n in range(params.get("offset", 0), params.get("offset", 0) + 20)], "hits": 299}))
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    s = CareerjetSource({"cache_dir": str(tmp_path), "network": {"scraper_delay_seconds": 0, "max_pages_per_source": 3},
+                         "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}})
+    assert len(s.fetch({"keywords": ["a"]})) == 60
+    assert "60 of 299 jobs fetched" in capsys.readouterr().out
 
 
 def test_403_explains_the_ip_whitelist(tmp_path, monkeypatch):
@@ -75,3 +102,42 @@ def test_403_explains_the_ip_whitelist(tmp_path, monkeypatch):
 def test_no_api_key_runs_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
     assert CareerjetSource({"cache_dir": str(tmp_path)}).fetch({"keywords": ["a"]}) == []
+
+
+def test_the_date_becomes_a_day_and_the_snippet_is_the_description(tmp_path):
+    s = CareerjetSource({"cache_dir": str(tmp_path)})
+    job = s.normalize({"title": "Administrativo/a", "url": "https://jobviewtrack.com/v2/x", "company": "IMAN",
+                       "locations": "Barcelona", "date": "Fri, 25 Sep 2026 01:51:39 GMT",
+                       "description": " gestión <b>administrativa</b> y logística "})
+    assert job["date_posted"] == "2026-09-25"
+    assert job["description"] == "gestión administrativa y logística"
+
+
+def test_a_missing_or_odd_date_is_none(tmp_path):
+    s = CareerjetSource({"cache_dir": str(tmp_path)})
+    assert s.normalize({"title": "x", "url": "u", "date": ""})["date_posted"] is None
+    assert s.normalize({"title": "x", "url": "u", "date": "yesterday"})["date_posted"] is None
+
+
+def test_the_users_public_ip_is_sent_when_none_is_configured(tmp_path, monkeypatch):
+    sent = []
+
+    def fake_get(url, params=None, **kw):
+        if "ipify" in url:
+            return Resp(200, text=" 198.51.100.7\n")
+        sent.append(params)
+        return Resp(200, {"jobs": [], "hits": 0})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    s = CareerjetSource({"cache_dir": str(tmp_path), "careerjet": {"api_key": "k"}})
+    s.fetch({"keywords": ["a"]})
+    assert sent[0]["user_ip"] == "198.51.100.7"
+
+
+def test_a_configured_ip_and_agent_win_and_no_lookup_happens(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw:
+                        sent.append((url, params)) or Resp(200, {"jobs": [], "hits": 0}))
+    make(tmp_path, user_agent="Mozilla/5.0 test").fetch({"keywords": ["a"]})
+    assert [u for u, _ in sent] == [cj._API_URL]                      # only the search call
+    assert sent[0][1]["user_ip"] == "203.0.113.5" and sent[0][1]["user_agent"] == "Mozilla/5.0 test"

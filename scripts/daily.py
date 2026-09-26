@@ -14,7 +14,7 @@ scripts/daily.py — the whole daily routine in one command.
 Stops at the first step that fails and says which.
 
 Usage:
-    python scripts/daily.py [--profile SG] [--no-commit] [--dry-run]
+    python scripts/daily.py --profile SG [--no-commit] [--dry-run]
 """
 
 import argparse
@@ -102,7 +102,8 @@ def commit() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the whole daily routine in one command.")
-    parser.add_argument("--profile", help="Profile name from config.yaml (default: default_profile)")
+    parser.add_argument("--profile", required=True,
+                        help="Profile name from config.yaml (required: a run never guesses whose search it is)")
     parser.add_argument("--no-commit", action="store_true", help="Do every step except the git commit")
     parser.add_argument("--dry-run", action="store_true", help="Only print the steps, run nothing")
     args = parser.parse_args()

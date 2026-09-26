@@ -8,10 +8,11 @@ A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
 
 Usage:
-    python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]
+    python scripts/run_jobs.py --profile SG [--refresh] [--source <name>]
 """
 
 import argparse
+import hashlib
 import importlib
 import json
 import sys
@@ -23,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import load_config, get_profile  # noqa: E402
+from discovery.base import profile_slug  # noqa: E402
 import db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -88,6 +90,35 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     conn.close()
 
 
+def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) -> str:
+    """One job row per profile: two people track their own pipeline stage for the same posting.
+    The default profile keeps the plain hash (its existing database rows stay valid); any other
+    profile gets a hash that also depends on its name."""
+    if not dedup_hash or profile_name == default_profile:
+        return dedup_hash
+    return hashlib.sha256(f"{dedup_hash}|profile:{profile_name}".encode()).hexdigest()
+
+
+def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None) -> list[tuple]:
+    """The plugins this run uses. `--source` runs that one source (even when the profile's list
+    leaves it out); otherwise the profile's `sources` list, or every source when it has none.
+    A name in the list that matches no plugin raises ValueError."""
+    def name_of(mod, cls):
+        return getattr(mod, "SOURCE_NAME", "") or cls.__name__
+
+    if only:
+        return [(m, c) for m, c in all_plugins if name_of(m, c) == only]
+    listed = profile.get("sources")
+    if not listed:
+        return all_plugins
+    known = {name_of(m, c) for m, c in all_plugins}
+    unknown = [n for n in listed if n not in known]
+    if unknown:
+        raise ValueError(f"profile {profile.get('_name', '?')}: `sources` names no such source: "
+                         f"{', '.join(unknown)}")
+    return [(m, c) for m, c in all_plugins if name_of(m, c) in set(listed)]
+
+
 def _last_complete_date(profile_name: str, source_name: str):
     """Last complete fetch day of this source for this profile (a `date`), or None."""
     try:
@@ -124,11 +155,12 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
 def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict], int]:
     """Combine today's already-saved jobs with this run's jobs.
 
-    A source's earlier jobs are replaced only if that source returned jobs this run; sources
-    that didn't run, failed, or returned nothing keep what they collected earlier today.
-    Duplicates (same dedup_hash) are dropped, keeping the first. Returns (jobs, kept_count)."""
-    refreshed = {j.get("source") for j in new}
-    kept_jobs = [j for j in existing if j.get("source") not in refreshed]
+    A source's earlier jobs are replaced only if that source returned jobs this run for the same
+    profile; other profiles' jobs, sources that didn't run, failed, or returned nothing keep what
+    they collected earlier today. Duplicates (same dedup_hash, even across profiles) are dropped,
+    keeping the first. Returns (jobs, kept_count)."""
+    refreshed = {(j.get("source"), j.get("profile")) for j in new}
+    kept_jobs = [j for j in existing if (j.get("source"), j.get("profile")) not in refreshed]
     combined: list[dict] = []
     seen: set[str] = set()
     for job in kept_jobs + new:
@@ -138,7 +170,7 @@ def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict],
         if h:
             seen.add(h)
         combined.append(job)
-    kept = sum(1 for j in combined if j.get("source") not in refreshed)
+    kept = sum(1 for j in combined if (j.get("source"), j.get("profile")) not in refreshed)
     return combined, kept
 
 
@@ -220,7 +252,8 @@ def _browser_available() -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run every passive plugin.")
-    parser.add_argument("--profile", help="Profile name from config.yaml")
+    parser.add_argument("--profile", required=True,
+                        help="Profile name from config.yaml (required: a run never guesses whose search it is)")
     parser.add_argument("--refresh", action="store_true",
                         help="Bypass cache — force re-fetch all sources")
     parser.add_argument("--source", metavar="NAME",
@@ -256,16 +289,21 @@ def main() -> None:
     config["cache_dir"] = str(CACHE_DIR)
 
     all_plugins = load_plugins()
-    if args.source:
-        all_plugins = [(m, c) for m, c in all_plugins
-                       if (getattr(m, "SOURCE_NAME", "") or c.__name__) == args.source]
+    try:
+        all_plugins = select_plugins(all_plugins, profile, args.source)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
+    if profile.get("sources") and not args.source:
+        print(f"Sources:   {len(all_plugins)} listed in the profile "
+              f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     out_path = DATA_DIR / f"jobs_{today}.json"
-    status_path = CACHE_DIR / f"run_status_{today}.json"
+    status_path = CACHE_DIR / f"run_status_{today}_{profile_slug(profile_name)}.json"
     try:
         _read_today(out_path)
     except ValueError as e:
@@ -309,6 +347,8 @@ def main() -> None:
             sources_failed += 1
             _record_status(status_path, source_name, "ERR", 0, time.monotonic() - started, str(e))
             continue
+
+        source.profile_name = profile_name   # cache files are per profile
 
         # Clear cache if --refresh
         if args.refresh:
@@ -362,6 +402,7 @@ def main() -> None:
         new_jobs: list[dict] = []
         for job in jobs:
             job["profile"] = profile_name
+            job["dedup_hash"] = scope_hash(job.get("dedup_hash"), profile_name, config.get("default_profile"))
             h = job.get("dedup_hash")
             if h and h in seen_hashes:
                 duplicates += 1

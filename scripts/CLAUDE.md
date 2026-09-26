@@ -50,9 +50,12 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
   (this profile, this source); after it runs, the day moves to today only if `source.fetch_completed`
   is true, and the source's `spend_events` go to `spend_log`. A database error prints a warning and
   never stops the run.
-- **Per-source record:** `cache/passive/run_status_YYYY-MM-DD.json` gets one entry per source that
+- **Profile:** `--profile` picks the profile; if it has a `sources` list only those sources run (`--source`
+  overrides), an unknown name stops the run. The source cache, the run record and the job keys are per
+  profile (root `CLAUDE.md`, "Profile system"), so two profiles can run on the same day.
+- **Per-source record:** `cache/passive/run_status_YYYY-MM-DD_<profile>.json` gets one entry per source that
   ran (status, jobs, seconds, finish time, note), including sources that returned 0 jobs.
-- Run: `python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]`
+- Run: `python scripts/run_jobs.py --profile SG [--refresh] [--source <name>]` (`--profile` is required)
 - A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
   otherwise the summary lists them as skipped (no browser)
 - Respects the cache TTL and per-source page cap described in `src/discovery/CLAUDE.md`
@@ -145,7 +148,7 @@ the dump in git is newer and this laptop has no local changes; stop on `conflict
 `run_jobs.py` → `consolidate_jobs.py` → `build_jobs_db.py` → `run_companies.py` →
 `generate_viewer.py` (only if the script exists on this branch) → `db_dump.py` → commit.
 
-- Run: `python scripts/daily.py [--profile SG] [--no-commit] [--dry-run]`
+- Run: `python scripts/daily.py --profile SG [--no-commit] [--dry-run]` (`--profile` is required)
 - Stops at the first step that exits non-zero, names it, and commits nothing.
 - Commits only the changed files under `data/raw_jobs/`, `data/raw_companies/` and
   `data/scout_dump.sql` (listed with `--no-renames`, so both halves of an archive move land in the

@@ -105057,6 +105057,26 @@ CREATE TABLE pipeline_history (
     to_stage TEXT NOT NULL,
     changed_at TEXT NOT NULL
 );
+CREATE TABLE source_runs (
+    profile TEXT NOT NULL,
+    source TEXT NOT NULL,
+    last_complete_date TEXT NOT NULL,
+    last_updated TEXT NOT NULL,
+    PRIMARY KEY (profile, source)
+);
+CREATE TABLE spend_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile TEXT NOT NULL,
+    service TEXT NOT NULL,
+    run_date TEXT NOT NULL,
+    jobs INTEGER,
+    cost_usd REAL NOT NULL,
+    cost_kind TEXT NOT NULL,
+    account_month_usd REAL,
+    account_limit_usd REAL,
+    cycle_end TEXT,
+    recorded_at TEXT NOT NULL
+);
 DELETE FROM "sqlite_sequence";
 INSERT INTO "sqlite_sequence" VALUES('jobs',4111);
 COMMIT;
