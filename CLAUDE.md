@@ -235,6 +235,16 @@ EXISTS` on every connection. Covers the passive track only.
   pagination can exit early. Adzuna's 25/minute limit isn't tracked or enforced. Other
   quota-capped sources (Careerjet, InfoJobs via Apify) aren't wired up; add them the same way.
 
+- `source_runs` — one row per (profile, source): the local day of that profile's last **complete**
+  fetch of the source. `run_jobs.py` reads it before a source runs (`source.since_date`) and moves
+  it to today only when the source sets `fetch_completed`. Today only `infojobs_api` (Apify route)
+  uses it: it keeps jobs published from that day on, that day included, so nothing published since
+  the last run is missed; a failed or skipped run leaves the day where it was.
+- `spend_log` — one row per paid call (Apify): profile, date, jobs billed, dollars, `measured`
+  (difference of the account's own usage counter before and after the run) or `estimate` (price
+  list × jobs, when the counter cannot be read), plus the account's month total, limit and cycle end.
+  `scripts/quota_status.py` prints it per profile with what is left of the monthly credit.
+
 **Stages:** Saved → Applied → Interview → Offer → Rejected (any transition allowed, not just
 forward).
 

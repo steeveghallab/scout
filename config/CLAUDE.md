@@ -31,6 +31,9 @@ Each profile under `profiles:` must have:
 | `salary_min_employee` | Yes | Annual minimum in `salary_currency` |
 | `salary_min_independent` | Yes | Annual minimum for freelance/contract |
 | `salary_currency` | Yes | e.g. EUR, USD, GBP |
+| `apify_api_key` | No | This profile's own Apify key (one account per person: Apify's terms forbid one person having several). Falls back to the global `apify.api_key` |
+| `use_apify` | No | `true` lets InfoJobs use Apify for this profile; off by default; overrides `infojobs.use_apify` |
+| `apify_max_items` | No | Jobs per Apify run for this profile (default 60) |
 
 ## API key quotas (reference)
 
@@ -46,6 +49,7 @@ Full registration guide with URLs → `docs/api-registrations.md`
 | Reed | No key — __NEXT_DATA__ scraper (2026-09-14) | — | No registration needed |
 | Findwork | No key — public HTML scraper (2026-09-14) | — | No registration needed |
 | USAJobs | No key — internal POST endpoint (2026-09-14) | — | No registration needed |
+| InfoJobs official API | Not stated on developer.infojobs.net (rate limits, terms unread) | `infojobs.client_id` + `infojobs.client_secret` | developer.infojobs.net — free registration with an InfoJobs account; `docs/api-registrations.md` §5b |
 | Apify | $5/month free credit — access blocked once it's used up, no rollover | `apify.api_key` | apify.com — InfoJobs only; runs in every full run when the key is set (3 actor runs/day) |
 | Jooble | **500 LIFETIME per key** | `jooble.api_key` | Use sparingly — no plugin uses it today |
 | Careerjet | No published number on Careerjet's own page; third-party docs cite ~1,000/hour | `careerjet.api_key` | careerjet.com/partners/api — runs in every full run when the key is set (up to 5 calls/day) |

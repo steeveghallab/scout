@@ -34,6 +34,13 @@ class BaseSource(ABC):
         self._throttled_in_a_row = 0
         self._details_paused = False
         self._detail_reused = 0
+        # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
+        # (a `date`, or None). A source that supports it fetches from that day on, that day included.
+        self.since_date = None
+        # A source sets this True only when its fetch finished, so run_jobs.py may move the last-run day.
+        self.fetch_completed = False
+        # Money spent by this run, one dict per paid call (see infojobs_api.py); run_jobs.py stores them.
+        self.spend_events: list[dict] = []
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:

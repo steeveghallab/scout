@@ -11,7 +11,15 @@ keywords and its own jobs, kept apart in the daily files, the master file and th
 The user has not given the job details yet. **Ask first** (see "Setup steps") — do not invent
 keywords, salary or languages.
 
-Not in scope: fixing failing sources (E20), new sources (E22), the "still posted" flag (E23).
+Not in scope: fixing failing sources (E20), new sources (E22), the "still posted" flag (E23), and a
+language filter. The user decided (2026-09-25) that the scope is the Spanish sources; no filter on the
+posting's language. Note for the record: the profile field `languages` is not read by any code
+today, and `posting_language` is a title-only guess that falls back to `en`, so it must not be used to
+drop jobs.
+
+The job (user, 2026-09-25): an administrative job ("administrativa" or similar), not IT. Draft
+keywords to confirm with the user: administrativa, auxiliar administrativo, administrativo,
+asistente administrativo, secretaria, recepcionista.
 
 ## Setup steps
 
@@ -21,7 +29,7 @@ Not in scope: fixing failing sources (E20), new sources (E22), the "still posted
 - **Ask the user, one message, before any code:**
   1. What job? Title(s) and the keywords to search, in the order that matters (most sources only
      use the first 3–5).
-  2. Languages of the postings: Spanish, Catalan, English?
+  2. (Languages: not asked — no language filter, see Goal.)
   3. Salary floor and currency, employee or freelance.
   4. Which sources count as "Spanish"? Propose the list from step 3 and let the user confirm or
      change it. (Remote jobs and hybrid roles in Barcelona both stay in.)
@@ -46,12 +54,15 @@ Not in scope: fixing failing sources (E20), new sources (E22), the "still posted
    - `consolidate_jobs.py` dedupes on `source + external_id`: a job found by both profiles is
      stored once, under the earlier profile. Decide with the user how a job that matches both
      should be tagged.
-   - `data/scout.db` has a `profile` column, and `query_jobs.py --profile` filters on it; check that
+   - `source_runs` and `spend_log` are already per profile; the last-run day of `infojobs_api` is
+  read and written under the profile's name.
+- `data/scout.db` has a `profile` column, and `query_jobs.py --profile` filters on it; check that
      `build_jobs_db.py` and the viewer keep it correctly.
    - `scripts/daily.py --profile X` runs one profile; decide how to run both in one day.
 4. **Pick the Spanish sources.** Candidates to verify from the code and one `--source` run each
    (do not trust this list): jobfluent (a Barcelona board),
-   tecnoempleo, infojobs_api, indeed_es, adzuna (`es`), linkedin, glassdoor, manfred, kairosds,
+   tecnoempleo, infojobs_api (official API, needs the user's `infojobs.client_id`/`client_secret`; the Apify route is per profile: `apify_api_key`, `use_apify`),
+   indeed_es, adzuna (`es`), linkedin, glassdoor, manfred, kairosds,
    paradigma_digital, remote_es_list, and the company ATS sources (greenhouse, lever, ashby,
    personio, recruitee, smartrecruiters, teamtailor, workable) whose tokens are Barcelona
    employers. Report, per source: is it Spanish (site or employers in Spain), does it take a keyword or

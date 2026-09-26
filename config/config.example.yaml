@@ -36,6 +36,10 @@ profiles:
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR
+    # Optional, per profile (each person uses their own Apify account and free credit):
+    # apify_api_key: ""      # this profile's own Apify key; falls back to apify.api_key when empty
+    # use_apify: false       # true = InfoJobs may use Apify for this profile (off by default)
+    # apify_max_items: 60    # jobs per Apify run for this profile
 
   # ── Second profile example ───────────────────────────────────────────────
   # Uncomment and fill in to add a second person or search strategy.
@@ -71,12 +75,23 @@ jooble:
 # findwork: no key needed — replaced Token API with public HTML scraper (2026-09-14)
 # usajobs: no key needed — replaced Official API with internal POST endpoint (2026-09-14)
 
+infojobs:
+  # use_apify: false      # true = allow the Apify fallback for InfoJobs (uses the Apify account; off by default)
+  # apify_max_items: 60   # Apify fallback only: jobs per run in total (Apify bills per job; free plan = $5/month)
+  client_id: ""      # Free: log in at developer.infojobs.net with an InfoJobs account, register an
+  client_secret: ""  # application, copy its Client ID and Client secret. When both are set, infojobs_api
+                      # uses the official API and never calls Apify.
+
 apify:
-  api_key: ""      # Used for InfoJobs only — register at apify.com (free tier available).
+  api_key: ""      # Fallback for InfoJobs only, used when infojobs.client_id/secret are empty — register at apify.com (free tier available).
                    # job_room_swiss no longer needs this (rebuilt 2026-09-15 on a public endpoint).
 
 careerjet:
   api_key: ""      # Free API key — register at careerjet.com/partners/api (instant, no approval, 1000 req/h)
+                   # The outgoing IP of the machine running Scout must be added in the Careerjet publisher
+                   # dashboard (whitelist, up to 8 IPs) or every call answers 403.
+  # locale_code: es_ES   # optional, default es_ES (Spain); without a locale Careerjet answers with UK jobs
+  # user_ip: "1.0.0.1"   # optional, sent as the required user_ip parameter
 
 teamtailor:
   company_slugs:   # List of TeamTailor company slugs (subdomain of <slug>.teamtailor.com)

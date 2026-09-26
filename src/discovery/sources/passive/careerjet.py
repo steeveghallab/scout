@@ -9,6 +9,7 @@ v4 uses Basic auth: base64(api_key + ":") in Authorization header.
 """
 
 import base64
+import time
 import requests
 from datetime import date
 
@@ -29,7 +30,8 @@ class CareerjetSource(BaseSource):
         if cached is not None:
             return cached
 
-        api_key = self.config.get("careerjet", {}).get("api_key", "")
+        cfg = self.config.get("careerjet", {}) or {}
+        api_key = cfg.get("api_key", "")
         if not api_key:
             print("  SKIPPED [careerjet]: no api_key — register free at careerjet.com/partners/api")
             return []
@@ -40,37 +42,50 @@ class CareerjetSource(BaseSource):
             "User-Agent": "scout-job-tool/1.0",
             "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
+        # Without locale_code Careerjet answers with UK jobs. es_ES = Spain; set another one in config.
+        locale = cfg.get("locale_code", "es_ES")
+        location = next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
+        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
 
-        keywords = " ".join((profile.get("keywords") or [])[:3])
-        records = []
+        keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
+        records, seen, complete = [], set(), True
 
-        for page in range(1, self.max_pages + 1):
-            try:
-                resp = requests.get(
-                    _API_URL,
-                    params={
-                        "keywords": keywords,
-                        "page": page,
-                        "page_size": 99,
-                        "sort": "date",
-                        "user_ip": "1.0.0.1",
-                        "user_agent": "scout-job-tool/1.0",
-                    },
-                    headers=headers,
-                    timeout=self.timeout_api,
-                )
-                resp.raise_for_status()
-                data = resp.json()
-            except requests.RequestException as exc:
-                print(f"  WARN [careerjet p{page}]: {exc}")
-                break
+        for kw in keywords:
+            for page in range(1, min(self.max_pages, 10) + 1):  # the API allows pages 1-10
+                params = {
+                    "locale_code": locale,
+                    "keywords": kw,
+                    "page": page,
+                    "page_size": 99,
+                    "sort": "date",
+                    "user_ip": cfg.get("user_ip", "1.0.0.1"),
+                    "user_agent": "scout-job-tool/1.0",
+                }
+                if location:
+                    params["location"] = location
+                try:
+                    resp = requests.get(_API_URL, params=params, headers=headers, timeout=self.timeout_api)
+                    if resp.status_code == 403:
+                        raise RuntimeError(
+                            "Careerjet answered 403: your outgoing IP must be added in the Careerjet "
+                            f"publisher dashboard (whitelist) — {resp.text[:160].strip()}")
+                    resp.raise_for_status()
+                    data = resp.json()
+                except requests.RequestException as exc:
+                    print(f"  WARN [careerjet {kw!r} p{page}]: {exc} — keeping what was fetched, not cached")
+                    complete = False
+                    break
 
-            batch = data.get("jobs", [])
-            records.extend(batch)
-            if not batch or page >= data.get("pages", 1):
-                break
+                new = [j for j in data.get("jobs", []) if j.get("url") not in seen]
+                seen.update(j.get("url") for j in new)
+                records.extend(new)
+                # No new job = last page (or a repeated page): stop this keyword
+                if not new or page >= data.get("pages", 1):
+                    break
+                time.sleep(delay)
 
-        self._save_cache(records)
+        if complete:
+            self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:

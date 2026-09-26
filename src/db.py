@@ -92,6 +92,28 @@ CREATE TABLE IF NOT EXISTS api_quota_usage (
     last_updated TEXT NOT NULL,
     PRIMARY KEY (source, period_type, period_key)
 );
+
+CREATE TABLE IF NOT EXISTS source_runs (
+    profile TEXT NOT NULL,
+    source TEXT NOT NULL,
+    last_complete_date TEXT NOT NULL,
+    last_updated TEXT NOT NULL,
+    PRIMARY KEY (profile, source)
+);
+
+CREATE TABLE IF NOT EXISTS spend_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile TEXT NOT NULL,
+    service TEXT NOT NULL,
+    run_date TEXT NOT NULL,
+    jobs INTEGER,
+    cost_usd REAL NOT NULL,
+    cost_kind TEXT NOT NULL,
+    account_month_usd REAL,
+    account_limit_usd REAL,
+    cycle_end TEXT,
+    recorded_at TEXT NOT NULL
+);
 """
 
 
@@ -199,6 +221,39 @@ def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
             "quota_limit, last_updated) VALUES (?, ?, ?, ?, ?, ?)",
             (source, period_type, period_key, calls, quota_limit, now),
         )
+    conn.commit()
+
+
+def get_last_complete_date(conn: sqlite3.Connection, profile: str, source: str) -> str | None:
+    """Local calendar day (YYYY-MM-DD) of the last complete fetch of `source` for `profile`."""
+    row = conn.execute(
+        "SELECT last_complete_date FROM source_runs WHERE profile = ? AND source = ?",
+        (profile, source),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def set_last_complete_date(conn: sqlite3.Connection, profile: str, source: str, day: str) -> None:
+    conn.execute(
+        "INSERT INTO source_runs (profile, source, last_complete_date, last_updated) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(profile, source) DO UPDATE SET last_complete_date = excluded.last_complete_date, "
+        "last_updated = excluded.last_updated",
+        (profile, source, day, _now()),
+    )
+    conn.commit()
+
+
+def record_spend(conn: sqlite3.Connection, profile: str, service: str, run_date: str, jobs: int | None,
+                 cost_usd: float, cost_kind: str, account_month_usd: float | None = None,
+                 account_limit_usd: float | None = None, cycle_end: str | None = None) -> None:
+    """One paid call. `cost_kind` is 'measured' (difference of the service's own usage counter
+    before and after the call) or 'estimate' (price list x jobs, used when the counter is unreadable)."""
+    conn.execute(
+        "INSERT INTO spend_log (profile, service, run_date, jobs, cost_usd, cost_kind, "
+        "account_month_usd, account_limit_usd, cycle_end, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (profile, service, run_date, jobs, cost_usd, cost_kind, account_month_usd, account_limit_usd,
+         cycle_end, _now()),
+    )
     conn.commit()
 
 

@@ -1,0 +1,364 @@
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+import requests
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import discovery.sources.passive.infojobs_api as ij  # noqa: E402
+from discovery.sources.passive.infojobs_api import InfoJobsApiSource  # noqa: E402
+
+CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "network": {"scraper_delay_seconds": 0}}
+
+
+def offer(n, **extra):
+    base = {"id": f"o{n}", "title": f"Administrativo/a {n}", "link": f"https://www.infojobs.net/o{n}",
+            "city": "Barcelona", "province": {"id": 9, "value": "Barcelona"},
+            "author": {"name": "Acme SL"}, "published": "2026-09-24T10:00:00.000Z",
+            "contractType": {"value": "Indefinido"}, "teleworking": {"value": "Presencial"}}
+    base.update(extra)
+    return base
+
+
+class Resp:
+    def __init__(self, status=200, body=None, headers=None):
+        self.status_code, self._body, self.headers, self.text = status, body or {}, headers or {}, "x"
+
+    def json(self):
+        return self._body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"HTTP {self.status_code}", response=self)
+
+
+@pytest.fixture(autouse=True)
+def no_apify_usage_call(monkeypatch):
+    """The Apify route reads the account's usage counter; no test may reach the network for it."""
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: None)
+
+
+def make(tmp_path, config=None):
+    return InfoJobsApiSource({"cache_dir": str(tmp_path), **(CREDS if config is None else config)})
+
+
+def test_official_offer_is_normalized(tmp_path):
+    n = make(tmp_path).normalize(offer(1, salaryMin={"value": "18.000"}, salaryMax={"value": "22.000"},
+                                       salaryPeriod={"value": "Bruto/año"}))
+    assert n["external_id"] == "o1" and n["company_name"] == "Acme SL"
+    assert n["location"] == "Barcelona, Barcelona" and n["date_posted"] == "2026-09-24"
+    assert (n["salary_min"], n["salary_max"], n["salary_currency"]) == (18000, 22000, "EUR")
+    assert n["remote"] is False and "Indefinido" in n["tags"]
+    assert n["raw_data"]["id"] == "o1"
+
+
+@pytest.mark.parametrize("value,expected", [("Solo teletrabajo", True), ("Teletrabajo parcial", False),
+                                            ("Presencial", False), ("", False)])
+def test_remote_only_when_fully_remote(tmp_path, value, expected):
+    assert make(tmp_path).normalize(offer(1, teleworking={"value": value}))["remote"] is expected
+
+
+def test_monthly_salary_becomes_annual_and_hourly_is_dropped(tmp_path):
+    s = make(tmp_path)
+    m = s.normalize(offer(1, salaryMin={"value": "1.500"}, salaryPeriod={"value": "Bruto/mes"}))
+    assert m["salary_min"] == 18000
+    h = s.normalize(offer(2, salaryMin={"value": "12"}, salaryPeriod={"value": "Bruto/hora"}))
+    assert h["salary_min"] is None and h["salary_currency"] is None
+
+
+def test_fetch_searches_each_keyword_and_pages_until_no_new_offer(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_get(url, params=None, auth=None, **kw):
+        calls.append((params["q"], params["page"], auth))
+        pages = {("a", 1): [offer(1), offer(2)], ("a", 2): [offer(3)], ("a", 3): [offer(3)],
+                 ("b", 1): [offer(2), offer(4)], ("b", 2): []}
+        return Resp(200, {"items": pages.get((params["q"], params["page"]), [])})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(ij.time, "sleep", lambda s: None)
+    recs = make(tmp_path).fetch({"keywords": ["a", "b"]})
+    assert [r["id"] for r in recs] == ["o1", "o2", "o3", "o4"]      # duplicates across keywords dropped
+    assert all(c[2] == ("id", "secret") for c in calls)             # basic auth with the app credentials
+    assert [(c[0], c[1]) for c in calls] == [("a", 1), ("a", 2), ("a", 3), ("b", 1), ("b", 2)]
+
+
+def test_rejected_credentials_give_a_clear_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(401))
+    with pytest.raises(RuntimeError, match="rejected the credentials"):
+        make(tmp_path).fetch({"keywords": ["a"]})
+
+
+def test_a_persistent_429_keeps_earlier_pages_and_skips_the_cache(tmp_path, monkeypatch):
+    seq = iter([Resp(200, {"items": [offer(1)]}), Resp(429), Resp(429)])
+    monkeypatch.setattr(requests, "get", lambda *a, **k: next(seq))
+    monkeypatch.setattr(ij.time, "sleep", lambda s: None)
+    s = make(tmp_path)
+    assert [r["id"] for r in s.fetch({"keywords": ["a"]})] == ["o1"]
+    assert not s._cache_path().exists()
+
+
+def test_no_credentials_and_no_apify_key_runs_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("Apify must not be called"))
+    assert make(tmp_path, {}).fetch({"keywords": ["a b"]}) == []
+
+
+def test_credentials_set_means_apify_is_never_used(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"items": []}))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("Apify must not be called"))
+    make(tmp_path, {**CREDS, "apify": {"api_key": "x"}}).fetch({"keywords": ["a b"]})
+
+
+def test_description_comes_from_the_detail_call_and_only_for_kept_jobs(tmp_path, monkeypatch):
+    urls = []
+
+    def fake_get(url, params=None, **kw):
+        urls.append(url)
+        return Resp(200, {"description": "<p>Full text of the offer</p>"})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    s = make(tmp_path)
+    s._defer_details = True
+    assert s.normalize(offer(1))["description"] is None and urls == []   # keep/drop pass: no call
+    s._defer_details = False
+    assert s.normalize(offer(1))["description"] == "Full text of the offer"
+    assert urls == ["https://api.infojobs.net/api/7/offer/o1"]
+
+
+def test_saved_description_is_reused_without_a_call(tmp_path, monkeypatch):
+    master = tmp_path / "jobs_master.json"
+    master.write_text(json.dumps([{"url": "https://www.infojobs.net/o1", "description": "saved text"}]),
+                      encoding="utf-8")
+    monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
+    s = make(tmp_path, {**CREDS, "known_jobs_files": [str(master)]})
+    assert s.normalize(offer(1))["description"] == "saved text"
+
+
+def test_apify_records_still_normalize(tmp_path):
+    n = make(tmp_path, {}).normalize({"offerId": "9", "title": "Admin", "sourceUrl": "https://x/9",
+                                      "city": "Barcelona", "province": "Barcelona", "employer": "Acme",
+                                      "workMode": "Teletrabajo", "description": "<p>d</p>"})
+    assert n["external_id"] == "9" and n["remote"] is True and n["description"] == "d"
+
+
+def test_a_dictionary_entity_may_carry_name_instead_of_value(tmp_path):
+    n = make(tmp_path).normalize(offer(1, teleworking={"id": 3, "name": "Solo teletrabajo"}))
+    assert n["remote"] is True
+
+
+def test_detail_falls_back_to_version_9_on_a_404(tmp_path, monkeypatch):
+    urls = []
+
+    def fake_get(url, params=None, **kw):
+        urls.append(url)
+        return Resp(404) if "/api/7/" in url else Resp(200, {"description": "<p>Text</p>"})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    assert make(tmp_path).normalize(offer(1))["description"] == "Text"
+    assert urls == ["https://api.infojobs.net/api/7/offer/o1", "https://api.infojobs.net/api/9/offer/o1"]
+
+
+def test_apify_run_is_capped_and_filtered_by_the_profile_city(tmp_path, monkeypatch):
+    payloads = []
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        payloads.append(json)
+        return Resp(200, [{"offerId": f"a{len(payloads)}", "title": "Admin", "sourceUrl": "https://x"}])
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("the official API must not be called"))
+    s = make(tmp_path, {"apify": {"api_key": "k"}, "infojobs": {"use_apify": True, "apify_max_items": 30}})
+    recs = s.fetch({"keywords": ["administrativo", "auxiliar administrativo", "secretaria", "recepcionista"],
+                    "locations": ["Remote", "Barcelona"]})
+    assert len(payloads) == 3                                   # first 3 keywords only
+    assert all(p["maxItems"] == 10 and p["province"] == "9" for p in payloads)          # 30 shared by 3; Barcelona = 9
+    assert all(p["sort_by"] == "PUBLICATION_DATE" and p["enrichDetails"] is False for p in payloads)
+    assert [p["keyword"] for p in payloads][0] == "administrativo"                       # single words allowed
+    assert len(recs) == 3
+
+
+def test_apify_is_off_by_default_even_with_an_apify_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("Apify must not be called"))
+    monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
+    assert make(tmp_path, {"apify": {"api_key": "k"}}).fetch({"keywords": ["administrativo"]}) == []
+
+
+def apify_post_spy(monkeypatch):
+    tokens = []
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        tokens.append(params["token"])
+        return Resp(200, [{"offerId": f"a{len(tokens)}", "title": "Admin", "sourceUrl": "https://x"}])
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    return tokens
+
+
+def test_a_profile_uses_its_own_apify_key(tmp_path, monkeypatch):
+    tokens = apify_post_spy(monkeypatch)
+    s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}})
+    s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True, "apify_api_key": "ADMINKEY"})
+    assert tokens == ["ADMINKEY"]
+
+
+def test_without_a_profile_key_the_global_key_is_used(tmp_path, monkeypatch):
+    tokens = apify_post_spy(monkeypatch)
+    s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}, "infojobs": {"use_apify": True}})
+    s.fetch({"_name": "SG", "keywords": ["administrativo"]})
+    assert tokens == ["GLOBALKEY"]
+
+
+def test_profile_can_switch_apify_off_even_when_globally_on(tmp_path, monkeypatch):
+    tokens = apify_post_spy(monkeypatch)
+    s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}, "infojobs": {"use_apify": True}})
+    assert s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": False}) == []
+    assert tokens == []
+
+
+def test_profile_can_set_its_own_item_cap(tmp_path, monkeypatch):
+    payloads = []
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+                        payloads.append(json) or Resp(200, []))
+    s = make(tmp_path, {"apify": {"api_key": "k"}})
+    s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_max_items": 10})
+    assert [p["maxItems"] for p in payloads] == [5, 5]
+
+
+# ── last-run date filter and spend counter (Apify route) ──────────────────────
+
+APIFY_CFG = {"apify": {"api_key": "k"}}
+PROFILE = {"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True}
+
+
+def job_on(n, day):
+    rec = {"offerId": f"a{n}", "title": "Admin", "sourceUrl": "https://x"}
+    if day:
+        rec["publicationDate"] = f"{day}T10:41:24Z"
+    return rec
+
+
+def test_since_date_keeps_that_day_and_newer_and_jobs_without_a_date(tmp_path, monkeypatch):
+    batch = [job_on(1, "2026-09-01"), job_on(2, "2026-09-23"), job_on(3, "2026-09-25"), job_on(4, None)]
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, batch))
+    s = make(tmp_path, APIFY_CFG)
+    s.since_date = date(2026, 9, 23)
+    recs = s.fetch(PROFILE)
+    assert [r["offerId"] for r in recs] == ["a2", "a3", "a4"]   # 23/09 itself is kept (overlap)
+    assert s.fetch_completed is True
+
+
+def test_without_a_since_date_nothing_is_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, "2020-01-01")]))
+    s = make(tmp_path, APIFY_CFG)
+    assert len(s.fetch(PROFILE)) == 1
+
+
+def test_hitting_the_cap_with_a_since_date_warns(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, "2026-09-25"), job_on(2, "2026-09-25")]))
+    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_max_items": 2}})
+    s.since_date = date(2026, 9, 23)
+    s.fetch(PROFILE)
+    assert "more may exist" in capsys.readouterr().out
+
+
+def test_a_failed_keyword_means_the_run_is_not_complete(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise requests.ConnectionError("down")
+    monkeypatch.setattr(requests, "post", boom)
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch(PROFILE)
+    assert s.fetch_completed is False
+    assert not (tmp_path / f"infojobs_api_{date.today().isoformat()}.json").exists()
+
+
+def test_a_skipped_run_is_not_complete_and_spends_nothing(tmp_path):
+    s = make(tmp_path, APIFY_CFG)
+    assert s.fetch({"_name": "ADMIN", "keywords": ["administrativo"]}) == []   # use_apify off
+    assert s.fetch_completed is False and s.spend_events == []
+
+
+def test_spend_is_the_difference_of_the_account_counter(tmp_path, monkeypatch):
+    readings = iter([{"used": 1.00, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"},
+                     {"used": 1.12, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}])
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: next(readings))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, "2026-09-25")]))
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch(PROFILE)
+    (ev,) = s.spend_events
+    assert ev["cost_kind"] == "measured" and ev["cost_usd"] == pytest.approx(0.12)
+    assert ev["account_month_usd"] == 1.12 and ev["cycle_end"].startswith("2026-10-16")
+
+
+def test_spend_falls_back_to_the_price_list_when_the_counter_is_unreadable(tmp_path, monkeypatch):
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, None), job_on(2, None)]))
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch({**PROFILE, "keywords": ["a", "b"], "apify_max_items": 10})
+    (ev,) = s.spend_events
+    assert ev["cost_kind"] == "estimate"
+    assert ev["cost_usd"] == pytest.approx(4 * 0.00108)   # 2 runs, 2 jobs each (billed 4), no per-run fee
+
+
+def test_a_high_spend_prints_a_warning(tmp_path, monkeypatch, capsys):
+    readings = iter([{"used": 3.9, "limit": 5.0, "cycle_end": "x"}, {"used": 4.1, "limit": 5.0, "cycle_end": "x"}])
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: next(readings))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, None)]))
+    make(tmp_path, APIFY_CFG).fetch(PROFILE)
+    assert "82% of the Apify monthly credit" in capsys.readouterr().out
+
+
+def test_no_cap_warning_when_the_oldest_job_returned_is_before_the_since_date(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, "2026-09-25"), job_on(2, "2026-09-10")]))
+    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_max_items": 2}})
+    s.since_date = date(2026, 9, 23)
+    s.fetch(PROFILE)
+    assert "more may exist" not in capsys.readouterr().out
+
+
+def test_a_counter_that_has_not_caught_up_falls_back_to_the_estimate(tmp_path, monkeypatch):
+    same = {"used": 0.4755, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: same)   # before == after
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [job_on(1, None)] * 1))
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch(PROFILE)
+    (ev,) = s.spend_events
+    assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.00108)
+
+
+@pytest.mark.parametrize("last_run, expected", [
+    (None, "ANY"),
+    (date(2026, 9, 26), "_24_HOURS"),     # same day
+    (date(2026, 9, 25), "_7_DAYS"),       # yesterday: 24 h would miss yesterday morning
+    (date(2026, 9, 23), "_7_DAYS"),       # the 3-day example
+    (date(2026, 9, 20), "_7_DAYS"),
+    (date(2026, 9, 19), "_15_DAYS"),
+    (date(2026, 9, 12), "_15_DAYS"),
+    (date(2026, 9, 11), "ANY"),
+])
+def test_the_smallest_window_that_covers_the_gap(last_run, expected):
+    assert ij._since_window(last_run, date(2026, 9, 26)) == expected
+
+
+@pytest.mark.parametrize("name, pid", [("Barcelona", "9"), ("barcelona", "9"), ("Málaga", "34"),
+                                       ("Malaga", "34"), ("Valencia", "49"), ("Alicante", "4"), ("Paris", None)])
+def test_profile_city_to_province_id(name, pid):
+    assert ij._province_id(name) == pid
+
+
+def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_path, monkeypatch):
+    rec = {"id": "//www.infojobs.net/terrassa/x/of-i1", "offerCode": "2170f274", "url": "https://www.infojobs.net/terrassa/x/of-i1",
+           "title": "ADMINISTRATIU/VA POLIVALENT", "companyName": "SELEX", "workplaceType": "Presencial",
+           "publishedAt": "2026-09-25T16:36:11+00:00", "city": "Terrassa", "salaryMin": 20000, "salaryMax": 22000,
+           "salaryCurrency": "EUR", "description": "Tareas administrativas"}
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [rec]))
+    s = make(tmp_path, APIFY_CFG)
+    (raw,) = s.fetch({**PROFILE, "locations": ["Remote", "Barcelona"]})
+    job = s.normalize(raw)
+    assert job["external_id"] == "2170f274" and job["company_name"] == "SELEX"
+    assert job["location"] == "Terrassa, Barcelona"         # so the Barcelona keep filter accepts it
+    assert job["date_posted"] == "2026-09-25" and job["remote"] is False and job["salary_min"] == 20000
+    remote = s.normalize({**rec, "workplaceType": "Solo teletrabajo"})
+    assert remote["remote"] is True

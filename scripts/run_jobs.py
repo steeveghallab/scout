@@ -88,6 +88,39 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     conn.close()
 
 
+def _last_complete_date(profile_name: str, source_name: str):
+    """Last complete fetch day of this source for this profile (a `date`), or None."""
+    try:
+        conn = db.get_connection()
+        day = db.get_last_complete_date(conn, profile_name, source_name)
+        conn.close()
+        return date.fromisoformat(day) if day else None
+    except Exception as e:  # the database is a helper here: never stop a run for it
+        print(f"  WARN [{source_name}]: last-run date not read ({e})")
+        return None
+
+
+def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
+    """After a source ran: move its last-run day to today if its fetch completed, and store the
+    money it spent. Both are skipped (with a warning) if the database cannot be written."""
+    events = list(getattr(source, "spend_events", []) or [])
+    completed = bool(getattr(source, "fetch_completed", False))
+    if not events and not completed:
+        return
+    try:
+        conn = db.get_connection()
+        today = date.today().isoformat()
+        if completed:
+            db.set_last_complete_date(conn, profile_name, source_name, today)
+        for ev in events:
+            db.record_spend(conn, profile_name, ev["service"], today, ev.get("jobs"), ev["cost_usd"],
+                            ev["cost_kind"], ev.get("account_month_usd"), ev.get("account_limit_usd"),
+                            ev.get("cycle_end"))
+        conn.close()
+    except Exception as e:
+        print(f"  WARN [{source_name}]: last-run date / spend not saved ({e})")
+
+
 def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict], int]:
     """Combine today's already-saved jobs with this run's jobs.
 
@@ -286,6 +319,10 @@ def main() -> None:
             except Exception:
                 pass
 
+        # The day of this profile's last complete fetch of this source: a source that supports it
+        # fetches from that day on (that day included, so nothing published since is missed).
+        source.since_date = _last_complete_date(profile_name, source_name)
+
         # Adzuna serves a same-day rerun from its cache file without calling the API —
         # check before running so quota tracking only counts real API calls.
         adzuna_from_cache = False
@@ -333,6 +370,8 @@ def main() -> None:
                     seen_hashes.add(h)
                 new_jobs.append(job)
         fetched_new += len(new_jobs)
+
+        _record_run_outcome(profile_name, source_name, source)
 
         # Counted even when 0 jobs are kept — the API calls still happened.
         if source_name == "adzuna" and not adzuna_from_cache:

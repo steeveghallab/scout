@@ -8,9 +8,9 @@ CREATE TABLE api_quota_usage (
     last_updated TEXT NOT NULL,
     PRIMARY KEY (source, period_type, period_key)
 );
-INSERT INTO "api_quota_usage" VALUES('adzuna','daily','2026-09-25',10,250,'2026-09-25T08:39:59.257484+00:00');
-INSERT INTO "api_quota_usage" VALUES('adzuna','weekly','2026-W39',10,1000,'2026-09-25T08:39:59.261940+00:00');
-INSERT INTO "api_quota_usage" VALUES('adzuna','monthly','2026-09',10,2500,'2026-09-25T08:39:59.264631+00:00');
+INSERT INTO "api_quota_usage" VALUES('adzuna','daily','2026-09-25',60,250,'2026-09-25T17:22:12.157903+00:00');
+INSERT INTO "api_quota_usage" VALUES('adzuna','weekly','2026-W39',60,1000,'2026-09-25T17:22:12.164114+00:00');
+INSERT INTO "api_quota_usage" VALUES('adzuna','monthly','2026-09',60,2500,'2026-09-25T17:22:12.168021+00:00');
 CREATE TABLE jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     dedup_hash TEXT UNIQUE NOT NULL,

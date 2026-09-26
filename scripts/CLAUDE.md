@@ -46,6 +46,10 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
 - **Time limit:** a source that has not finished after `network.max_seconds_per_source` (default
   900) is reported `TIMEOUT` (suspicious) and the run moves on; the abandoned thread cannot be
   killed and its jobs are not saved.
+- **Last-run day and spend:** before a source runs, `source.since_date` is set from `source_runs`
+  (this profile, this source); after it runs, the day moves to today only if `source.fetch_completed`
+  is true, and the source's `spend_events` go to `spend_log`. A database error prints a warning and
+  never stops the run.
 - **Per-source record:** `cache/passive/run_status_YYYY-MM-DD.json` gets one entry per source that
   ran (status, jobs, seconds, finish time, note), including sources that returned 0 jobs.
 - Run: `python scripts/run_jobs.py [--profile SG] [--refresh] [--source <name>]`
@@ -114,7 +118,8 @@ copied into the DB — see `src/db.py`'s module docstring.
 - `query_jobs.py [--stage X] [--profile X] [--search TEXT] [--limit N]` — list jobs
 - `set_job_stage.py <id> <stage>` — move a job to Saved/Applied/Interview/Offer/Rejected, logs to
   `pipeline_history`
-- `quota_status.py` — print recorded API call usage vs quota per source/period
+- `quota_status.py` — print money spent per profile on Apify this cycle (with what is left and the reset day),
+  then recorded API call usage vs quota per source/period
 
 ## db_dump.py / db_restore.py — cross-laptop sync for data/scout.db
 

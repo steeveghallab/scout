@@ -101,9 +101,11 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
    - **Keep filter and empty locations**: ageelink kept 63 of 70 jobs although only 3 are remote;
      61 of its jobs have an empty `location`. Read `BaseSource._matches_profile` and confirm
      whether an empty location passes; tell the user, they decide whether that is wanted.
-   - **Careerjet** returns `403 Unauthorized access from IP <address>`: the key is tied to a
-     whitelisted IP. The user is checking their Careerjet partner dashboard; do not touch it
-     before they report back.
+   - **Careerjet** returns `403 Unauthorized access from IP <address>`: the outgoing IP must be added
+     in the Careerjet publisher dashboard (whitelist). Once the user has done it, test with
+     `--source careerjet`: the plugin now sends `locale_code` (default `es_ES`), the profile's location
+     and one query per keyword (it sent no locale before, hence the UK jobs); check the `site` field
+     of the results for InfoJobs.
 4. **Page-loop protection, then a higher ceiling.** These paginating sources stop on an empty
    page but have no guard against a site that ignores the page number and repeats page 1:
    careerjet, dailyremote, job_room_swiss, jobup_ch, landing_jobs, remote_es_list,

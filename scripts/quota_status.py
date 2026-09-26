@@ -19,12 +19,41 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import db  # noqa: E402
 
 
+def _print_spend(conn) -> None:
+    """Money spent through paid services (Apify), per profile, for the current billing cycle."""
+    latest = conn.execute(
+        "SELECT account_month_usd, account_limit_usd, cycle_end FROM spend_log "
+        "WHERE account_month_usd IS NOT NULL ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    if not conn.execute("SELECT 1 FROM spend_log LIMIT 1").fetchone():
+        return
+    # Everything recorded since the cycle that the latest reading belongs to. Cycles end on a day
+    # given by the service; a cycle's start is the day after the previous cycle's end.
+    cycle_end = latest["cycle_end"][:10] if latest and latest["cycle_end"] else None
+    print("Money spent (Apify)")
+    print(f"{'Profile':<14} {'Runs':>5} {'Jobs billed':>12} {'Spent $':>9}  Kind")
+    print("-" * 52)
+    where, args = ("WHERE cycle_end IS NULL OR substr(cycle_end, 1, 10) = ?", (cycle_end,)) if cycle_end         else ("", ())
+    for r in conn.execute(
+        f"SELECT profile, COUNT(*) runs, COALESCE(SUM(jobs), 0) jobs, SUM(cost_usd) cost, "
+        f"GROUP_CONCAT(DISTINCT cost_kind) kinds FROM spend_log {where} GROUP BY profile ORDER BY profile",
+        args,
+    ).fetchall():
+        print(f"{r['profile']:<14} {r['runs']:>5} {r['jobs']:>12} {r['cost']:>9.4f}  {r['kinds']}")
+    if latest:
+        left = latest["account_limit_usd"] - latest["account_month_usd"]
+        print(f"\nAccount this cycle: ${latest['account_month_usd']:.2f} of ${latest['account_limit_usd']:.2f} "
+              f"(${left:.2f} left); resets after {cycle_end}")
+    print("Only runs made through Scout are listed; the account figure is Apify's own.\n")
+
+
 def main() -> None:
     conn = db.get_connection()
     rows = conn.execute(
         "SELECT source, period_type, period_key, calls_used, quota_limit, last_updated "
         "FROM api_quota_usage ORDER BY source, period_key"
     ).fetchall()
+    _print_spend(conn)
     conn.close()
 
     if not rows:

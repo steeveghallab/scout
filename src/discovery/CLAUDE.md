@@ -72,6 +72,23 @@ class BaseSource:
   - `key` = `company_domain` if known, else `_norm(company_name)`
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
 
+## Last-run day and spend (optional, per source)
+
+`BaseSource` has three attributes `run_jobs.py` uses: `since_date` (set before `run()`: the day of this
+profile's last complete fetch of this source, or `None`), `fetch_completed` (the source sets it `True` only
+when its fetch finished — otherwise the day does not move) and `spend_events` (dicts `service`, `jobs`,
+`cost_usd`, `cost_kind`, optionally `account_month_usd`, `account_limit_usd`, `cycle_end`). A source that
+ignores them behaves as before. `infojobs_api.py` (Apify route) is the only one using them: it keeps
+jobs whose `publishedAt` is on or after `since_date` (jobs without a date are kept). The actor
+`solidcode~infojobs-net-scraper` takes `since_date` (`_24_HOURS`, `_7_DAYS`, `_15_DAYS`, `ANY` — the only
+windows InfoJobs offers) and `sort_by=PUBLICATION_DATE`, so `_since_window()` sends the smallest window
+that reaches back to the start of the last-run day (same day → 24 h, 1–6 days → 7 days, 7–14 days → 15
+days, longer or first run → any) and newest jobs come first. A keyword that hits its cap while even its
+oldest job is still inside the period prints a warning (more may exist). Spend = the Apify account's
+`monthlyUsageUsd` (`GET /v2/users/me/limits`, read-only, free) after the runs minus before; right after a
+run the counter can still show the old total (seen 2026-09-26), and then the price list is recorded
+instead ($0.00108 per job, no per-run fee), labelled `estimate`.
+
 ## TLS verification
 
 All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warnings()`.
@@ -183,8 +200,8 @@ because each led to a real active-track source — see `src/discovery/sources/ac
 | remotefr.py | **OK** | 21 | `li+a[/emploi-teletravail/]`; posting_language=fr |
 | jobfluent.py | **OK** | 25 | Barcelona board; `h3.offer-title` "Title at Company"; salary parsed |
 | jobgether.py | **OK** | 83 | `div.group` cards; `/offer/[hex]-[slug]` |
-| careerjet.py | **RUNS (0 in master)** | 0 | Runs in every full run (`careerjet.api_key` is set). Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
-| infojobs_api.py | **RUNS (0 in master)** | 0 | Runs in every full run (`apify.api_key` is set) — 3 paid Apify actor runs/day. A replay of its cached response keeps 5 jobs, but none are in `jobs_master.json` — cause not yet investigated |
+| careerjet.py | **RUNS (0 in master)** | 0 | Since 2026-09-26: `locale_code` (config, default `es_ES`; before, none was sent so it answered with UK jobs), `location` = the profile's first non-Remote location, one query per keyword, pages until one brings no new job, a 403 explains the IP whitelist (`docs/api-registrations.md` §7); untested against the live API because the IP is not whitelisted yet. Earlier:  Runs in every full run (`careerjet.api_key` is set). Returns mostly UK locations, nearly all dropped by the keep filter. Its detail links (`jobviewtrack.com`) returned 404 a week after collection — they may expire. None of its jobs are in `jobs_master.json` |
+| infojobs_api.py | **RUNS (0 in master)** | 0 | Two routes. **Official InfoJobs API** (registration of new apps was closed on 2026-09-26, so no credentials exist yet; infojobs.net itself answers a normal browser with HTTP 405 and a human check, so there is no direct-scraping route) when `infojobs.client_id` + `infojobs.client_secret` are set (free to register at developer.infojobs.net): one `GET /api/9/offer` search per profile keyword, every page (50 per page) until one brings no new offer; full description from `GET /api/7/offer/{id}` for kept jobs only, reused when saved; basic auth, a 429 is retried once, a failed page keeps the earlier ones uncached. Field names come from InfoJobs' operation pages and have **not been checked against a live response yet**. **Apify actor** (`solidcode~infojobs-net-scraper`, live-tested 2026-09-26: 3 jobs with a 24-hour window, all dated within it, description included) only when no InfoJobs credentials are set and `use_apify` is on: the profile's `apify_api_key`, else `apify.api_key`; up to 3 keywords per run, one actor run each, filtered by the profile's first non-Remote location as an InfoJobs province (`_PROVINCES`; a city of that province, e.g. Terrassa, is kept as "Terrassa, Barcelona"), published within the last-run window; spends Apify credit ($0.00108 per job on the free plan). Earlier tests returned 10 jobs (Apify); none are in `jobs_master.json` — cause not yet investigated |
 
 ### Experimental
 
