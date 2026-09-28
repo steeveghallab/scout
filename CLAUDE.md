@@ -196,6 +196,7 @@ scout/
     │   ├── CLAUDE.md
     │   ├── base.py               # BaseSource: fetch(), normalize(), compute_dedup_hash()
     │   ├── browser.py            # Playwright helper for JS-rendered sources
+    │   ├── work_mode.py          # full remote vs hybrid from an ad's words
     │   └── sources/
     │       ├── passive/          # one .py per source, auto-loaded
     │       └── active/           # one .py per source, auto-loaded (+ CLAUDE.md)

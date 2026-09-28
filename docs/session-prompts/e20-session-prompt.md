@@ -54,6 +54,7 @@ kills (E27).
 | reed | `remote=true` is ignored by Reed: every job (mostly hybrid/on-site UK) was marked remote; own job-page loader ignored the keep/drop pass and saved descriptions; promoted jobs duplicated; a failed page kept the snippet forever; day/hour rates stored as yearly salary; hidden ("negotiable") amounts stored | `workingOption=remote` + per-job `workingOption`; loader under `BaseSource._fetch_description`; dedup by job id; snippet-only jobs retried; salary period and hidden amounts from Reed's codes | 24 truly remote (3 SG keywords, 2 pages, 24 s); salary and remote match the live pages 24/24 |
 | jobup_ch | every search looped on a redirect (crash); `onlyremote` ignored but every job marked remote; all 17 keywords sent as one phrase | site's search service, one search per keyword, cookie session; job page `JobPosting` data; full remote vs hybrid from the ad's words, hybrid kept (user decision) | 10 kept of 57 (1 remote, 9 hybrid), each checked on its live page |
 | jobs_ch | 8 of 21 titles were date labels ("Last month"); all keywords sent as one phrase; remote only from the word "remote" in title or city | jobup_ch's class with the jobs.ch addresses (same platform) | 6 kept of 20 ("Manager", 1 page, all hybrid), each checked on its live page; no date-label titles |
+| indeed_es / indeed_fr | JobSpy drops `is_remote` when `hours_old` is set: FR searched all of France (0 of 15 remote live); Indeed's remote flag also covers hybrid ads | FR: remote-only search, no date limit; ES: `hours_old=72` only; work mode from the ad's words, hybrid kept (`work_mode.py`, shared with jobup_ch/jobs_ch; negated phrases ignored) | FR 12 kept of 12 live (8 remote, 4 hybrid); ES 53 of the saved 278 (4 remote, 14 hybrid, 35 Barcelona); phrases checked on the live pages |
 | linkedin | "0 jobs ever in the master" | none needed — the plugin works | 60 fetched, 60 kept (caches of 14 and 25 Sept); none in the master (see Missing 1) |
 
 Also done: `BaseSource` reuses saved descriptions and loads detail pages only for kept jobs; time
@@ -68,24 +69,22 @@ candidate job board); Careerjet full descriptions are not reachable (API snippet
    32 fourday_week, 11 france_travail jobs are not in the master; `SG/archived/` does not exist).
    The 25 Sept daily file (60 LinkedIn jobs) is not in the repo. Running consolidate is the
    user's call (it moves the daily files into `archived/`).
-2. **Indeed ES/FR** — both pass `is_remote=True` and `hours_old=72`; JobSpy allows only one for
-   Indeed. Keep `hours_old`, drop `is_remote` (the keep filter handles remote).
-3. **Cache**:
+2. **Cache**:
    - no `served from cache` line in the log; propose a `--from-cache` flag;
    - findwork caches its list even when some detail pages failed (those jobs stay without a
      description for 24 h) — **user decision open**: skip the cache when a page failed?
-4. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
+3. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
     jobgether 293, arbeitnow 247, findwork 200, usajobs 125). Find why per source (e.g. greenhouse
     `content=true`) and fix. Adzuna stores its API snippet (`description` field): fetch the full text
     from `redirect_url` (check it is not blocked and costs a request, not an API call).
-5. **Page-loop guards** — none of dailyremote, job_room_swiss, landing_jobs,
+4. **Page-loop guards** — none of dailyremote, job_room_swiss, landing_jobs,
     remote_es_list, themuse, tecnoempleo stops when a page brings no new job id (arbeitnow,
     careerjet, workable do). Add it, then propose raising `network.max_pages_per_source` (20;
     hellowork hits it with 400 jobs).
-6. **licorne_society** — `jobs.licornesociety.com` does not resolve. The main site has a live board
+5. **licorne_society** — `jobs.licornesociety.com` does not resolve. The main site has a live board
     at `www.licornesociety.com/jobs` (Product Manager, Product Owner, Chief of Staff…, remote filter
     `/jobs/teletravail`) that no plugin reads — ask the user whether to build a plugin for it.
-7. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
+6. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
     LinkedIn, InfoJobs and Careerjet jobs reach `jobs_master.json`; `--source findwork --refresh`
     once to replace short descriptions. Compare with the baseline below. Commit, then push when
     the user says so.

@@ -5,12 +5,11 @@ site's search page; 20 jobs per page, `numPages`), one search per profile keywor
 The site has no working remote filter (`onlyremote=true` changes nothing).
 Each job's page `https://www.jobup.ch/en/jobs/detail/<id>/` carries a schema.org `JobPosting`
 JSON-LD: full description, `jobBenefits`, `baseSalary`, `employmentType`, `datePosted`,
-`jobLocationType`. Work mode from the ad's own words: **remote** (full remote — `jobLocationType`
-TELECOMMUTE, "Remote" in the title, or phrases such as "fully remote", "100% remote", "remote
-position") → `remote: True`; **hybrid** (partial home office — "home office", "remote work",
-"up to 50% remote", "hybrid", "télétravail") → `remote: False`, tag "hybrid", location
-"<city>, Switzerland (hybrid)", and still kept (this plugin's `_matches_profile`); anything else is
-an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
+`jobLocationType`. Work mode from the ad's own words (`discovery/work_mode.py`): full remote
+("Remote" in the title, "fully remote", "100% remote"…, else `jobLocationType` TELECOMMUTE) →
+`remote: True`; partial home office ("home office", "remote work", "hybrid", "télétravail"…) →
+tag "hybrid", location "<city>, Switzerland (hybrid)", `remote: False`, still kept (this plugin's
+`_matches_profile`); anything else is an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
 are loaded in `fetch()`; a kept job's page data is saved in `raw_data["detail"]` and reused.
 jobup.ch redirects a search written with `+` for spaces to `%20`, which loops without cookies:
 all requests go through one `requests.Session` and encode spaces as `%20`.
@@ -18,7 +17,6 @@ jobs_ch.py reuses this class with the jobs.ch addresses (same platform, same dat
 """
 
 import json
-import re
 from datetime import date
 from urllib.parse import quote, urlencode
 
@@ -26,6 +24,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.work_mode import keep_hybrid, work_mode
 
 SOURCE_NAME = "jobup_ch"
 SOURCE_TIER = "experimental"
@@ -40,30 +39,6 @@ _HEADERS = {
     ),
     "Accept-Language": "en-US,en;q=0.9",
 }
-# Work mode from the ad's own words. The bare word "remote" also means remote support, remote
-# sensing, etc., so only phrases about how the job is done count.
-# Full remote: the job can be done from anywhere / entirely remotely.
-_FULL_REMOTE_RE = re.compile(
-    r"\b(fully[\s-]remote|full[\s-]remote|100\s?%\s?remote|remote[\s-](?:first|only)"
-    r"|remote (?:position|role|job)|work(?:ing)?(?: remotely)? from anywhere|location\s*:\s*remote"
-    r"|t[ée]l[ée]travail (?:à )?100\s?%)", re.I)
-_REMOTE_TITLE_RE = re.compile(r"\bremote\b", re.I)
-# Partial: some home office / remote days, living in Switzerland (hybrid).
-_PARTIAL_RE = re.compile(
-    r"\b(remote[\s-]?(?:work(?:ing)?|options?|possible|friendly|basis|days?)|work(?:ing)? remotely"
-    r"|\d+\s?%\s?remote|home[\s-]?office|homeoffice|work(?:ing)? from home|hybrid|hybride"
-    r"|t[ée]l[ée]travail|mobiles? arbeiten)\b", re.I)
-
-
-def _work_mode(title: str, text: str, location_type) -> str | None:
-    """'remote' (full remote), 'hybrid' (partial home office) or None (nothing said)."""
-    if location_type == "TELECOMMUTE" or _REMOTE_TITLE_RE.search(title) or _FULL_REMOTE_RE.search(text):
-        return "remote"
-    if _PARTIAL_RE.search(text):
-        return "hybrid"
-    return None
-
-
 def _parse_job_page(html: str) -> dict:
     """Fields from the job page's JobPosting JSON-LD (empty dict when there is none)."""
     for script in BeautifulSoup(html, "lxml").find_all("script", type="application/ld+json"):
@@ -138,7 +113,7 @@ class JobupChSource(BaseSource):
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Also keep hybrid jobs (partial home office in Switzerland): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or "hybrid" in (normalized.get("tags") or [])
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized)
 
     def _detail(self, url: str) -> dict:
         """The job page's JobPosting data: reused when saved on an earlier run, else loaded once."""
@@ -163,7 +138,8 @@ class JobupChSource(BaseSource):
         detail = raw.get("_detail") or {}
         title = raw.get("title", "")
         description = self._clean_description(detail.get("description") or "") or ""
-        mode = _work_mode(title, description + " " + (detail.get("benefits") or ""), detail.get("location_type"))
+        mode = work_mode(title, description + " " + (detail.get("benefits") or ""),
+                         detail.get("location_type") == "TELECOMMUTE")
         remote = mode == "remote"
 
         city = raw.get("place") or next((l.get("city") for l in raw.get("locations") or [] if l.get("city")), "")

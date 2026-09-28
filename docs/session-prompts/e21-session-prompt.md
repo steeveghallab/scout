@@ -8,8 +8,7 @@ Adzuna and InfoJobs, which have hard limits, rotate through the keyword list day
 keyword is covered within their limits. After this session, keyword order in `config.yaml` no
 longer decides what gets searched (except the rotation start point).
 
-Not in scope: making failing sources work, incl. the Indeed parameter fix and the Careerjet/InfoJobs
-investigation (E20); new sources (E22); incremental fetching (E24);
+Not in scope: making failing sources work (E20); new sources (E22); incremental fetching (E24);
 pacing Adzuna under 25/minute (user declined for now).
 
 ## Setup steps
@@ -55,7 +54,7 @@ Verified 2026-09-24 from the code:
 | usajobs.py | 42 | first 3 | all |
 | careerjet.py | 44 | first 3 glued into one query | one query per keyword, all |
 | infojobs_api.py | 43–44 | first 3 two-word keywords | rotate 3 per run |
-| indeed_es.py / indeed_fr.py | 26–27 | first 1 | all, with a small `results_wanted` |
+| indeed_es.py / indeed_fr.py | 34–35 | first 1 | all, with a small `results_wanted` |
 | talent_com_fr.py | 52 | all glued into one query | one query per keyword |
 | apec_fr.py | 31, 50 | its own list `_APEC_KEYWORDS[:2]` | ask the user: switch to profile keywords? (Playwright, ~25 s per call) |
 | himalayas.py | 26–28 | all | no change |

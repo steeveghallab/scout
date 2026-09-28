@@ -73,6 +73,16 @@ class BaseSource:
   - `key` = `company_domain` if known, else `_norm(company_name)`
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
 
+## work_mode.py — full remote vs hybrid from the ad's words
+
+`work_mode(title, text, site_says_remote)` → `"remote"` (full remote: "Remote" in the title, or
+phrases such as "fully remote", "100% remote", "télétravail complet", "100% teletrabajo"),
+`"hybrid"` (partial home office: "home office", "hybrid", "télétravail", "teletrabajo", "híbrido"…)
+or, when the ad says neither, `"remote"` if the site flags the job remote, else `None`. A phrase
+right after "no / ni / sin / not / pas de / sans / kein / nicht" does not count. A hybrid job has
+`remote: False`, tag "hybrid", "(hybrid)" after its location, and is kept by the plugin's
+`_matches_profile` (`keep_hybrid`). Used by jobup_ch, jobs_ch, indeed_es, indeed_fr.
+
 ## browser.py — Playwright helper
 
 `fetch_rendered(url, wait_for=None, timeout=15000, dismiss_consent=True, wait_until="networkidle")`
@@ -210,8 +220,8 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 
 | Plugin | Status | ~Count | Notes |
 |---|---|---|---|
-| indeed_es.py | **OK** | 123 | python-jobspy; `country_indeed="SPAIN"`, `is_remote=True`, `hours_old=72` |
-| indeed_fr.py | **OK** | 21 | python-jobspy; `country_indeed="FRANCE"`, same params |
+| indeed_es.py | **OK** | 53 (saved 278-job result) | python-jobspy; `country_indeed="SPAIN"`, `hours_old=72` (all jobs of the last 72 h; JobSpy ignores `is_remote` for Indeed when `hours_old` is set). Work mode from the ad's words (`work_mode.py`, site flag = JobSpy `is_remote`): kept = Barcelona, remote, hybrid. First keyword only |
+| indeed_fr.py | **OK** | 12 ("Product Owner", 15 wanted, small test: 8 remote, 4 hybrid) | python-jobspy; `country_indeed="FRANCE"`, `is_remote=True`, no date limit (remote jobs only). Indeed's remote flag includes hybrid ads ("télétravail 2 jours / semaine"): work mode from the ad's words (`work_mode.py`). First keyword only |
 | glassdoor.py | **OK** | 25 | requests+BS4; `li[data-jobid]` cards; `remoteWorkType=1`; `tldp=1` cookie (US locale) |
 | jobspresso.py | **OK** | 20 | WP Job Manager; `li.job_listing`; remote=True |
 | nodesk.py | **OK** | 49 | `li.bt` cards; remote=True; salary from "$XK–$YK" text |
@@ -228,7 +238,7 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland |
 | wellfound.py | **OK** | 85 (2 pages, small test) | Playwright; `/role/r/product-manager?remote=true&page=N` (~40 per page, ~7 s per page); jobs read from the page's `__NEXT_DATA__` Apollo cache (`JobListingSearchResult` + company from `StartupResult.highlightedJobListings`): `remote`, full description, `acceptedRemoteLocationNames` → `location` "Remote: <countries> (<cities>)", compensation, `liveStartAt` date. Job pages answer 403 to plain requests and are not loaded. Some live listings are years old |
 | jobs_ch.py | **OK** | 6 ("Manager", 1 page, small test) | Same platform as jobup.ch: jobup_ch's class with the jobs.ch addresses (`job-search-api.jobs.ch/search`, `/en/vacancies/detail/<id>/`); same search, `JobPosting` job-page data and full remote / hybrid rule. 20 job pages: 16 s |
-| jobup_ch.py | **OK** | 10 (3 keywords, 1 page, small test) | The site's search service `job-search-api.jobup.ch/search?query=<kw>&page=N` (one search per profile keyword, 20 per page); one `requests.Session` with `%20` spaces (a `+` search redirects in a loop without cookies). No remote filter exists (`onlyremote` does nothing). Each job page's `JobPosting` JSON-LD gives description, benefits, salary, date; loaded in `fetch()` because the keep filter needs it; kept jobs' page data reused. Work mode from the ad's words: full remote → `remote: True`; partial home office → tag "hybrid", location "<city>, Switzerland (hybrid)", `remote: False`, still kept (own `_matches_profile`); nothing said → dropped. 57 job pages: 33 s, 0 × 403 |
+| jobup_ch.py | **OK** | 10 (3 keywords, 1 page, small test) | The site's search service `job-search-api.jobup.ch/search?query=<kw>&page=N` (one search per profile keyword, 20 per page); one `requests.Session` with `%20` spaces (a `+` search redirects in a loop without cookies). No remote filter exists (`onlyremote` does nothing). Each job page's `JobPosting` JSON-LD gives description, benefits, salary, date; loaded in `fetch()` because the keep filter needs it; kept jobs' page data reused. Work mode from the ad's words (`work_mode.py`, site flag = `jobLocationType` TELECOMMUTE); nothing said → dropped. 57 job pages: 33 s, 0 × 403 |
 | remote_es_list.py | **OK** | 22 | Public JSON API `/api/jobs?page=N`; client-side keyword filter |
 | talent_com_fr.py | **OK** | 20 | `data-job-id` cards; `[class*="JobCard_title/company/location"]` (class prefix stable, hash suffix may change). `l=` only filters on French city names (Barcelona is ignored); the site has no remote filter — remote is set from title/location text. 0 kept for a Barcelona/Remote profile is common |
 | kairosds.py | **OK** | 11 | Single company (Kairós DS); `div.kt-widget4__info`; es |

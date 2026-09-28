@@ -1,10 +1,18 @@
-"""indeed_fr — JobSpy-based fetcher for Indeed France. No browser required."""
+"""indeed_fr — JobSpy-based fetcher for Indeed France. No browser required.
+
+Remote jobs only (`is_remote=True`), no date limit: JobSpy drops `is_remote` for Indeed whenever
+`hours_old` is set, and French on-site jobs are all dropped by the keep filter anyway.
+Indeed's remote flag includes hybrid jobs: work mode from the ad's own words
+(`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
+"(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag.
+"""
 
 import math
 import re
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.work_mode import keep_hybrid, work_mode
 
 SOURCE_NAME = "indeed_fr"
 SOURCE_TIER = "experimental"
@@ -34,7 +42,6 @@ class IndeedFrSource(BaseSource):
                 country_indeed="FRANCE",
                 results_wanted=self.max_pages * 15,
                 is_remote=True,
-                hours_old=72,
             )
         except Exception as e:
             print(f"  WARN [{SOURCE_NAME}]: JobSpy error — {e}")
@@ -44,11 +51,14 @@ class IndeedFrSource(BaseSource):
         self._save_cache(raw_list)
         return raw_list
 
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized)
+
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title") or ""
         company = raw.get("company") or ""
         location = raw.get("location") or "France"
-        remote = bool(raw.get("is_remote")) or bool(_REMOTE_RE.search(location)) or bool(_REMOTE_RE.search(title))
         url = raw.get("job_url") or ""
 
         salary_min = raw.get("min_amount")
@@ -65,6 +75,12 @@ class IndeedFrSource(BaseSource):
 
         contact_email = _first_email(raw.get("emails"))
 
+        site_says_remote = bool(raw.get("is_remote")) or bool(_REMOTE_RE.search(location))
+        mode = work_mode(title, desc_raw, site_says_remote)
+        remote = mode == "remote"
+        if mode == "hybrid":
+            location += " (hybrid)"
+
         return {
             "source": SOURCE_NAME,
             "external_id": url,
@@ -80,7 +96,7 @@ class IndeedFrSource(BaseSource):
             "posting_language": "fr",
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [mode] if mode else [],
             "description": description,
             "apply_url": url,
             "contact_email": contact_email,
