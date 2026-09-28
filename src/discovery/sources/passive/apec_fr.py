@@ -52,7 +52,9 @@ class ApecFrSource(BaseSource):
                     url = _SEARCH_URL.format(
                         keyword=keyword.replace(" ", "+"), page=page
                     )
-                    html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=25000)
+                    html = fetch_rendered(
+                        url, wait_for=_WAIT_SEL, timeout=25000, wait_until="domcontentloaded"
+                    )
                     soup = BeautifulSoup(html, "lxml")
 
                     links = soup.find_all("a", href=lambda h: h and "/detail-offre/" in h)

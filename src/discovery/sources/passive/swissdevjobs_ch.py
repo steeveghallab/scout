@@ -1,8 +1,10 @@
 """SwissDevJobs — Playwright browser plugin.
 
-After render: extracts from LD+JSON ItemList (15 items/page).
-Same site architecture as germantechjobs_de (same operator).
-Pagination: /jobs?page=N (no /all/all needed here)
+Reads the remote-only listing `/jobs/all/remote`, which shows every current remote job on one
+page (no paging, nothing more loads on scroll). The all-jobs listing `/jobs` ignores `?page=N`
+(it returns page 1 again) and its jobs are Swiss on-site roles the keep filter drops anyway.
+After render: LD+JSON ItemList + `data-test="card-body"` cards. The listing also holds a
+"Job Alert" advert card, which is skipped. Same site architecture as germantechjobs_de.
 """
 
 import json
@@ -20,7 +22,14 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://swissdevjobs.ch"
-_LISTING_URL = f"{_BASE_URL}/jobs"
+_LISTING_URL = f"{_BASE_URL}/jobs/all/remote"
+
+
+def _is_advert(record: dict) -> bool:
+    """The "Job Alert" card ("Haven't found your dream IT job yet?") is not a job; in the LD+JSON
+    list it is `/jobs/-Newsletter-Teaser`."""
+    url = record.get("_url", "").lower()
+    return "newsletter-teaser" in url or "job alert" in (record.get("_html") or "").lower()
 
 
 class SwissDevJobsSource(BaseSource):
@@ -34,58 +43,49 @@ class SwissDevJobsSource(BaseSource):
         seen = set()
 
         try:
-            for page in range(1, self.max_pages + 1):
-                url = f"{_LISTING_URL}?page={page}" if page > 1 else _LISTING_URL
-                html = fetch_rendered(url, timeout=25000)
-                soup = BeautifulSoup(html, "lxml")
+            html = fetch_rendered(_LISTING_URL, timeout=25000)
+            soup = BeautifulSoup(html, "lxml")
 
-                # Primary: LD+JSON ItemList
-                page_records = []
-                for s in soup.find_all("script", type="application/ld+json"):
-                    try:
-                        data = json.loads(s.string or "{}")
-                        if data.get("@type") == "ItemList":
-                            for item in data.get("itemListElement", []):
-                                job_url = item.get("url", "")
-                                if not job_url or job_url in seen:
-                                    continue
-                                seen.add(job_url)
-                                page_records.append({"_url": job_url, "_page": page})
-                    except Exception:
+            # Primary: LD+JSON ItemList
+            for s in soup.find_all("script", type="application/ld+json"):
+                try:
+                    data = json.loads(s.string or "{}")
+                    if data.get("@type") == "ItemList":
+                        for item in data.get("itemListElement", []):
+                            job_url = item.get("url", "")
+                            if not job_url or job_url in seen:
+                                continue
+                            seen.add(job_url)
+                            records.append({"_url": job_url})
+                except Exception:
+                    continue
+
+            # Match LD+JSON urls to whole DOM cards: data-test="card-body" is the card container
+            # (each card has two anchors with the same href; an anchor's parent is only a slice
+            # of the card). Same markup as germantechjobs_de.py.
+            wrapper = soup.select_one("div#job-postings-inner-wrapper")
+            if wrapper:
+                card_map = {}
+                for card in wrapper.find_all(attrs={"data-test": "card-body"}):
+                    a = card.find("a", href=re.compile(r"/jobs/\w"))
+                    if not a:
                         continue
+                    href = a.get("href", "")
+                    full = (_BASE_URL + href) if href.startswith("/") else href
+                    if full and not re.search(r"/jobs/(C\+\+|dot|Data|Golang|Java|Python|React|Angular|Vue|Swift|Kotlin|PHP|Ruby|Rust|Scala|all)", full):
+                        card_map[full] = str(card)
 
-                # Match LD+JSON urls to whole DOM cards (data-test="card-body" is the
-                # stable card container — each card has TWO anchors sharing the same
-                # href, one wrapping the logo, one wrapping just the title; taking
-                # either anchor's `.parent` grabs only a slice of the card, not the
-                # full title+company+salary+address+tags block. Select the card
-                # container itself instead — same fix as germantechjobs_de.py, same
-                # site operator, same markup, verified live 2026-09-11.)
-                wrapper = soup.select_one("div#job-postings-inner-wrapper")
-                if wrapper:
-                    card_map = {}
-                    for card in wrapper.find_all(attrs={"data-test": "card-body"}):
-                        a = card.find("a", href=re.compile(r"/jobs/\w"))
-                        if not a:
-                            continue
-                        href = a.get("href", "")
-                        full = (_BASE_URL + href) if href.startswith("/") else href
-                        if full and not re.search(r"/jobs/(C\+\+|dot|Data|Golang|Java|Python|React|Angular|Vue|Swift|Kotlin|PHP|Ruby|Rust|Scala|all)", full):
-                            card_map[full] = str(card)
+                if not records:
+                    for full, html_str in card_map.items():
+                        if full not in seen:
+                            seen.add(full)
+                            records.append({"_url": full, "_html": html_str})
+                else:
+                    for r in records:
+                        if r["_url"] in card_map:
+                            r["_html"] = card_map[r["_url"]]
 
-                    if not page_records:
-                        for full, html_str in card_map.items():
-                            if full not in seen:
-                                seen.add(full)
-                                page_records.append({"_url": full, "_html": html_str, "_page": page})
-                    else:
-                        for r in page_records:
-                            if r["_url"] in card_map:
-                                r["_html"] = card_map[r["_url"]]
-
-                records.extend(page_records)
-                if not page_records:
-                    break
+            records = [r for r in records if not _is_advert(r)]
 
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")

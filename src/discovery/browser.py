@@ -1,6 +1,8 @@
 """Shared browser helper for NEEDS_BROWSER plugins."""
 
 _CONSENT_SELECTORS = [
+    # Didomi (apec_fr)
+    "#didomi-notice-agree-button",
     # Axeptio (wttj) — "OK for me" / "Accept all" button (appears async after page load)
     "#axeptio_btn_acceptAll",
     ".axeptio_btn_acceptAll",
