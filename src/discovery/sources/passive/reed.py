@@ -34,6 +34,8 @@ NEEDS_BROWSER = False
 _BASE_URL = "https://www.reed.co.uk"
 _JOBS_PATH = "/jobs/{slug}"
 _PAGE_SIZE = 25
+_SALARY_PERIOD = {5: "per year", 2: "per day", 1: "per hour"}  # checked against the job pages
+_HIDDEN_SALARY = {16: "Salary negotiable", 64: "Competitive salary"}  # amounts not shown on the site
 
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -109,13 +111,20 @@ class ReedSource(BaseSource):
         working_option = detail.get("workingOption")
         is_remote = working_option == "remote"
 
-        salary_min = detail.get("salaryFrom")
-        salary_max = detail.get("salaryTo")
-        try:
-            salary_min = float(salary_min) if salary_min is not None else None
-            salary_max = float(salary_max) if salary_max is not None else None
-        except (ValueError, TypeError):
-            salary_min = salary_max = None
+        # Scout's salary fields are yearly. Reed's salaryType: 5 per year, 2 per day, 1 per hour.
+        # Some salaryDescription codes mean the site hides the amounts (_HIDDEN_SALARY).
+        salary_min = salary_max = None
+        salary_tag = None
+        low, high = detail.get("salaryFrom"), detail.get("salaryTo")
+        if detail.get("salaryDescription") in _HIDDEN_SALARY:
+            salary_tag = _HIDDEN_SALARY[detail["salaryDescription"]]
+        elif low or high:
+            period = _SALARY_PERIOD.get(detail.get("salaryType"))
+            if period == "per year":
+                salary_min, salary_max = low, high
+            else:
+                amount = "–".join(f"{v:g}" for v in dict.fromkeys(v for v in (low, high) if v))
+                salary_tag = f"GBP {amount} {period or 'salary type ' + str(detail.get('salaryType'))}"
 
         raw_url = raw.get("url", "")
         url = (_BASE_URL + raw_url) if raw_url.startswith("/") else raw_url
@@ -127,6 +136,8 @@ class ReedSource(BaseSource):
         tags = [working_option] if working_option else []
         if detail.get("eligibleUkOnly"):
             tags.append("UK only")
+        if salary_tag:
+            tags.append(salary_tag)
         if detail.get("isFullTime"):
             tags.append("Full-time")
         if detail.get("isPartTime"):
