@@ -1,18 +1,25 @@
-"""jobup_ch — LD+JSON parser.
+"""jobup_ch — jobup.ch (Switzerland) via the site's own search service.
 
-Each search page embeds a schema.org ItemList of JobPosting objects as
-application/ld+json. More stable than card-level HTML parsing.
-
-Probe 2026-09-18: no JSON API found (api.jobup.ch DNS dead, /api/v1 returns 404).
-LD+JSON ItemList confirmed on every search page: 20-22 items, pagination via ?page=N.
-identifier.value = UUID used as external_id. datePosted = ISO 8601 datetime.
-Description field in LD+JSON is a generic placeholder — detail page still needed.
+Search: `GET https://job-search-api.jobup.ch/search?query=<keyword>&page=N` (the service behind the
+site's search page; 20 jobs per page, `numPages`), one search per profile keyword, deduped by job id.
+The site has no working remote filter (`onlyremote=true` changes nothing).
+Each job's page `https://www.jobup.ch/en/jobs/detail/<id>/` carries a schema.org `JobPosting`
+JSON-LD: full description, `jobBenefits`, `baseSalary`, `employmentType`, `datePosted`,
+`jobLocationType`. Work mode from the ad's own words: **remote** (full remote — `jobLocationType`
+TELECOMMUTE, "Remote" in the title, or phrases such as "fully remote", "100% remote", "remote
+position") → `remote: True`; **hybrid** (partial home office — "home office", "remote work",
+"up to 50% remote", "hybrid", "télétravail") → `remote: False`, tag "hybrid", location
+"<city>, Switzerland (hybrid)", and still kept (this plugin's `_matches_profile`); anything else is
+an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
+are loaded in `fetch()`; a kept job's page data is saved in `raw_data["detail"]` and reused.
+jobup.ch redirects a search written with `+` for spaces to `%20`, which loops without cookies:
+all requests go through one `requests.Session` and encode spaces as `%20`.
 """
 
 import json
-import logging
-import time
+import re
 from datetime import date
+from urllib.parse import quote, urlencode
 
 import requests
 from bs4 import BeautifulSoup
@@ -21,10 +28,11 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "jobup_ch"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
+MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
-_SEARCH_URL = "https://www.jobup.ch/en/jobs/"
+_API_URL = "https://job-search-api.jobup.ch/search"
+_JOB_URL = "https://www.jobup.ch/en/jobs/detail/{id}/"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -32,107 +40,167 @@ _HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36"
     ),
     "Accept-Language": "en-US,en;q=0.9",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 }
+_API_HEADERS = {**_HEADERS, "Accept": "application/json",
+                "Origin": "https://www.jobup.ch", "Referer": "https://www.jobup.ch/"}
+# Work mode from the ad's own words. The bare word "remote" also means remote support, remote
+# sensing, etc., so only phrases about how the job is done count.
+# Full remote: the job can be done from anywhere / entirely remotely.
+_FULL_REMOTE_RE = re.compile(
+    r"\b(fully[\s-]remote|full[\s-]remote|100\s?%\s?remote|remote[\s-](?:first|only)"
+    r"|remote (?:position|role|job)|work(?:ing)?(?: remotely)? from anywhere|location\s*:\s*remote"
+    r"|t[ée]l[ée]travail (?:à )?100\s?%)", re.I)
+_REMOTE_TITLE_RE = re.compile(r"\bremote\b", re.I)
+# Partial: some home office / remote days, living in Switzerland (hybrid).
+_PARTIAL_RE = re.compile(
+    r"\b(remote[\s-]?(?:work(?:ing)?|options?|possible|friendly|basis|days?)|work(?:ing)? remotely"
+    r"|\d+\s?%\s?remote|home[\s-]?office|homeoffice|work(?:ing)? from home|hybrid|hybride"
+    r"|t[ée]l[ée]travail|mobiles? arbeiten)\b", re.I)
 
 
-def _extract_ldjson_jobs(html: str) -> list[dict]:
-    """Extract JobPosting dicts from the ItemList LD+JSON block embedded in the page."""
-    soup = BeautifulSoup(html, "lxml")
-    jobs = []
-    for script in soup.find_all("script", type="application/ld+json"):
+def _work_mode(title: str, text: str, location_type) -> str | None:
+    """'remote' (full remote), 'hybrid' (partial home office) or None (nothing said)."""
+    if location_type == "TELECOMMUTE" or _REMOTE_TITLE_RE.search(title) or _FULL_REMOTE_RE.search(text):
+        return "remote"
+    if _PARTIAL_RE.search(text):
+        return "hybrid"
+    return None
+
+
+def _parse_job_page(html: str) -> dict:
+    """Fields from the job page's JobPosting JSON-LD (empty dict when there is none)."""
+    for script in BeautifulSoup(html, "lxml").find_all("script", type="application/ld+json"):
         try:
-            data = json.loads(script.string or "{}")
-        except Exception:
+            data = json.loads(script.string or "", strict=False)
+        except (json.JSONDecodeError, TypeError):
             continue
-        for item in (data if isinstance(data, list) else [data]):
-            if item.get("@type") != "ItemList":
-                continue
-            for elem in item.get("itemListElement", []):
-                jp = elem.get("item", {})
-                if jp.get("@type") != "JobPosting":
-                    continue
-                identifier = jp.get("identifier", {}) or {}
-                hiring_org = jp.get("hiringOrganization", {}) or {}
-                location_obj = jp.get("jobLocation", {}) or {}
-                address = location_obj.get("address", {}) or {}
-                raw_date = jp.get("datePosted", "")
-                jobs.append({
-                    "external_id": identifier.get("value", ""),
-                    "title": jp.get("title", ""),
-                    "company_name": hiring_org.get("name", ""),
-                    "url": jp.get("url", ""),
-                    "location": address.get("addressLocality", "") or "Switzerland",
-                    "date_posted": raw_date[:10] if raw_date else None,
-                })
-            break  # only one ItemList per page
-    return jobs
+        if not isinstance(data, dict) or data.get("@type") != "JobPosting":
+            continue
+        benefits = data.get("jobBenefits")
+        salary = data.get("baseSalary") or {}
+        value = salary.get("value") if isinstance(salary, dict) else {}
+        return {
+            "description": data.get("description"),
+            "benefits": benefits if isinstance(benefits, str) else ", ".join(benefits or []),
+            "employment_type": data.get("employmentType"),
+            "location_type": data.get("jobLocationType"),
+            "date_posted": data.get("datePosted"),
+            "salary": {"currency": salary.get("currency"), "min": (value or {}).get("minValue"),
+                       "max": (value or {}).get("maxValue"), "unit": (value or {}).get("unitText")}
+                      if isinstance(salary, dict) else {},
+        }
+    return {}
 
 
 class JobupChSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._session = requests.Session()
+        self._detail_cache: dict[str, dict] = {}
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
         if cached is not None:
             return cached
 
-        keywords = " ".join(profile.get("keywords", ["product manager"]))
-        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
-        records = []
+        keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
+        records, seen, complete = [], set(), True
+        for kw in keywords:
+            for page in range(1, self.max_pages + 1):
+                url = _API_URL + "?" + urlencode({"query": kw, "page": page}, quote_via=quote)
+                try:
+                    resp = self._session.get(url, headers=_API_HEADERS, timeout=self.timeout_api)
+                    resp.raise_for_status()
+                    data = resp.json()
+                except (requests.RequestException, ValueError) as exc:
+                    print(f"  WARN [{SOURCE_NAME} {kw!r} p{page}]: {exc} — keeping what was fetched, not cached")
+                    complete = False
+                    break
+                new = [d for d in data.get("documents", []) if d.get("id") and d["id"] not in seen]
+                for d in new:
+                    seen.add(d["id"])
+                    d["_url"] = _JOB_URL.format(id=d["id"])
+                    d["_detail"] = self._detail(d["_url"])
+                    records.append(d)
+                if not new or page >= data.get("numPages", 0):
+                    break
+            else:
+                print(f"  WARN [{SOURCE_NAME} {kw!r}]: stopped at the page ceiling "
+                      f"(network.max_pages_per_source={self.max_pages})")
 
-        for page in range(1, self.max_pages + 1):
-            try:
-                resp = requests.get(
-                    _SEARCH_URL,
-                    params={"term": keywords, "onlyremote": "true", "page": page},
-                    headers=_HEADERS,
-                    timeout=self.timeout_scraper,
-                )
-            except requests.exceptions.Timeout:
-                logging.warning("jobup_ch: timeout on page %d", page)
-                break
-
-            if resp.status_code in (403, 404, 429):
-                logging.warning("jobup_ch: HTTP %d on page %d", resp.status_code, page)
-                break
-            resp.raise_for_status()
-
-            page_jobs = _extract_ldjson_jobs(resp.text)
-            if not page_jobs:
-                break
-
-            records.extend(page_jobs)
-
-            if page < self.max_pages:
-                time.sleep(scraper_delay)
-
-        self._save_cache(records)
+        if complete:
+            self._save_cache(records)
         return records
 
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """Also keep hybrid jobs (partial home office in Switzerland): not remote, kept on purpose."""
+        return super()._matches_profile(normalized, profile) or "hybrid" in (normalized.get("tags") or [])
+
+    def _detail(self, url: str) -> dict:
+        """The job page's JobPosting data: reused when saved on an earlier run, else loaded once."""
+        known = (self._known_job(url) or {}).get("detail")
+        if known:
+            self._count_detail(reused=True)
+            return known
+        if url in self._detail_cache:
+            return self._detail_cache[url]
+        try:
+            resp = self._session.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            detail = _parse_job_page(resp.text)
+        except requests.RequestException as exc:
+            print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+            detail = {}
+        self._detail_cache[url] = detail
+        self._count_detail(reused=False)
+        return detail
+
     def normalize(self, raw: dict) -> dict:
+        detail = raw.get("_detail") or {}
         title = raw.get("title", "")
-        location = raw.get("location") or "Switzerland"
-        url = raw.get("url") or ""
+        description = self._clean_description(detail.get("description") or "") or ""
+        mode = _work_mode(title, description + " " + (detail.get("benefits") or ""), detail.get("location_type"))
+        remote = mode == "remote"
+
+        city = raw.get("place") or next((l.get("city") for l in raw.get("locations") or [] if l.get("city")), "")
+        location = ", ".join(p for p in (city, "Switzerland") if p)
+        if mode == "hybrid":
+            location += " (hybrid)"
+
+        salary_min = salary_max = salary_currency = None
+        sal = detail.get("salary") or {}
+        if (sal.get("min") or sal.get("max")) and (sal.get("unit") or "").upper() == "YEAR":
+            salary_min, salary_max, salary_currency = sal.get("min"), sal.get("max"), sal.get("currency")
+
+        tags = [mode] if mode else []
+        if isinstance(detail.get("employment_type"), str):
+            tags.append(detail["employment_type"])
+        grades = raw.get("employmentGrades") or []
+        if grades:
+            tags.append(f"{grades[-1]}%")
+        date_posted = (detail.get("date_posted") or raw.get("initialPublicationDate") or "")[:10] or None
+
         return {
             "source": SOURCE_NAME,
-            "external_id": raw.get("external_id", ""),
+            "external_id": raw.get("id", ""),
             "title": title,
-            "company_name": raw.get("company_name") or "",
+            "company_name": (raw.get("company") or {}).get("name", ""),
             "company_domain": None,
-            "url": url,
+            "url": raw.get("_url", ""),
             "location": location,
-            "remote": True,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
-            "posting_language": self._detect_language(title),
-            "date_posted": raw.get("date_posted"),
+            "remote": remote,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
+            "posting_language": self._detect_language(title + " " + description),
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "description": self._fetch_description(url),
+            "tags": tags,
+            "description": description or None,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**{k: v for k, v in raw.items() if k != "_detail"}, "detail": detail},
         }
