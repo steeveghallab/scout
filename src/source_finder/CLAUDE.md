@@ -1,12 +1,8 @@
 # src/source_finder — Source Discovery Agent
 
-<!-- Renamed from src/sources/ to avoid confusion with src/discovery/sources/ (the actual plugins). -->
-
-
-> **STATUS: DEFERRED — not in v1.** Designed, not built. Not wired to the CLI, not in the default
-> folder walk, and `anthropic` must stay out of `requirements.txt` until this ships. The spec
-> below is retained for whenever it is picked up. Do not implement `discover.py` without
-> re-confirming the approach first.
+> **STATUS: DEFERRED — not in v1.** Designed, not built, not wired to anything. `anthropic` stays
+> out of `requirements.txt` until this ships. Do not implement `discover.py` without re-confirming
+> the approach first.
 
 ## Files
 

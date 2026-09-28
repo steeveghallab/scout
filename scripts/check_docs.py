@@ -2,12 +2,9 @@
 """
 scripts/check_docs.py — deterministic documentation consistency checker.
 
-No LLM, no network — pure filesystem/regex checks. Built 2026-09-13 after a full manual
-documentation reorg needed 6 rounds of agent-based audits to catch stale counts, dangling
-cross-references, and leftover rows for deleted files. Those are all mechanically checkable,
-so this script catches them automatically instead of relying on someone remembering to run
-a manual audit. It does NOT replace `.claude/commands/check-structure.md` (the deep semantic
-audit) — this is the fast, cheap, always-on floor; that's the periodic deep dive.
+No LLM, no network — pure filesystem/regex checks for stale counts, dangling cross-references
+and leftover rows for deleted files. It does not judge whether prose is accurate; that is
+`.claude/commands/check-structure.md`.
 
 Usage:
     python scripts/check_docs.py            # run all checks, print report
@@ -27,7 +24,6 @@ ACTIVE_DIR = ROOT / "src" / "discovery" / "sources" / "active"
 ROOT_CLAUDE = ROOT / "CLAUDE.md"
 DISCOVERY_CLAUDE = ROOT / "src" / "discovery" / "CLAUDE.md"
 DEAD_SOURCES = ROOT / "docs" / "dead-sources.md"
-PLUGIN_HISTORY_ARCHIVE = ROOT / "docs" / "source-research" / "plugin-history-archive.md"
 
 findings: list[str] = []
 
@@ -68,7 +64,6 @@ def check_cross_references():
     multiple different docs with their own §-refs in different places."""
     targets = {
         "docs/dead-sources.md": real_headings(DEAD_SOURCES),
-        "docs/source-research/plugin-history-archive.md": real_headings(PLUGIN_HISTORY_ARCHIVE),
     }
     claude_files = list(ROOT.rglob("CLAUDE.md"))
     for cf in claude_files:

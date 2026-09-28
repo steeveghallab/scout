@@ -21,7 +21,7 @@ failing sources (E20).
 
 ## Exact behaviour
 
-1. **Probe** with a script `scripts/archive/probe_e22.py` (committed, as earlier probes): for
+1. **Probe** with a one-off script `scripts/probe_e22.py` (not committed; delete it after the session): for
    `linkedin`, `google`, `glassdoor`, 1–2 profile keywords, `results_wanted=10`, `hours_old=48`,
    location "Barcelona" and a remote search. Record: count, description present, errors, seconds.
 2. **Present results** to the user in plain words, including that LinkedIn and Glassdoor restrict
@@ -88,6 +88,6 @@ Same record schema as `normalize()` today — no new fields.
 ## Reference
 
 ```
-python scripts/archive/probe_e22.py
+python scripts/probe_e22.py
 python scripts/run_jobs.py --source linkedin
 ```

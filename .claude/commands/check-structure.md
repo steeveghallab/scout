@@ -44,8 +44,7 @@ mismatch between the file and the table.
 Read `config/config.example.yaml`.
 Cross-reference every API key and setting referenced across all CLAUDE.md files.
 Flag any key mentioned in a CLAUDE.md that is absent from `config.example.yaml`, and vice versa.
-Also confirm the root `CLAUDE.md` "Build notes" section still matches reality — once a build-note
-item is done (e.g. `requirements.txt` pinned, `env.py` wired), it should move out of that section.
+Also confirm the root `CLAUDE.md` "Setup" section still matches reality.
 
 ## Step 5 — Check sub-CLAUDE.md completeness
 
@@ -84,7 +83,8 @@ PROPOSALS (<count>):
 ## Step 7 — Update CLAUDE.md files
 
 For any finding that is a clear factual fix (a file now exists that wasn't in the spec, a module was renamed, a new source was added):
-- Update the relevant CLAUDE.md automatically
+- Update the relevant CLAUDE.md automatically — current facts only: no dates, history or
+  explanation of how the fix was found
 - Note each update made in the report
 
 For anything that requires a decision (a proposal, a design question, an ambiguity):

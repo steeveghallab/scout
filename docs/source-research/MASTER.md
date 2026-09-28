@@ -1,6 +1,5 @@
 # Scout — Master job-source list
 
-_Consolidated from `spain.md` + `france.md` + `global-remote.md` (research 2026-09-06)._
 _For: Steeve Ghallab — Barcelona on-site/hybrid **or** remote-from-anywhere, ~€50k+ floor._
 _Roles: Product Operations Manager · Delivery Operations/Excellence · Senior Scrum Master · Agile Coach (team) · Continuous/Process Improvement (software/product)._
 

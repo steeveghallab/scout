@@ -1,9 +1,9 @@
 # Scout
 
-Personal Python tool for market research: finding job postings (passive track) and companies to
-target directly (active track). Storage is flat JSON files, checked into git so they sync between
-the user's two laptops. There is no unified `scout` CLI today; each track is run as a standalone
-script.
+Personal Python tool for a job search: finding job postings (passive track) and companies to
+target directly (active track). Collected data is flat JSON files, checked into git so they sync
+between the user's two laptops, plus a local SQLite database for pipeline stages. There is no
+`scout` CLI; each step is a standalone script.
 
 ---
 
@@ -80,7 +80,7 @@ python scripts/run_jobs.py --profile colombiana
 
 Run `run_jobs.py` then `consolidate_jobs.py` — that pair is the whole passive-track pipeline.
 The merge adds the daily files to `jobs_master.json`, then moves every daily file older than today
-into `data/raw_jobs/archived/<date>/`. If the master is ever damaged,
+into `data/raw_jobs/<profile>/archived/<date>/`. If the master is ever damaged,
 `python scripts/consolidate_jobs.py --profile SG --rebuild` recreates it from the archive.
 `data/raw_jobs/<profile>/jobs_master.json` is the result you actually read.
 Each profile has its own folder, so profiles never mix.
@@ -197,7 +197,7 @@ This will:
 
 | Flag | What it does |
 |---|---|
-| `--profile SG` | Use the `SG` profile (passive track only; the default profile) |
+| `--profile <name>` | Required — the profile to run (a missing or unknown name lists the profiles that exist) |
 | `--source <name>` | Run one specific source only |
 | `--refresh` | Ignore cache, re-fetch everything |
 

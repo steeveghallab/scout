@@ -1,7 +1,4 @@
-# Scout — source feasibility (consolidated)
-
-_Built from `_feasibility_apis.md` (Agent A, complete) + `_log_ats_niche.md` + `_log_bcn_companies.md`
-(Agents B & C — stalled part-way; logs preserved). Verification pass 2026-09-06/07._
+# Scout — source feasibility
 
 ## Ease scale
 `E1` free API, no key · `E2` free API, free key/OAuth · `E3` free RSS, no auth ·

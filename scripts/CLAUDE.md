@@ -5,21 +5,16 @@ so collected data syncs between the user's two laptops via git. See root `CLAUDE
 
 ## check_docs.py — deterministic documentation consistency checker
 
-**Purpose:** catch the mechanically-checkable class of doc drift automatically — stale plugin
-counts, dangling `§`-heading cross-references to `docs/dead-sources.md`/
-`docs/source-research/plugin-history-archive.md`, leftover live status-table rows for deleted
-plugins, module folders missing a `CLAUDE.md`, plugins missing `SOURCE_NAME`/`SOURCE_TIER`, and
-`docs/update-checklist.md` referencing a file that doesn't exist. Pure stdlib, no network, no LLM
-— built 2026-09-13 after a manual reorg needed 6 rounds of agent audits to catch exactly this
-class of bug. Does not replace a semantic review (`/check-structure`) — it can't judge whether
-prose is still accurate, only whether counts and references resolve.
+**Purpose:** catch mechanically-checkable doc drift — stale plugin counts, dangling `§`-heading
+references to `docs/dead-sources.md`, live status-table rows for deleted plugins, module folders
+missing a `CLAUDE.md`, plugins missing `SOURCE_NAME`/`SOURCE_TIER`, and `docs/update-checklist.md`
+referencing a file that doesn't exist. Pure stdlib, no network. It cannot judge whether prose is
+accurate (`/check-structure` does that).
 
-- Run: `python scripts/check_docs.py` (prints findings, always exits 0) or
-  `python scripts/check_docs.py --strict` (exits 1 on any finding — what the pre-commit hook uses)
-- Wired into `.pre-commit-config.yaml` — runs automatically on every commit once
-  `pip install pre-commit && pre-commit install` has been run once per clone/laptop. All hooks
-  use `language: system` and invoke a bare `python` — assumes `python` (not `python3`) resolves
-  on PATH, true on both of the user's Windows laptops as of 2026-09-13.
+- Run: `python scripts/check_docs.py` (prints findings, exits 0) or `--strict` (exits 1 on any
+  finding — what the pre-commit hook uses)
+- Wired into `.pre-commit-config.yaml`; active once `pip install pre-commit && pre-commit install`
+  has been run on the laptop. Hooks use `language: system` and a bare `python` on PATH.
 
 ## block_secrets.py — pre-commit hook body
 
@@ -64,9 +59,7 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
 
 **Purpose:** run every active-track source plugin (`src/discovery/sources/active/*.py`) and
 upsert results into `data/raw_companies/<profile>/companies_master.json`, deduped by domain (when known)
-else normalized company name. See `src/discovery/sources/active/CLAUDE.md`
-and `docs/dead-sources.md` § "Resolved" for how the two current sources (licorne_society,
-frenchtech120) were found.
+else normalized company name. See `src/discovery/sources/active/CLAUDE.md`.
 
 - Run: `python scripts/run_companies.py --profile SG [--source <name>] [--refresh]` (`--profile` is required)
 - No daily-file + consolidate step like `run_jobs.py` — active sources are slow-changing
@@ -189,23 +182,11 @@ step that knows a profile gets `--profile`.
 ---
 
 Helper scripts run on their own (`python scripts/<name>.py`), depend only on `requests` +
-`PyYAML` (+ stdlib unless noted per-script above), and are **never imported by `src/`**. If the
-`scout` CLI later needs one, it can graduate into a subcommand.
+`PyYAML` (+ stdlib unless noted per-script above), and are **never imported by `src/`**.
 
 ---
 
-## archive/ — session probe scripts
-
-`scripts/archive/` holds one-off probe scripts used to check source reachability before building
-plugins, and their captured output. Named `probe_e<N>[a-z].py` where N is the session number
-(e.g. `probe_e12.py`, `probe_e12b.py`, `probe_browser.py`).
-
-Moved from `scripts/` root to `scripts/archive/` after E14 structure check — still committed as
-reference material and audit trail; do not delete.
-
----
-
-## check_sources.py — source feasibility prober  *(built — verified against the actual file 2026-09-12, matches this spec)*
+## check_sources.py — source feasibility prober
 
 **Purpose:** for each candidate job source, do ONE lightweight request and classify how hard
 it is to consume. **Feasibility only — it must never harvest job listings.**
