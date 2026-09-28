@@ -65,23 +65,22 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
             page.goto(url, wait_until=wait_until, timeout=timeout)
 
             if dismiss_consent:
-                # Try each selector — give each up to _CONSENT_WAIT_MS to appear,
-                # since consent widgets often load async after the page.
-                for sel in _CONSENT_SELECTORS:
+                # One wait for any known consent button (they load async after the page) — at most
+                # _CONSENT_WAIT_MS in total, not per selector, so a site without a banner costs 5 s.
+                try:
+                    page.wait_for_selector(", ".join(_CONSENT_SELECTORS), timeout=_CONSENT_WAIT_MS)
+                    # JavaScript click on the first selector present, to bypass viewport constraints
+                    page.evaluate(
+                        "sels => { for (const s of sels) { const el = document.querySelector(s);"
+                        " if (el) { el.click(); return; } } }",
+                        _CONSENT_SELECTORS,
+                    )
                     try:
-                        page.wait_for_selector(sel, timeout=_CONSENT_WAIT_MS)
-                        btn = page.locator(sel).first
-                        # Use JavaScript click to bypass viewport constraints
-                        page.evaluate(f"document.querySelector({sel!r})?.click()")
-                        try:
-                            page.wait_for_load_state("networkidle", timeout=8000)
-                        except PWTimeout:
-                            pass
-                        break
+                        page.wait_for_load_state("networkidle", timeout=8000)
                     except PWTimeout:
-                        continue
-                    except Exception:
-                        continue
+                        pass
+                except PWTimeout:
+                    pass
 
             if wait_for:
                 try:

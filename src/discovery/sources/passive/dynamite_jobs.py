@@ -1,17 +1,28 @@
-"""Dynamite Jobs — Playwright browser plugin.
+"""Dynamite Jobs — the site's own Algolia search index.
 
-NEEDS_BROWSER: React SPA. Jobs render as li.result-item elements.
-Job URL is in <h2 href="..."> (React component renders href on h2).
-All listings are remote by design.
+The listing page (`/remote-jobs`) is a React app that loads its jobs from Algolia (index
+`prod_jobs`). One browser page load captures the application id and the public search key from
+that request (they are not in the static JS files); then the index is queried directly with plain
+`requests`. Each hit carries everything: title, full description (`descriptionHTML`), company,
+`publishedAt`, `salary` (`type` hourly / monthly / yearly), `locationSlugs` (regions and country
+codes applicants may live in), `status` ("published" or "finished") and `flags`.
+
+Filter: `flags.isVisible:true` and `flags.isBlocked:false` (what the site shows), then
+`status == "published"` in code — `status` is not filterable in the index, and the listing page
+also mixes in finished jobs whose pages the site no longer serves. Hits with less than
+`_MIN_DESCRIPTION` characters of description are skipped: they are the site's internal test
+entries ("Pentest Probe Job", "ZZ Integration Test Job Host …").
+A search returns at most 1,000 hits, so two searches cover the index: jobs open to the US
+(`locationSlugs:US`) and all others (`locationSlugs:-US`). All listings are remote.
 """
 
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 
-from bs4 import BeautifulSoup
+import requests
 
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from discovery.browser import BrowserNotAvailableError
 
 SOURCE_NAME = "dynamite_jobs"
 SOURCE_TIER = "experimental"
@@ -19,7 +30,44 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://dynamitejobs.com"
-_JOBS_URL = f"{_BASE_URL}/remote-jobs"
+_LISTING_URL = f"{_BASE_URL}/remote-jobs"
+_INDEX = "prod_jobs"
+_MAX_HITS = 1000  # Algolia returns at most this many hits per search
+_VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
+_SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
+_MIN_DESCRIPTION = 20
+_REGIONS = {
+    "europe": "Europe", "latinamerica": "Latin America", "southamerica": "South America",
+    "northamerica": "North America", "asia": "Asia", "africa": "Africa", "oceania": "Oceania",
+    "australia": "Australia", "middleeast": "Middle East", "worldwide": "Worldwide",
+    "anywhere": "Anywhere",
+}
+_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+
+
+def _search_credentials(timeout_ms: int = 30000) -> tuple[str, str]:
+    """Load the listing page once and read the Algolia application id + search key from the
+    site's own search request."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise BrowserNotAvailableError("Playwright is not installed")
+    seen: dict = {}
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_context(user_agent=_UA).new_page()
+            page.on("request", lambda r: seen.setdefault("url", r.url)
+                    if "algolia.net" in r.url and "/queries" in r.url else None)
+            page.goto(_LISTING_URL, wait_until="domcontentloaded", timeout=timeout_ms)
+            page.wait_for_selector("li.result-item", timeout=timeout_ms)
+        finally:
+            browser.close()
+    params = dict(re.findall(r"x-algolia-(api-key|application-id)=([^&]+)", seen.get("url", "")))
+    if "application-id" not in params or "api-key" not in params:
+        raise RuntimeError("the listing page made no Algolia search request")
+    return params["application-id"], params["api-key"]
 
 
 class DynamiteJobsSource(BaseSource):
@@ -29,94 +77,91 @@ class DynamiteJobsSource(BaseSource):
         if cached is not None:
             return cached
 
-        records = []
-        seen = set()
-
         try:
-            for page in range(1, self.max_pages + 1):
-                url = f"{_JOBS_URL}?page={page}" if page > 1 else _JOBS_URL
-                html = fetch_rendered(url, timeout=25000)
-                soup = BeautifulSoup(html, "lxml")
-
-                items = soup.select("li.result-item")
-                if not items:
-                    break
-
-                page_count = 0
-                for item in items:
-                    # Job URL is on the h2 href attribute (React Link component)
-                    h2 = item.find("h2", href=True)
-                    if not h2:
-                        continue
-                    href = h2.get("href", "").strip()
-                    if not href or href in seen:
-                        continue
-                    seen.add(href)
-                    records.append({
-                        "_html": str(item),
-                        "_href": href,
-                        "_page": page,
-                    })
-                    page_count += 1
-
-                if page_count == 0:
-                    break
-
+            app_id, api_key = _search_credentials()
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
             return []
         except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
+            print(f"  WARN [{SOURCE_NAME}]: could not read the search key — {e}")
             return []
+
+        url = f"https://{app_id.lower()}-dsn.algolia.net/1/indexes/*/queries"
+        headers = {"X-Algolia-Application-Id": app_id, "X-Algolia-API-Key": api_key,
+                   "Content-Type": "application/json"}
+        records, seen = [], set()
+        for split in _SPLITS:
+            for page in range(self.max_pages):
+                body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
+                                      "page": page, "facetFilters": _VISIBLE + split}]}
+                try:
+                    resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
+                    resp.raise_for_status()
+                    result = resp.json()["results"][0]
+                except (requests.RequestException, KeyError, ValueError) as e:
+                    print(f"  WARN [{SOURCE_NAME} {split[0]} p{page}]: {e} — keeping what was fetched, not cached")
+                    return records
+                if page == 0 and result.get("nbHits", 0) > _MAX_HITS:
+                    print(f"  WARN [{SOURCE_NAME} {split[0]}]: {result['nbHits']} jobs, only the first "
+                          f"{_MAX_HITS} can be read — split this search further")
+                hits = [h for h in result.get("hits", []) if h.get("objectID") not in seen]
+                for h in hits:
+                    seen.add(h.get("objectID"))
+                    text = h.get("description") or h.get("descriptionHTML") or ""
+                    if h.get("status") == "published" and len(text.strip()) >= _MIN_DESCRIPTION:
+                        records.append(h)
+                if not hits or page + 1 >= result.get("nbPages", 0):
+                    break
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
-        soup = BeautifulSoup(raw.get("_html", ""), "lxml")
-        href = raw.get("_href", "")
+        company = raw.get("company") or {}
+        slug = raw.get("slug") or raw.get("objectID", "")
+        username = company.get("username") or ""
+        url = f"{_BASE_URL}/company/{username}/remote-job/{slug}" if username else f"{_BASE_URL}/{raw.get('path', '')}"
 
-        # Title from h2 text
-        h2 = soup.find("h2")
-        title = h2.get_text(strip=True) if h2 else ""
+        places = [_REGIONS.get(s, s) for s in (raw.get("locationSlugs") or [])]
+        location = ("Remote: " + ", ".join(places)) if places else "Remote"
 
-        # Company name: typically the second significant text block after the title
-        # Structure: h2(title) | company | contract + salary | location | tags
-        text_blocks = [t.strip() for t in soup.stripped_strings if len(t.strip()) > 2]
-        company = text_blocks[1] if len(text_blocks) > 1 else ""
+        # Scout's salary fields are yearly; other periods go into tags as text.
+        salary_min = salary_max = salary_currency = None
+        tags = []
+        job_type = ((raw.get("type") or {}).get("name") or {}).get("display")
+        if job_type:
+            tags.append(job_type)
+        sal = raw.get("salary") or {}
+        if sal.get("public") and (sal.get("from") or sal.get("to")):
+            if sal.get("type") == "yearly":
+                salary_min, salary_max, salary_currency = sal.get("from"), sal.get("to"), sal.get("currency")
+            else:
+                amount = "–".join(str(v) for v in (sal.get("from"), sal.get("to")) if v)
+                tags.append(f"{sal.get('currency') or ''} {amount} {sal.get('type') or ''}".strip())
+        tags += [s.get("name") for s in (raw.get("skills") or []) if isinstance(s, dict) and s.get("name")]
 
-        # Salary: match "$Xk" or "$X.Xk - $Xk" patterns
-        raw_text = soup.get_text(" ", strip=True)
-        sal_match = re.search(r"\$([\d,.]+k?)\s*(?:per month|-\s*\$([\d,.]+k?))", raw_text, re.I)
-        salary_text = sal_match.group(0) if sal_match else ""
-
-        # Location tags (e.g. "Latin America", "Europe", "United States")
-        location_parts = []
-        for t in text_blocks:
-            if re.search(r"America|Europe|Asia|Canada|United States|Mexico|Africa|Worldwide|Global|Anywhere", t, re.I):
-                location_parts.append(t)
-        location = ", ".join(location_parts[:3]) or "Remote"
-
-        url = (_BASE_URL + href) if href.startswith("/") else href
-        external_id = href.rstrip("/").split("/")[-1]
+        published = raw.get("publishedAt")
+        date_posted = (datetime.fromtimestamp(published / 1000, tz=timezone.utc).date().isoformat()
+                       if isinstance(published, (int, float)) else None)
+        title = raw.get("title", "")
 
         return {
             "source": SOURCE_NAME,
-            "external_id": external_id,
+            "external_id": slug,
             "title": title,
-            "company_name": company,
+            "company_name": company.get("name", ""),
             "company_domain": None,
             "url": url,
             "location": location,
             "remote": True,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": None,
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "description": self._fetch_description(url),
+            "tags": tags,
+            "description": self._clean_description(raw.get("descriptionHTML") or raw.get("description") or ""),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

@@ -73,6 +73,14 @@ class BaseSource:
   - `key` = `company_domain` if known, else `_norm(company_name)`
   - if the source exposes a stable posting id, append `"|" + SOURCE_NAME + ":" + external_id`
 
+## browser.py — Playwright helper
+
+`fetch_rendered(url, wait_for=None, timeout=15000, dismiss_consent=True, wait_until="networkidle")`
+launches Chromium, loads the page, then waits once — at most 5 s in total — for any button in
+`_CONSENT_SELECTORS` (Didomi, Axeptio, Cookiebot, OneTrust, generic "accept all") and clicks the
+first one present. Use `wait_until="domcontentloaded"` + `wait_for=<selector>` on sites that keep
+background connections open (they never reach network-idle).
+
 ## Last-run day and spend (optional, per source)
 
 `BaseSource` has three attributes `run_jobs.py` uses: `since_date` (set before `run()`: the day of this
@@ -214,7 +222,7 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | collective_work.py | **OK** | 2 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 0–4 | Playwright; `page.goto(wait_until="domcontentloaded")`; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` (first 2, 2 pages each) |
 | fourday_week.py | **OK** | 215 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted`; `is_expired` filter; one detail page per job with `DETAIL_DELAY_SECONDS = 1.0` (the site answers 429 to fast requests); cold run ~400 s |
-| dynamite_jobs.py | **TIMEOUT** | — | Playwright (server HTML has no job content), default `wait_until="networkidle"`; `li.result-item`; `h2[href]`; remote=True; job pages loaded with plain `requests`. A cold run has not finished within the time limit (E20) |
+| dynamite_jobs.py | **OK** | 1,044 (all open jobs) | The site's Algolia index `prod_jobs`: one browser load of `/remote-jobs` reads the app id + public search key from the site's own request (not in the static JS), then plain `requests`. Filter `flags.isVisible:true`, `flags.isBlocked:false`, then `status == "published"` in code (drops finished jobs; `status` is not filterable). Max 1,000 hits per search → two searches, `locationSlugs:US` / `locationSlugs:-US` (warns if either passes 1,000). Hits with < 20 characters of description (internal test entries) are skipped. `location` = "Remote: " + regions/countries allowed; hourly/monthly salary in `tags`, yearly in the salary fields; skills in `tags`. ~20 s per run |
 | lennys_jobs.py | **OK** | 4 | Playwright; links out to the original ATS pages |
 | germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices) |
 | swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland |
