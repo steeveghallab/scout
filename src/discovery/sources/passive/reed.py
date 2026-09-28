@@ -1,17 +1,21 @@
 """Reed — UK's largest job board.
 
 Public website scraper via __NEXT_DATA__ — no API key required.
-Replaced Official API (key-gated) with __NEXT_DATA__ scraper — 2026-09-14.
 
 Reed is a Next.js site. Search result pages embed full job data in a
 <script id="__NEXT_DATA__"> tag at props.pageProps.searchResults.jobs.
 25 jobs per page; pageno param (1-indexed) advances through results.
-All results are from a remote=true filtered search, so remote=True for all.
+Search: `/jobs/<keyword>-jobs?keywords=<keyword>&workingOption=remote` (Reed ignores `remote=true`).
+Each job's `workingOption` is `remote`, `hybrid` or `onSite`; `remote` is set from it.
+`eligibleUkOnly` (remote but UK-based only) is added to `tags`.
 
-Description: the search-results payload only has jobDescriptionSnippet (truncated).
-Full HTML body is available with one extra request per kept job, from the job's own
-detail page — also a Next.js page, at props.pageProps.consolidatedJobDetails.jobDetails.description
-(found 2026-09-15, fixing the previously-documented snippet-only limitation).
+Description: the search-results payload only has jobDescriptionSnippet (truncated). The full
+HTML body is on the job's own page, also a Next.js page, at
+props.pageProps.consolidatedJobDetails.jobDetails.description. It is loaded through
+`BaseSource._fetch_description` (this plugin overrides `_fetch_description_uncached`), so a job
+page is not loaded during the keep/drop pass, never twice in a run, and not at all when the job's
+full description was saved on an earlier run. When a job page fails, the snippet is stored and
+the job is marked `raw_data["detail"]["snippet_only"]`; such a job's page is tried again next run.
 """
 
 import json
@@ -60,7 +64,8 @@ class ReedSource(BaseSource):
                 try:
                     resp = requests.get(
                         f"{_BASE_URL}{_JOBS_PATH.format(slug=slug)}",
-                        params={"remote": "true", "pageno": str(page)},
+                        params={"keywords": keyword.lower(), "workingOption": "remote",
+                                "pageno": str(page)},
                         headers=_HEADERS,
                         timeout=self.timeout_scraper,
                     )
@@ -79,14 +84,12 @@ class ReedSource(BaseSource):
                     jobs = search.get("jobs", []) + search.get("promotedJobs", [])
                     if not jobs:
                         break
-                    new = [
-                        j for j in jobs
-                        if str(j.get("jobDetail", {}).get("jobId", "")) not in seen_ids
-                    ]
-                    seen_ids.update(
-                        str(j.get("jobDetail", {}).get("jobId", "")) for j in new
-                    )
-                    records.extend(new)
+                    # A promoted job can also appear in the normal results of the same page
+                    for j in jobs:
+                        job_id = str(j.get("jobDetail", {}).get("jobId", ""))
+                        if job_id and job_id not in seen_ids:
+                            seen_ids.add(job_id)
+                            records.append(j)
                     total = search.get("count", 0)
                     if page * _PAGE_SIZE >= total:
                         break
@@ -103,8 +106,8 @@ class ReedSource(BaseSource):
         location_str = detail.get("displayLocationName", "")
         snippet = detail.get("jobDescriptionSnippet", "")
 
-        # All results are from a remote=true filtered search
-        is_remote = True
+        working_option = detail.get("workingOption")
+        is_remote = working_option == "remote"
 
         salary_min = detail.get("salaryFrom")
         salary_max = detail.get("salaryTo")
@@ -121,7 +124,9 @@ class ReedSource(BaseSource):
             (detail.get("dateCreated") or detail.get("displayDate") or "")[:10] or None
         )
 
-        tags = []
+        tags = [working_option] if working_option else []
+        if detail.get("eligibleUkOnly"):
+            tags.append("UK only")
         if detail.get("isFullTime"):
             tags.append("Full-time")
         if detail.get("isPartTime"):
@@ -129,7 +134,10 @@ class ReedSource(BaseSource):
         if detail.get("taxonomyLevel2"):
             tags.append(detail["taxonomyLevel2"])
 
-        description = self._fetch_full_description(url) or self._clean_description(snippet)
+        description = self._fetch_description(url)
+        snippet_only = not description
+        if snippet_only:
+            description = self._clean_description(snippet)
 
         return {
             "source": SOURCE_NAME,
@@ -152,13 +160,19 @@ class ReedSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": {"snippet_only": True}} if snippet_only else raw,
         }
 
-    def _fetch_full_description(self, url: str) -> str | None:
-        """Fetch the job's own detail page and pull the full HTML description out of its
-        __NEXT_DATA__ blob. Falls back to the search-result snippet (in normalize()) on
-        any failure — same soft-fail contract as the generic _fetch_description()."""
+    def _known_description(self, url: str) -> str | None:
+        """A job saved with only the search snippet (its page failed) is not reused, so the job
+        page is tried again."""
+        if ((self._known_job(url) or {}).get("detail") or {}).get("snippet_only"):
+            return None
+        return super()._known_description(url)
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        """Load the job's own page and pull the full HTML description out of its __NEXT_DATA__
+        blob. normalize() falls back to the search-result snippet on any failure."""
         if not url:
             return None
         try:

@@ -51,6 +51,7 @@ kills (E27).
 | swissdevjobs_ch | `?page=N` repeats page 1: only 15 jobs read, none remote | read `/jobs/all/remote`, skip the newsletter advert | 7 kept (small test) |
 | dynamite_jobs | never finished a cold run: the cookie-banner loop in `browser.py` cost ~55 s per page; the listing also shows finished jobs whose pages are gone | one 5 s banner wait for all selectors (all browser sources); read the site's Algolia index directly, open jobs only (`status == "published"`), internal test entries skipped | 1,044 kept, all with description and date (~20 s) |
 | wellfound | never finished a cold run (cookie-banner loop, ~60 s per page); remote flag lost when "Remote •" was stripped from the location (26 of 39 jobs dropped); job pages 403 → no description | read jobs from the page's `__NEXT_DATA__` data | 85 kept of 85 (2 pages, 14 s), all with description |
+| reed | `remote=true` is ignored by Reed: every job (mostly hybrid/on-site UK) was marked remote; own job-page loader ignored the keep/drop pass and saved descriptions; promoted jobs duplicated; a failed page kept the snippet forever | `workingOption=remote` + per-job `workingOption`; loader under `BaseSource._fetch_description`; dedup by job id; snippet-only jobs retried | 24 truly remote (3 SG keywords, 2 pages, 24 s) |
 | linkedin | "0 jobs ever in the master" | none needed — the plugin works | 60 fetched, 60 kept (caches of 14 and 25 Sept); none in the master (see Missing 1) |
 
 Also done: `BaseSource` reuses saved descriptions and loads detail pages only for kept jobs; time
@@ -65,30 +66,27 @@ candidate job board); Careerjet full descriptions are not reachable (API snippet
    32 fourday_week, 11 france_travail jobs are not in the master; `SG/archived/` does not exist).
    The 25 Sept daily file (60 LinkedIn jobs) is not in the repo. Running consolidate is the
    user's call (it moves the daily files into `archived/`).
-2. **reed** — `_fetch_full_description` (called in `normalize()`) ignores both the keep/drop pass
-   (`_defer_details`) and saved descriptions, so each job's page is loaded in the keep/drop pass and
-   again for kept jobs, on every run (~840 of 900 s cold).
-3. **jobup_ch** — ~15% of detail pages answer 403; no `DETAIL_DELAY_SECONDS` is set. Try 1 s.
-4. **jobs_ch** — some titles came out as "Last week" (a date label) with page noise in the
+2. **jobup_ch** — ~15% of detail pages answer 403; no `DETAIL_DELAY_SECONDS` is set. Try 1 s.
+3. **jobs_ch** — some titles came out as "Last week" (a date label) with page noise in the
    description (seen in 1 of 3 cached records; not re-checked).
-5. **Indeed ES/FR** — both pass `is_remote=True` and `hours_old=72`; JobSpy allows only one for
+4. **Indeed ES/FR** — both pass `is_remote=True` and `hours_old=72`; JobSpy allows only one for
    Indeed. Keep `hours_old`, drop `is_remote` (the keep filter handles remote).
-6. **Cache**:
+5. **Cache**:
    - no `served from cache` line in the log; propose a `--from-cache` flag;
    - findwork caches its list even when some detail pages failed (those jobs stay without a
      description for 24 h) — **user decision open**: skip the cache when a page failed?
-7. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
+6. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
     jobgether 293, arbeitnow 247, findwork 200, usajobs 125). Find why per source (e.g. greenhouse
     `content=true`) and fix. Adzuna stores its API snippet (`description` field): fetch the full text
     from `redirect_url` (check it is not blocked and costs a request, not an API call).
-8. **Page-loop guards** — none of dailyremote, job_room_swiss, jobup_ch, landing_jobs,
+7. **Page-loop guards** — none of dailyremote, job_room_swiss, jobup_ch, landing_jobs,
     remote_es_list, themuse, tecnoempleo stops when a page brings no new job id (arbeitnow,
     careerjet, workable do). Add it, then propose raising `network.max_pages_per_source` (20;
     hellowork hits it with 400 jobs).
-9. **licorne_society** — `jobs.licornesociety.com` does not resolve. The main site has a live board
+8. **licorne_society** — `jobs.licornesociety.com` does not resolve. The main site has a live board
     at `www.licornesociety.com/jobs` (Product Manager, Product Owner, Chief of Staff…, remote filter
     `/jobs/teletravail`) that no plugin reads — ask the user whether to build a plugin for it.
-10. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
+9. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
     LinkedIn, InfoJobs and Careerjet jobs reach `jobs_master.json`; `--source findwork --refresh`
     once to replace short descriptions. Compare with the baseline below. Commit, then push when
     the user says so.

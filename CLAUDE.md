@@ -57,8 +57,6 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
   description until the cache expires (24 h).
 - The in-process time limit (`network.max_seconds_per_source`) cannot stop a source that keeps
   running (E27).
-- reed loads each job's page in the keep/drop pass and again for kept jobs, on every run (its own
-  loader ignores `_defer_details` and saved descriptions).
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
   can only be found by their title.
