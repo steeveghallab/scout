@@ -55,8 +55,8 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
   French cities). Detail → `src/discovery/CLAUDE.md`.
 - findwork caches its list even when some detail pages failed; those jobs stay without a
   description until the cache expires (24 h).
-- wellfound has not finished a cold run within `network.max_seconds_per_source`, and the
-  in-process time limit cannot stop a source that keeps running.
+- The in-process time limit (`network.max_seconds_per_source`) cannot stop a source that keeps
+  running (E27).
 - reed loads each job's page in the keep/drop pass and again for kept jobs, on every run (its own
   loader ignores `_defer_details` and saved descriptions).
 - Most keyword-based sources only search the first 1–5 profile keywords.

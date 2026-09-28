@@ -1,12 +1,17 @@
-"""wellfound — NEEDS_BROWSER: Playwright scraper for Wellfound (formerly AngelList Talent).
+"""wellfound — Playwright scraper for Wellfound (formerly AngelList Talent).
 
-Verified 2026-09-14: page renders with domcontentloaded + wait_for a[href^="/jobs/"].
-No login required for the role-based search page. ~40 jobs per page across 30+ pages.
-Job structure: grouped by company under data-testid="startup-header" divs.
+Role search `/role/r/product-manager?remote=true&page=N` (~40 jobs per page, no login), rendered
+with `domcontentloaded` + wait for `a[href^="/jobs/"]`. Every job is read from the page's
+`__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
+`JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames`,
+`acceptedRemoteLocationNames` (countries a remote hire may live in), `compensation`, full
+`description` (Markdown), `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
+`StartupResult` whose `highlightedJobListings` points to the job. Job pages answer 403 to plain
+requests, so none are loaded.
 """
 
-import re
-from datetime import date, timedelta
+import json
+from datetime import date, datetime, timezone
 
 from bs4 import BeautifulSoup
 
@@ -19,13 +24,30 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://wellfound.com"
-# Role-based remote search; page=N for pagination
 _SEARCH_URL = "https://wellfound.com/role/r/product-manager?remote=true&page={page}"
 _WAIT_SEL = "a[href^='/jobs/']"
 
-_SALARY_RE = re.compile(r"[\$€£][\d,.]+[kK]?\s*[–\-]\s*[\$€£]?[\d,.]+[kK]?")
-_DATE_RE = re.compile(r"(\d+)\s+(day|week|month|year)s?\s+ago|today|yesterday", re.I)
-_REMOTE_RE = re.compile(r"remote", re.I)
+
+def _jobs_from_page(html: str) -> list[dict] | None:
+    """Job records from the page's Apollo cache; None when the page has no `__NEXT_DATA__`."""
+    script = BeautifulSoup(html, "lxml").find("script", id="__NEXT_DATA__")
+    if not script or not script.string:
+        return None
+    cache = (json.loads(script.string).get("props", {}).get("pageProps", {})
+             .get("apolloState", {}).get("data", {}))
+    company_of: dict[str, dict] = {}
+    for key, entry in cache.items():
+        if key.startswith("StartupResult:"):
+            for ref in entry.get("highlightedJobListings") or []:
+                company_of[ref.get("__ref", "")] = {"name": entry.get("name"), "slug": entry.get("slug")}
+    jobs = []
+    for key, entry in cache.items():
+        if not key.startswith("JobListingSearchResult:"):
+            continue
+        company = company_of.get(key, {})
+        jobs.append({**{k: v for k, v in entry.items() if k != "__typename"},
+                     "_company": company.get("name"), "_company_slug": company.get("slug")})
+    return jobs
 
 
 class WellfoundSource(BaseSource):
@@ -40,33 +62,20 @@ class WellfoundSource(BaseSource):
 
         try:
             for page_num in range(1, self.max_pages + 1):
-                url = _SEARCH_URL.format(page=page_num)
-                html = fetch_rendered(
-                    url,
-                    wait_for=_WAIT_SEL,
-                    timeout=25000,
-                    wait_until="domcontentloaded",
-                )
-                soup = BeautifulSoup(html, "lxml")
-
-                job_links = soup.find_all("a", href=lambda h: h and h.startswith("/jobs/"))
-                if not job_links:
+                html = fetch_rendered(_SEARCH_URL.format(page=page_num), wait_for=_WAIT_SEL,
+                                      timeout=25000, wait_until="domcontentloaded")
+                jobs = _jobs_from_page(html)
+                if jobs is None:
+                    print(f"  WARN [{SOURCE_NAME}] page {page_num}: no __NEXT_DATA__ on the page — stopped")
                     break
-
-                page_count = 0
-                for link in job_links:
-                    rec = _parse_job(link)
-                    if not rec:
-                        continue
-                    job_id = rec.get("job_id", "")
-                    if not job_id or job_id in seen_ids:
-                        continue
-                    seen_ids.add(job_id)
-                    records.append(rec)
-                    page_count += 1
-
-                if page_count == 0:
+                new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
+                if not new:
                     break
+                seen_ids.update(j["id"] for j in new)
+                records.extend(new)
+            else:
+                print(f"  WARN [{SOURCE_NAME}]: stopped at the page ceiling "
+                      f"(network.max_pages_per_source={self.max_pages}); more pages may exist")
 
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
@@ -79,129 +88,47 @@ class WellfoundSource(BaseSource):
         return records
 
     def normalize(self, raw: dict) -> dict:
-        title = raw.get("title", "")
-        location = raw.get("location", "")
-        remote = bool(_REMOTE_RE.search(location)) or bool(_REMOTE_RE.search(title))
+        title = (raw.get("title") or "").strip()
+        remote = bool(raw.get("remote"))
+        places = raw.get("locationNames") or []
+        allowed = raw.get("acceptedRemoteLocationNames") or []
+        if remote:
+            location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
+            if places:
+                location += " (" + ", ".join(places) + ")"
+        else:
+            location = ", ".join(places)
 
-        salary_min, salary_max, salary_currency = self._parse_salary_range(
-            raw.get("_salary_text", "") or ""
-        )
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("compensation") or "")
 
-        url = _BASE_URL + raw.get("href", "") if raw.get("href", "").startswith("/") else raw.get("href", "")
+        started = raw.get("liveStartAt")
+        date_posted = (datetime.fromtimestamp(started, tz=timezone.utc).date().isoformat()
+                       if isinstance(started, (int, float)) else None)
+
+        job_id = str(raw.get("id", ""))
+        slug = raw.get("slug") or ""
+        url = f"{_BASE_URL}/jobs/{job_id}-{slug}" if slug else f"{_BASE_URL}/jobs/{job_id}"
 
         return {
             "source": SOURCE_NAME,
-            "external_id": raw.get("job_id", ""),
+            "external_id": job_id,
             "title": title,
-            "company_name": raw.get("company", "") or "",
+            "company_name": raw.get("_company") or "",
             "company_domain": None,
             "url": url,
-            "location": location or "Remote",
+            "location": location,
             "remote": remote,
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": "en",
-            "date_posted": raw.get("date_posted"),
+            "posting_language": self._detect_language(title + " " + (raw.get("description") or "")),
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "description": self._fetch_description(url),
+            "tags": [t for t in (raw.get("jobType"), raw.get("primaryRoleTitle")) if t],
+            "description": self._clean_description(raw.get("description") or ""),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
         }
-
-
-def _parse_job(link) -> dict | None:
-    href = link.get("href", "")
-    if not href.startswith("/jobs/"):
-        return None
-
-    title = link.get_text(strip=True)
-    if not title:
-        return None
-
-    # Job ID from href: /jobs/4675556-growth-product-manager
-    parts = href.split("/jobs/", 1)[-1].split("-", 1)
-    job_id = parts[0] if parts[0].isdigit() else ""
-    if not job_id:
-        return None
-
-    # Traverse 5 levels up to reach the company section container
-    company_section = link
-    for _ in range(5):
-        if company_section.parent:
-            company_section = company_section.parent
-
-    h2 = company_section.find("h2")
-    company = h2.get_text(strip=True) if h2 else ""
-
-    # Traverse 3 levels up to reach the job card (min-h div with salary/location/date)
-    job_card = link
-    for _ in range(3):
-        if job_card.parent:
-            job_card = job_card.parent
-
-    spans = [s.get_text(strip=True) for s in job_card.find_all("span") if s.get_text(strip=True)]
-
-    # spans[0] = employment type, spans[1] = salary (if present), then location, then date
-    salary_text = ""
-    location = ""
-    date_text = ""
-
-    for span in spans[1:]:  # skip employment type
-        if _SALARY_RE.search(span):
-            salary_text = span
-        elif _DATE_RE.search(span):
-            if not date_text:
-                date_text = span
-        elif span not in ("Save", "Apply") and not span.startswith("+"):
-            # Likely a location
-            if not location and len(span) > 3:
-                location = span
-
-    return {
-        "job_id": job_id,
-        "title": title,
-        "company": company,
-        "href": href,
-        "location": _clean_location(location),
-        "_salary_text": salary_text,
-        "date_posted": _parse_date(date_text),
-        "remote": bool(_REMOTE_RE.search(location)),
-    }
-
-
-def _clean_location(text: str) -> str:
-    """Strip 'Remote only •' prefix, keep country/region part."""
-    text = re.sub(r"^Remote\s+only\s*[•·]\s*", "", text, flags=re.I).strip()
-    text = re.sub(r"^Remote\s*[•·]\s*", "", text, flags=re.I).strip()
-    # Remove "+N" suffix (extra locations badge)
-    text = re.sub(r"\s*\+\d+$", "", text).strip()
-    return text or "Remote"
-
-
-def _parse_date(text: str) -> str | None:
-    if not text:
-        return None
-    text_l = text.lower().strip()
-    today = date.today()
-    if "today" in text_l:
-        return today.isoformat()
-    if "yesterday" in text_l:
-        return (today - timedelta(days=1)).isoformat()
-    m = _DATE_RE.match(text_l)
-    if m:
-        n = int(m.group(1))
-        unit = m.group(2)
-        if unit == "day":
-            return (today - timedelta(days=n)).isoformat()
-        if unit == "week":
-            return (today - timedelta(weeks=n)).isoformat()
-        if unit == "month":
-            return (today - timedelta(days=n * 30)).isoformat()
-        if unit == "year":
-            return (today - timedelta(days=n * 365)).isoformat()
-    return None

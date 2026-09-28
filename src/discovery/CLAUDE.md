@@ -226,7 +226,7 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | lennys_jobs.py | **OK** | 4 | Playwright; links out to the original ATS pages |
 | germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices) |
 | swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland |
-| wellfound.py | **TIMEOUT** | — | Playwright; `/role/r/product-manager?remote=true&page=N`; `a[href^="/jobs/"]`. A cold run has not finished within the time limit (E20) |
+| wellfound.py | **OK** | 85 (2 pages, small test) | Playwright; `/role/r/product-manager?remote=true&page=N` (~40 per page, ~7 s per page); jobs read from the page's `__NEXT_DATA__` Apollo cache (`JobListingSearchResult` + company from `StartupResult.highlightedJobListings`): `remote`, full description, `acceptedRemoteLocationNames` → `location` "Remote: <countries> (<cities>)", compensation, `liveStartAt` date. Job pages answer 403 to plain requests and are not loaded. Some live listings are years old |
 | jobs_ch.py | **OK** | 2 | `data-cy="job-link"` cards; `?term=&page=N`; ~20/page; 437 listed, 2 kept (Swiss board); ~2 s per run |
 | jobup_ch.py | **OK** | 403 | LD+JSON `ItemList` of `JobPosting`; `onlyremote=true`; `identifier.value` (UUID) as external_id; ISO `datePosted`; description from the detail page — ~15% answer 403 (intermittent) and are retried on the next run; cold run ~230 s |
 | remote_es_list.py | **OK** | 22 | Public JSON API `/api/jobs?page=N`; client-side keyword filter |
