@@ -14,6 +14,7 @@ an on-site Swiss job, dropped by the keep filter. The keep filter needs the job 
 are loaded in `fetch()`; a kept job's page data is saved in `raw_data["detail"]` and reused.
 jobup.ch redirects a search written with `+` for spaces to `%20`, which loops without cookies:
 all requests go through one `requests.Session` and encode spaces as `%20`.
+jobs_ch.py reuses this class with the jobs.ch addresses (same platform, same data).
 """
 
 import json
@@ -31,8 +32,6 @@ SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
-_API_URL = "https://job-search-api.jobup.ch/search"
-_JOB_URL = "https://www.jobup.ch/en/jobs/detail/{id}/"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -41,8 +40,6 @@ _HEADERS = {
     ),
     "Accept-Language": "en-US,en;q=0.9",
 }
-_API_HEADERS = {**_HEADERS, "Accept": "application/json",
-                "Origin": "https://www.jobup.ch", "Referer": "https://www.jobup.ch/"}
 # Work mode from the ad's own words. The bare word "remote" also means remote support, remote
 # sensing, etc., so only phrases about how the job is done count.
 # Full remote: the job can be done from anywhere / entirely remotely.
@@ -93,11 +90,17 @@ def _parse_job_page(html: str) -> dict:
 
 
 class JobupChSource(BaseSource):
+    SOURCE_NAME = SOURCE_NAME
+    SITE = "https://www.jobup.ch"
+    API_URL = "https://job-search-api.jobup.ch/search"
+    JOB_URL = "https://www.jobup.ch/en/jobs/detail/{id}/"
 
     def __init__(self, config: dict):
         super().__init__(config)
         self._session = requests.Session()
         self._detail_cache: dict[str, dict] = {}
+        self._api_headers = {**_HEADERS, "Accept": "application/json",
+                             "Origin": self.SITE, "Referer": self.SITE + "/"}
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -108,25 +111,25 @@ class JobupChSource(BaseSource):
         records, seen, complete = [], set(), True
         for kw in keywords:
             for page in range(1, self.max_pages + 1):
-                url = _API_URL + "?" + urlencode({"query": kw, "page": page}, quote_via=quote)
+                url = self.API_URL + "?" + urlencode({"query": kw, "page": page}, quote_via=quote)
                 try:
-                    resp = self._session.get(url, headers=_API_HEADERS, timeout=self.timeout_api)
+                    resp = self._session.get(url, headers=self._api_headers, timeout=self.timeout_api)
                     resp.raise_for_status()
                     data = resp.json()
                 except (requests.RequestException, ValueError) as exc:
-                    print(f"  WARN [{SOURCE_NAME} {kw!r} p{page}]: {exc} — keeping what was fetched, not cached")
+                    print(f"  WARN [{self.SOURCE_NAME} {kw!r} p{page}]: {exc} — keeping what was fetched, not cached")
                     complete = False
                     break
                 new = [d for d in data.get("documents", []) if d.get("id") and d["id"] not in seen]
                 for d in new:
                     seen.add(d["id"])
-                    d["_url"] = _JOB_URL.format(id=d["id"])
+                    d["_url"] = self.JOB_URL.format(id=d["id"])
                     d["_detail"] = self._detail(d["_url"])
                     records.append(d)
                 if not new or page >= data.get("numPages", 0):
                     break
             else:
-                print(f"  WARN [{SOURCE_NAME} {kw!r}]: stopped at the page ceiling "
+                print(f"  WARN [{self.SOURCE_NAME} {kw!r}]: stopped at the page ceiling "
                       f"(network.max_pages_per_source={self.max_pages})")
 
         if complete:
@@ -150,7 +153,7 @@ class JobupChSource(BaseSource):
             resp.raise_for_status()
             detail = _parse_job_page(resp.text)
         except requests.RequestException as exc:
-            print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+            print(f"  WARN [{self.SOURCE_NAME}] job page failed for {url}: {exc}")
             detail = {}
         self._detail_cache[url] = detail
         self._count_detail(reused=False)
@@ -182,7 +185,7 @@ class JobupChSource(BaseSource):
         date_posted = (detail.get("date_posted") or raw.get("initialPublicationDate") or "")[:10] or None
 
         return {
-            "source": SOURCE_NAME,
+            "source": self.SOURCE_NAME,
             "external_id": raw.get("id", ""),
             "title": title,
             "company_name": (raw.get("company") or {}).get("name", ""),
