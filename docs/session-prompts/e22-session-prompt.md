@@ -70,7 +70,7 @@ Same record schema as `normalize()` today — no new fields.
 - Probe script output shared with the user.
 - `python scripts/run_jobs.py --source linkedin` (and `google_jobs`, `glassdoor` if built), twice
   on different runs, to check it's not a one-off.
-- `pytest tests/`. If a plugin is added, update the "55 passive source plugins on disk" count in
+- `pytest tests/`. If a plugin is added, update the "54 passive source plugins on disk" count in
   root `CLAUDE.md` — `scripts/check_docs.py` fails the commit otherwise.
 
 ## Output tracker

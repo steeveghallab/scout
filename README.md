@@ -62,8 +62,11 @@ python scripts/daily.py --profile SG --no-commit   # run everything except the c
 ## Individual steps — passive track (job postings)
 
 ```bash
-# Full run — the profile's sources — writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json
+# Full run — the profile's sources, 3 at a time — writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json
 python scripts/run_jobs.py --profile SG
+
+# Same, one source at a time
+python scripts/run_jobs.py --profile SG --sequential
 
 # Merge the profile's daily files into its deduped, sorted master file
 python scripts/consolidate_jobs.py --profile SG

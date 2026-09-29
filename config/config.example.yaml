@@ -112,10 +112,10 @@ teamtailor:
 network:
   timeout_api: 10           # Timeout for all API calls (seconds)
   timeout_scraper: 15       # Timeout for all scrapers (seconds)
-  max_concurrent: 5         # Max parallel source fetchers
+  max_concurrent: 3         # Sources run_jobs.py runs at once (one browser source at a time); 1 = one by one
   max_pages_per_source: 20  # Safety ceiling per source — sources stop earlier when a page comes back empty
   scraper_delay_seconds: 2  # Politeness delay between requests to the same scraped domain
-  max_seconds_per_source: 900  # run_jobs.py gives up on a source after this long (15 min) and reports TIMEOUT
+  max_seconds_per_source: 900  # run_jobs.py kills a source after this long (15 min) and reports TIMEOUT
 
 # ── CACHE ───────────────────────────────────────────────────────────────────
 

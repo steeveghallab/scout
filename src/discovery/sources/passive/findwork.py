@@ -6,9 +6,11 @@ Replaced Token API with public HTML scraper — 2026-09-14.
 The search page (findwork.dev/?search=<kw>&page=<n>) is server-rendered Django HTML.
 Cards: div[id^='job-'] rows. Title/company in h4, location in first small, remote
 detected from badge-secondary, tags from badge-primary links, date from float-right small.
-Full descriptions fetched from detail pages via _fetch_description(): the description is the
-longest `div.col-12.pr-md-5.pl-md-5` block on the page that does not start with "Keywords" (the
-generic selectors of the base class miss it on most pages; checked 2026-09-25).
+Full descriptions from the job pages via `BaseSource._fetch_description()` in `normalize()`: only
+for kept jobs, saved descriptions reused, a job saved without one loaded again on the next run. The
+description is the longest `div.col-12.pr-md-5.pl-md-5` block on the page that does not start with
+"Keywords" (the generic selectors of the base class miss it on most pages).
+The job list is cached only when every search page answered.
 """
 
 import re
@@ -58,6 +60,7 @@ class FindworkSource(BaseSource):
         keywords = (profile.get("keywords") or [])[:3]
         records: list[dict] = []
         seen_ids: set[str] = set()
+        complete = True
 
         for keyword in keywords:
             for page in range(1, self.max_pages + 1):
@@ -70,7 +73,8 @@ class FindworkSource(BaseSource):
                     )
                     resp.raise_for_status()
                 except requests.RequestException as exc:
-                    print(f"  WARN [findwork/{keyword} p{page}]: {exc}")
+                    print(f"  WARN [findwork/{keyword} p{page}]: {exc} — keeping what was fetched, not cached")
+                    complete = False
                     break
 
                 soup = BeautifulSoup(resp.text, "lxml")
@@ -124,8 +128,6 @@ class FindworkSource(BaseSource):
                     else:
                         date_text = ""
 
-                    description = self._fetch_description(job_url)
-
                     seen_ids.add(job_id)
                     records.append({
                         "id": job_id,
@@ -136,14 +138,14 @@ class FindworkSource(BaseSource):
                         "remote": is_remote,
                         "keywords": tags,
                         "date_posted": _parse_relative_date(date_text),
-                        "text": description,
                     })
 
                 # If fewer cards than expected, no more pages
                 if len(card_divs) < 10:
                     break
 
-        self._save_cache(records)
+        if complete:
+            self._save_cache(records)
         return records
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
@@ -185,7 +187,7 @@ class FindworkSource(BaseSource):
             "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": keywords_list if isinstance(keywords_list, list) else [],
-            "description": self._clean_description(raw.get("text", "")),
+            "description": self._clean_description(raw.get("text") or "") or self._fetch_description(raw.get("url", "")),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

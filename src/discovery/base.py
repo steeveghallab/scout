@@ -53,6 +53,7 @@ class BaseSource(ABC):
         self._throttled_in_a_row = 0
         self._details_paused = False
         self._detail_reused = 0
+        self._cache_announced = False  # the "served from cache" line is printed once per source
         # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
         # (a `date`, or None). A source that supports it fetches from that day on, that day included.
         self.since_date = None
@@ -175,7 +176,13 @@ class BaseSource(ABC):
         if age > timedelta(hours=24):
             return None
         with path.open(encoding="utf-8") as f:
-            return json.load(f)
+            records = json.load(f)
+        if not self._cache_announced:
+            self._cache_announced = True
+            saved = datetime.fromtimestamp(path.stat().st_mtime).strftime("%H:%M")
+            print(f"  [{self._src_name()}] served from cache: {len(records)} records saved at {saved} "
+                  f"today, no request to the site ({path.name}; --refresh fetches again)")
+        return records
 
     def _save_cache(self, records: list[dict]) -> None:
         if not records:

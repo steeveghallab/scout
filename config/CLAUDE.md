@@ -66,7 +66,8 @@ No `anthropic` key: source discovery (`src/source_finder/`) is deferred.
 |---|---|---|
 | `network.max_pages_per_source` | 20 | Safety ceiling per source — sources stop earlier on an empty page |
 | `network.scraper_delay_seconds` | 2 | Per-domain politeness delay for scrapers |
-| `network.max_seconds_per_source` | 900 | `run_jobs.py` abandons a source that has not finished after this many seconds and reports `TIMEOUT` |
+| `network.max_seconds_per_source` | 900 | `run_jobs.py` kills a source (and its browser) that has not finished after this many seconds and reports `TIMEOUT` |
+| `network.max_concurrent` | 3 | Sources `run_jobs.py` runs at once, each in its own process (one browser source at a time); 1 = one by one |
 
 ## Adding a new API key
 

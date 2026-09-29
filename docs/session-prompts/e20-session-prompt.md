@@ -2,12 +2,11 @@
 
 ## Goal
 
-Every full run runs all 55 sources. This session makes each source actually **return jobs**: find
+Every full run runs all 54 sources. This session makes each source actually **return jobs**: find
 every source that fails, returns nothing, or never reaches `jobs_master.json`, and fix it. A
 failing source is fixed, not dropped.
 
-Not in scope: keyword coverage (E21), new JobSpy boards (E22), parallel runs and a time limit that
-kills (E27).
+Not in scope: keyword coverage (E21), new JobSpy boards (E22).
 
 ## Setup steps
 
@@ -55,12 +54,17 @@ kills (E27).
 | jobup_ch | every search looped on a redirect (crash); `onlyremote` ignored but every job marked remote; all 17 keywords sent as one phrase | site's search service, one search per keyword, cookie session; job page `JobPosting` data; full remote vs hybrid from the ad's words, hybrid kept (user decision) | 10 kept of 57 (1 remote, 9 hybrid), each checked on its live page |
 | jobs_ch | 8 of 21 titles were date labels ("Last month"); all keywords sent as one phrase; remote only from the word "remote" in title or city | jobup_ch's class with the jobs.ch addresses (same platform) | 6 kept of 20 ("Manager", 1 page, all hybrid), each checked on its live page; no date-label titles |
 | indeed_es / indeed_fr | JobSpy drops `is_remote` when `hours_old` is set: FR searched all of France (0 of 15 remote live); Indeed's remote flag also covers hybrid ads | FR: remote-only search, no date limit; ES: `hours_old=72` only; work mode from the ad's words, hybrid kept (`work_mode.py`, shared with jobup_ch/jobs_ch; negated phrases ignored) | FR 12 kept of 12 live (8 remote, 4 hybrid); ES 53 of the saved 278 (4 remote, 14 hybrid, 35 Barcelona); phrases checked on the live pages |
+| findwork (cache) | a failed search page still cached the half list for the day; a failed job page cached the job without description | list cached only when every search page answered; job pages loaded in `normalize()` (kept jobs only, missing descriptions loaded again) | 19 kept of 20, all with description (1 keyword, 1 page); both failures checked with a simulated error |
+| cache log | a result reused from today's cache looked like a fresh one in the log | `BaseSource._load_cache` prints `[<source>] served from cache: N records saved at HH:MM today…` once per source | checked on findwork's cache |
+| licorne_society | `jobs.licornesociety.com` does not resolve | plugin deleted (user decision); `active/licorne_society.py` unchanged | — |
 | linkedin | "0 jobs ever in the master" | none needed — the plugin works | 60 fetched, 60 kept (caches of 14 and 25 Sept); none in the master (see Missing 1) |
 
 Also done: `BaseSource` reuses saved descriptions and loads detail pages only for kept jobs; time
 limit 900 s; a job with an empty location is **kept** and "+ Remote (CH)" jobs are kept
 (user decisions); TieTalent closed (no
-candidate job board); Careerjet full descriptions are not reachable (API snippet kept).
+candidate job board); Careerjet full descriptions are not reachable (API snippet kept). Page loops
+checked live: every paginating source stops at the site's last page (dailyremote sends a page past
+the end back to its last page, 287 for product jobs, so only the 20-page ceiling stops it there).
 
 ### Missing (in this order)
 
@@ -69,22 +73,11 @@ candidate job board); Careerjet full descriptions are not reachable (API snippet
    32 fourday_week, 11 france_travail jobs are not in the master; `SG/archived/` does not exist).
    The 25 Sept daily file (60 LinkedIn jobs) is not in the repo. Running consolidate is the
    user's call (it moves the daily files into `archived/`).
-2. **Cache**:
-   - no `served from cache` line in the log; propose a `--from-cache` flag;
-   - findwork caches its list even when some detail pages failed (those jobs stay without a
-     description for 24 h) — **user decision open**: skip the cache when a page failed?
-3. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
+2. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
     jobgether 293, arbeitnow 247, findwork 200, usajobs 125). Find why per source (e.g. greenhouse
     `content=true`) and fix. Adzuna stores its API snippet (`description` field): fetch the full text
     from `redirect_url` (check it is not blocked and costs a request, not an API call).
-4. **Page-loop guards** — none of dailyremote, job_room_swiss, landing_jobs,
-    remote_es_list, themuse, tecnoempleo stops when a page brings no new job id (arbeitnow,
-    careerjet, workable do). Add it, then propose raising `network.max_pages_per_source` (20;
-    hellowork hits it with 400 jobs).
-5. **licorne_society** — `jobs.licornesociety.com` does not resolve. The main site has a live board
-    at `www.licornesociety.com/jobs` (Product Manager, Product Owner, Chief of Staff…, remote filter
-    `/jobs/teletravail`) that no plugin reads — ask the user whether to build a plugin for it.
-6. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
+3. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
     LinkedIn, InfoJobs and Careerjet jobs reach `jobs_master.json`; `--source findwork --refresh`
     once to replace short descriptions. Compare with the baseline below. Commit, then push when
     the user says so.
@@ -101,7 +94,7 @@ Same record schema as `normalize()` — no new fields.
 
 ## What NOT to build
 
-- No keyword changes (E21), no new JobSpy boards (E22), no parallel runs or process kill (E27).
+- No keyword changes (E21), no new JobSpy boards (E22).
 
 ## Test
 

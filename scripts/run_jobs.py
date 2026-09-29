@@ -7,19 +7,30 @@ Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
 
+Each source runs in its own process (this script with --worker), up to network.max_concurrent at
+once. A process still running after network.max_seconds_per_source is killed with its whole
+process tree (browser included). Only this main process writes today's file, the run-status file
+and the database.
+
 Usage:
-    python scripts/run_jobs.py --profile SG [--refresh] [--source <name>]
+    python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]
 """
 
 import argparse
 import hashlib
 import importlib
 import json
+import os
+import shutil
+import signal
+import subprocess
 import sys
-import threading
+import tempfile
 import time
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
@@ -191,33 +202,167 @@ def write_today(path: Path, new_jobs: list[dict]) -> tuple[int, int]:
     merged, kept = merge_with_today(_read_today(path), new_jobs)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    tmp.replace(path)
+    # On Windows the swap fails while a source process is reading the file: wait and try again.
+    for attempt in range(25):
+        try:
+            tmp.replace(path)
+            break
+        except PermissionError:
+            if attempt == 24:
+                raise
+            time.sleep(0.2)
     return len(merged), kept
 
 
-class SourceTimeout(Exception):
-    """A source did not finish within the per-source time limit."""
+# Sources that call the same site never run at the same time (same group name).
+SAME_SITE = {
+    "indeed_es": "indeed", "indeed_fr": "indeed",   # both Indeed, through JobSpy
+    "jobs_ch": "jobcloud", "jobup_ch": "jobcloud",  # the same company's job search service
+}
 
 
-def _run_with_timeout(fn, seconds: float):
-    """Run fn() and return its result, or raise SourceTimeout after `seconds`. The work runs in
-    a daemon thread; on timeout the thread is abandoned (it cannot be killed) so the run moves on."""
-    box: dict = {}
+@dataclass
+class SourceTask:
+    """One source to run in its own process: `cmd` is the command line of that process."""
+    name: str
+    position: int
+    cmd: list[str]
+    result_path: Path
+    log_path: Path
+    needs_browser: bool = False
+    group: str | None = None
+    proc: subprocess.Popen | None = field(default=None, repr=False)
+    started: float = 0.0
+    started_at: str = ""
 
-    def target():
+
+def _start_process(task: SourceTask) -> None:
+    """Start the task's process; everything it prints goes to its log file."""
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+    extra = {} if os.name == "nt" else {"start_new_session": True}   # own group, killed as one
+    with task.log_path.open("w", encoding="utf-8") as log:
+        task.proc = subprocess.Popen(task.cmd, stdout=log, stderr=subprocess.STDOUT,
+                                     stdin=subprocess.DEVNULL, env=env, cwd=PROJECT_ROOT, **extra)
+    task.started = time.monotonic()
+    task.started_at = f"{datetime.now():%H:%M:%S}"
+
+
+def kill_process_tree(proc: subprocess.Popen) -> None:
+    """Kill a source's process and every process it started (Chromium included)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
         try:
-            box["result"] = fn()
-        except BaseException as e:  # noqa: BLE001 — handed back to the caller
-            box["error"] = e
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    try:
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        proc.kill()
 
-    thread = threading.Thread(target=target, daemon=True)
-    thread.start()
-    thread.join(seconds)
-    if thread.is_alive():
-        raise SourceTimeout()
-    if "error" in box:
-        raise box["error"]
-    return box["result"]
+
+def run_parallel(tasks: list[SourceTask], max_concurrent: int, max_seconds: float,
+                 on_start, on_finish, poll_seconds: float = 0.2) -> None:
+    """Run each task in its own process, at most `max_concurrent` at once, in list order: at most
+    one browser source at a time, and never two tasks of the same `group`. A task still running
+    after `max_seconds` is killed with its process tree. `on_start(task)` is called when a task
+    starts; `on_finish(task, timed_out, seconds)` when it ends, one task at a time, in this
+    process. Stopping this function (Ctrl+C, an error) kills every task still running."""
+    max_concurrent = max(1, int(max_concurrent))
+    pending = list(tasks)
+    running: list[SourceTask] = []
+    try:
+        while pending or running:
+            for task in list(pending):
+                if len(running) >= max_concurrent:
+                    break
+                if task.needs_browser and any(t.needs_browser for t in running):
+                    continue
+                if task.group and any(t.group == task.group for t in running):
+                    continue
+                pending.remove(task)
+                _start_process(task)
+                running.append(task)
+                on_start(task)
+            for task in list(running):
+                seconds = time.monotonic() - task.started
+                if task.proc.poll() is not None:
+                    running.remove(task)
+                    on_finish(task, False, seconds)
+                elif seconds > max_seconds:
+                    kill_process_tree(task.proc)
+                    running.remove(task)
+                    on_finish(task, True, seconds)
+            if running:
+                time.sleep(poll_seconds)
+    finally:
+        for task in running:
+            kill_process_tree(task.proc)
+
+
+def _load_plugin(source_name: str) -> tuple | None:
+    """The (module, class) of one source. Plugin files are named after their SOURCE_NAME."""
+    try:
+        mod = importlib.import_module(f"discovery.sources.passive.{source_name}")
+    except Exception as e:
+        print(f"  WARNING: could not import {source_name}: {e}")
+        return None
+    cls_name = next((n for n in dir(mod) if n.endswith("Source") and n != "BaseSource"), None)
+    return (mod, getattr(mod, cls_name)) if cls_name else None
+
+
+def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
+               result_path: Path) -> None:
+    """Inside a source's own process: run that one source and write its outcome to `result_path`
+    (jobs, fetch_completed, spend_events, adzuna_from_cache, error). Writes nothing else."""
+    result = {"jobs": None, "error": None, "fetch_completed": False, "spend_events": [],
+              "adzuna_from_cache": False}
+    plugin = _load_plugin(source_name)
+    if plugin is None:
+        result["error"] = "plugin not found"
+    else:
+        try:
+            source = plugin[1](config)
+        except Exception as e:
+            result["error"] = f"failed to instantiate -- {e}"
+        else:
+            source.profile_name = profile["_name"]   # cache files are per profile
+            if refresh:
+                try:
+                    cache_path = source._cache_path()
+                    if cache_path.exists():
+                        cache_path.unlink()
+                except Exception:
+                    pass
+            # The day of this profile's last complete fetch of this source: a source that supports
+            # it fetches from that day on (that day included, so nothing published since is missed).
+            source.since_date = date.fromisoformat(since) if since else None
+            # Adzuna serves a same-day rerun from its cache file without calling the API — checked
+            # before running so quota tracking only counts real API calls.
+            if source_name == "adzuna":
+                try:
+                    result["adzuna_from_cache"] = source._load_cache() is not None
+                except Exception:
+                    pass
+            try:
+                result["jobs"] = source.run(profile)
+            except Exception as e:
+                result["error"] = str(e) or type(e).__name__
+            result["fetch_completed"] = bool(getattr(source, "fetch_completed", False))
+            result["spend_events"] = list(getattr(source, "spend_events", []) or [])
+    tmp = result_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
+    tmp.replace(result_path)
+
+
+def _read_result(path: Path) -> dict | None:
+    """A source process's outcome, or None when it wrote none (it crashed or was killed)."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str) -> None:
@@ -257,11 +402,18 @@ def main() -> None:
                         help="Bypass cache — force re-fetch all sources")
     parser.add_argument("--source", metavar="NAME",
                         help="Run only this one source")
+    parser.add_argument("--sequential", action="store_true",
+                        help="Run one source at a time (same as network.max_concurrent: 1)")
+    # Used by the run itself to start one source in its own process
+    parser.add_argument("--worker", metavar="NAME", help=argparse.SUPPRESS)
+    parser.add_argument("--result-file", help=argparse.SUPPRESS)
+    parser.add_argument("--since", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
-    # Every line shows up at once even when the output goes to a file
+    # Every line shows up at once even when the output goes to a file; a character the console
+    # cannot show is replaced instead of stopping the run
     try:
-        sys.stdout.reconfigure(line_buffering=True)
+        sys.stdout.reconfigure(line_buffering=True, errors="replace")
     except Exception:
         pass
 
@@ -279,13 +431,27 @@ def main() -> None:
         sys.exit(1)
 
     profile_name = profile["_name"]
+
+    # Point cache at absolute path so plugins resolve it correctly wherever cwd is
+    config["cache_dir"] = str(CACHE_DIR)
+
+    data_dir = raw_jobs_dir(profile_name)          # this profile's own folder
+    today = date.today().isoformat()
+    out_path = data_dir / f"jobs_{today}.json"
+    # Plugins reuse the description of a job already collected instead of loading its detail page
+    # again. --refresh turns that off, like it does for the cache.
+    # (a job's description is the same whoever searches, so every profile's master is read)
+    config["known_jobs_files"] = [] if args.refresh else (
+        [str(p) for p in sorted(RAW_JOBS_ROOT.glob("*/jobs_master.json"))] + [str(out_path)])
+
+    if args.worker:
+        run_worker(args.worker, config, profile, args.since, args.refresh, Path(args.result_file))
+        return
+
     print(f"Profile:   {profile_name}")
     print(f"Keywords:  {profile.get('keywords', [])}")
     print(f"Locations: {profile.get('locations', [])}")
     print()
-
-    # Point cache at absolute path so plugins resolve it correctly wherever cwd is
-    config["cache_dir"] = str(CACHE_DIR)
 
     all_plugins = load_plugins()
     try:
@@ -299,22 +465,16 @@ def main() -> None:
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
-    data_dir = raw_jobs_dir(profile_name)          # this profile's own folder
     data_dir.mkdir(parents=True, exist_ok=True)
-    today = date.today().isoformat()
-    out_path = data_dir / f"jobs_{today}.json"
     status_path = CACHE_DIR / f"run_status_{today}_{profile_slug(profile_name)}.json"
     try:
         _read_today(out_path)
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
-    # Plugins reuse the description of a job already collected instead of loading its detail page
-    # again. --refresh turns that off, like it does for the cache.
-    # (a job's description is the same whoever searches, so every profile's master is read)
-    config["known_jobs_files"] = [] if args.refresh else (
-        [str(p) for p in sorted(RAW_JOBS_ROOT.glob("*/jobs_master.json"))] + [str(out_path)])
-    max_seconds = (config.get("network", {}) or {}).get("max_seconds_per_source", 900)
+    net = config.get("network", {}) or {}
+    max_seconds = net.get("max_seconds_per_source", 900)
+    max_concurrent = 1 if args.sequential else max(1, int(net.get("max_concurrent", 3)))
 
     sources_run = 0
     skipped_no_browser: list[str] = []
@@ -326,79 +486,73 @@ def main() -> None:
     final_count = len(_read_today(out_path))
     run_started = time.monotonic()
     total = len(all_plugins)
+    work_dir = Path(tempfile.mkdtemp(prefix="scout_run_"))   # each source's result and log files
 
+    tasks: list[SourceTask] = []
     for position, (mod, cls) in enumerate(all_plugins, start=1):
         source_name = getattr(mod, "SOURCE_NAME", "") or cls.__name__
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
-        started = time.monotonic()
-
-        print(f"[{position}/{total}] START {source_name}  ({datetime.now():%H:%M:%S})")
-
         if needs_browser and not _browser_available():
-            print(f"  SKIPPED {source_name}: needs a browser, but Playwright can't launch Chromium "
-                  f"here (pip install playwright && playwright install chromium)")
+            print(f"[{position}/{total}] SKIPPED {source_name}: needs a browser, but Playwright can't "
+                  f"launch Chromium here (pip install playwright && playwright install chromium)")
             skipped_no_browser.append(source_name)
             _record_status(status_path, source_name, "SKIPPED", 0, 0.0, "no browser")
             continue
-
-        # Instantiate
-        try:
-            source = cls(config)
-        except Exception as e:
-            print(f"  ERR {source_name}: failed to instantiate -- {e}")
-            sources_failed += 1
-            _record_status(status_path, source_name, "ERR", 0, time.monotonic() - started, str(e))
-            continue
-
-        source.profile_name = profile_name   # cache files are per profile
-
-        # Clear cache if --refresh
+        since = _last_complete_date(profile_name, source_name)
+        result_path = work_dir / f"{source_name}.json"
+        cmd = [sys.executable, str(Path(__file__).resolve()), "--profile", profile_name,
+               "--worker", source_name, "--result-file", str(result_path)]
         if args.refresh:
-            try:
-                cache_path = source._cache_path()
-                if cache_path.exists():
-                    cache_path.unlink()
-            except Exception:
-                pass
+            cmd.append("--refresh")
+        if since:
+            cmd += ["--since", since.isoformat()]
+        tasks.append(SourceTask(source_name, position, cmd, result_path,
+                                work_dir / f"{source_name}.log", needs_browser,
+                                SAME_SITE.get(source_name)))
 
-        # The day of this profile's last complete fetch of this source: a source that supports it
-        # fetches from that day on (that day included, so nothing published since is missed).
-        source.since_date = _last_complete_date(profile_name, source_name)
+    if max_concurrent > 1 and len(tasks) > 1:
+        print(f"Running {max_concurrent} sources at a time (one browser source at a time); "
+              f"each source's lines are printed when it finishes.")
+        print()
 
-        # Adzuna serves a same-day rerun from its cache file without calling the API —
-        # check before running so quota tracking only counts real API calls.
-        adzuna_from_cache = False
-        if source_name == "adzuna":
-            try:
-                adzuna_from_cache = source._load_cache() is not None
-            except Exception:
-                adzuna_from_cache = False
+    def on_start(task: SourceTask) -> None:
+        print(f"[{task.position}/{total}] START {task.name}  ({task.started_at})")
 
-        # Run — a source that takes longer than max_seconds is abandoned and reported, not waited for
+    def on_finish(task: SourceTask, timed_out: bool, seconds: float) -> None:
+        nonlocal sources_run, sources_failed, duplicates, fetched_new, final_count
+        print(f"[{task.position}/{total}] {task.name}  (started {task.started_at}, {seconds:.0f}s)")
         try:
-            jobs = _run_with_timeout(lambda: source.run(profile), max_seconds)
-        except SourceTimeout:
-            seconds = time.monotonic() - started
-            print(f"  TIMEOUT {source_name}: no result after {seconds:.0f}s (limit {max_seconds}s) "
-                  f"— suspicious, moved on to the next source")
-            sources_failed += 1
-            sources_timed_out.append(source_name)
-            _record_status(status_path, source_name, "TIMEOUT", 0, seconds, f"limit {max_seconds}s")
-            continue
-        except Exception as e:
-            seconds = time.monotonic() - started
-            print(f"  ERR {source_name}: {e}  ({seconds:.0f}s)")
-            sources_failed += 1
-            _record_status(status_path, source_name, "ERR", 0, seconds, str(e))
-            continue
+            log = task.log_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            log = ""
+        for line in log.splitlines():
+            print(line)
 
-        seconds = time.monotonic() - started
+        if timed_out:
+            print(f"  TIMEOUT {task.name}: no result after {seconds:.0f}s (limit {max_seconds}s) "
+                  f"— stopped, with every process it started")
+            sources_failed += 1
+            sources_timed_out.append(task.name)
+            _record_status(status_path, task.name, "TIMEOUT", 0, seconds, f"limit {max_seconds}s")
+            return
+        result = _read_result(task.result_path)
+        if result is None:
+            error = f"the source's process stopped without a result (exit code {task.proc.returncode})"
+        else:
+            error = result.get("error")
+        if error:
+            print(f"  ERR {task.name}: {error}  ({seconds:.0f}s)")
+            sources_failed += 1
+            _record_status(status_path, task.name, "ERR", 0, seconds, error)
+            return
+
+        jobs = result.get("jobs") or []
         count = len(jobs)
         status = "OK" if count else "SUSPECT"
         if count == 0:
-            print(f"  SUSPECT {source_name}: 0 records returned  ({seconds:.0f}s)")
+            print(f"  SUSPECT {task.name}: 0 records returned  ({seconds:.0f}s)")
         else:
-            print(f"  OK {source_name}: {count} jobs  ({seconds:.0f}s)")
+            print(f"  OK {task.name}: {count} jobs  ({seconds:.0f}s)")
         sources_run += 1
 
         new_jobs: list[dict] = []
@@ -414,17 +568,23 @@ def main() -> None:
                 new_jobs.append(job)
         fetched_new += len(new_jobs)
 
-        _record_run_outcome(profile_name, source_name, source)
+        _record_run_outcome(profile_name, task.name, SimpleNamespace(
+            fetch_completed=result.get("fetch_completed"), spend_events=result.get("spend_events")))
 
         # Counted even when 0 jobs are kept — the API calls still happened.
-        if source_name == "adzuna" and not adzuna_from_cache:
+        if task.name == "adzuna" and not result.get("adzuna_from_cache"):
             _record_adzuna_quota(config, profile)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs.
         final_count, _ = write_today(out_path, new_jobs)
-        _record_status(status_path, source_name, status, count, seconds, "")
+        _record_status(status_path, task.name, status, count, seconds, "")
         print(f"  saved: {final_count:,} jobs in today's file")
+
+    try:
+        run_parallel(tasks, max_concurrent, max_seconds, on_start, on_finish)
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
 
     print()
     print("-" * 45)
@@ -437,6 +597,7 @@ def main() -> None:
     print(f"Duplicates removed: {duplicates:>6,}")
     print(f"Jobs in today file: {final_count:>6,}  ->  {out_path}")
     print(f"Per-source results: {status_path}")
+    print(f"Sources at a time:  {max_concurrent:>6}")
     print(f"Total time:         {(time.monotonic() - run_started) / 60:>6.1f} min")
     print("-" * 45)
 

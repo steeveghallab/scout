@@ -72,24 +72,6 @@ def test_unreadable_today_file_is_never_overwritten(tmp_path):
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
-def test_run_with_timeout_returns_result_and_passes_errors():
-    assert rj._run_with_timeout(lambda: 42, 5) == 42
-    try:
-        rj._run_with_timeout(lambda: 1 / 0, 5)
-        assert False, "should have raised"
-    except ZeroDivisionError:
-        pass
-
-
-def test_run_with_timeout_gives_up_on_a_slow_source():
-    import time
-    try:
-        rj._run_with_timeout(lambda: time.sleep(3), 0.2)
-        assert False, "should have timed out"
-    except rj.SourceTimeout:
-        pass
-
-
 def test_record_status_keeps_every_source_even_with_zero_jobs(tmp_path):
     import json
     path = tmp_path / "status.json"

@@ -32,7 +32,7 @@ check (restores the database if the other laptop's dump is newer) → `run_jobs.
 step and never pushes. `--no-commit` skips the commit; `--dry-run` prints the steps.
 
 **Passive track:** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`. Runs the profile's
-passive plugins, dedupes within a run (`dedup_hash`) and across days (`source` + `external_id`),
+passive plugins (3 at a time, each in its own process), dedupes within a run (`dedup_hash`) and across days (`source` + `external_id`),
 and writes `data/raw_jobs/<profile>/jobs_master.json`. See `scripts/CLAUDE.md`.
 Every job carries its publication date (`date_posted`) wherever the site shows it — the list, the
 job page or "N days ago" text — and **the latest date seen always wins**: when a saved job comes
@@ -54,20 +54,15 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
 `src/config.py` loads `config/config.yaml`. There is no CLI — every script is run directly.
 
 **Known gaps** (open session prompts → `docs/session-prompts/README.md`):
-- Sources returning 0 kept jobs: licorne_society (jobs site does not resolve), paradigma_digital (single Madrid
+- Sources returning 0 kept jobs: paradigma_digital (single Madrid
   office, no per-job remote signal), talent_com_fr (no remote filter on the site, `l=` only takes
   French cities). Detail → `src/discovery/CLAUDE.md`.
-- findwork caches its list even when some detail pages failed; those jobs stay without a
-  description until the cache expires (24 h).
-- The in-process time limit (`network.max_seconds_per_source`) cannot stop a source that keeps
-  running (E27).
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, arbeitnow, findwork)
   can only be found by their title.
 - No tracking of jobs that are no longer posted.
-- SG's `jobs_master.json` has not been consolidated since 17 Sept: the daily files of 17, 18, 23
-  and 27 Sept are not merged, so LinkedIn and InfoJobs have no jobs in it yet, and SG's saved jobs
-  don't have the latest-date rule or the `republished` tag applied yet.
+- On the SG full run: indeed_es returned 0 jobs and jobup_ch's job pages answered 403 (532 of
+  them, jobs saved without a description); not investigated yet.
 - `query_jobs.py` shows neither the publication date (`date_posted`) nor the tags; the viewer
   shows the publication date and the `republished` badge, not the other tags (`hybrid`, skills).
 - Careerjet's `date` is the day Careerjet last refreshed an ad, not its first publication.
@@ -104,7 +99,7 @@ commit — but it can't judge whether prose is still accurate, so the manual che
 7. **Dates matter** — timestamps stored UTC; date-only comparisons use the local calendar date
 8. **Never commit:** `config/config.yaml`, `data/scout.db` (and any `data/scout.db.bak.*`), `cache/`, `data/source_reports/`, `data/exports/`, `data/analysis/`. **Exception, temporary:** `data/raw_jobs/`, `data/raw_companies/` (including their `*_master.json` files), and `data/scout_dump.sql` **are** committed, so state travels between the user's two laptops via git.
 9. **Always test before a full run** — `--source <name>` to isolate a new or changed source before running everything
-10. **Fetch in parallel where wired up** — `network.max_concurrent` from config
+10. **Fetch in parallel where wired up** — `run_jobs.py` runs `network.max_concurrent` sources at once, each in its own process
 11. **Cache first** — check cache before any fetch; re-process from cache before re-fetching
 12. **No silent failures** — every error printed clearly; soft-fail per source; 0 rows on an OK response = `SUSPECT`
 13. **Errors are discussed, not auto-fixed** — show and stop; wait for instruction
@@ -139,7 +134,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | Storage | Flat JSON files (raw collection, both tracks) + SQLite (passive-track pipeline state, `data/scout.db`, not committed) |
 | HTML parsing | BeautifulSoup + lxml |
 | RSS | feedparser |
-| Browser (optional) | Playwright, `pip install scout[browser]` — 9 sources: apec_fr, collective_work, dynamite_jobs, germantechjobs_de, lennys_jobs, licorne_society, pagepersonnel_fr, swissdevjobs_ch, wellfound |
+| Browser (optional) | Playwright, `pip install scout[browser]` — 8 sources: apec_fr, collective_work, dynamite_jobs, germantechjobs_de, lennys_jobs, pagepersonnel_fr, swissdevjobs_ch, wellfound |
 | Job scraping | python-jobspy — indeed_es, indeed_fr; glassdoor uses plain requests+BS4 |
 | Scheduling | Manual, once a day |
 | Version control | Git — work on `main`; `daily.py` commits on the current branch and never pushes |
@@ -339,7 +334,7 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-55 passive source plugins on disk (31 dead plugins deleted — see `docs/dead-sources.md`), all run
+54 passive source plugins on disk (32 dead plugins deleted — see `docs/dead-sources.md`), all run
 in every full run. Each has a reliability label (`SOURCE_TIER`): **core** stable APIs ·
 **best_effort** scrapers/RSS · **experimental** fragile or anti-bot. The label doesn't change
 whether a source runs.
@@ -357,8 +352,8 @@ file per source in `src/discovery/sources/{passive,active}/`.
 ## Technical constraints
 
 - **Timeouts:** 10s API / 15s scrapers — from config, never hardcoded
-- **Time limit per source:** `network.max_seconds_per_source` (default 900) — `run_jobs.py` reports `TIMEOUT` and moves on
-- **Concurrency:** `network.max_concurrent` is not read by any script
+- **Time limit per source:** `network.max_seconds_per_source` (default 900) — `run_jobs.py` kills the source's process and every process it started (browser included) and reports `TIMEOUT`
+- **Concurrency:** `run_jobs.py` runs `network.max_concurrent` sources at once (default 3), each in its own process; at most one browser source at a time; sources on the same site never together; `--sequential` = one at a time
 - **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
 - **Pages:** paginating sources fetch until a page comes back empty, up to a safety ceiling of `network.max_pages_per_source` (default 20), which stops sites that ignore the page number from looping forever. Adzuna stays at 2 pages per keyword and country to fit its quota.
 - **Detail pages:** `_fetch_description()` never loads the same URL twice in one run, reuses the description of a job already saved in `jobs_master.json` or today's file (`--refresh` turns that off), and only loads it for jobs that pass the keep filter (`BaseSource.run()` normalizes twice: once without detail pages to decide keep/drop, then again for kept jobs). Exception: a source whose publication date is only on the job page (`DATE_FROM_DETAIL`) loads it on every run, so a later date is seen. Every loaded page also gives its own date (JSON-LD `datePosted` / page data) and, for pages that build their text with JavaScript, its JSON-LD ad text

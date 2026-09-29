@@ -30,17 +30,29 @@ decides whether it runs at all. Not meant to be run standalone.
 (`merge_with_today()`): a source's earlier jobs are replaced only if it returned jobs this run, so a
 `--source` test run or a source that fails never wipes jobs collected earlier today. The file is
 written to a temp file and swapped in; an unreadable existing file stops the run instead of being
-overwritten. Tests: `tests/test_run_jobs_merge.py`.
+overwritten. Tests: `tests/test_run_jobs_merge.py`, `tests/test_run_parallel.py`.
 
-- **Saved after every source:** today's file is merged and rewritten as each source finishes (not at
-  the end), so a crash or a stop part-way keeps everything fetched so far. An unreadable file stops
-  the run before any fetching starts.
-- **Live log:** each source prints `[n/N] START <name> (HH:MM:SS)`, then `OK` / `SUSPECT` / `ERR` /
-  `TIMEOUT` with its seconds, then `saved: N jobs in today's file`. Output is line-buffered, so it
-  appears at once even when redirected to a file.
-- **Time limit:** a source that has not finished after `network.max_seconds_per_source` (default
-  900) is reported `TIMEOUT` (suspicious) and the run moves on; the abandoned thread cannot be
-  killed and its jobs are not saved.
+- **One process per source, several at once:** each source runs in its own process (`run_jobs.py
+  --worker <source> --result-file <tmp>`), which writes its jobs, `fetch_completed`,
+  `spend_events` and any error to that result file and nothing else. At most
+  `network.max_concurrent` (default 3) run at once, in plugin order as slots free up; at most one
+  `NEEDS_BROWSER` source at a time; sources on the same site (`SAME_SITE` in the script:
+  indeed_es/indeed_fr, jobs_ch/jobup_ch) never at the same time. `--sequential` (or
+  `max_concurrent: 1`) runs one at a time. Each process loads the code when it starts: a commit
+  during a run (the pre-commit hook sets unstaged changes aside for a moment) can make a source
+  start on the committed version.
+- **Saved after every source:** only the main process writes. As each source finishes, today's file
+  is merged and rewritten (not at the end), so a crash or a stop part-way keeps everything fetched
+  so far. An unreadable file stops the run before any fetching starts. On Windows the swap is
+  retried for up to 5 s while a source process is reading the file.
+- **Log:** `[n/N] START <name> (HH:MM:SS)` prints when a source starts. When it finishes, its block
+  prints at once: `[n/N] <name> (started HH:MM:SS, Ns)`, every line the source printed, then `OK` /
+  `SUSPECT` / `ERR` / `TIMEOUT` with its seconds and `saved: N jobs in today's file`. A process that
+  stops without a result file is `ERR` (exit code in the message).
+- **Time limit:** a source still running after `network.max_seconds_per_source` (default 900) is
+  killed with every process it started (Chromium included; `taskkill /T /F` on Windows), reported
+  `TIMEOUT`, and its jobs are not saved. Ctrl+C or an error in the main process kills every source
+  still running.
 - **Last-run day and spend:** before a source runs, `source.since_date` is set from `source_runs`
   (this profile, this source); after it runs, the day moves to today only if `source.fetch_completed`
   is true, and the source's `spend_events` go to `spend_log`. A database error prints a warning and
@@ -50,7 +62,7 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`.
   profile (root `CLAUDE.md`, "Profile system"), so two profiles can run on the same day.
 - **Per-source record:** `cache/passive/run_status_YYYY-MM-DD_<profile>.json` gets one entry per source that
   ran (status, jobs, seconds, finish time, note), including sources that returned 0 jobs.
-- Run: `python scripts/run_jobs.py --profile SG [--refresh] [--source <name>]` (`--profile` is required)
+- Run: `python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]` (`--profile` is required)
 - A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
   otherwise the summary lists them as skipped (no browser)
 - Respects the cache TTL and per-source page cap described in `src/discovery/CLAUDE.md`
@@ -129,6 +141,8 @@ browser with no server and no network access — job data never leaves the machi
 profile is in the file. A profile with no jobs in the database writes no file and says to run
 `build_jobs_db.py --profile X`. Search by keyword
 (title/description/company), filter by location, date-found range, stage, profile, and work mode.
+Columns: title, company, location, salary, stage, **published** (the job's latest `date_posted`, plus a
+"Republished" badge when its tags hold `republished`) and found; every header sorts, empty values last.
 Read-only: stage changes still go through `set_job_stage.py`.
 
 - Page texts (labels, filters, stage names, counter) are in the profile's `viewer_language`
@@ -141,8 +155,6 @@ Read-only: stage changes still go through `set_job_stage.py`.
   description (hybrid/hybride/híbrido; on-site/in-office/presencial/sur site/présentiel);
   **Work mode not stated** = none of the three. A job can carry several labels (e.g. remote and
   hybrid), and each filter matches every job that has that label.
-Columns: title, company, location, salary, stage, **published** (the job's latest `date_posted`, plus a
-"Republished" badge when its tags hold `republished`) and found; every header sorts, empty values last.
 - Descriptions are shown in full ("show description" under the title).
 
 - Default view: every job, newest `date_found` first — nothing is hidden. Clicking a column

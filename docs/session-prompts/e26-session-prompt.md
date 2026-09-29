@@ -37,9 +37,9 @@ paid runner, notifications.
 
 1. **The 2,000-minute budget is the main risk.** Twice a day × 2 profiles × 30 days = 120 runs per
    month, so each run must average **under about 16 minutes** to stay inside 2,000. A full `SG` run
-   (55 sources) was much longer than that on 2026-09-25 (several sources ran 5 to 100 minutes). First
-   measure a real run of each profile, then decide: fewer runs, a shorter source list for the
-   scheduled run, a killable per-source timeout (E20's open item), or a public repository (free
+   (55 sources, 3 at a time on the laptop) takes about 27 minutes. First measure a real run of each
+   profile on the runner, then decide: fewer runs, a shorter source list for the scheduled run, a
+   lower `network.max_seconds_per_source`, or a public repository (free
    minutes, but everything committed would be public — the user must decide, never assume).
 2. **`config/config.yaml` is never committed.** The workflow must build it at run time from GitHub
    Secrets: the API keys (Adzuna, Careerjet, the global Apify key) and each profile's own
