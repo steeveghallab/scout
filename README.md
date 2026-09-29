@@ -143,9 +143,9 @@ python scripts/generate_viewer.py --profile SG
 `viewer/scout_viewer_<profile>.html` (one file per profile, only that profile's jobs) opens directly in any browser, newest jobs first. Keyword search
 (title/description/company), location filter, date-found range, stage, profile, work mode (remote / hybrid / on-site / not stated);
 click a column header to sort. The page's texts are in the profile's `viewer_language` (English by
-default, `es` for Spanish). It shows the date a job was found, not yet its publication date or tags
-(`republished`, `hybrid`) — those are stored in the database and in `jobs_master.json`, but neither
-the viewer nor `query_jobs.py` displays them yet. Read-only — it doesn't write back to the database, so still use
+default, `es` for Spanish). The "Published" column shows each job's latest publication date, with a
+"Republished" badge when the ad was published again (the company is still looking); "Found" is the
+day Scout first found it. Jobs without a value always sort last. Read-only — it doesn't write back to the database, so still use
 `set_job_stage.py` to move a job. Re-run `generate_viewer.py --profile <name>` any time you want it to reflect
 the latest data; the file itself isn't committed to git (regenerable, ~10MB).
 

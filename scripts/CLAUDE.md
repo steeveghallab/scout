@@ -141,6 +141,8 @@ Read-only: stage changes still go through `set_job_stage.py`.
   description (hybrid/hybride/híbrido; on-site/in-office/presencial/sur site/présentiel);
   **Work mode not stated** = none of the three. A job can carry several labels (e.g. remote and
   hybrid), and each filter matches every job that has that label.
+Columns: title, company, location, salary, stage, **published** (the job's latest `date_posted`, plus a
+"Republished" badge when its tags hold `republished`) and found; every header sorts, empty values last.
 - Descriptions are shown in full ("show description" under the title).
 
 - Default view: every job, newest `date_found` first — nothing is hidden. Clicking a column

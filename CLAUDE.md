@@ -68,9 +68,8 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
 - SG's `jobs_master.json` has not been consolidated since 17 Sept: the daily files of 17, 18, 23
   and 27 Sept are not merged, so LinkedIn and InfoJobs have no jobs in it yet, and SG's saved jobs
   don't have the latest-date rule or the `republished` tag applied yet.
-- Neither the viewer nor `query_jobs.py` shows the publication date (`date_posted`) or the tags
-  (`republished`, `hybrid`, skills) — only the date found. They are stored in the database and in
-  `jobs_master.json`.
+- `query_jobs.py` shows neither the publication date (`date_posted`) nor the tags; the viewer
+  shows the publication date and the `republished` badge, not the other tags (`hybrid`, skills).
 - Careerjet's `date` is the day Careerjet last refreshed an ad, not its first publication.
 - Jobs saved before 2026-09-29 from dailyremote, glassdoor and jobgether have no publication date
   (it is only on the live site); a run that sees them again fills it.
@@ -275,7 +274,9 @@ file (`<name>_dump.sql`, `<name>.db.sync`), so nothing run against a copy can wr
 **Viewer:** `generate_viewer.py --profile X` reads that profile's rows of the `jobs` table and
 embeds them as JSON in `viewer/scout_viewer_X.html` — open it in a browser, no server, nothing
 leaves the machine, nothing of any other profile inside. Every job, newest first; every column
-header sorts; search by keyword, filter by location/date-found/stage/profile/work mode. Read-only
+header sorts (empty values always last); a "Published" column shows the latest publication date,
+with a "Republished" badge when the ad was published again; search by keyword, filter by
+location/date-found/stage/profile/work mode. Read-only
 — stage changes go through `set_job_stage.py`. `viewer/template.html` is the tracked source.
 Page texts follow the profile's `viewer_language` (`en` default, `es`).
 

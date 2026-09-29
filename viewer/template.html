@@ -73,6 +73,9 @@
   .remote-tag { font-size: 11px; color: var(--accent); background: var(--accent-bg);
                 padding: 1px 7px; border-radius: 99px; }
   .remote-tag.mode-unknown { color: var(--muted); background: transparent; border: 1px dashed var(--border); }
+  .repub-tag { font-size: 11px; color: #fff; background: var(--interview); padding: 1px 7px;
+               border-radius: 99px; white-space: nowrap; }
+  .published { white-space: nowrap; }
   .desc-toggle { color: var(--accent); cursor: pointer; font-size: 12px; }
   .desc-full { display: none; margin-top: 6px; white-space: pre-wrap; color: var(--text);
                font-size: 12.5px; max-width: 640px; }
@@ -167,6 +170,8 @@ const TEXTS = {
     'Clear filters': 'Borrar filtros', 'of': 'de', 'jobs': 'empleos',
     'No jobs match these filters.': 'Ningún empleo coincide con estos filtros.',
     'Title': 'Título', 'Company': 'Empresa', 'Salary': 'Salario', 'Found': 'Encontrado',
+    'Published': 'Publicado', 'Republished': 'Republicado',
+    'Published again: the latest publication date is shown': 'Publicado de nuevo: se muestra la fecha de publicación más reciente',
     'show description': 'ver descripción',
   },
 };
@@ -194,7 +199,7 @@ const els = {
 // Default order: newest date found first.
 let sortKey = 'date_found';
 let sortDir = -1;
-const DESC_FIRST = new Set(['date_found', 'salary_min']);
+const DESC_FIRST = new Set(['date_found', 'date_posted', 'salary_min']);
 
 // Theme: respects the OS preference by default, remembers an explicit override per-browser.
 function applyTheme(theme) {
@@ -278,6 +283,8 @@ function render() {
   const filtered = JOBS.filter(matchesFilters);
   filtered.sort((a, b) => {
     const av = sortValue(a, sortKey), bv = sortValue(b, sortKey);
+    // Jobs without a value (no publication date, no salary…) go last, whichever the direction
+    if ((av === '') !== (bv === '')) return av === '' ? 1 : -1;
     if (av < bv) return -1 * sortDir;
     if (av > bv) return 1 * sortDir;
     const ad = a.date_found || '', bd = b.date_found || '';
@@ -293,7 +300,8 @@ function render() {
 
   const columns = [
     ['title', 'Title'], ['company_name', 'Company'],
-    ['location', 'Location'], ['salary_min', 'Salary'], ['stage', 'Stage'], ['date_found', 'Found'],
+    ['location', 'Location'], ['salary_min', 'Salary'], ['stage', 'Stage'], ['date_posted', 'Published'],
+    ['date_found', 'Found'],
   ].map(([key, label]) => [key, t(label)]);
   let html = '<table><thead><tr>' + columns.map(([key, label]) => {
     const arrow = key === sortKey ? (sortDir === -1 ? ' ▼' : ' ▲') : '';
@@ -314,6 +322,9 @@ function render() {
       <td>${esc(job.location)} ${remoteTag}</td>
       <td>${esc(salaryText(job))}</td>
       <td><span class="stage-badge stage-${job.stage}">${esc(t(job.stage))}</span></td>
+      <td class="published">${esc((job.date_posted || '').slice(0, 10))}${(job.tags || []).includes('republished')
+        ? ` <span class="repub-tag" title="${esc(t('Published again: the latest publication date is shown'))}">${esc(t('Republished'))}</span>`
+        : ''}</td>
       <td>${esc(job.date_found)}</td>
     </tr>`;
   });
