@@ -2,8 +2,12 @@
 
 No RSS or public JSON API exists. Server-rendered HTML returns 200 OK.
 Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
-Job URLs end with /rf-[hex]; company URLs end with /re-[digits].
-Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date</span>.
+Job URLs end with /rf-[hex]; the company link is `a.link-muted` (href `/<company>-trabajo`, older
+cards `/re-[digits]`).
+Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Salary</span>.
+Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" after the location, kept
+(`discovery/work_mode.keep_hybrid`); "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
+(yearly gross) → salary fields.
 Pagination via ?pagina=N.
 """
 
@@ -15,6 +19,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.work_mode import keep_hybrid
 
 SOURCE_NAME = "tecnoempleo"
 SOURCE_TIER = "experimental"
@@ -25,7 +30,8 @@ _SEARCH_URL = "https://www.tecnoempleo.com/ofertas-trabajo/"
 _HEADERS = {"User-Agent": "scout-job-tool/1.0"}
 
 _JOB_HREF_RE = re.compile(r"/rf-[0-9a-f]+$")
-_COMPANY_HREF_RE = re.compile(r"/re-\d+$")
+_COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
+_SALARY_RE = re.compile(r"[\d.]+\s*€(?:\s*-\s*[\d.]+\s*€)?\s*b/a")
 _DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
 _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
 
@@ -83,13 +89,14 @@ class TecnoempleoSource(BaseSource):
                 h3 = a.find_parent("h3")
                 container = h3.parent if h3 else a.parent
 
-                # Company: anchor ending with /re-NNN
+                # Company: a.link-muted to /<company>-trabajo (older cards: /re-NNN)
                 comp_a = container.find("a", href=_COMPANY_HREF_RE)
                 company_name = comp_a.get_text(strip=True) if comp_a else ""
 
                 # Location + date: in <span> containing <b> with location text
                 location = ""
                 date_str = None
+                salary_text = None
                 for span in container.find_all("span"):
                     b = span.find("b")
                     if b:
@@ -103,6 +110,8 @@ class TecnoempleoSource(BaseSource):
                                 modality = rest[:paren_end + 1]
                                 location = f"{location} {modality}"
                         date_str = _parse_date(span_text)
+                        sal = _SALARY_RE.search(span_text)
+                        salary_text = sal.group(0) if sal else None
                         break
 
                 loc_lower = (location or "").lower()
@@ -119,6 +128,7 @@ class TecnoempleoSource(BaseSource):
                     "location": location,
                     "remote": is_remote,
                     "date_str": date_str,
+                    "salary_text": salary_text,
                 })
 
             if page < self.max_pages:
@@ -148,9 +158,19 @@ class TecnoempleoSource(BaseSource):
         # Pages without the JSON block hold the text in this container
         return super()._fetch_description_uncached(url, selector or "div.fs--16.text-gray-800")
 
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
+
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
+        location = raw.get("location") or "Spain"
+        hybrid = not raw.get("remote") and bool(re.search(r"h[íi]brido", location, re.I))
+        tags = ["remote"] if raw.get("remote") else ["hybrid"] if hybrid else []
+        if hybrid:
+            location = re.sub(r"\s*\(h[íi]brido\)", "", location, flags=re.I) + " (hybrid)"
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -158,15 +178,15 @@ class TecnoempleoSource(BaseSource):
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
             "url": url,
-            "location": raw.get("location") or "Spain",
+            "location": location,
             "remote": raw.get("remote", False),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": "es",
             "date_posted": raw.get("date_str"),
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": tags,
             "description": self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,

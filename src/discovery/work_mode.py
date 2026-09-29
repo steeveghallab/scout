@@ -20,11 +20,16 @@ FULL_REMOTE_RE = re.compile(
     r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remoto|remoto al 100"
     r"|teletrabajo (?:al )?100\s?%|100\s?%\s?(?:en )?teletrabajo|full[\s-]remoto)", re.I)
 REMOTE_TITLE_RE = re.compile(r"\bremote\b", re.I)
+# "hybrid" as a work mode, not a mixed profile or technology ("profil hybride", "hybrid cloud").
+_HYBRID = (r"(?<!profil )(?<!profile )(?<!perfil )"
+           r"(?:hybrid|hybride|h[ií]brid[oa])"
+           r"(?!\s*(?:cloud|app|mobile|multi|vehicle|car|engine|energy|infra|architect|solution|integration"
+           r"|environment|system|it\b|de (?:business|product|tech|profil)|profile|skill))")
 # Partial: some home office / remote days (hybrid).
 PARTIAL_RE = re.compile(
     r"\b(remote[\s-]?(?:work(?:ing)?|options?|possible|friendly|basis|days?)|work(?:ing)? remotely"
-    r"|\d+\s?%\s?remote|home[\s-]?office|homeoffice|work(?:ing)? from home|hybrid|hybride"
-    r"|t[ée]l[ée]travail|mobiles? arbeiten|h[ií]brid[oa]|teletrabajo|\d+ d[ií]as? (?:de )?remoto)\b",
+    r"|\d+\s?%\s?remote|home[\s-]?office|homeoffice|work(?:ing)? from home|" + _HYBRID +
+    r"|t[ée]l[ée]travail|mobiles? arbeiten|teletrabajo|\d+ d[ií]as? (?:de )?remoto)\b",
     re.I)
 # A phrase right after a negation ("ni teletrabajo", "no contemplamos híbrido", "pas de télétravail")
 # says the opposite.

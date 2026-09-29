@@ -410,6 +410,9 @@ class BaseSource(ABC):
                 value *= 1000
             numbers.append(int(value))
 
+        # "37 - 47 k€": the "k" written once covers both ends of the range.
+        if any(n >= 1000 for n in numbers) and re.search(r"\d\s*[kK]", text):
+            numbers = [n * 1000 if n < 1000 else n for n in numbers]
         if not numbers:
             return None, None, currency
         if len(numbers) == 1:

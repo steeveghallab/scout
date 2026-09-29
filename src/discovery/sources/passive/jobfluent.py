@@ -2,8 +2,9 @@
 
 Server-rendered list, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
 empty. Job title links are <h3 class="offer-title"><a> with text "Title at Company".
-Only the newer jobs show "added N days ago" on their card; older ones show no date anywhere (the
-job page's own dates belong to its "similar jobs" cards).
+Only the newer jobs show "added N days ago" on their card; every job page carries its own date as
+`<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no date
+yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused.
 All jobs are Barcelona-based (may include remote options). posting_language = "es".
 """
 
@@ -130,6 +131,10 @@ class JobfluentSource(BaseSource):
 
         self._save_cache(records)
         return records
+
+    def _needs_page_for_date(self, url: str) -> bool:
+        """Load the job page for its date only when no date was saved for this job yet."""
+        return not (self._known_job(url) or {}).get("date_posted")
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")

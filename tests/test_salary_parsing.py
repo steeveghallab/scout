@@ -8,6 +8,7 @@ from discovery.base import BaseSource
     [
         ("$70,000 - $90,000", (70000, 90000, "USD")),
         ("€40K-€60K", (40000, 60000, "EUR")),
+        ("37 - 47 k€ brut annuel", (37000, 47000, "EUR")),
         ("£50,000/year", (50000, 50000, "GBP")),
         ("90000 EUR", (90000, 90000, "EUR")),
         ("100.000 - 120.000 €", (100000, 120000, "EUR")),  # EU thousands separator

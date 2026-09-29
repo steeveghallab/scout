@@ -1,39 +1,44 @@
-"""apec_fr — Playwright browser plugin.
+"""apec_fr — APEC (Association Pour l'Emploi des Cadres), French executive job board.
 
-APEC (Association Pour l'Emploi des Cadres) — French senior/exec job board.
-After render: <a href="/candidat/.../detail-offre/[ID]W..."> with text fragments:
-  [company, title, description, salary?, contract_type, location, date]
-Jobs are in-person French roles (Paris etc.) — remote=True only when explicitly stated.
+The site's own search service: `POST https://www.apec.fr/cms/webservices/rechercheOffre` (JSON, no
+browser), one search per profile keyword and per home-working option, 100 jobs per page
+(`pagination.startIndex`), until `totalCount`. APEC's "Télétravail" filter (`typesTeletravail`) has
+two options and no full-remote one: 20765 "Télétravail partiel possible", 20766 "Télétravail
+ponctuel autorisé" (labels and counts read from the search page's filter panel). Jobs without either
+are French on-site jobs, dropped by the keep filter, so they are not fetched.
+Work mode: full remote when the title or ad snippet says so (`discovery/work_mode.py`), else hybrid
+(tag "hybrid" + "télétravail partiel" / "télétravail ponctuel", "(hybrid)" after the location, kept).
+The ad text is the service's `texteOffre` snippet; the ad page is not loaded (its data service
+answers 403).
 """
 
-import re
-from datetime import date, datetime
+import json
+from datetime import date
 
-from bs4 import BeautifulSoup
+import requests
 
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from discovery.dates import date_value
+from discovery.work_mode import FULL_REMOTE_RE, REMOTE_TITLE_RE, keep_hybrid
 
 SOURCE_NAME = "apec_fr"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
-NEEDS_BROWSER = True
+MIN_EXPECTED_RESULTS = 1
+NEEDS_BROWSER = False
 
-_BASE_URL = "https://www.apec.fr"
-_SEARCH_URL = (
-    "https://www.apec.fr/candidat/recherche-emploi.html/emploi"
-    "?motsCles={keyword}&typeContrat=102888&page={page}"
-)
-_WAIT_SEL = "a[href*='/detail-offre/']"
-
-# APEC is a French exec CDI board — profile keywords like "Product Operations" hit industrial jobs.
-# These terms are universally understood by French tech companies and match APEC's index.
-_APEC_KEYWORDS = ["Scrum Master", "Agile Coach", "Product Manager", "Release Train Engineer"]
-_CONTRACT_TYPES = {"CDI", "CDD", "Alternance", "Intérim", "Freelance", "Stage", "VIE"}
-_SALARY_RE = re.compile(r"(\d[\d\s]*)\s*[–\-]\s*(\d[\d\s]*)\s*k[€e]", re.I)
-_DATE_RE = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
-_REMOTE_RE = re.compile(r"\bT[ée]l[ée]travail|t?[ée]l[ée]work|remote|full.?remote\b", re.I)
-_ID_RE = re.compile(r"/detail-offre/(\d+W)")
+_SEARCH_URL = "https://www.apec.fr/cms/webservices/rechercheOffre"
+_OFFER_URL = "https://www.apec.fr/candidat/recherche-emploi.html/emploi/detail-offre/{num}"
+_HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"),
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "Origin": "https://www.apec.fr",
+    "Referer": "https://www.apec.fr/candidat/recherche-emploi.html/emploi",
+}
+_PAGE_SIZE = 100
+_TELEWORK = {20765: "télétravail partiel", 20766: "télétravail ponctuel"}
+_CONTRACT = {101888: "CDI", 101887: "CDD"}
 
 
 class ApecFrSource(BaseSource):
@@ -43,136 +48,69 @@ class ApecFrSource(BaseSource):
         if cached is not None:
             return cached
 
-        records = []
-        seen_ids = set()
-
-        try:
-            for keyword in _APEC_KEYWORDS[:2]:  # 2 keywords × 2 pages = 4 Playwright calls (~100s)
-                for page in range(min(self.max_pages, 2)):
-                    url = _SEARCH_URL.format(
-                        keyword=keyword.replace(" ", "+"), page=page
-                    )
-                    html = fetch_rendered(
-                        url, wait_for=_WAIT_SEL, timeout=25000, wait_until="domcontentloaded"
-                    )
-                    soup = BeautifulSoup(html, "lxml")
-
-                    links = soup.find_all("a", href=lambda h: h and "/detail-offre/" in h)
-                    if not links:
+        keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
+        records, seen, complete = [], set(), True
+        for kw in keywords:
+            for code, label in _TELEWORK.items():
+                for page in range(self.max_pages):
+                    body = {"motsCles": kw, "typesTeletravail": [code], "activeFiltre": True,
+                            "pagination": {"range": _PAGE_SIZE, "startIndex": page * _PAGE_SIZE},
+                            "sorts": [{"type": "SCORE", "direction": "DESCENDING"}]}
+                    try:
+                        resp = requests.post(_SEARCH_URL, headers=_HEADERS, data=json.dumps(body),
+                                             timeout=self.timeout_api)
+                        resp.raise_for_status()
+                        data = resp.json()
+                    except (requests.RequestException, ValueError) as exc:
+                        print(f"  WARN [{SOURCE_NAME} {kw!r} {label} p{page}]: {exc} — keeping what was fetched, not cached")
+                        complete = False
+                        break
+                    offers = data.get("resultats") or []
+                    for offer in offers:
+                        num = offer.get("numeroOffre")
+                        if num and num not in seen:
+                            seen.add(num)
+                            records.append({**offer, "_telework": label})
+                    if not offers or (page + 1) * _PAGE_SIZE >= (data.get("totalCount") or 0):
                         break
 
-                    page_count = 0
-                    for a in links:
-                        href = a.get("href", "")
-                        id_m = _ID_RE.search(href)
-                        if not id_m:
-                            continue
-                        offer_id = id_m.group(1)
-                        if offer_id in seen_ids:
-                            continue
-                        seen_ids.add(offer_id)
-
-                        texts = [t.strip() for t in a.stripped_strings if t.strip()]
-                        records.append({
-                            "_href": href,
-                            "_offer_id": offer_id,
-                            "_texts": texts,
-                        })
-                        page_count += 1
-
-                    if page_count == 0:
-                        break
-
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
-            return []
-
-        self._save_cache(records)
+        if complete and records:
+            self._save_cache(records)
         return records
 
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
+
     def normalize(self, raw: dict) -> dict:
-        texts = raw.get("_texts", [])
-        href = raw.get("_href", "")
-        offer_id = raw.get("_offer_id", "")
-
-        company = texts[0] if len(texts) > 0 else ""
-        title = texts[1] if len(texts) > 1 else ""
-
-        # Parse optional fields from remaining texts (salary, contract, location, date)
-        salary_min = salary_max = salary_currency = None
-        contract_type = location = date_posted = None
-        remote = False
-        # texts[2] is a free-text description snippet per the observed card layout
-        description_snippet = texts[2] if len(texts) > 2 else ""
-
-        for t in texts[2:]:
-            # Salary: "50 - 60 k€ brut annuel"
-            sal_m = _SALARY_RE.search(t)
-            if sal_m and salary_min is None:
-                try:
-                    salary_min = int(sal_m.group(1).replace(" ", "")) * 1000
-                    salary_max = int(sal_m.group(2).replace(" ", "")) * 1000
-                    salary_currency = "EUR"
-                except ValueError:
-                    pass
-                continue
-
-            # Date: "14/08/2026"
-            date_m = _DATE_RE.search(t)
-            if date_m and date_posted is None:
-                try:
-                    date_posted = datetime(
-                        int(date_m.group(3)), int(date_m.group(2)), int(date_m.group(1))
-                    ).date().isoformat()
-                except ValueError:
-                    pass
-                continue
-
-            # Contract type
-            if t in _CONTRACT_TYPES and contract_type is None:
-                contract_type = t
-                continue
-
-        # Location: second-to-last text before date usually, matching "City - NN" pattern
-        loc_re = re.compile(r".+\s*[-–]\s*\d{2,3}")
-        for t in texts[2:]:
-            if loc_re.match(t) and "/" not in t:
-                location = t.strip()
-                if _REMOTE_RE.search(t):
-                    remote = True
-
-        if not location:
-            location = "France"
-
-        # Remote: check title and description snippet too
-        full_text = " ".join(texts)
-        if _REMOTE_RE.search(full_text):
-            remote = True
-
-        url = _BASE_URL + href if href.startswith("/") else href
-        # Clean URL — keep only the offer ID part, drop query noise
-        clean_url = f"{_BASE_URL}/candidat/recherche-emploi.html/emploi/detail-offre/{offer_id}"
-
+        title = raw.get("intitule") or ""
+        snippet = raw.get("texteOffre") or ""
+        remote = bool(REMOTE_TITLE_RE.search(title) or FULL_REMOTE_RE.search(title + " " + snippet))
+        location = raw.get("lieuTexte") or "France"
+        if not remote:
+            location += " (hybrid)"
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salaireTexte") or "")
+        tags = ["remote" if remote else "hybrid", raw.get("_telework")]
+        if _CONTRACT.get(raw.get("typeContrat")):
+            tags.append(_CONTRACT[raw["typeContrat"]])
+        num = raw.get("numeroOffre") or ""
         return {
             "source": SOURCE_NAME,
-            "external_id": offer_id,
+            "external_id": num,
             "title": title,
-            "company_name": company,
+            "company_name": raw.get("nomCommercial") or "",
             "company_domain": None,
-            "url": clean_url,
+            "url": _OFFER_URL.format(num=num),
             "location": location,
             "remote": remote,
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": "fr",
-            "date_posted": date_posted,
+            "date_posted": date_value(raw.get("datePublication")),
             "date_found": date.today().isoformat(),
-            "tags": [contract_type] if contract_type else [],
-            "description": self._clean_description(description_snippet) or self._fetch_description(clean_url),
+            "tags": [t for t in tags if t],
+            "description": self._clean_description(snippet) or None,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

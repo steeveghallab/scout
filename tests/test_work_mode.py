@@ -24,6 +24,11 @@ from discovery.work_mode import keep_hybrid, work_mode  # noqa: E402
     ("x", "No contemplamos  híbrido ni remoto.", False, None),
     # "remote" in another sense
     ("x", "Remote sensing engineer, on site in Bern.", False, None),
+    # "hybrid" as a profile or a technology, not a work mode
+    ("x", "un profil hybride de Business Analyst & Scrum Master", False, None),
+    ("x", "Hybrid cloud engineer on AWS", False, None),
+    ("x", "Organisation du travail hybride", False, "hybrid"),
+    ("x", "Télétravail : 2j/semaine", False, "hybrid"),
     # nothing in the ad: the site's flag decides
     ("x", "", True, "remote"),
     ("x", "", False, None),

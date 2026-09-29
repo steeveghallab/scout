@@ -1,9 +1,15 @@
-"""Landing.jobs — E1 free JSON API, no auth. Spain + Portugal tech jobs."""
+"""Landing.jobs — E1 free JSON API, no auth. Spain + Portugal tech jobs.
+
+A remote job whose API record has no location gets its countries from the job page's JSON-LD
+(`applicantLocationRequirements`, e.g. "Remote (Portugal)"): page loaded only for kept jobs, saved in
+`raw_data["detail"]` and reused on later runs.
+"""
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import page_work_place
 
 SOURCE_NAME = "landing_jobs"
 SOURCE_TIER = "core"
@@ -51,11 +57,31 @@ class LandingJobsSource(BaseSource):
         except (ValueError, IndexError):
             return ""
 
+    def _place(self, url: str) -> dict:
+        """The job page's work place (page_work_place), saved on an earlier run or loaded once."""
+        known = (self._known_job(url) or {}).get("detail")
+        if known:
+            return known
+        if url not in self._description_cache:
+            try:
+                resp = requests.get(url, headers={"User-Agent": "scout-job-tool/1.0"}, timeout=self.timeout_scraper)
+                resp.raise_for_status()
+                self._description_cache[url] = page_work_place(resp.text)
+            except requests.RequestException as exc:
+                print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+                self._description_cache[url] = {}
+        return self._description_cache[url] or {}
+
     def normalize(self, raw: dict) -> dict:
         locs = raw.get("locations") or []
         location = ", ".join(l.get("city", "") for l in locs if l.get("city")) if locs else ""
         if not location:
             location = ", ".join(l.get("country_code", "") for l in locs if l.get("country_code"))
+        detail = None
+        if not location and raw.get("remote") and raw.get("url") and not self._defer_details:
+            detail = self._place(raw["url"])
+            countries = detail.get("countries") or []
+            location = f"Remote ({', '.join(countries)})" if countries else "Remote"
         description_parts = [
             raw.get("role_description"),
             raw.get("main_requirements"),
@@ -87,5 +113,5 @@ class LandingJobsSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": detail} if detail is not None else raw,
         }

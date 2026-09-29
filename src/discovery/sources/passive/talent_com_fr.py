@@ -1,14 +1,17 @@
 """talent_com_fr — BeautifulSoup scraper. Server-rendered HTML, first page only.
 
-Probe 2026-09-08: fr.talent.com returns 20 server-rendered job cards per page.
-Cards identified by data-job-id attribute. Title/company/location via JobCard_* class prefix
-selectors (CSS module classes — prefix is stable, hash suffix may change on redeploys).
-View links at /view?id={numeric_id}. No server-side pagination accessible — all tested
-pagination params (?page=, ?start=, ?offset=) return the same first-page results.
-Result: single-page scraper, 20 results per run.
+fr.talent.com returns ~20 server-rendered job cards per search (`/jobs?k=<keyword>`), one search per
+profile keyword, deduped by job id. Cards identified by data-job-id attribute. Title/company/location
+via JobCard_* class prefix selectors (CSS module classes — prefix is stable, hash suffix may change on
+redeploys). View links at /view?id={numeric_id}. No server-side pagination (?page=, ?start=,
+?offset= return the same results); `l=` does not narrow the results.
+The ad is on the job page (`[class^=styles_jobDescriptionColumn]`, no JSON-LD). Work mode from the
+ad's words (`discovery/work_mode.py`): full remote → `remote: True`; partial home office
+("télétravail jusqu'à 2 jours par semaine") → tag "hybrid", "(hybrid)" after the location, kept.
+The keep filter needs the ad, so job pages are loaded in `fetch()`; saved in `raw_data["detail"]`
+and reused on later runs.
 """
 
-import logging
 import re
 from datetime import date
 
@@ -17,6 +20,7 @@ from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
+from discovery.work_mode import keep_hybrid, work_mode
 
 SOURCE_NAME = "talent_com_fr"
 SOURCE_TIER = "experimental"
@@ -50,71 +54,79 @@ class TalentComFrSource(BaseSource):
         if cached is not None:
             return cached
 
-        keywords = " ".join(profile.get("keywords", ["product manager"]))
-        locations = [loc for loc in profile.get("locations", []) if loc.lower() != "remote"]
-        location_query = locations[0] if locations else "france"
-
-        try:
-            resp = requests.get(
-                _SEARCH_URL,
-                params={"k": keywords, "l": location_query},
-                headers=_HEADERS,
-                timeout=self.timeout_scraper,
-            )
-        except requests.exceptions.Timeout:
-            logging.warning("talent_com_fr: timeout")
-            self._save_cache([])
-            return []
-
-        if resp.status_code in (403, 404, 429):
-            logging.warning("talent_com_fr: HTTP %d", resp.status_code)
-            self._save_cache([])
-            return []
-        resp.raise_for_status()
-
-        soup = BeautifulSoup(resp.content, "lxml")
-        cards = soup.find_all(attrs={"data-job-id": True})
-        records = []
-
-        for card in cards:
-            job_id = card.get("data-job-id", "")
-
-            title_el = _first_by_class_substr(card, "JobCard_title")
-            company_el = _first_by_class_substr(card, "JobCard_company")
-            location_el = _first_by_class_substr(card, "JobCard_location")
-            link_el = card.find("a", href=_VIEW_ID_RE)
-            # <time datetime="2026-09-28T11:58:10Z">Dernière mise à jour : il y a 20 heures</time>
-            time_el = card.find("time")
-
-            title = title_el.get_text(strip=True) if title_el else ""
-            company_name = company_el.get_text(strip=True) if company_el else ""
-            location = location_el.get_text(strip=True) if location_el else ""
-            href = link_el["href"] if link_el else ""
-
-            id_match = _VIEW_ID_RE.search(href)
-            external_id = id_match.group(1) if id_match else job_id
-            url = _BASE_URL + href if href.startswith("/") else href
-
-            if not title:
+        keywords = [k for k in (profile.get("keywords") or ["product manager"]) if k.strip()]
+        records, seen, complete = [], set(), True
+        for kw in keywords:
+            try:
+                resp = requests.get(_SEARCH_URL, params={"k": kw}, headers=_HEADERS,
+                                    timeout=self.timeout_scraper)
+                resp.raise_for_status()
+            except requests.RequestException as exc:
+                print(f"  WARN [{SOURCE_NAME} {kw!r}]: {exc} — keeping what was fetched, not cached")
+                complete = False
                 continue
 
-            records.append({
-                "external_id": external_id,
-                "title": title,
-                "company_name": company_name,
-                "url": url,
-                "location": location or location_query,
-                "date_updated": time_el.get("datetime", "") if time_el else "",
-            })
+            for card in BeautifulSoup(resp.content, "lxml").find_all(attrs={"data-job-id": True}):
+                title_el = _first_by_class_substr(card, "JobCard_title")
+                company_el = _first_by_class_substr(card, "JobCard_company")
+                location_el = _first_by_class_substr(card, "JobCard_location")
+                link_el = card.find("a", href=_VIEW_ID_RE)
+                # <time datetime="2026-09-28T11:58:10Z">Dernière mise à jour : il y a 20 heures</time>
+                time_el = card.find("time")
 
-        self._save_cache(records)
+                title = title_el.get_text(strip=True) if title_el else ""
+                href = link_el["href"] if link_el else ""
+                id_match = _VIEW_ID_RE.search(href)
+                external_id = id_match.group(1) if id_match else card.get("data-job-id", "")
+                if not title or external_id in seen:
+                    continue
+                seen.add(external_id)
+                url = _BASE_URL + href if href.startswith("/") else href
+                records.append({
+                    "external_id": external_id,
+                    "title": title,
+                    "company_name": company_el.get_text(strip=True) if company_el else "",
+                    "url": url,
+                    "location": location_el.get_text(strip=True) if location_el else "",
+                    "date_updated": time_el.get("datetime", "") if time_el else "",
+                    "_detail": self._detail(url),
+                })
+
+        if complete and records:
+            self._save_cache(records)
         return records
+
+    def _detail(self, url: str) -> dict:
+        """The ad text of the job page: reused when saved on an earlier run, else loaded once."""
+        known = (self._known_job(url) or {}).get("detail")
+        if known:
+            self._count_detail(reused=True)
+            return known
+        try:
+            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            column = BeautifulSoup(resp.content, "lxml").select_one("[class^='styles_jobDescriptionColumn']")
+            detail = {"description": str(column)} if column else {}
+        except requests.RequestException as exc:
+            print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+            detail = {}
+        self._count_detail(reused=False)
+        return detail
+
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         location = raw.get("location") or "France"
         url = raw.get("url") or ""
-        remote = bool(re.search(r"\btélétravail\b|\bremote\b|\bdistance\b", location + " " + title, re.I))
+        detail = raw.get("_detail") or {}
+        description = self._clean_description(detail.get("description") or "") or None
+        site_remote = bool(re.search(r"\btélétravail\b|\bremote\b|\bdistance\b", location, re.I))
+        mode = work_mode(title, description or "", site_remote)
+        if mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -123,7 +135,7 @@ class TalentComFrSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location,
-            "remote": remote,
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
@@ -131,11 +143,11 @@ class TalentComFrSource(BaseSource):
             # The only date talent.com gives: "Dernière mise à jour" (last update) of the card
             "date_posted": date_value(raw.get("date_updated")),
             "date_found": date.today().isoformat(),
-            "tags": [],
-            "description": self._fetch_description(url),
+            "tags": [mode] if mode else [],
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**{k: v for k, v in raw.items() if k != "_detail"}, "detail": detail},
         }

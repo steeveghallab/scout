@@ -54,9 +54,8 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
 `src/config.py` loads `config/config.yaml`. There is no CLI — every script is run directly.
 
 **Known gaps** (open session prompts → `docs/session-prompts/README.md`):
-- Sources returning 0 kept jobs: paradigma_digital (single Madrid
-  office, no per-job remote signal), talent_com_fr (no remote filter on the site, `l=` only takes
-  French cities). Detail → `src/discovery/CLAUDE.md`.
+- Sources returning 0 kept jobs: paradigma_digital (single Madrid office, no per-job remote
+  signal). Detail → `src/discovery/CLAUDE.md`.
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, arbeitnow, findwork)
   can only be found by their title.
@@ -134,7 +133,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | Storage | Flat JSON files (raw collection, both tracks) + SQLite (passive-track pipeline state, `data/scout.db`, not committed) |
 | HTML parsing | BeautifulSoup + lxml |
 | RSS | feedparser |
-| Browser (optional) | Playwright, `pip install scout[browser]` — 8 sources: apec_fr, collective_work, dynamite_jobs, germantechjobs_de, lennys_jobs, pagepersonnel_fr, swissdevjobs_ch, wellfound |
+| Browser (optional) | Playwright, `pip install scout[browser]` — 7 sources: collective_work, dynamite_jobs, germantechjobs_de, lennys_jobs, pagepersonnel_fr, swissdevjobs_ch, wellfound |
 | Job scraping | python-jobspy — indeed_es, indeed_fr; glassdoor uses plain requests+BS4 |
 | Scheduling | Manual, once a day |
 | Version control | Git — work on `main`; `daily.py` commits on the current branch and never pushes |

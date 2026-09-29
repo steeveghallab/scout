@@ -122,6 +122,26 @@ _CSS_SELECTOR_PIECE = r"(?:[.#][a-zA-Z][\w-]*|\[[^\]<>{}]*\]|::?[a-zA-Z][\w-]*(?
 _CSS_RULE_RE = re.compile(rf"{_CSS_SELECTOR_PIECE}(?:\s*{_CSS_SELECTOR_PIECE})*\s*\{{[^{{}}]*:[^{{}}]*\}}")
 
 
+def page_work_place(html: str | None) -> dict:
+    """Where the job page's JSON-LD JobPosting says the work happens: {"remote": jobLocationType
+    TELECOMMUTE, "countries": applicantLocationRequirements names, "city", "country": jobLocation
+    address}. Empty dict when the page has no JobPosting."""
+    for posting in _job_postings(html or ""):
+        reqs = posting.get("applicantLocationRequirements") or []
+        places = posting.get("jobLocation") or []
+        address = next((p.get("address") for p in (places if isinstance(places, list) else [places])
+                        if isinstance(p, dict) and isinstance(p.get("address"), dict)), {}) or {}
+        country = address.get("addressCountry")
+        return {
+            "remote": "TELECOMMUTE" in str(posting.get("jobLocationType") or "").upper(),
+            "countries": [r.get("name") for r in (reqs if isinstance(reqs, list) else [reqs])
+                          if isinstance(r, dict) and r.get("name")],
+            "city": address.get("addressLocality") or None,
+            "country": (country.get("name") if isinstance(country, dict) else country) or None,
+        }
+    return {}
+
+
 def page_description(html: str | None) -> str | None:
     """The ad text (HTML) of the job page's JSON-LD JobPosting, when it has one, without the
     style rules some sites leak into it."""
@@ -134,12 +154,16 @@ def page_description(html: str | None) -> str | None:
 def page_posted_date(html: str | None, fields: tuple[str, ...] = ()) -> str | None:
     """Publication date a job page declares about itself: the JobPosting `datePosted` of its JSON-LD,
     else a `"datePosted": "…"` field anywhere in the page's data (e.g. a framework's embedded JSON),
+    else a microdata `<meta itemprop="datePosted" content="…">` tag,
     else the first of `fields` (a source's own name for it, e.g. "publishedAt") found in the page."""
     if not html:
         return None
     for posting in _job_postings(html):
         if date_value(posting.get("datePosted")):
             return date_value(posting.get("datePosted"))
+    m = re.search(r'itemprop="datePosted"[^>]*?content="([^"]{6,60})"', html)
+    if m and date_value(m.group(1)):
+        return date_value(m.group(1))
     for field in ("datePosted",) + tuple(fields):
         m = re.search(rf'"{re.escape(field)}"\s*:\s*"([^"]{{6,60}})"', html)
         if m and date_value(m.group(1)):

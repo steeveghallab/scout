@@ -10,6 +10,8 @@ Full descriptions from the job pages via `BaseSource._fetch_description()` in `n
 for kept jobs, saved descriptions reused, a job saved without one loaded again on the next run. The
 description is the longest `div.col-12.pr-md-5.pl-md-5` block on the page that does not start with
 "Keywords" (the generic selectors of the base class miss it on most pages).
+The same page's JSON-LD gives the work place (`jobLocationType` TELECOMMUTE → remote; the list's
+location is often empty): saved in `raw_data["detail"]` and reused with the description.
 The job list is cached only when every search page answered.
 """
 
@@ -20,6 +22,7 @@ from datetime import date, timedelta
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import page_work_place
 
 SOURCE_NAME = "findwork"
 SOURCE_TIER = "best_effort"
@@ -51,6 +54,10 @@ def _parse_relative_date(text: str) -> str | None:
 
 
 class FindworkSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._places: dict[str, dict] = {}   # url → page_work_place() of the job page
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -152,6 +159,7 @@ class FindworkSource(BaseSource):
         try:
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()
+            self._places[url] = page_work_place(resp.text)
             soup = BeautifulSoup(resp.text, "lxml")
             blocks = [b for b in soup.select("div.col-12.pr-md-5.pl-md-5")
                       if not b.get_text(strip=True).startswith("Keywords")]
@@ -170,6 +178,15 @@ class FindworkSource(BaseSource):
         title = raw.get("role", "")
         keywords_list = raw.get("keywords") or []
         is_remote = bool(raw.get("remote")) or "remote" in (title + location_str).lower()
+        url = raw.get("url", "")
+        description = self._clean_description(raw.get("text") or "") or self._fetch_description(url)
+        place = None
+        if not self._defer_details:
+            place = self._places.get(url) or (self._known_job(url) or {}).get("detail") or {}
+            is_remote = is_remote or bool(place.get("remote"))
+            if not location_str:
+                where = place.get("city") or ", ".join(place.get("countries") or []) or place.get("country")
+                location_str = where or ("Remote" if is_remote else "")
 
         return {
             "source": SOURCE_NAME,
@@ -187,10 +204,10 @@ class FindworkSource(BaseSource):
             "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": keywords_list if isinstance(keywords_list, list) else [],
-            "description": self._clean_description(raw.get("text") or "") or self._fetch_description(raw.get("url", "")),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": place} if place else raw,
         }
