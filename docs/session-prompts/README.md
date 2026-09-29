@@ -31,7 +31,7 @@ is recorded.
 
 | File | Session | Status |
 |---|---|---|
-| [e20-session-prompt.md](e20-session-prompt.md) | Make every source return jobs | In progress — see its "Left to do" |
+| [e20-session-prompt.md](e20-session-prompt.md) | Make every source return jobs | Done — nothing missing (see its Status) |
 | [e21-session-prompt.md](e21-session-prompt.md) | Search every keyword on every searchable source | Planned |
 | [e22-session-prompt.md](e22-session-prompt.md) | LinkedIn, Google Jobs, Glassdoor + every other JobSpy board | Planned |
 | [e23-session-prompt.md](e23-session-prompt.md) | First/last seen + "still posted" flag | Planned |

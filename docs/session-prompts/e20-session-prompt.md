@@ -66,21 +66,14 @@ candidate job board); Careerjet full descriptions are not reachable (API snippet
 checked live: every paginating source stops at the site's last page (dailyremote sends a page past
 the end back to its last page, 287 for product jobs, so only the 20-page ceiling stops it there).
 
-### Missing (in this order)
+### Missing
 
-1. **SG's master is not up to date** — `consolidate_jobs.py --profile SG` has not merged the daily
-   files of 17, 18, 23 and 27 Sept (5 infojobs_api, 19 glassdoor, 280 remote_es_list,
-   32 fourday_week, 11 france_travail jobs are not in the master; `SG/archived/` does not exist).
-   The 25 Sept daily file (60 LinkedIn jobs) is not in the repo. Running consolidate is the
-   user's call (it moves the daily files into `archived/`).
-2. **Descriptions** — 2,407 of 4,111 SG master jobs have none (greenhouse 465, dailyremote 425,
-    jobgether 293, arbeitnow 247, findwork 200, usajobs 125). Find why per source (e.g. greenhouse
-    `content=true`) and fix. Adzuna stores its API snippet (`description` field): fetch the full text
-    from `redirect_url` (check it is not blocked and costs a request, not an API call).
-3. **Final full run** (user's yes) with the default profile, `consolidate_jobs.py`, then check that
-    LinkedIn, InfoJobs and Careerjet jobs reach `jobs_master.json`; `--source findwork --refresh`
-    once to replace short descriptions. Compare with the baseline below. Commit, then push when
-    the user says so.
+Nothing. Full run of 29 Sept (profile SG): 55 sources, 49 OK, 0 time limit; SG master consolidated
+(13,371 jobs; LinkedIn 60, Careerjet 1,333, InfoJobs 22, Indeed FR 3). 0 jobs: apec_fr,
+paradigma_digital, talent_com_fr (on-site jobs dropped by the keep filter), indeed_es (no
+"Jira Administrator" job in Spain in the last 72 h). kairosds answered 500 that day (17 of 17 jobs
+read on a rerun). dailyremote ads have no description (Premium paywall). Jobs saved before 29 Sept
+without a description are left as they are (user decision).
 
 ## Reference data
 
