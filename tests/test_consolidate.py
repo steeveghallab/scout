@@ -65,6 +65,23 @@ def test_earliest_sighting_wins(tmp_path):
     assert read(tmp_path / "jobs_master.json")[0]["date_found"] == "2026-09-10"
 
 
+@pytest.mark.parametrize("saved, seen_later, expected", [
+    ("2026-09-10", "2026-09-28", "2026-09-28"),   # re-published / refreshed: the later date wins
+    ("2026-09-28", "2026-09-10", "2026-09-28"),   # an older date never replaces a later one
+    (None, "2026-09-15", "2026-09-15"),           # a date seen later fills a missing one
+    ("2026-09-10", None, "2026-09-10"),           # a later sighting without a date changes nothing
+])
+def test_the_latest_publication_date_wins(tmp_path, saved, seen_later, expected):
+    write(tmp_path / "jobs_master.json", [{**job("a", 1, "2026-09-10"), "date_posted": saved}])
+    write(tmp_path / "jobs_2026-09-20.json", [{**job("a", 1, "2026-09-20"), "date_posted": seen_later}])
+
+    cj.consolidate(tmp_path, TODAY)
+
+    master = read(tmp_path / "jobs_master.json")[0]
+    assert master["date_posted"] == expected
+    assert master["date_found"] == "2026-09-10"   # everything else stays the first sighting
+
+
 def test_todays_file_is_archived_the_next_day(tmp_path):
     write(tmp_path / "jobs_2026-09-24.json", [job("c", 3, "2026-09-24")])
     cj.consolidate(tmp_path, TODAY)

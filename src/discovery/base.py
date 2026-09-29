@@ -24,8 +24,8 @@ class BaseSource(ABC):
     NEEDS_BROWSER: bool = False
     # Sites that throttle detail requests set a pause (seconds) before each one.
     DETAIL_DELAY_SECONDS: float = 0
-    # True for a source whose publication date is only on the job page: a job saved earlier without
-    # a date gets its page loaded again (once) instead of reusing its saved description.
+    # True for a source whose publication date is only on the job page: the page is loaded on every
+    # run (no reuse of the saved description), so the latest date is always read.
     DATE_FROM_DETAIL: bool = False
     # The source's own name(s) for the publication date in its job page's data, tried after datePosted.
     DETAIL_DATE_FIELDS: tuple[str, ...] = ()
@@ -248,9 +248,9 @@ class BaseSource(ABC):
         return self._known_jobs.get(url)
 
     def _needs_page_for_date(self, url: str) -> bool:
-        """True when the job page must be loaded for its date: the source has it only there and the
-        job was saved without one."""
-        return self.DATE_FROM_DETAIL and not (self._known_job(url) or {}).get("date_posted")
+        """True when the job page must be loaded for its date: the source has it only there. Loaded
+        on every run, so a re-published ad's later date is seen (the latest date wins in the merge)."""
+        return self.DATE_FROM_DETAIL
 
     def _known_description(self, url: str) -> str | None:
         """Non-empty description already saved for this url; a job with none is fetched again."""

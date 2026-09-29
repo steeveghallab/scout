@@ -168,9 +168,11 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
   `page_posted_date(html, fields)` (JobPosting `datePosted`, else a `"datePosted"` field, else the
   source's own field names). Any job page loaded by `_fetch_description()` gives its date that way;
   `run()` fills a missing `date_posted` from it, else from the job saved earlier. A source whose date
-  is only on the job page sets `DATE_FROM_DETAIL = True` (a job saved earlier without a date gets its
-  page loaded again) and, if the page names it differently, `DETAIL_DATE_FIELDS` (e.g.
-  `("createdAt",)`). `date_found` = today's **local calendar date**.
+  is only on the job page sets `DATE_FROM_DETAIL = True` (its job pages are loaded on every run, no
+  reuse, so a re-published ad's later date is read) and, if the page names it differently,
+  `DETAIL_DATE_FIELDS` (e.g. `("createdAt",)`). **The latest publication date always wins**, for
+  every source and profile: `consolidate_jobs.py` moves a saved job's `date_posted` forward when a
+  later sighting carries a later date. `date_found` = today's **local calendar date**.
 - `raw_data`: always the complete original record dict, set before normalization.
 
 ### Contact fields — present in every normalized record, `null` when not provided

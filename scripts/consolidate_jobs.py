@@ -5,7 +5,8 @@ data/raw_jobs/<profile>/archived/<date>/. Each profile has its own folder and it
 this script only ever touches the folder of the profile it is given.
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in the
-  profile's folder. Deduplication key: source + external_id (the earliest sighting is kept).
+  profile's folder. Deduplication key: source + external_id (the earliest sighting is kept, except
+  its date_posted: the latest publication date seen for the job wins).
 - Today's file stays in place — a later run today still adds to it — and is archived on the
   first merge after today.
 - jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
@@ -96,6 +97,11 @@ def _ensure_baseline(master_file: Path, data_dir: Path, archive_dir: Path) -> in
     return len(only_in_master)
 
 
+def _later_date(new, old) -> bool:
+    """True when `new` is a publication date later than `old` (or `old` has none)."""
+    return bool(new) and (not old or str(new)[:10] > str(old)[:10])
+
+
 def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
     master_file = data_dir / "jobs_master.json"
     archive_dir = data_dir / "archived"
@@ -119,6 +125,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
 
     total = 0
     duplicates = 0
+    dates_updated = 0
     merged_files: list[Path] = []
     for f in sources:
         try:
@@ -132,6 +139,11 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
             k = _key(rec)
             if k in seen:
                 duplicates += 1
+                # The latest publication date wins: a site that re-publishes or refreshes an ad
+                # (still looking for someone) moves its date forward.
+                if _later_date(rec.get("date_posted"), seen[k].get("date_posted")):
+                    seen[k]["date_posted"] = rec["date_posted"]
+                    dates_updated += 1
             else:
                 seen[k] = rec
 
@@ -162,6 +174,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
         "master_before": master_before,
         "records_read": total,
         "duplicates": duplicates,
+        "dates_updated": dates_updated,
         "master_after": len(merged),
         "archived": archived,
         "merged": merged,
@@ -197,7 +210,8 @@ def main():
     if not args.rebuild:
         print(f"Jobs in master before: {result['master_before']:,}")
     print(f"Records read: {result['records_read']:,}")
-    print(f"Duplicates skipped: {result['duplicates']:,}")
+    print(f"Duplicates skipped: {result['duplicates']:,}  (publication date moved to a later one: "
+          f"{result['dates_updated']:,})")
     print(f"Jobs in master now: {result['master_after']:,}  ->  {result['master_file']}")
     if result["archived"]:
         print(f"Archived {len(result['archived'])} file(s):")
