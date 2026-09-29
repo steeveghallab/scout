@@ -78,6 +78,8 @@ class FindworkSource(BaseSource):
                         headers=_HEADERS,
                         timeout=self.timeout_scraper,
                     )
+                    if resp.status_code == 404:
+                        break  # past the last page findwork answers 404: no more pages
                     resp.raise_for_status()
                 except requests.RequestException as exc:
                     print(f"  WARN [findwork/{keyword} p{page}]: {exc} — keeping what was fetched, not cached")
