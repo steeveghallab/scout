@@ -114,11 +114,20 @@ def _job_postings(html: str):
                 stack.extend(v for v in node.values() if isinstance(v, (dict, list)))
 
 
+# Generated style rules some sites leak into the ad text (hellowork: ".css-11k7fwb{display:…}",
+# ".chakra-ui-dark .css-x:not([data-theme]),[data-theme=dark] .css-x{--badge-bg:rgba(…);}"):
+# CSS selector pieces only (.class, #id, [attr], :pseudo(…), * > + ~ ,), then a {…} block holding a
+# "property:value". Plain sentences ("acme.com. Version 2.0 {beta}") are not made of those pieces.
+_CSS_SELECTOR_PIECE = r"(?:[.#][a-zA-Z][\w-]*|\[[^\]<>{}]*\]|::?[a-zA-Z][\w-]*(?:\([^)<>{}]*\))?|[*>+~,])"
+_CSS_RULE_RE = re.compile(rf"{_CSS_SELECTOR_PIECE}(?:\s*{_CSS_SELECTOR_PIECE})*\s*\{{[^{{}}]*:[^{{}}]*\}}")
+
+
 def page_description(html: str | None) -> str | None:
-    """The ad text (HTML) of the job page's JSON-LD JobPosting, when it has one."""
+    """The ad text (HTML) of the job page's JSON-LD JobPosting, when it has one, without the
+    style rules some sites leak into it."""
     for posting in _job_postings(html or ""):
         if isinstance(posting.get("description"), str) and posting["description"].strip():
-            return posting["description"]
+            return _CSS_RULE_RE.sub("", posting["description"])
     return None
 
 

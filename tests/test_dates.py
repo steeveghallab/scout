@@ -6,7 +6,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from discovery.dates import relative_date  # noqa: E402
+import json  # noqa: E402
+
+from discovery.dates import page_description, relative_date  # noqa: E402
 
 TODAY = date(2026, 9, 29)
 
@@ -35,6 +37,27 @@ def test_relative_date(text, expected):
 ])
 def test_relative_date_counts_hours_from_the_time_read(text, now, expected):
     assert relative_date(text, now) == expected
+
+
+def _ld(description):
+    return ('<script type="application/ld+json">{"@type": "JobPosting", "description": %s}</script>'
+            % json.dumps(description))
+
+
+@pytest.mark.parametrize("sent, expected", [
+    # hellowork leaks generated style rules into its JSON-LD ad text
+    ("Taux journalier :< à 600€ .css-11k7fwb{display:inline-block;white-space:nowrap;}Cette offre",
+     "Taux journalier :< à 600€ Cette offre"),
+    ("Paris .chakra-ui-dark .css-74lrwu *{-webkit-transition:.1s ease-in-out fill;fill:var(--x);}Fin", "Paris Fin"),
+    (".chakra-ui-dark .css-11k7fwb:not([data-theme]),[data-theme=dark] .css-11k7fwb:not([data-theme]),"
+     ".css-11k7fwb[data-theme=dark]{--badge-bg:rgba(226, 243, 232, 0.16);--badge-color:var(--c);}Cette offre",
+     "Cette offre"),
+    # normal ad text with dots and braces stays as it is
+    ("Contact: jobs@acme.com. Version 2.0 {beta}", "Contact: jobs@acme.com. Version 2.0 {beta}"),
+    ("Visit acme.com for info. Salary {negotiable}", "Visit acme.com for info. Salary {negotiable}"),
+])
+def test_page_description_drops_leaked_css_only(sent, expected):
+    assert page_description(_ld(sent)) == expected
 
 
 @pytest.mark.parametrize("text", ["", None, "Publié il y a plus de 30 jours", "30+ days ago", "Full-time"])

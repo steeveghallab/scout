@@ -34,6 +34,10 @@ step and never pushes. `--no-commit` skips the commit; `--dry-run` prints the st
 **Passive track:** `scripts/run_jobs.py` + `scripts/consolidate_jobs.py`. Runs the profile's
 passive plugins, dedupes within a run (`dedup_hash`) and across days (`source` + `external_id`),
 and writes `data/raw_jobs/<profile>/jobs_master.json`. See `scripts/CLAUDE.md`.
+Every job carries its publication date (`date_posted`) wherever the site shows it — the list, the
+job page or "N days ago" text — and **the latest date seen always wins**: when a saved job comes
+back with a later date, the merge moves the date forward and tags the job `republished`. The
+language (`posting_language`: en/es/fr/de/ca/pt) is detected from the ad's title + description.
 
 **Active track:** `scripts/run_companies.py`. Runs `licorne_society.py` and `frenchtech120.py`
 (`src/discovery/sources/active/`), deduped by domain/name, writing
@@ -62,7 +66,16 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
   can only be found by their title.
 - No tracking of jobs that are no longer posted.
 - SG's `jobs_master.json` has not been consolidated since 17 Sept: the daily files of 17, 18, 23
-  and 27 Sept are not merged, so LinkedIn, Careerjet and InfoJobs have no jobs in it yet.
+  and 27 Sept are not merged, so LinkedIn and InfoJobs have no jobs in it yet, and SG's saved jobs
+  don't have the latest-date rule or the `republished` tag applied yet.
+- Neither the viewer nor `query_jobs.py` shows the publication date (`date_posted`) or the tags
+  (`republished`, `hybrid`, skills) — only the date found. They are stored in the database and in
+  `jobs_master.json`.
+- Careerjet's `date` is the day Careerjet last refreshed an ad, not its first publication.
+- Jobs saved before 2026-09-29 from dailyremote, glassdoor and jobgether have no publication date
+  (it is only on the live site); a run that sees them again fills it.
+- Archived daily files and `archived/jobs_master_baseline.json` keep the values of their day, so
+  `consolidate_jobs.py --rebuild` would bring back old languages, dates and Careerjet ids.
 
 If contact or outreach features are ever built: only send where it's legal to do so; prefer a
 contact already present in a job posting's own description over any contact-enrichment tool; if no
@@ -202,7 +215,9 @@ scout/
     │   ├── CLAUDE.md
     │   ├── base.py               # BaseSource: fetch(), normalize(), compute_dedup_hash()
     │   ├── browser.py            # Playwright helper for JS-rendered sources
-    │   ├── work_mode.py          # full remote vs hybrid from an ad's words
+    │   ├── work_mode.py          # full remote vs hybrid from an ad's words; nearby places
+    │   ├── dates.py              # publication dates: relative text, date formats, job-page JSON-LD
+    │   ├── language.py           # posting language from the ad's words (en/es/fr/de/ca/pt)
     │   └── sources/
     │       ├── passive/          # one .py per source, auto-loaded
     │       └── active/           # one .py per source, auto-loaded (+ CLAUDE.md)
@@ -232,7 +247,9 @@ EXISTS` on every connection. Covers the passive track only.
 - `jobs` — one row per job, keyed on `dedup_hash`. Loaded from a profile's `jobs_master.json` by
   `build_jobs_db.py --profile X` (a job without a `profile` field is loaded as X's), which never
   overwrites `stage`/`stage_updated_at`/`notes` on a job already in the database. `raw_data` is
-  not stored here; it stays in `jobs_master.json`.
+  not stored here; it stays in `jobs_master.json`. `tags` (JSON list) holds the source's labels
+  plus `hybrid` (partial home office) and `republished` (the publication date moved forward, or
+  the site says the ad was put online again).
 - `pipeline_history` — one row per stage change, written by `set_job_stage.py`.
 - `api_quota_usage` — per-source call counters (`source`, `period_type`, `period_key` →
   `calls_used`, `quota_limit`). `run_jobs.py` records Adzuna's estimated call count against its
@@ -286,6 +303,10 @@ Each profile is a self-contained search configuration for one person or one sear
   rely on the location/remote keep filter.
 - `salary_min_employee`, `salary_min_independent`, `salary_currency` — salary floor
 - `sources` (optional) — the only sources the profile runs; absent = every source.
+- `nearby_locations` (optional) — towns around the profile's cities: on-site and hybrid jobs there
+  are kept, hybrid jobs elsewhere dropped.
+- `viewer_language` (optional, `en`/`es`) — language of the viewer's own texts.
+- `companies: false` (optional) — no company list (active track) for this profile.
 
 `--profile <name>` is **required** on every script that collects, merges, loads, exports or lists
 jobs — a run never guesses whose search it is. `default_profile:` in `config.yaml` does not pick a
@@ -339,24 +360,26 @@ file per source in `src/discovery/sources/{passive,active}/`.
 - **Concurrency:** `network.max_concurrent` is not read by any script
 - **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
 - **Pages:** paginating sources fetch until a page comes back empty, up to a safety ceiling of `network.max_pages_per_source` (default 20), which stops sites that ignore the page number from looping forever. Adzuna stays at 2 pages per keyword and country to fit its quota.
-- **Detail pages:** `_fetch_description()` never loads the same URL twice in one run, reuses the description of a job already saved in `jobs_master.json` or today's file (`--refresh` turns that off), and only loads it for jobs that pass the keep filter (`BaseSource.run()` normalizes twice: once without detail pages to decide keep/drop, then again for kept jobs)
+- **Detail pages:** `_fetch_description()` never loads the same URL twice in one run, reuses the description of a job already saved in `jobs_master.json` or today's file (`--refresh` turns that off), and only loads it for jobs that pass the keep filter (`BaseSource.run()` normalizes twice: once without detail pages to decide keep/drop, then again for kept jobs). Exception: a source whose publication date is only on the job page (`DATE_FROM_DETAIL`) loads it on every run, so a later date is seen. Every loaded page also gives its own date (JSON-LD `datePosted` / page data) and, for pages that build their text with JavaScript, its JSON-LD ad text
 - **Keep filter:** at normalization, discard a job unless `remote` is true **or** its location matches a profile `locations` entry (e.g. "Barcelona") **or** names one of its `nearby_locations` (e.g. Sabadell, on-site or hybrid). Scanning many countries' boards is for their remote listings — on-site roles far from Barcelona are dropped here, not by disabling sources
 - **Scraper failure:** soft — warn per source, continue the run
 - **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses
 - **Silent-breakage:** a source returning 0 records on an OK response is logged `SUSPECT` (≠ `OK: 0 new`); a persisted per-source consecutive-SUSPECT counter prints `⚠ <source> may be broken` after 3 runs
 - **Dedup hash:** SHA256 of normalized title + a company key (domain, else normalized name, plus source id when available). Exact formula → `src/discovery/CLAUDE.md`
 - **Dedup action on hit:** skip silently + increment counter; print total at end of run
-- **Dates:** timestamps stored in UTC; every date-only comparison (TTLs, `date_found`) uses the **local calendar date**
+- **Dates:** timestamps stored in UTC; every date-only comparison (TTLs, `date_found`) uses the **local calendar date**. `date_posted` = the **latest** publication date seen for the job ("15 hours ago" is counted back from the time the page was read)
 - **raw_data:** on every externally-sourced record — complete payload, never trimmed
 
 ---
 
 ## Testing strategy
 
-**`tests/`** — `pytest` over `BaseSource._norm`, `_detect_language`, `_matches_profile`,
-`_parse_salary_range`, `compute_dedup_hash`, `config.get_profile`, the database sync check, the
-merge/archive/rebuild behaviour of `consolidate_jobs.py` (on temp folders), the per-profile
-folders, the database loader and the `daily.py` plan. Run: `pip install -r requirements-dev.txt`,
+**`tests/`** — `pytest` over `BaseSource._norm`, `_detect_language` (real ads in en/es/ca/pt/de),
+`_matches_profile` (incl. nearby places), `_parse_salary_range`, `compute_dedup_hash`,
+`config.get_profile`, the database sync check, the merge/archive/rebuild behaviour of
+`consolidate_jobs.py` (on temp folders; latest date + `republished` tag), relative dates and
+job-page JSON-LD (`test_dates.py`), work mode, the job-page loader, remoteok text repair, the
+careerjet stable id, the per-profile folders, the database loader and the `daily.py` plan. Run: `pip install -r requirements-dev.txt`,
 then `pytest tests/`.
 
 | What | How |

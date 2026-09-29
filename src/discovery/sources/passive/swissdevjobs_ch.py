@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
-from discovery.dates import page_posted_date
+from discovery.dates import date_value, page_posted_date
 
 SOURCE_NAME = "swissdevjobs_ch"
 SOURCE_TIER = "experimental"
@@ -35,15 +35,35 @@ _AD_PARTS = [("description", ""), ("responsibilitiesTextArea", "Responsibilities
              ("requirementsMustTextArea", "Requirements"), ("requirementsNiceTextArea", "Nice to have")]
 
 
-def _detailed_job_text(html: str) -> str | None:
-    """The ad text of a job page. The page is a JavaScript app with no ad in its HTML; the ad is in
-    the `window.__detailedJob` object: intro, responsibilities, must / nice-to-have requirements."""
+_REPUBLISHED_AFTER_DAYS = 7   # activeFrom this long after createdAt = put online again (not the first time)
+
+
+def _detailed_job(html: str) -> dict | None:
+    """The job page's `window.__detailedJob` object (the page is a JavaScript app, its HTML is empty)."""
     m = _DETAILED_JOB_RE.search(html or "")
     if not m:
         return None
     try:
         job, _ = json.JSONDecoder().raw_decode(html, m.end())
     except ValueError:
+        return None
+    return job if isinstance(job, dict) else None
+
+
+def _is_republished(job: dict | None) -> bool:
+    """True when the ad was put online again: `activeFrom` more than a week after `createdAt`
+    (created in May, online again in September). The day after creation is its first publication."""
+    created, active = (date_value((job or {}).get(k)) for k in ("createdAt", "activeFrom"))
+    if not created or not active:
+        return False
+    return (date.fromisoformat(active) - date.fromisoformat(created)).days > _REPUBLISHED_AFTER_DAYS
+
+
+def _detailed_job_text(html: str) -> str | None:
+    """The ad text of a job page, from `window.__detailedJob`: intro, responsibilities,
+    must / nice-to-have requirements."""
+    job = _detailed_job(html)
+    if job is None:
         return None
     parts = []
     for key, heading in _AD_PARTS:
@@ -79,6 +99,8 @@ class SwissDevJobsSource(BaseSource):
         posted = page_posted_date(html, self.DETAIL_DATE_FIELDS)
         if posted:
             self._detail_dates[url] = posted
+        if _is_republished(_detailed_job(html)):
+            self._republished.add(url)
         return _detailed_job_text(html)
 
     def fetch(self, profile: dict) -> list[dict]:

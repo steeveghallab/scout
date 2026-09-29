@@ -70,7 +70,8 @@ else normalized company name. See `src/discovery/sources/active/CLAUDE.md`.
 
 **Purpose:** add a profile's daily `data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json` files to its existing
 `jobs_master.json` (dedup on `source + external_id`, earliest sighting kept except `date_posted`:
-the latest publication date seen for a job wins — a re-published ad moves forward; sorted by
+the latest publication date seen for a job wins — a re-published ad moves forward and gets the tag
+`republished` (filling a missing date does not tag it); the run prints how many dates moved; sorted by
 `date_found` descending), then move every merged daily file older than today into
 `data/raw_jobs/<profile>/archived/<YYYY-MM-DD>/`. Today's file stays until the first merge after today.
 It never touches another profile's folder.

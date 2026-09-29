@@ -102,6 +102,16 @@ def _later_date(new, old) -> bool:
     return bool(new) and (not old or str(new)[:10] > str(old)[:10])
 
 
+REPUBLISHED_TAG = "republished"
+
+
+def _tag_republished(rec: dict) -> None:
+    """Add the "republished" tag once (the job's date moved forward: the ad was published again)."""
+    tags = rec.get("tags") if isinstance(rec.get("tags"), list) else []
+    if REPUBLISHED_TAG not in tags:
+        rec["tags"] = tags + [REPUBLISHED_TAG]
+
+
 def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
     master_file = data_dir / "jobs_master.json"
     archive_dir = data_dir / "archived"
@@ -142,7 +152,10 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
                 # The latest publication date wins: a site that re-publishes or refreshes an ad
                 # (still looking for someone) moves its date forward.
                 if _later_date(rec.get("date_posted"), seen[k].get("date_posted")):
+                    had_date = bool(seen[k].get("date_posted"))
                     seen[k]["date_posted"] = rec["date_posted"]
+                    if had_date:   # a date that moves forward = re-published (a first date is not)
+                        _tag_republished(seen[k])
                     dates_updated += 1
             else:
                 seen[k] = rec

@@ -66,7 +66,10 @@ class BaseSource:
   The generic scrape removes menus/headers/footers from the whole page first; if that finds nothing
   (malformed HTML can put the whole ad inside a `<nav>`/`<header>`, e.g. michaelpage.fr), it looks
   again with them in place and removes them inside the found block only; if still nothing, it takes
-  the JSON-LD JobPosting `description` (pages that render their text with JavaScript). A page that
+  the JSON-LD JobPosting `description` (pages that render their text with JavaScript). A source
+  whose visible ad is cut or cluttered sets `DESCRIPTION_FROM_JSONLD = True`: the JSON-LD ad is
+  taken first (hellowork). The JSON-LD text loses any style rules the site leaks into it
+  (`.css-x{display:…}`); plain text with dots and braces is left alone. A page that
   declares no charset is read as UTF-8 when its bytes are valid UTF-8 (requests would use Latin-1).
   Use `self._clean_description(html_or_text)` to strip HTML down to plain text before storing.
 - Use `self._parse_salary_range(text)` to extract `(min, max, currency)` from a free-text salary
@@ -172,7 +175,10 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
   reuse, so a re-published ad's later date is read) and, if the page names it differently,
   `DETAIL_DATE_FIELDS` (e.g. `("createdAt",)`). **The latest publication date always wins**, for
   every source and profile: `consolidate_jobs.py` moves a saved job's `date_posted` forward when a
-  later sighting carries a later date. `date_found` = today's **local calendar date**.
+  later sighting carries a later date, and tags it `republished`. A plugin whose job page itself
+  says the ad was put online again adds the url to `self._republished`; `run()` then adds the
+  `republished` tag (swissdevjobs_ch / germantechjobs_de: `activeFrom` more than 7 days after
+  `createdAt`). `date_found` = today's **local calendar date**.
 - `raw_data`: always the complete original record dict, set before normalization.
 
 ### Contact fields — present in every normalized record, `null` when not provided
@@ -252,15 +258,15 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | nodesk.py | **OK** | 49 | `li.bt` cards; remote=True; salary from "$XK–$YK" text; description = the job page's `div.grey-800` (the ad only) |
 | tecnoempleo.py | **OK** | 280 | `/rf-[hex]` hrefs; `span>b` for location; posting_language=es when the ad is too short to detect (many ads are in English); description from the detail page's `JobPosting` JSON, else `div.fs--16.text-gray-800`. Cold run ~230 s, later ~90 s |
 | manfred.py | **OK** | 8 | REST API `/api/v2/public/offers`; `remotePercentage==100` → remote; es |
-| hellowork.py | **OK** | 145 | `/emploi/metier_product-manager.html`; `aria-label` packs all fields; `?p=N`; the 20-page ceiling is reached (400 listed, more exist). One detail page per kept job; a connection reset or timeout on a page is retried once, then the earlier pages are kept, uncached |
+| hellowork.py | **OK** | 145 | `/emploi/metier_product-manager.html`; `aria-label` packs all fields; `?p=N`; the 20-page ceiling is reached (400 listed, more exist). One detail page per kept job, loaded every run (date from its JSON-LD); the ad text = the JSON-LD description (`DESCRIPTION_FROM_JSONLD`) — the visible "Détail du poste" is cut ("Voir plus") and the page around it is cluttered; a connection reset or timeout on a page is retried once, then the earlier pages are kept, uncached |
 | pagepersonnel_fr.py | **OK** | 14 | Playwright; `class="job-tile"`; `company_name` empty (Michael Page hides hiring companies). Tiles show no date: one job page per kept job (plain request) for `datePosted` and the full ad (`div.j-detail`); the tile summary if the page fails |
 | collective_work.py | **OK** | 2 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 0–4 | Playwright; `page.goto(wait_until="domcontentloaded")`; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` (first 2, 2 pages each) |
 | fourday_week.py | **OK** | 215 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted`; `is_expired` filter; one detail page per job with `DETAIL_DELAY_SECONDS = 1.0` (the site answers 429 to fast requests); cold run ~400 s |
 | dynamite_jobs.py | **OK** | 1,044 (all open jobs) | The site's Algolia index `prod_jobs`: one browser load of `/remote-jobs` reads the app id + public search key from the site's own request (not in the static JS), then plain `requests`. Filter `flags.isVisible:true`, `flags.isBlocked:false`, then `status == "published"` in code (drops finished jobs; `status` is not filterable). Max 1,000 hits per search → two searches, `locationSlugs:US` / `locationSlugs:-US` (warns if either passes 1,000). Hits with < 20 characters of description (internal test entries) are skipped. `location` = "Remote: " + regions/countries allowed; hourly/monthly salary in `tags`, yearly in the salary fields; skills in `tags`. ~20 s per run |
 | lennys_jobs.py | **OK** | 4 | Playwright; links out to the original ATS pages |
-| germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices). Job page (plain request) = same software as swissdevjobs_ch: ad and date from `window.__detailedJob` |
-| swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland. The job page's HTML is empty (JavaScript app): ad = `window.__detailedJob` `description` + responsibilities + must/nice requirements; date = its `activeFrom` (last put online), else `createdAt` |
+| germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices). Job page (plain request) = same software as swissdevjobs_ch: ad, date (`activeFrom`, else `createdAt`) and `republished` tag from `window.__detailedJob` |
+| swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland. The job page's HTML is empty (JavaScript app): ad = `window.__detailedJob` `description` + responsibilities + must/nice requirements; date = its `activeFrom` (last put online), else `createdAt`; tag `republished` when `activeFrom` is more than 7 days after `createdAt` |
 | wellfound.py | **OK** | 85 (2 pages, small test) | Playwright; `/role/r/product-manager?remote=true&page=N` (~40 per page, ~7 s per page); jobs read from the page's `__NEXT_DATA__` Apollo cache (`JobListingSearchResult` + company from `StartupResult.highlightedJobListings`): `remote`, full description, `acceptedRemoteLocationNames` → `location` "Remote: <countries> (<cities>)", compensation, `liveStartAt` date. Job pages answer 403 to plain requests and are not loaded. Some live listings are years old |
 | jobs_ch.py | **OK** | 6 ("Manager", 1 page, small test) | Same platform as jobup.ch: jobup_ch's class with the jobs.ch addresses (`job-search-api.jobs.ch/search`, `/en/vacancies/detail/<id>/`); same search, `JobPosting` job-page data and full remote / hybrid rule. 20 job pages: 16 s |
 | jobup_ch.py | **OK** | 10 (3 keywords, 1 page, small test) | The site's search service `job-search-api.jobup.ch/search?query=<kw>&page=N` (one search per profile keyword, 20 per page); one `requests.Session` with `%20` spaces (a `+` search redirects in a loop without cookies). No remote filter exists (`onlyremote` does nothing). Each job page's `JobPosting` JSON-LD gives description, benefits, salary, date; loaded in `fetch()` because the keep filter needs it; kept jobs' page data reused. Work mode from the ad's words (`work_mode.py`, site flag = `jobLocationType` TELECOMMUTE); nothing said → dropped. 57 job pages: 33 s, 0 × 403 |

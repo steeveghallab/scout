@@ -23,6 +23,11 @@ is accurate — that is this checklist, or `/check-structure` for a deeper pass.
 - [ ] `src/discovery/sources/active/CLAUDE.md` — if the active-track helpers changed
 - [ ] Root `CLAUDE.md` — if commands, run flow or constraints changed
 
+## After changing `dates.py`, `language.py` or `work_mode.py` (shared by many plugins)
+
+- [ ] `src/discovery/CLAUDE.md` — the "normalized fields" rules (`date_posted`, `posting_language`, keep filter)
+- [ ] Re-run one real job of each source that uses the changed helper (rule number one) — not only the tests
+
 ## After changing a script (`scripts/*.py`)
 
 - [ ] `scripts/CLAUDE.md` — the script's description (I/O paths, flags, what it prints)

@@ -80,6 +80,20 @@ def test_the_latest_publication_date_wins(tmp_path, saved, seen_later, expected)
     master = read(tmp_path / "jobs_master.json")[0]
     assert master["date_posted"] == expected
     assert master["date_found"] == "2026-09-10"   # everything else stays the first sighting
+    # only a date that moved forward means re-published (filling a missing date does not)
+    assert ("republished" in (master.get("tags") or [])) == bool(saved and expected != saved)
+
+
+def test_republished_tag_is_added_once(tmp_path):
+    write(tmp_path / "jobs_master.json", [{**job("a", 1), "date_posted": "2026-09-01", "tags": ["hybrid"]}])
+    write(tmp_path / "jobs_2026-09-20.json", [{**job("a", 1), "date_posted": "2026-09-15"}])
+    write(tmp_path / "jobs_2026-09-21.json", [{**job("a", 1), "date_posted": "2026-09-19"}])
+
+    cj.consolidate(tmp_path, TODAY)
+
+    master = read(tmp_path / "jobs_master.json")[0]
+    assert master["date_posted"] == "2026-09-19"
+    assert master["tags"] == ["hybrid", "republished"]
 
 
 def test_todays_file_is_archived_the_next_day(tmp_path):

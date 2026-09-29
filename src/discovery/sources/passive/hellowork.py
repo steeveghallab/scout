@@ -43,6 +43,9 @@ _SALARY_RE = re.compile(r"([\d\s  ]+)\s*-\s*([\d\s  ]+)\s*€")
 
 class HelloWorkSource(BaseSource):
     DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
+    # The visible "Détail du poste" is cut ("Voir plus") and the page around it is cluttered;
+    # the JSON-LD JobPosting holds the full ad.
+    DESCRIPTION_FROM_JSONLD = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

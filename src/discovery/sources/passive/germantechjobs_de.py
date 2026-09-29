@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
 from discovery.dates import page_posted_date
-from discovery.sources.passive.swissdevjobs_ch import _UA, _detailed_job_text
+from discovery.sources.passive.swissdevjobs_ch import _UA, _detailed_job, _detailed_job_text, _is_republished
 
 SOURCE_NAME = "germantechjobs_de"
 SOURCE_TIER = "experimental"
@@ -57,6 +57,8 @@ class GermanTechJobsSource(BaseSource):
         posted = page_posted_date(html, self.DETAIL_DATE_FIELDS)
         if posted:
             self._detail_dates[url] = posted
+        if _is_republished(_detailed_job(html)):
+            self._republished.add(url)
         return _detailed_job_text(html)
 
     def fetch(self, profile: dict) -> list[dict]:

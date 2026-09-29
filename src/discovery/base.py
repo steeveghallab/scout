@@ -29,6 +29,9 @@ class BaseSource(ABC):
     DATE_FROM_DETAIL: bool = False
     # The source's own name(s) for the publication date in its job page's data, tried after datePosted.
     DETAIL_DATE_FIELDS: tuple[str, ...] = ()
+    # True when the job page's JSON-LD holds the full ad and its visible text is cut or cluttered:
+    # the JSON-LD description is taken first.
+    DESCRIPTION_FROM_JSONLD: bool = False
     _RETRY_WAIT_SECONDS = 10   # wait after a 429 that gives no Retry-After
     _MAX_THROTTLED = 3         # 429s in a row (after the retry) before detail pages are skipped
 
@@ -43,6 +46,7 @@ class BaseSource(ABC):
         self.max_pages = net.get("max_pages_per_source", 20)
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
+        self._republished: set[str] = set()       # urls whose page says the ad was published again
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
         self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
         self._detail_loaded = 0
@@ -108,6 +112,10 @@ class BaseSource(ABC):
                 url = normalized.get("url") or ""
                 normalized["date_posted"] = (self._detail_dates.get(url)
                                              or (self._known_job(url) or {}).get("date_posted") or None)
+            # The site itself says the ad was put online again (e.g. created in May, online again in
+            # September); consolidate_jobs.py adds the same tag when a saved job's date moves forward.
+            if (normalized.get("url") or "") in self._republished:
+                normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
             # Language from the ad's own words (title + full description); the plugin's value only
             # when there is too little text to tell.
             lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
@@ -308,6 +316,10 @@ class BaseSource(ABC):
             posted = page_posted_date(resp.text, self.DETAIL_DATE_FIELDS)
             if posted:
                 self._detail_dates[url] = posted
+            if self.DESCRIPTION_FROM_JSONLD:
+                text = self._clean_description(page_description(resp.text) or "")
+                if text and len(text) > 40:
+                    return text
             candidates = [selector] if selector else []
             candidates += [
                 "[class*='description' i]",
