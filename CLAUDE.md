@@ -58,7 +58,7 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
 - The in-process time limit (`network.max_seconds_per_source`) cannot stop a source that keeps
   running (E27).
 - Most keyword-based sources only search the first 1–5 profile keywords.
-- Jobs without a description (most from greenhouse, dailyremote, jobgether, arbeitnow, findwork)
+- Jobs without a description (most from greenhouse, dailyremote, arbeitnow, findwork)
   can only be found by their title.
 - No tracking of jobs that are no longer posted.
 - SG's `jobs_master.json` has not been consolidated since 17 Sept: the daily files of 17, 18, 23
@@ -71,6 +71,12 @@ contact is present, the job's URL alone is a sufficient record.
 ---
 
 ## Standing rules for Claude
+
+**RULE NUMBER ONE — one source at a time, tested live before the next.** Never change several
+sources at once. For each source: (1) check the live site to see where and how the value can be
+captured; (2) change that one plugin; (3) run it live on ONE real job posting and compare what it
+saved with what the site shows; (4) only then move to the next source. Report the live result per
+source, not unit-test counts. Never report a fix as done before step 3 worked.
 
 **After every task: run through `docs/update-checklist.md` before reporting done.** A pre-commit
 hook (`scripts/check_docs.py`) catches stale counts and dangling cross-references on every
@@ -254,6 +260,7 @@ embeds them as JSON in `viewer/scout_viewer_X.html` — open it in a browser, no
 leaves the machine, nothing of any other profile inside. Every job, newest first; every column
 header sorts; search by keyword, filter by location/date-found/stage/profile/work mode. Read-only
 — stage changes go through `set_job_stage.py`. `viewer/template.html` is the tracked source.
+Page texts follow the profile's `viewer_language` (`en` default, `es`).
 
 **Sync between the two laptops:** `data/scout.db` is never committed. `db_dump.py` exports it to
 `data/scout_dump.sql` (text, git-tracked); `db_restore.py` rebuilds the local `.db` from that dump
@@ -333,7 +340,7 @@ file per source in `src/discovery/sources/{passive,active}/`.
 - **Retries:** APIs — 1 retry, exponential backoff, on timeout/5xx only. Scrapers — no retry; `network.scraper_delay_seconds` (default 2) between requests to the same domain
 - **Pages:** paginating sources fetch until a page comes back empty, up to a safety ceiling of `network.max_pages_per_source` (default 20), which stops sites that ignore the page number from looping forever. Adzuna stays at 2 pages per keyword and country to fit its quota.
 - **Detail pages:** `_fetch_description()` never loads the same URL twice in one run, reuses the description of a job already saved in `jobs_master.json` or today's file (`--refresh` turns that off), and only loads it for jobs that pass the keep filter (`BaseSource.run()` normalizes twice: once without detail pages to decide keep/drop, then again for kept jobs)
-- **Keep filter:** at normalization, discard a job unless `remote` is true **or** its location matches a profile `locations` entry (e.g. "Barcelona"). Scanning many countries' boards is for their remote listings — on-site roles far from Barcelona are dropped here, not by disabling sources
+- **Keep filter:** at normalization, discard a job unless `remote` is true **or** its location matches a profile `locations` entry (e.g. "Barcelona") **or** names one of its `nearby_locations` (e.g. Sabadell, on-site or hybrid). Scanning many countries' boards is for their remote listings — on-site roles far from Barcelona are dropped here, not by disabling sources
 - **Scraper failure:** soft — warn per source, continue the run
 - **Cache write:** HTTP 2xx **and** a body that parses to ≥1 record — never cache errors, empty, or partial responses
 - **Silent-breakage:** a source returning 0 records on an OK response is logged `SUSPECT` (≠ `OK: 0 new`); a persisted per-source consecutive-SUSPECT counter prints `⚠ <source> may be broken` after 3 runs

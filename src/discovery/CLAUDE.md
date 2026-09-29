@@ -63,6 +63,11 @@ class BaseSource:
   A detail page that answers 429 is retried once after `Retry-After` (else 10 s); three throttled
   jobs in a row switch detail pages off for the rest of the run (the jobs are saved without a
   description). A plugin for a site that throttles sets `DETAIL_DELAY_SECONDS`.
+  The generic scrape removes menus/headers/footers from the whole page first; if that finds nothing
+  (malformed HTML can put the whole ad inside a `<nav>`/`<header>`, e.g. michaelpage.fr), it looks
+  again with them in place and removes them inside the found block only; if still nothing, it takes
+  the JSON-LD JobPosting `description` (pages that render their text with JavaScript). A page that
+  declares no charset is read as UTF-8 when its bytes are valid UTF-8 (requests would use Latin-1).
   Use `self._clean_description(html_or_text)` to strip HTML down to plain text before storing.
 - Use `self._parse_salary_range(text)` to extract `(min, max, currency)` from a free-text salary
   string (handles `$70,000 - $90,000`, `€40K-€60K`, EU/CH/FR thousands-separator variants).
@@ -81,7 +86,9 @@ phrases such as "fully remote", "100% remote", "télétravail complet", "100% te
 or, when the ad says neither, `"remote"` if the site flags the job remote, else `None`. A phrase
 right after "no / ni / sin / not / pas de / sans / kein / nicht" does not count. A hybrid job has
 `remote: False`, tag "hybrid", "(hybrid)" after its location, and is kept by the plugin's
-`_matches_profile` (`keep_hybrid`). Used by jobup_ch, jobs_ch, indeed_es, indeed_fr.
+`_matches_profile` (`keep_hybrid`): anywhere, or — when the profile has `nearby_locations` — only if
+its location names one of those places (whole words, case and accents ignored). Used by jobup_ch,
+jobs_ch, indeed_es, indeed_fr.
 
 ## browser.py — Playwright helper
 
@@ -142,12 +149,25 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
 ## Normalization rules
 
 - Salary: extract min/max/currency from free-text if necessary. `null` if not parseable — never guess.
-- `posting_language`: detect from title/description — `en`, `fr`, `es`.
+- `posting_language`: `run()` sets it from the ad's own words, title + full description
+  (`discovery/language.py`): `en`, `es`, `fr`, `de`, `ca` (Catalan), `pt`. The plugin's own value
+  stays only when there is too little text to tell (a title alone); `self._detect_language(text)`
+  returns None then, never a guess.
 - `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
 - **Keep filter:** after normalizing, drop the job unless `remote is True` **or** its `location`
-  matches a profile `locations` entry (e.g. "Barcelona"). Every source runs regardless of country —
+  matches a profile `locations` entry (e.g. "Barcelona") **or** names one of its `nearby_locations`
+  (whole words, accents ignored — e.g. "Rubí, CT, ES"). Every source runs regardless of country —
   the filter is per-job, not per-source. An empty `location` passes the filter.
-- `date_posted`: source date if available. `date_found` = today's **local calendar date**.
+- `date_posted`: the publication date wherever the site shows it — the list, the job page's
+  JSON-LD / data, or relative text. Helpers in `discovery/dates.py`: `relative_date(text)` ("added 4
+  days ago", "hace 3 horas", "Publié hier", "4d"; hours and minutes counted back from the time read;
+  "plus de 30 jours" → None), `date_value(v)` (ISO, day-first, RFC 2822, JavaScript, Unix s/ms),
+  `page_posted_date(html, fields)` (JobPosting `datePosted`, else a `"datePosted"` field, else the
+  source's own field names). Any job page loaded by `_fetch_description()` gives its date that way;
+  `run()` fills a missing `date_posted` from it, else from the job saved earlier. A source whose date
+  is only on the job page sets `DATE_FROM_DETAIL = True` (a job saved earlier without a date gets its
+  page loaded again) and, if the page names it differently, `DETAIL_DATE_FIELDS` (e.g.
+  `("createdAt",)`). `date_found` = today's **local calendar date**.
 - `raw_data`: always the complete original record dict, set before normalization.
 
 ### Contact fields — present in every normalized record, `null` when not provided
@@ -209,10 +229,10 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | job_room_swiss.py | **OK** | 32 | Public endpoint `POST https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search`; no key; fields from `jobContent`; no salary; `posting_language` detected from content (the API's `languageIsoCode` is unreliable) |
 | weworkremotely.py | **OK** | 81 | RSS — single all-jobs feed; title "Company: Title"; remote=True |
 | teamtailor.py | **OK** | 3 | ATS JSON feed; `teamtailor.company_slugs`; defaults: schibsted, softonic |
-| dailyremote.py | **OK** | 600 | `article.lst-card`; product category; `?page=N`. No description (paywalled on the detail page); each detail page gives skill tags, company size + industry (→ `tags`) and sometimes the company name, kept in `raw_data["detail"]` and reused. Cold run ~7 min, later runs seconds |
-| remotefr.py | **OK** | 21 | `li+a[/emploi-teletravail/]`; posting_language=fr |
-| jobfluent.py | **OK** | 25 | Barcelona board; `h3.offer-title` "Title at Company"; salary parsed |
-| jobgether.py | **OK** | 83 | `div.group` cards; `/offer/[hex]-[slug]` |
+| dailyremote.py | **OK** | 600 | `article.lst-card`; product category; `?page=N`; date from the card's byline ("40 mins ago"). No description (paywalled on the detail page); each detail page gives skill tags, company size + industry (→ `tags`) and sometimes the company name, kept in `raw_data["detail"]` and reused. Cold run ~7 min, later runs seconds |
+| remotefr.py | **OK** | 21 | `li+a[/emploi-teletravail/]`; posting_language=fr when the ad is too short to detect |
+| jobfluent.py | **OK** | 395 | Barcelona board; `?page=N` (25/page) until a page brings no new job; `h3.offer-title` "Title at Company"; salary parsed; "added N days ago" only on newer cards (older jobs show no date anywhere). First run loads one job page per job for the description |
+| jobgether.py | **OK** | 83 | `div.group` cards; `/offer/[hex]-[slug]`; date and description from the job page's JSON-LD (the page renders its text with JavaScript) |
 | careerjet.py | **OK (0 in master — no full run yet)** | 0 | API v4. `locale_code` (config, default `es_ES`), `location` = the profile's first non-Remote location, one query per keyword, paged with `offset` (`page` stops at 10) until offset ≥ `hits`, a call brings no new job, or the page ceiling (reported). The outgoing IP must be whitelisted (`docs/api-registrations.md` §4); a 403 names the IP. `user_ip` = `careerjet.user_ip` or this machine's public IP. `page_size`/`fragment_size` are ignored: 20 jobs per call, description = the API's ≤ ~200-character snippet (job links open a generic page, no detail page loaded). Job links (`jobviewtrack.com`) may expire |
 | infojobs_api.py | **RUNS (0 in master)** | 0 | Two routes. **Official API** when `infojobs.client_id` + `client_secret` are set (registration closed — `docs/api-registrations.md` §2): one `GET /api/9/offer` search per keyword, 50 per page until no new offer; full description from `GET /api/7/offer/{id}` for kept jobs only; field names not checked against a live response. **Apify actor** (`solidcode~infojobs-net-scraper`) when no credentials are set and the profile's `use_apify` is on: up to 3 keywords, one actor run each, filtered by the profile's first non-Remote location as an InfoJobs province (`_PROVINCES`), published within the last-run window. Its 5 jobs from 17 Sept are in an unmerged SG daily file |
 
@@ -225,17 +245,17 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 | glassdoor.py | **OK** | 25 | requests+BS4; `li[data-jobid]` cards; `remoteWorkType=1`; `tldp=1` cookie (US locale) |
 | jobspresso.py | **OK** | 20 | WP Job Manager; `li.job_listing`; remote=True |
 | nodesk.py | **OK** | 49 | `li.bt` cards; remote=True; salary from "$XK–$YK" text |
-| tecnoempleo.py | **OK** | 280 | `/rf-[hex]` hrefs; `span>b` for location; posting_language=es; description from the detail page's `JobPosting` JSON, else `div.fs--16.text-gray-800`. Cold run ~230 s, later ~90 s |
+| tecnoempleo.py | **OK** | 280 | `/rf-[hex]` hrefs; `span>b` for location; posting_language=es when the ad is too short to detect (many ads are in English); description from the detail page's `JobPosting` JSON, else `div.fs--16.text-gray-800`. Cold run ~230 s, later ~90 s |
 | manfred.py | **OK** | 8 | REST API `/api/v2/public/offers`; `remotePercentage==100` → remote; es |
 | hellowork.py | **OK** | 145 | `/emploi/metier_product-manager.html`; `aria-label` packs all fields; `?p=N`; the 20-page ceiling is reached (400 listed, more exist). One detail page per kept job; a connection reset or timeout on a page is retried once, then the earlier pages are kept, uncached |
-| pagepersonnel_fr.py | **OK** | 14 | Playwright; `class="job-tile"`; `company_name` empty (Michael Page hides hiring companies) |
+| pagepersonnel_fr.py | **OK** | 14 | Playwright; `class="job-tile"`; `company_name` empty (Michael Page hides hiring companies). Tiles show no date: one job page per kept job (plain request) for `datePosted` and the full ad (`div.j-detail`); the tile summary if the page fails |
 | collective_work.py | **OK** | 2 | Playwright; `div.job-line`; remote=True when "Télétravail" in card text |
 | apec_fr.py | **OK** | 0–4 | Playwright; `page.goto(wait_until="domcontentloaded")`; `a[href*='/detail-offre/']`; remote=True when "Télétravail" in card text; uses `_APEC_KEYWORDS` (first 2, 2 pages each) |
 | fourday_week.py | **OK** | 215 | Public JSON API `/api/jobs?page=N` (25/page, has_more); UUID id; unix `posted`; `is_expired` filter; one detail page per job with `DETAIL_DELAY_SECONDS = 1.0` (the site answers 429 to fast requests); cold run ~400 s |
 | dynamite_jobs.py | **OK** | 1,044 (all open jobs) | The site's Algolia index `prod_jobs`: one browser load of `/remote-jobs` reads the app id + public search key from the site's own request (not in the static JS), then plain `requests`. Filter `flags.isVisible:true`, `flags.isBlocked:false`, then `status == "published"` in code (drops finished jobs; `status` is not filterable). Max 1,000 hits per search → two searches, `locationSlugs:US` / `locationSlugs:-US` (warns if either passes 1,000). Hits with < 20 characters of description (internal test entries) are skipped. `location` = "Remote: " + regions/countries allowed; hourly/monthly salary in `tags`, yearly in the salary fields; skills in `tags`. ~20 s per run |
 | lennys_jobs.py | **OK** | 4 | Playwright; links out to the original ATS pages |
-| germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices) |
-| swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland |
+| germantechjobs_de.py | **OK** | 2 | Playwright; LD+JSON ItemList; mostly dropped (German offices). Job page (plain request) = same software as swissdevjobs_ch: ad and date from `window.__detailedJob` |
+| swissdevjobs_ch.py | **OK** | 7 (small test) | Playwright; reads `/jobs/all/remote` (every remote job on one page; `/jobs` ignores `?page=N`); LD+JSON ItemList + `data-test="card-body"` cards; skips the `/jobs/-Newsletter-Teaser` advert; remote = "+ Remote" badge — "+ Remote (CH)" means remote from within Switzerland. The job page's HTML is empty (JavaScript app): ad = `window.__detailedJob` `description` + responsibilities + must/nice requirements; date = its `activeFrom` (last put online), else `createdAt` |
 | wellfound.py | **OK** | 85 (2 pages, small test) | Playwright; `/role/r/product-manager?remote=true&page=N` (~40 per page, ~7 s per page); jobs read from the page's `__NEXT_DATA__` Apollo cache (`JobListingSearchResult` + company from `StartupResult.highlightedJobListings`): `remote`, full description, `acceptedRemoteLocationNames` → `location` "Remote: <countries> (<cities>)", compensation, `liveStartAt` date. Job pages answer 403 to plain requests and are not loaded. Some live listings are years old |
 | jobs_ch.py | **OK** | 6 ("Manager", 1 page, small test) | Same platform as jobup.ch: jobup_ch's class with the jobs.ch addresses (`job-search-api.jobs.ch/search`, `/en/vacancies/detail/<id>/`); same search, `JobPosting` job-page data and full remote / hybrid rule. 20 job pages: 16 s |
 | jobup_ch.py | **OK** | 10 (3 keywords, 1 page, small test) | The site's search service `job-search-api.jobup.ch/search?query=<kw>&page=N` (one search per profile keyword, 20 per page); one `requests.Session` with `%20` spaces (a `+` search redirects in a loop without cookies). No remote filter exists (`onlyremote` does nothing). Each job page's `JobPosting` JSON-LD gives description, benefits, salary, date; loaded in `fetch()` because the keep filter needs it; kept jobs' page data reused. Work mode from the ad's words (`work_mode.py`, site flag = `jobLocationType` TELECOMMUTE); nothing said → dropped. 57 job pages: 33 s, 0 × 403 |

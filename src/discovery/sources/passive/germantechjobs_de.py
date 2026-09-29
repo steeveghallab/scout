@@ -9,10 +9,13 @@ import json
 import re
 from datetime import date
 
+import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from discovery.dates import page_posted_date
+from discovery.sources.passive.swissdevjobs_ch import _UA, _detailed_job_text
 
 SOURCE_NAME = "germantechjobs_de"
 SOURCE_TIER = "experimental"
@@ -36,6 +39,25 @@ def _parse_slug(slug: str) -> tuple[str, str]:
 
 
 class GermanTechJobsSource(BaseSource):
+    DATE_FROM_DETAIL = True
+    # window.__detailedJob on the job page: activeFrom = the day the ad was last put online (a job
+    # re-published because it is still open counts from then); createdAt = first created.
+    DETAIL_DATE_FIELDS = ("activeFrom", "createdAt")
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        """The job page's ad comes from its window.__detailedJob data, not its (empty) HTML —
+        same site software as swissdevjobs_ch. `_fetch_description()` still reuses saved ones."""
+        try:
+            resp = requests.get(url, headers={"User-Agent": _UA}, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            html = resp.content.decode("utf-8", errors="replace")
+        except requests.RequestException as exc:
+            print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+            return None
+        posted = page_posted_date(html, self.DETAIL_DATE_FIELDS)
+        if posted:
+            self._detail_dates[url] = posted
+        return _detailed_job_text(html)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

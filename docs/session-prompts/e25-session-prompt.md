@@ -14,8 +14,8 @@ keywords, salary or languages.
 Not in scope: fixing failing sources (E20), new sources (E22), the "still posted" flag (E23), and a
 language filter. The user decided (2026-09-25) that the scope is the Spanish sources; no filter on the
 posting's language. Note for the record: the profile field `languages` is not read by any code
-today, and `posting_language` is a title-only guess that falls back to `en`, so it must not be used to
-drop jobs.
+today, and `posting_language` (detected from title + description; None when too little text) must not
+be used to drop jobs.
 
 The job (user, 2026-09-25): an administrative job ("administrativa" or similar), not IT. Draft
 keywords to confirm with the user (12, 2026-09-26; administrative plus HR support): administrativa,

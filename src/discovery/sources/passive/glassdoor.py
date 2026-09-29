@@ -41,6 +41,7 @@ _JL_RE = re.compile(r"[?&]jl=(\d+)")
 
 
 class GlassdoorSource(BaseSource):
+    DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

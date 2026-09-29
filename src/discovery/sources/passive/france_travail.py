@@ -12,11 +12,12 @@ Full job descriptions are fetched from individual detail pages (one request per 
 import re
 import time
 import requests
-from datetime import date, timedelta
+from datetime import date
 
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import relative_date
 
 SOURCE_NAME = "france_travail"
 SOURCE_TIER = "best_effort"
@@ -31,16 +32,6 @@ _HEADERS = {
                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept-Language": "fr-FR,fr;q=0.9",
 }
-
-
-def _parse_relative_date(date_text: str) -> str | None:
-    """Convert 'Publié il y a N jours' → ISO date string."""
-    m = re.search(r"il y a\s+(\d+)\s+jour", (date_text or "").lower())
-    if m:
-        return (date.today() - timedelta(days=int(m.group(1)))).isoformat()
-    if "aujourd" in (date_text or "").lower():
-        return date.today().isoformat()
-    return None
 
 
 class FranceTravailSource(BaseSource):
@@ -132,7 +123,7 @@ class FranceTravailSource(BaseSource):
             or "full remote" in description.lower()
         )
 
-        date_posted = _parse_relative_date(raw.get("date_text", ""))
+        date_posted = relative_date(raw.get("date_text"))
 
         tags = [contract_type] if contract_type else []
 

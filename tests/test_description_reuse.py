@@ -97,6 +97,7 @@ def test_dropped_jobs_never_load_a_detail_page():
 class FakeResponse:
     def __init__(self, status, text="<html><main>" + "job text " * 20 + "</main></html>", headers=None):
         self.status_code, self.text, self.headers = status, text, headers or {}
+        self.content, self.encoding = text.encode("utf-8"), None   # like requests.Response
 
     def raise_for_status(self):
         if self.status_code >= 400:

@@ -53,7 +53,7 @@ class IndeedEsSource(BaseSource):
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized)
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title") or ""

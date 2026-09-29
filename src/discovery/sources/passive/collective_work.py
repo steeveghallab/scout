@@ -37,6 +37,10 @@ def _extract_location(card_text: str) -> str:
 
 
 class CollectiveWorkSource(BaseSource):
+    # The job page's data: createdAt appears once (this job); publishedAt also appears for the
+    # "similar jobs" further down the page.
+    DATE_FROM_DETAIL = True
+    DETAIL_DATE_FIELDS = ("createdAt",)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

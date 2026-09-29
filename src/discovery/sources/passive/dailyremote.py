@@ -17,6 +17,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.dates import relative_date
 
 SOURCE_NAME = "dailyremote"
 SOURCE_TIER = "best_effort"
@@ -81,8 +82,9 @@ class DailyremoteSource(BaseSource):
 
                 external_id = card.get("data-id", href.split("-")[-1])
 
-                # Company: first non-dot span in byline
+                # Byline: company (first non-dot span) and when it was posted ("40 mins ago")
                 company_name = ""
+                date_text = ""
                 byline = card.find("div", class_="lst-card__byline")
                 if byline:
                     spans = [
@@ -92,6 +94,8 @@ class DailyremoteSource(BaseSource):
                     if spans:
                         first = spans[0].get_text(strip=True)
                         company_name = "" if "hidden" in first.lower() else first
+                    date_text = next((s.get_text(strip=True) for s in spans
+                                      if relative_date(s.get_text(strip=True))), "")
 
                 # Location: lst-pill spans in lst-card__meta
                 meta_div = card.find("div", class_="lst-card__meta")
@@ -107,6 +111,7 @@ class DailyremoteSource(BaseSource):
                     "company_name": company_name,
                     "url": url_full,
                     "location": location or "Remote",
+                    "date_text": date_text,
                 })
 
             if page < self.max_pages:
@@ -189,7 +194,7 @@ class DailyremoteSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": None,
+            "date_posted": relative_date(raw.get("date_text")),   # "40 mins ago", "3 days ago"
             "date_found": date.today().isoformat(),
             "tags": tags,
             "description": None,  # paywalled on the site, see the module docstring

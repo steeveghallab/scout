@@ -129,6 +129,11 @@ profile is in the file. A profile with no jobs in the database writes no file an
 (title/description/company), filter by location, date-found range, stage, profile, and work mode.
 Read-only: stage changes still go through `set_job_stage.py`.
 
+- Page texts (labels, filters, stage names, counter) are in the profile's `viewer_language`
+  (`en`, `es`; default `en`, an unknown value prints a WARN and uses `en`). The texts live in the
+  `TEXTS` table of `template.html`; job content is not translated and stage values stay English.
+  The profile must exist in `config.yaml`.
+
 - Work mode is worked out in the page from the data (no database column): **Remote** = the
   source's remote flag; **Hybrid** / **On-site** = the word appears in the title, location or
   description (hybrid/hybride/híbrido; on-site/in-office/presencial/sur site/présentiel);

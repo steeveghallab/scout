@@ -33,6 +33,10 @@ profiles:
       - ""
     locations:                 # On-site city and/or "Remote" — a job is kept only if remote or matching one of these
       - ""
+    # nearby_locations: []     # optional: places near your cities (e.g. towns around Barcelona). On-site and hybrid
+                               # jobs whose location names one of them are kept; hybrid jobs elsewhere (indeed_es,
+                               # indeed_fr, jobup_ch, jobs_ch) are then dropped. Absent or empty = hybrid kept anywhere.
+    # viewer_language: en      # optional: language of the HTML viewer's own texts — en or es (job content is not translated)
     salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
     salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
     salary_currency: EUR

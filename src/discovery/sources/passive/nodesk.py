@@ -11,6 +11,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.dates import relative_date
 
 SOURCE_NAME = "nodesk"
 SOURCE_TIER = "experimental"
@@ -49,6 +50,7 @@ def _parse_annual_salary(text: str) -> tuple[int | None, int | None]:
 
 
 class NodeskSource(BaseSource):
+    DATE_FROM_DETAIL = True   # featured jobs show no date on the list; the job page has datePosted
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -136,7 +138,7 @@ class NodeskSource(BaseSource):
             "salary_max": raw.get("salary_max"),
             "salary_currency": "USD" if raw.get("salary_min") else None,
             "posting_language": self._detect_language(title),
-            "date_posted": None,  # Relative dates ("Today", "4d") — no absolute date
+            "date_posted": relative_date(raw.get("date_raw")),   # "Today", "4d"
             "date_found": date.today().isoformat(),
             "tags": [],
             "description": self._fetch_description(url),

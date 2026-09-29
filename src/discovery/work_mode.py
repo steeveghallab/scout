@@ -2,12 +2,14 @@
 office) or None (nothing said).
 
 Full remote → `remote: True`. Hybrid → `remote: False`, tag "hybrid", "(hybrid)" after the location,
-still kept by the plugins that use it (see `keep_hybrid`). The bare word "remote" also means remote
+still kept by the plugins that use it (see `keep_hybrid`; a profile's `nearby_locations` limits
+where). The bare word "remote" also means remote
 support, remote sensing, etc., so only phrases about how the job is done count.
 Used by jobup_ch, jobs_ch, indeed_es, indeed_fr.
 """
 
 import re
+import unicodedata
 
 # Full remote: the job can be done from anywhere / entirely remotely.
 FULL_REMOTE_RE = re.compile(
@@ -45,6 +47,28 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     return "remote" if site_says_remote else None
 
 
-def keep_hybrid(normalized: dict) -> bool:
-    """True for a hybrid job: kept by the plugin's `_matches_profile` although it is not remote."""
-    return "hybrid" in (normalized.get("tags") or [])
+def _fold(text: str | None) -> str:
+    """Lowercase, accents removed ("Cornellà" → "cornella")."""
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
+
+
+def nearby_places(profile: dict | None) -> list[str]:
+    """The profile's `nearby_locations` (e.g. Barcelona and the cities around it), blanks left out."""
+    return [p.strip() for p in ((profile or {}).get("nearby_locations") or []) if p and p.strip()]
+
+
+def names_place(location: str | None, places: list[str]) -> bool:
+    """True when the location names one of the places (whole words, case and accents ignored):
+    "Cornellà de Llobregat, CT, ES" names "Cornella"; "Gavàlia" does not name "Gavà"."""
+    folded = _fold(location)
+    return any(re.search(rf"\b{re.escape(_fold(p))}\b", folded) for p in places)
+
+
+def keep_hybrid(normalized: dict, profile: dict | None = None) -> bool:
+    """True for a hybrid job kept by the plugin's `_matches_profile` although it is not remote:
+    anywhere, or — when the profile has `nearby_locations` — only if its location names one of them."""
+    if "hybrid" not in (normalized.get("tags") or []):
+        return False
+    places = nearby_places(profile)
+    return not places or names_place(normalized.get("location"), places)

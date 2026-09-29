@@ -13,6 +13,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.dates import relative_date
 
 SOURCE_NAME = "kairosds"
 SOURCE_TIER = "experimental"
@@ -116,7 +117,7 @@ class KairosDsSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": "es",
-            "date_posted": None,
+            "date_posted": relative_date(raw.get("date_raw")),   # "hace 3 días"
             "date_found": date.today().isoformat(),
             "tags": [raw.get("category")] if raw.get("category") else [],
             "description": self._fetch_description(url),

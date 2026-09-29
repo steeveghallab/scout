@@ -11,10 +11,12 @@ import json
 import re
 from datetime import date
 
+import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from discovery.dates import page_posted_date
 
 SOURCE_NAME = "swissdevjobs_ch"
 SOURCE_TIER = "experimental"
@@ -23,6 +25,32 @@ NEEDS_BROWSER = True
 
 _BASE_URL = "https://swissdevjobs.ch"
 _LISTING_URL = f"{_BASE_URL}/jobs/all/remote"
+_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+       "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+
+
+_DETAILED_JOB_RE = re.compile(r"window\.__detailedJob\s*=\s*")
+# The ad's parts in window.__detailedJob, in the order the job page shows them
+_AD_PARTS = [("description", ""), ("responsibilitiesTextArea", "Responsibilities"),
+             ("requirementsMustTextArea", "Requirements"), ("requirementsNiceTextArea", "Nice to have")]
+
+
+def _detailed_job_text(html: str) -> str | None:
+    """The ad text of a job page. The page is a JavaScript app with no ad in its HTML; the ad is in
+    the `window.__detailedJob` object: intro, responsibilities, must / nice-to-have requirements."""
+    m = _DETAILED_JOB_RE.search(html or "")
+    if not m:
+        return None
+    try:
+        job, _ = json.JSONDecoder().raw_decode(html, m.end())
+    except ValueError:
+        return None
+    parts = []
+    for key, heading in _AD_PARTS:
+        text = (job.get(key) or "").strip() if isinstance(job.get(key), str) else ""
+        if text:
+            parts.append(f"{heading}\n{text}" if heading else text)
+    return "\n\n".join(parts) or None
 
 
 def _is_advert(record: dict) -> bool:
@@ -33,6 +61,25 @@ def _is_advert(record: dict) -> bool:
 
 
 class SwissDevJobsSource(BaseSource):
+    DATE_FROM_DETAIL = True
+    # window.__detailedJob on the job page: activeFrom = the day the ad was last put online (a job
+    # re-published because it is still open counts from then); createdAt = first created.
+    DETAIL_DATE_FIELDS = ("activeFrom", "createdAt")
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        """The job page's ad comes from its window.__detailedJob data, not its (empty) HTML.
+        `_fetch_description()` around it still reuses saved descriptions."""
+        try:
+            resp = requests.get(url, headers={"User-Agent": _UA}, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            html = resp.content.decode("utf-8", errors="replace")
+        except requests.RequestException as exc:
+            print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
+            return None
+        posted = page_posted_date(html, self.DETAIL_DATE_FIELDS)
+        if posted:
+            self._detail_dates[url] = posted
+        return _detailed_job_text(html)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

@@ -38,13 +38,30 @@ def test_detect_language_spanish(source):
     assert source._detect_language(text) == "es"
 
 
-def test_detect_language_defaults_to_english(source):
-    assert source._detect_language("We are looking for a senior backend engineer") == "en"
+def test_detect_language_english(source):
+    assert source._detect_language("We are looking for an engineer to join our team and work with the product") == "en"
 
 
-def test_detect_language_empty(source):
-    assert source._detect_language("") == "en"
-    assert source._detect_language(None) == "en"
+@pytest.mark.parametrize("text, expected", [
+    # Real ads from the sources (careerjet, infojobs_api, jobfluent, remoteok)
+    ("Auxiliar Administrativo/a - Documentación Banca\n,...) Apoyo a la unidad administrativa Ofrecemos: "
+     "Incorporación inmediata Jornada completa", "es"),
+    ("Tècnic/a de Recursos Humans\nBusquem una persona amb experiència en l’àmbit laboral, responsable, "
+     "ordenada i amb ganes d’incorporar-se a un equip", "ca"),
+    ("Recepcionista - AniCura Glòries Hospital Veterinari (Barcelona)\n¡Únete al equipo AniCura! AniCura "
+     "Glòries Hospital Veterinari, en Barcelona, busca incorporar un/a Recepcionista", "es"),
+    ("Senior Backend Engineer\nWe are looking for a self-driven and highly motivated engineer", "en"),
+    ("Pessoa Desenvolvedora de Software Backend\nSomos muito mais do que uma empresa, você não", "pt"),
+    ("Möchtest du das tägliche Leben von Millionen von Unternehmern in Deutschland verbessern? Wir sind", "de"),
+])
+def test_detect_language_real_ads(source, text, expected):
+    assert source._detect_language(text) == expected
+
+
+def test_detect_language_too_little_text(source):
+    assert source._detect_language("") is None
+    assert source._detect_language(None) is None
+    assert source._detect_language("Product Manager") is None   # a title alone: no guess
 
 
 def test_matches_profile_remote_always_kept(source):
@@ -65,3 +82,13 @@ def test_matches_profile_no_match_dropped(source):
 def test_matches_profile_no_locations_configured(source):
     normalized = {"remote": False, "location": "Barcelona"}
     assert source._matches_profile(normalized, {"locations": []}) is False
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Rubí, CT, ES", True),            # on-site in a nearby city (accents ignored)
+    ("Sant Boi de Llobregat, CT, ES", True),
+    ("Madrid, MD, ES", False),
+])
+def test_matches_profile_nearby_locations(source, location, expected):
+    profile = {"locations": ["Barcelona", "Remote"], "nearby_locations": ["Rubi", "Sant Boi"]}
+    assert source._matches_profile({"remote": False, "location": location}, profile) is expected

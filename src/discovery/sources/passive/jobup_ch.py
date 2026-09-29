@@ -113,7 +113,7 @@ class JobupChSource(BaseSource):
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Also keep hybrid jobs (partial home office in Switzerland): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized)
+        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def _detail(self, url: str) -> dict:
         """The job page's JobPosting data: reused when saved on an earlier run, else loaded once."""

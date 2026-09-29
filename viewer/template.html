@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="__LANG__">
 <head>
 <meta charset="UTF-8">
-<title>Scout — Jobs of __PROFILE__</title>
+<title>Scout — __PROFILE__</title>
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --border: #dde1e6; --text: #1a1d23;
@@ -88,37 +88,37 @@
 <body>
 
 <div class="header-row">
-  <h1>Scout — Jobs of __PROFILE__</h1>
+  <h1>Scout — <span data-t="Jobs of">Jobs of</span> __PROFILE__</h1>
   <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
 </div>
-<div class="meta">Generated __GENERATED_AT__ · read-only snapshot of data/scout.db — re-run <code>scripts/generate_viewer.py --profile __PROFILE__</code> for fresh data</div>
+<div class="meta"><span data-t="Generated">Generated</span> __GENERATED_AT__ · <span data-t="snapshot">read-only snapshot of data/scout.db — re-run</span> <code>scripts/generate_viewer.py --profile __PROFILE__</code> <span data-t="for fresh data">for fresh data</span></div>
 
 <div class="filters">
   <div class="field">
-    <label for="keyword">Keyword</label>
-    <input id="keyword" type="text" placeholder="title, description, company…">
+    <label for="keyword" data-t="Keyword">Keyword</label>
+    <input id="keyword" type="text" data-tp="title, description, company…" placeholder="title, description, company…">
   </div>
   <div class="field">
-    <label for="location">Location</label>
-    <input id="location" type="text" placeholder="e.g. Barcelona">
+    <label for="location" data-t="Location">Location</label>
+    <input id="location" type="text" data-tp="e.g. Barcelona" placeholder="e.g. Barcelona">
   </div>
   <div class="field">
-    <label for="dateFrom">Found from</label>
+    <label for="dateFrom" data-t="Found from">Found from</label>
     <input id="dateFrom" type="date">
   </div>
   <div class="field">
-    <label for="dateTo">Found to</label>
+    <label for="dateTo" data-t="Found to">Found to</label>
     <input id="dateTo" type="date">
   </div>
   <div class="field">
-    <label for="stage">Stage</label>
-    <select id="stage">
-      <option value="">All</option>
-      <option>Saved</option>
-      <option>Applied</option>
-      <option>Interview</option>
-      <option>Offer</option>
-      <option>Rejected</option>
+    <label for="stage" data-t="Stage">Stage</label>
+    <select id="stage"><!-- values stay the English stage names stored in the database -->
+      <option value="" data-t="allStages">All</option>
+      <option value="Saved" data-t="Saved">Saved</option>
+      <option value="Applied" data-t="Applied">Applied</option>
+      <option value="Interview" data-t="Interview">Interview</option>
+      <option value="Offer" data-t="Offer">Offer</option>
+      <option value="Rejected" data-t="Rejected">Rejected</option>
     </select>
   </div>
   <div class="field" style="display:none"><!-- one profile per file; the filter is kept so the script below still works -->
@@ -126,16 +126,16 @@
     <select id="profile"><option value="">All</option></select>
   </div>
   <div class="field">
-    <label for="workMode">Work mode</label>
+    <label for="workMode" data-t="Work mode">Work mode</label>
     <select id="workMode">
-      <option value="">All</option>
-      <option value="remote">Remote</option>
-      <option value="hybrid">Hybrid (mentioned)</option>
-      <option value="onsite">On-site (mentioned)</option>
-      <option value="unknown">Not stated (needs more info)</option>
+      <option value="" data-t="allModes">All</option>
+      <option value="remote" data-t="Remote">Remote</option>
+      <option value="hybrid" data-t="Hybrid (mentioned)">Hybrid (mentioned)</option>
+      <option value="onsite" data-t="On-site (mentioned)">On-site (mentioned)</option>
+      <option value="unknown" data-t="Not stated (needs more info)">Not stated (needs more info)</option>
     </select>
   </div>
-  <button class="clear-btn" id="clearBtn">Clear filters</button>
+  <button class="clear-btn" id="clearBtn" data-t="Clear filters">Clear filters</button>
 </div>
 
 <div class="count" id="count"></div>
@@ -143,6 +143,40 @@
 
 <script>
 const JOBS = __JOBS_DATA__;
+
+// Page text in the profile's viewer_language (generate_viewer.py). Keys are the English text,
+// except where English uses one word for two Spanish ones (allStages / allModes).
+const LANG = '__LANG__';
+const TEXTS = {
+  en: {allStages: 'All', allModes: 'All', snapshot: 'read-only snapshot of data/scout.db — re-run'},
+  es: {
+    'Jobs of': 'Empleos de', 'Generated': 'Generado',
+    snapshot: 'copia de solo lectura de data/scout.db — para actualizar los datos, vuelve a ejecutar',
+    'for fresh data': '',
+    'Dark': 'Oscuro', 'Light': 'Claro',
+    'Keyword': 'Palabra clave', 'title, description, company…': 'título, descripción, empresa…',
+    'Location': 'Ubicación', 'e.g. Barcelona': 'p. ej. Barcelona',
+    'Found from': 'Encontrado desde', 'Found to': 'Encontrado hasta',
+    'Stage': 'Etapa', allStages: 'Todas', allModes: 'Todas',
+    'Saved': 'Guardado', 'Applied': 'Postulado', 'Interview': 'Entrevista', 'Offer': 'Oferta',
+    'Rejected': 'Rechazado',
+    'Work mode': 'Modalidad', 'Remote': 'Remoto', 'Hybrid': 'Híbrido', 'On-site': 'Presencial',
+    'Hybrid (mentioned)': 'Híbrido (mencionado)', 'On-site (mentioned)': 'Presencial (mencionado)',
+    'Not stated (needs more info)': 'Sin indicar (falta información)',
+    'Work mode not stated': 'Modalidad sin indicar',
+    'Clear filters': 'Borrar filtros', 'of': 'de', 'jobs': 'empleos',
+    'No jobs match these filters.': 'Ningún empleo coincide con estos filtros.',
+    'Title': 'Título', 'Company': 'Empresa', 'Salary': 'Salario', 'Found': 'Encontrado',
+    'show description': 'ver descripción',
+  },
+};
+function t(key) {
+  const own = (TEXTS[LANG] || {})[key];
+  return own ?? TEXTS.en[key] ?? key;
+}
+document.title = `Scout — ${t('Jobs of')} ${document.title.replace('Scout — ', '')}`;
+document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
 
 const els = {
   keyword: document.getElementById('keyword'),
@@ -165,7 +199,7 @@ const DESC_FIRST = new Set(['date_found', 'salary_min']);
 // Theme: respects the OS preference by default, remembers an explicit override per-browser.
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+  document.getElementById('themeToggle').textContent = theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`;
 }
 (function initTheme() {
   let saved = null;
@@ -206,7 +240,7 @@ function workModes(job) {
   if (!modes.length) modes.push('unknown');
   return (job._modes = modes);
 }
-const MODE_LABEL = {remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site', unknown: 'Work mode not stated'};
+const MODE_LABEL = {remote: t('Remote'), hybrid: t('Hybrid'), onsite: t('On-site'), unknown: t('Work mode not stated')};
 
 function matchesFilters(job) {
   const kw = els.keyword.value.trim().toLowerCase();
@@ -250,17 +284,17 @@ function render() {
     return ad < bd ? 1 : ad > bd ? -1 : 0;
   });
 
-  els.count.textContent = `${filtered.length.toLocaleString()} of ${JOBS.length.toLocaleString()} jobs`;
+  els.count.textContent = `${filtered.length.toLocaleString()} ${t('of')} ${JOBS.length.toLocaleString()} ${t('jobs')}`;
 
   if (filtered.length === 0) {
-    els.results.innerHTML = '<div class="no-results">No jobs match these filters.</div>';
+    els.results.innerHTML = `<div class="no-results">${t('No jobs match these filters.')}</div>`;
     return;
   }
 
   const columns = [
     ['title', 'Title'], ['company_name', 'Company'],
     ['location', 'Location'], ['salary_min', 'Salary'], ['stage', 'Stage'], ['date_found', 'Found'],
-  ];
+  ].map(([key, label]) => [key, t(label)]);
   let html = '<table><thead><tr>' + columns.map(([key, label]) => {
     const arrow = key === sortKey ? (sortDir === -1 ? ' ▼' : ' ▲') : '';
     return `<th data-sort="${key}"${key === sortKey ? ' class="sorted"' : ''}>${label}${arrow}</th>`;
@@ -273,13 +307,13 @@ function render() {
     html += `<tr>
       <td>
         <div class="job-title"><a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.title)}</a></div>
-        ${job.description ? `<span class="desc-toggle" onclick="toggleDesc('${descId}')">show description</span>
+        ${job.description ? `<span class="desc-toggle" onclick="toggleDesc('${descId}')">${t('show description')}</span>
         <div class="desc-full" id="${descId}">${esc(job.description)}</div>` : ''}
       </td>
       <td class="company">${esc(job.company_name)}</td>
       <td>${esc(job.location)} ${remoteTag}</td>
       <td>${esc(salaryText(job))}</td>
-      <td><span class="stage-badge stage-${job.stage}">${esc(job.stage)}</span></td>
+      <td><span class="stage-badge stage-${job.stage}">${esc(t(job.stage))}</span></td>
       <td>${esc(job.date_found)}</td>
     </tr>`;
   });

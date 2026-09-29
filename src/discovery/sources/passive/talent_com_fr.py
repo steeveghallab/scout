@@ -16,6 +16,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 
 SOURCE_NAME = "talent_com_fr"
 SOURCE_TIER = "experimental"
@@ -82,6 +83,8 @@ class TalentComFrSource(BaseSource):
             company_el = _first_by_class_substr(card, "JobCard_company")
             location_el = _first_by_class_substr(card, "JobCard_location")
             link_el = card.find("a", href=_VIEW_ID_RE)
+            # <time datetime="2026-09-28T11:58:10Z">Dernière mise à jour : il y a 20 heures</time>
+            time_el = card.find("time")
 
             title = title_el.get_text(strip=True) if title_el else ""
             company_name = company_el.get_text(strip=True) if company_el else ""
@@ -101,6 +104,7 @@ class TalentComFrSource(BaseSource):
                 "company_name": company_name,
                 "url": url,
                 "location": location or location_query,
+                "date_updated": time_el.get("datetime", "") if time_el else "",
             })
 
         self._save_cache(records)
@@ -124,7 +128,8 @@ class TalentComFrSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(title),
-            "date_posted": None,
+            # The only date talent.com gives: "Dernière mise à jour" (last update) of the card
+            "date_posted": date_value(raw.get("date_updated")),
             "date_found": date.today().isoformat(),
             "tags": [],
             "description": self._fetch_description(url),

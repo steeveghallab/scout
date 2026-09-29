@@ -7,6 +7,10 @@ from abc import ABC, abstractmethod
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from discovery.dates import page_description, page_posted_date
+from discovery.language import detect_language
+from discovery.work_mode import names_place, nearby_places
+
 
 def profile_slug(name: str) -> str:
     """A profile name made safe for a file name."""
@@ -20,6 +24,11 @@ class BaseSource(ABC):
     NEEDS_BROWSER: bool = False
     # Sites that throttle detail requests set a pause (seconds) before each one.
     DETAIL_DELAY_SECONDS: float = 0
+    # True for a source whose publication date is only on the job page: a job saved earlier without
+    # a date gets its page loaded again (once) instead of reusing its saved description.
+    DATE_FROM_DETAIL: bool = False
+    # The source's own name(s) for the publication date in its job page's data, tried after datePosted.
+    DETAIL_DATE_FIELDS: tuple[str, ...] = ()
     _RETRY_WAIT_SECONDS = 10   # wait after a 429 that gives no Retry-After
     _MAX_THROTTLED = 3         # 429s in a row (after the retry) before detail pages are skipped
 
@@ -33,6 +42,7 @@ class BaseSource(ABC):
         # It exists because some sites ignore the page number and keep serving page 1.
         self.max_pages = net.get("max_pages_per_source", 20)
         self._description_cache: dict[str, str | None] = {}
+        self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
         self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
         self._detail_loaded = 0
@@ -93,6 +103,16 @@ class BaseSource(ABC):
             if not self._matches_profile(normalized, profile):
                 continue
             normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
+            if not normalized.get("date_posted"):
+                # The list gave no date: the job page's own (loaded just now), else the one saved earlier.
+                url = normalized.get("url") or ""
+                normalized["date_posted"] = (self._detail_dates.get(url)
+                                             or (self._known_job(url) or {}).get("date_posted") or None)
+            # Language from the ad's own words (title + full description); the plugin's value only
+            # when there is too little text to tell.
+            lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
+            if lang:
+                normalized["posting_language"] = lang
             if normalized.get("tags"):
                 seen_tags = set()
                 deduped = []
@@ -195,7 +215,7 @@ class BaseSource(ABC):
             return self._description_cache[url]
         # A job collected on an earlier run keeps its description: no request for it.
         known = self._known_description(url)
-        if known:
+        if known and not self._needs_page_for_date(url):
             self._count_detail(reused=True)
             self._description_cache[url] = known
             return known
@@ -223,8 +243,14 @@ class BaseSource(ABC):
                     self._known_jobs[url_] = {
                         "description": (job.get("description") or "").strip(),
                         "detail": raw.get("detail") if isinstance(raw, dict) else None,
+                        "date_posted": job.get("date_posted"),
                     }
         return self._known_jobs.get(url)
+
+    def _needs_page_for_date(self, url: str) -> bool:
+        """True when the job page must be loaded for its date: the source has it only there and the
+        job was saved without one."""
+        return self.DATE_FROM_DETAIL and not (self._known_job(url) or {}).get("date_posted")
 
     def _known_description(self, url: str) -> str | None:
         """Non-empty description already saved for this url; a job with none is fetched again."""
@@ -270,10 +296,18 @@ class BaseSource(ABC):
                     return None
             self._throttled_in_a_row = 0
             resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
-            for tag in soup.select("nav, header, footer, script, style"):
-                tag.decompose()
-
+            # A page that declares no charset is decoded as Latin-1 by requests ("nÃ¤chst…" for
+            # "nächst…"); take UTF-8 when the bytes are valid UTF-8.
+            if "charset" not in resp.headers.get("Content-Type", "").lower():
+                try:
+                    resp.content.decode("utf-8")
+                    resp.encoding = "utf-8"
+                except UnicodeDecodeError:
+                    pass
+            # Read before the scripts are removed below: the date sits in the page's JSON-LD / data.
+            posted = page_posted_date(resp.text, self.DETAIL_DATE_FIELDS)
+            if posted:
+                self._detail_dates[url] = posted
             candidates = [selector] if selector else []
             candidates += [
                 "[class*='description' i]",
@@ -282,17 +316,31 @@ class BaseSource(ABC):
                 "article",
                 "main",
             ]
-            for sel in candidates:
-                if not sel:
-                    continue
-                node = soup.select_one(sel)
-                if node:
-                    text = self._clean_description(str(node))
-                    if text and len(text) > 40:
-                        return text
-            # No matching container — page likely renders the description client-side
-            # (JS/React). Returning None here is correct: a full-body dump at this
-            # point is just site chrome (nav/menus), not the actual job text.
+            # First with menus/headers/footers removed from the whole page. On malformed HTML the
+            # parser can put the whole ad inside a <nav> or <header> (michaelpage.fr), so if nothing
+            # is found, look again with them left in place and remove them inside the found block only.
+            for whole_page_cleanup in (True, False):
+                soup = BeautifulSoup(resp.text, "lxml")
+                for tag in soup.select("nav, header, footer, script, style" if whole_page_cleanup
+                                       else "script, style"):
+                    tag.decompose()
+                for sel in candidates:
+                    if not sel:
+                        continue
+                    node = soup.select_one(sel)
+                    if node:
+                        if not whole_page_cleanup:
+                            for tag in node.select("nav, header, footer"):
+                                tag.decompose()
+                        text = self._clean_description(str(node))
+                        if text and len(text) > 40:
+                            return text
+            # No matching container — the page likely renders the text client-side (JS/React).
+            # Its JSON-LD JobPosting often still carries the full ad (jobgether.com).
+            text = self._clean_description(page_description(resp.text) or "")
+            if text and len(text) > 40:
+                return text
+            # A full-body dump at this point is just site chrome (nav/menus), not the job text.
             return None
         except Exception as exc:
             print(f"  WARN [{self._src_name()}] description fetch failed for {url}: {exc}")
@@ -356,22 +404,18 @@ class BaseSource(ABC):
         text = re.sub(r"\s+", " ", text).strip()
         return text
 
-    def _detect_language(self, text: str) -> str:
-        text_lower = (text or "").lower()
-        fr_hits = sum(1 for w in ["emploi", "poste", "recherche", "entreprise", "équipe", "stage"] if w in text_lower)
-        es_hits = sum(1 for w in ["empleo", "puesto", "empresa", "equipo", "trabajo", "búsqueda"] if w in text_lower)
-        if fr_hits > es_hits and fr_hits >= 2:
-            return "fr"
-        if es_hits > fr_hits and es_hits >= 2:
-            return "es"
-        return "en"
+    def _detect_language(self, text: str) -> str | None:
+        """en / es / fr / de / ca / pt from the text's own words, None when too short to tell
+        (see discovery/language.py). run() calls it again on title + description."""
+        return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Keep filter: keep if remote=True OR location matches a profile locations entry."""
+        """Keep filter: keep if remote=True OR location matches a profile `locations` entry OR names
+        one of its `nearby_locations` (on-site or hybrid, e.g. Sabadell for a Barcelona search)."""
         if normalized.get("remote"):
             return True
         location = (normalized.get("location") or "").lower()
         for loc in profile.get("locations", []):
             if loc.lower() in location or location in loc.lower():
                 return True
-        return False
+        return names_place(location, nearby_places(profile))

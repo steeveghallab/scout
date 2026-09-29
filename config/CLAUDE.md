@@ -28,6 +28,8 @@ Each profile under `profiles:` must have:
 | `keywords` | Yes | List of job board search terms — order matters, most sources only use the first 3–5 |
 | `languages` | Yes | Language codes: en, fr, es |
 | `locations` | Yes | On-site cities + `"Remote"`. A job is kept only if it is remote or matches one of these. |
+| `nearby_locations` | No | Places near the profile's cities (e.g. the towns around Barcelona). An on-site or hybrid job whose location names one of them is kept (whole words, case and accents ignored). When set, hybrid jobs elsewhere are dropped (indeed_es, indeed_fr, jobup_ch, jobs_ch); absent or empty = hybrid kept anywhere |
+| `viewer_language` | No | Language of the HTML viewer's own texts (labels, filters, stage names): `en` or `es`, default `en`. Job content is not translated; stages stay in English in the database |
 | `salary_min_employee` | Yes | Annual minimum in `salary_currency` |
 | `salary_min_independent` | Yes | Annual minimum for freelance/contract |
 | `salary_currency` | Yes | e.g. EUR, USD, GBP |

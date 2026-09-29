@@ -36,3 +36,23 @@ def test_keep_hybrid():
     assert keep_hybrid({"tags": ["hybrid", "Permanent position"]})
     assert not keep_hybrid({"tags": ["remote"]})
     assert not keep_hybrid({"tags": None})
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Barcelona, CT, ES (hybrid)", True),
+    ("Cornellà de Llobregat, CT, ES (hybrid)", True),   # accents ignored
+    ("Sant Cugat del Vallès, CT, ES (hybrid)", True),
+    ("Madrid, MD, ES (hybrid)", False),
+    ("Pozuelo de Alarcón, MD, ES (hybrid)", False),
+    ("Gavàlia (hybrid)", False),                         # whole words only
+])
+def test_keep_hybrid_only_in_nearby_locations(location, expected):
+    profile = {"nearby_locations": ["Barcelona", "Cornella", "Sant Cugat", "Gavà"]}
+    assert keep_hybrid({"tags": ["hybrid"], "location": location}, profile) is expected
+
+
+def test_keep_hybrid_anywhere_without_nearby_locations():
+    job = {"tags": ["hybrid"], "location": "Madrid, MD, ES (hybrid)"}
+    assert keep_hybrid(job, {"nearby_locations": []})
+    assert keep_hybrid(job, {})
+    assert not keep_hybrid({"tags": ["remote"], "location": "Barcelona"}, {"nearby_locations": ["Barcelona"]})

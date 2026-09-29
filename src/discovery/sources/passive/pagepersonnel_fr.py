@@ -89,6 +89,7 @@ def _parse_tile(tile) -> dict | None:
 
 
 class PagepersonnelFrSource(BaseSource):
+    DATE_FROM_DETAIL = True   # tiles show no date; the job page has "datePosted" (plain request works)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -182,7 +183,10 @@ class PagepersonnelFrSource(BaseSource):
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [raw.get("_contract")] if raw.get("_contract") else [],
-            "description": self._clean_description(raw.get("_description", "")),
+            # The job page gives the date (read by the base loader) and the full text; the tile's
+            # summary is kept when the page can't be read.
+            "description": (self._fetch_description(raw.get("_url", ""), "div.j-detail")
+                            or self._clean_description(raw.get("_description", ""))),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

@@ -12,6 +12,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import page_posted_date
 
 SOURCE_NAME = "ageelink"
 SOURCE_TIER = "best_effort"
@@ -87,7 +88,9 @@ class AgeelinkSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": "fr",
-            "date_posted": None,
+            # JSON-LD JobPosting "datePosted" : " 15/07/2026 " (day first). The site changes it on the
+            # same job over time; this is what the page said when it was read.
+            "date_posted": page_posted_date(raw.get("html")),
             "date_found": date.today().isoformat(),
             "tags": [],
             "description": self._clean_description(str(article)) if article else None,
