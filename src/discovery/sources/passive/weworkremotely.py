@@ -82,7 +82,7 @@ class WeworkremotelySource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(title_raw),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": _parse_rss_date(raw.get("published") or raw.get("updated", "")),
             "date_found": date.today().isoformat(),
             "tags": tags,

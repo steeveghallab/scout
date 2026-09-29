@@ -152,7 +152,10 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
 - `posting_language`: `run()` sets it from the ad's own words, title + full description
   (`discovery/language.py`): `en`, `es`, `fr`, `de`, `ca` (Catalan), `pt`. The plugin's own value
   stays only when there is too little text to tell (a title alone); `self._detect_language(text)`
-  returns None then, never a guess.
+  returns None then, never a guess. English-only boards set `"en"` as that value (measured on saved
+  jobs, ≥95% English): dailyremote, findwork, fourday_week, glassdoor, jobspresso, landing_jobs,
+  nodesk, reed, remotive, themuse, weworkremotely, plus himalayas, jobicy, remoteok, usajobs,
+  working_nomads. Mixed sources (arbeitnow, jobgether, lever, ashby, company-page ATSs) leave it None.
 - `remote`: `True` only if the posting explicitly says remote. `False` otherwise — never assume.
 - **Keep filter:** after normalizing, drop the job unless `remote is True` **or** its `location`
   matches a profile `locations` entry (e.g. "Barcelona") **or** names one of its `nearby_locations`
@@ -201,7 +204,7 @@ row says otherwise. It moves with the keyword and the site: a sign the source wo
 
 | Plugin | Status | ~Count | Notes |
 |---|---|---|---|
-| remoteok.py | **OK** | 99 | Public JSON API |
+| remoteok.py | **OK** | 99 | Public JSON API. The API sends some text UTF-8-encoded two or three times ("MecÃ¡nico"); `_repair` undoes it spot by spot in title, company, location and description (raw_data keeps what was sent) |
 | remotive.py | **OK** | 38 | Product + management-finance categories |
 | himalayas.py | **OK** | 20 | `guid`, `pubDate` unix ts |
 | jobicy.py | **OK** | 12 | Public JSON API |

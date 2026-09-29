@@ -51,7 +51,7 @@ class RemotiveSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": self._detect_language(raw.get("title", "")),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": (raw.get("publication_date") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []) + ([raw.get("job_type")] if raw.get("job_type") else []),

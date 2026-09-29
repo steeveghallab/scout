@@ -14,20 +14,24 @@ import re
 _WORDS = [
     (("en",), "the and to of with for you we our is are will your this that be on as have from who "
               "team experience work or by at into about their they can"),
-    (("es",), "y con para por los las como sus más nuestro nuestra nuestros experiencia trabajo "
-              "puesto equipo buscamos funciones requisitos también sobre entre ofrecemos tu tus muy "
-              "será empresa pero este esta estos estas nos tiene hay desde hasta cuando donde sin lo "
-              "busca únete tareas"),
-    (("fr",), "et pour avec une est nous vous sur au aux dans votre vos notre nos poste entreprise "
+    (("es",), "y con los las sus más nuestro nuestra nuestros experiencia trabajo puesto equipo "
+              "buscamos funciones también ofrecemos tu tus muy pero estos tiene hay hasta cuando "
+              "donde sin lo únete tareas"),
+    (("fr",), "et pour avec une est nous vous sur au aux dans votre vos notre poste entreprise "
               "équipe être ses cette qui sont missions profil des le"),
     (("de",), "der die das und mit für wir sie ist eine zu von auf im den bei oder sind dich dein "
               "deine ihr ihre nicht auch werden unser unsere"),
     (("ca",), "amb els dels per i busquem nostre nostra aquest aquesta som ets teves teus seva seu "
               "feina també perquè això hi treballem seran vols oferim creiem molt sense als pel pels "
               "seus seves tots totes fer cal"),
-    (("pt",), "uma não você são das dos em muito nosso nossa vaga atuar trabalhar"),
+    (("pt",), "uma não você são das dos em muito nosso nossa vaga atuar trabalhar é sua também equipe "
+              "pessoas na"),
+    (("es", "pt"), "para por como sobre empresa este esta estas desde requisitos será busca somos no"),
     (("es", "ca"), "el del una"),
     (("fr", "ca"), "les"),
+    (("fr", "pt"), "mais ou"),
+    (("ca", "pt"), "com"),
+    (("es", "fr", "pt"), "entre nos"),
     (("es", "fr", "ca"), "de la en que se un"),
 ]
 _WORD_LANGS: dict[str, tuple[str, ...]] = {}
@@ -36,11 +40,14 @@ for _langs, _words in _WORDS:
         _WORD_LANGS[_w] = _langs
 # (languages, letters): a word containing one of them counts once for every language listed.
 _LETTERS = [
-    (("es",), re.compile("[ñá]")),
-    (("es", "ca"), re.compile("[óíú]")),
+    (("es",), re.compile("[ñ]")),
+    (("es", "pt"), re.compile("[á]")),
+    (("es", "ca", "pt"), re.compile("[óíú]")),
     (("ca",), re.compile("[òï]|l·l")),        # "·" alone is a bullet point, not Catalan
-    (("fr", "ca"), re.compile("[àèç]")),
-    (("fr",), re.compile("[êâûùôîœ]")),
+    (("fr", "ca"), re.compile("[è]")),
+    (("fr", "ca", "pt"), re.compile("[àç]")),
+    (("fr", "pt"), re.compile("[êâô]")),
+    (("fr",), re.compile("[ûùîœ]")),
     (("de",), re.compile("[äöüß]")),
     (("pt",), re.compile("[ãõ]")),
 ]

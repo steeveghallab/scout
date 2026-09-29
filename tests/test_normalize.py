@@ -52,6 +52,9 @@ def test_detect_language_english(source):
      "Glòries Hospital Veterinari, en Barcelona, busca incorporar un/a Recepcionista", "es"),
     ("Senior Backend Engineer\nWe are looking for a self-driven and highly motivated engineer", "en"),
     ("Pessoa Desenvolvedora de Software Backend\nSomos muito mais do que uma empresa, você não", "pt"),
+    ("Sales Executive Middle Market | Belém/PA ou Manaus/AM\nA Swile é a scaleup pioneira de benefícios "
+     "flexíveis no Brasil e na França. A nossa missão é ajudar a oferecer um melhor ambiente de trabalho "
+     "para os seus colaboradores", "pt"),
     ("Möchtest du das tägliche Leben von Millionen von Unternehmern in Deutschland verbessern? Wir sind", "de"),
 ])
 def test_detect_language_real_ads(source, text, expected):

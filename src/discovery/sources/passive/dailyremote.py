@@ -193,7 +193,7 @@ class DailyremoteSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": self._detect_language(title),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": relative_date(raw.get("date_text")),   # "40 mins ago", "3 days ago"
             "date_found": date.today().isoformat(),
             "tags": tags,

@@ -120,7 +120,7 @@ class FourDayWeekSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(title),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": raw.get("tags", []),

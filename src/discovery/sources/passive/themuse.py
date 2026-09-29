@@ -93,7 +93,7 @@ class TheMuseSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(raw.get("name", "") + " " + (raw.get("contents") or "")),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": pub_date,
             "date_found": date.today().isoformat(),
             "tags": [c["name"] for c in categories if c.get("name")] + [l["name"] for l in levels if l.get("name")],

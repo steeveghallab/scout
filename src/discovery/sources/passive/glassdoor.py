@@ -94,7 +94,6 @@ class GlassdoorSource(BaseSource):
         )
 
         url = raw.get("url", "")
-        lang = _detect_lang(title, raw.get("_desc_snippet", ""))
 
         return {
             "source": SOURCE_NAME,
@@ -108,7 +107,7 @@ class GlassdoorSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": lang,
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": None,
             "date_found": date.today().isoformat(),
             "tags": [],
@@ -152,16 +151,3 @@ def _parse_card(card) -> dict:
         "_desc_snippet": desc_snippet,
         "url": url,
     }
-
-
-def _detect_lang(title: str, snippet: str) -> str:
-    text = (title + " " + snippet).lower()
-    fr_markers = ["emploi", "poste", "offre", "entreprise", "expérience", "responsable"]
-    es_markers = ["empleo", "puesto", "empresa", "experiencia", "gestor", "responsable"]
-    fr = sum(1 for w in fr_markers if w in text)
-    es = sum(1 for w in es_markers if w in text)
-    if fr > es and fr > 0:
-        return "fr"
-    if es > fr and es > 0:
-        return "es"
-    return "en"

@@ -162,7 +162,7 @@ class ReedSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": "GBP" if (salary_min or salary_max) else None,
-            "posting_language": self._detect_language(title + " " + snippet),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,

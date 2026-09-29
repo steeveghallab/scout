@@ -117,7 +117,7 @@ class JobspressoSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(title),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": _parse_relative_date(raw.get("date_raw", "")),
             "date_found": date.today().isoformat(),
             "tags": [raw.get("tag")] if raw.get("tag") else [],

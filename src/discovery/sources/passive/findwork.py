@@ -181,7 +181,7 @@ class FindworkSource(BaseSource):
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(title + " " + (raw.get("text") or "")),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": raw.get("date_posted"),
             "date_found": date.today().isoformat(),
             "tags": keywords_list if isinstance(keywords_list, list) else [],

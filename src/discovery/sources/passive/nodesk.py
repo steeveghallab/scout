@@ -137,7 +137,7 @@ class NodeskSource(BaseSource):
             "salary_min": raw.get("salary_min"),
             "salary_max": raw.get("salary_max"),
             "salary_currency": "USD" if raw.get("salary_min") else None,
-            "posting_language": self._detect_language(title),
+            "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": relative_date(raw.get("date_raw")),   # "Today", "4d"
             "date_found": date.today().isoformat(),
             "tags": [],
