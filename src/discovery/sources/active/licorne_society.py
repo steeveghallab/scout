@@ -4,11 +4,6 @@ Static server-rendered HTML, no browser needed. Scrapes the "French unicorns"
 list only (the one verified live 2026-09-13) — licornesociety.com has
 several other list pages (Web3, Made in France, Impact 40/120, Next40/FT120)
 under the same /startup-lists/<slug> pattern, not yet added.
-
-The passive-track plugin of the same name (src/discovery/sources/passive/
-licorne_society.py) targets a DNS-dead subdomain and stays dead for job
-search — this is a separate source hitting the live root domain for company
-data instead. See docs/dead-sources.md.
 """
 
 import re

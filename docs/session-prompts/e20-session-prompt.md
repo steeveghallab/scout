@@ -56,7 +56,6 @@ Not in scope: keyword coverage (E21), new JobSpy boards (E22).
 | indeed_es / indeed_fr | JobSpy drops `is_remote` when `hours_old` is set: FR searched all of France (0 of 15 remote live); Indeed's remote flag also covers hybrid ads | FR: remote-only search, no date limit; ES: `hours_old=72` only; work mode from the ad's words, hybrid kept (`work_mode.py`, shared with jobup_ch/jobs_ch; negated phrases ignored) | FR 12 kept of 12 live (8 remote, 4 hybrid); ES 53 of the saved 278 (4 remote, 14 hybrid, 35 Barcelona); phrases checked on the live pages |
 | findwork (cache) | a failed search page still cached the half list for the day; a failed job page cached the job without description | list cached only when every search page answered; job pages loaded in `normalize()` (kept jobs only, missing descriptions loaded again) | 19 kept of 20, all with description (1 keyword, 1 page); both failures checked with a simulated error |
 | cache log | a result reused from today's cache looked like a fresh one in the log | `BaseSource._load_cache` prints `[<source>] served from cache: N records saved at HH:MM today…` once per source | checked on findwork's cache |
-| licorne_society | `jobs.licornesociety.com` does not resolve | plugin deleted (user decision); `active/licorne_society.py` unchanged | — |
 | linkedin | "0 jobs ever in the master" | none needed — the plugin works | 60 fetched, 60 kept (caches of 14 and 25 Sept); none in the master (see Missing 1) |
 
 Also done: `BaseSource` reuses saved descriptions and loads detail pages only for kept jobs; time

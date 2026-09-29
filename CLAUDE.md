@@ -334,7 +334,7 @@ Full field reference → `config/CLAUDE.md`. Draft `SG` values (keywords, salary
 
 ## Data sources
 
-54 passive source plugins on disk (32 dead plugins deleted — see `docs/dead-sources.md`), all run
+54 passive source plugins on disk (31 dead plugins deleted — see `docs/dead-sources.md`), all run
 in every full run. Each has a reliability label (`SOURCE_TIER`): **core** stable APIs ·
 **best_effort** scrapers/RSS · **experimental** fragile or anti-bot. The label doesn't change
 whether a source runs.

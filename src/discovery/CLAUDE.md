@@ -203,7 +203,7 @@ All plugins use `requests` defaults — `verify=True`, no `urllib3.disable_warni
 
 ## Per-source status
 
-32 sources are retired and their plugin files deleted — list and reasons in `docs/dead-sources.md`.
+31 sources are retired and their plugin files deleted — list and reasons in `docs/dead-sources.md`.
 Do not recreate one without a new, specific reason to believe the site changed.
 
 `~Count` = jobs kept in one full run with profile `SGManager` (one keyword, "Manager"), unless the

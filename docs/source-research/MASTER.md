@@ -124,7 +124,7 @@ All **unauthenticated GET**, return one company's published postings, no history
 
 **Spain:** Kairós DS · Paradigma Digital · Netmind · Sngular · Thiga (Lever) · Xsfera · Agilar · Krell Consulting · Grupo Digital · Michael Page ES · Hays ES · Robert Walters ES · Talent Search People · Between Technology / Aubay / Amaris / Sopra Steria / Minsait.
 
-**France:** WeFiiT (explicit Product Ops practice) · Millenials.io (Agile Coaches/SM/PO) · Ageelink (Agile-first) · Licorne Society (all Product incl. Ops) · Lity · Monsieur Guiz (agile coaching + ops) · Hubvisory (Greenhouse board) · HiBYRD · Urban Linker · Aravati · getpro.co · Hays / Robert Walters / Michael Page / Fed IT / Expectra (contract Delivery/Transformation/PMO).
+**France:** WeFiiT (explicit Product Ops practice) · Millenials.io (Agile Coaches/SM/PO) · Ageelink (Agile-first) · Lity · Monsieur Guiz (agile coaching + ops) · Hubvisory (Greenhouse board) · HiBYRD · Urban Linker · Aravati · getpro.co · Hays / Robert Walters / Michael Page / Fed IT / Expectra (contract Delivery/Transformation/PMO).
 
 Many Spanish recruiter roles are **already captured via Tecnoempleo/InfoJobs**; several French agencies run on Greenhouse/Lever → fold into Tier 3.
 

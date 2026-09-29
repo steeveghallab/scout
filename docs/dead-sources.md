@@ -40,7 +40,6 @@ believe the site changed** — re-probe it live first.
 | product_led_alliance.py | productled.com/jobs returns 404 | Member directory is gated |
 | tietalent.py | B2B recruitment-data SaaS, no candidate job board | `/en/companies` is marketing only |
 | la_french_tech.py | No jobs section | Replaced by active `frenchtech120.py` |
-| licorne_society.py | `jobs.licornesociety.com` does not resolve; `www.licornesociety.com` is not used as a job source (user decision) | Yes — `active/licorne_society.py` (startup lists) |
 
 ---
 

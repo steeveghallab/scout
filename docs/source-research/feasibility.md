@@ -257,7 +257,6 @@ _Prior research (`MASTER.md` Tier 5) already rates these E6/E7 — this pass was
 | meetup_agile_paris | community | fr | E4 | E4 | 206 |  | allowed | 206 text/html; charset=utf-8 | <!DOCTYPE html><html lang="en | 2026-09-07T12:13 |
 | meetup_scrum_paris | community | fr | E4 | E4 | 206 |  | allowed | 206 text/html; charset=utf-8 | <!DOCTYPE html><html lang="en | 2026-09-07T12:14 |
 | meetup_safe_paris | community | fr | E4 | E4 | 206 |  | allowed | 206 text/html; charset=utf-8 | <!DOCTYPE html><html lang="en | 2026-09-07T12:14 |
-| licorne_society | agency | fr | E4 | E4 | 206 |  | allowed | 206 text/html; charset=utf-8 | <!DOCTYPE html><html lang="fr | 2026-09-07T12:14 |
 | lity | agency | fr | E4 | E5 | 200 |  | allowed | 200 text/html; charset=utf-8 | <!DOCTYPE html><html lang="fr | 2026-09-07T12:14 |
 | wefiit | agency | fr | E4 | E4 | 200 |  | allowed | 200 text/html; charset=utf-8 | <!DOCTYPE html><!-- Last Publ | 2026-09-07T12:14 |
 | monsieur_guiz | agency | fr | E4 | X | 0 | ssl-error | no-robots | ssl-error: ('Connection aborted.', ConnectionResetError(1005 | 2026-09-07T12:14 |
