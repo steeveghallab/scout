@@ -141,3 +141,32 @@ def test_a_configured_ip_and_agent_win_and_no_lookup_happens(tmp_path, monkeypat
     make(tmp_path, user_agent="Mozilla/5.0 test").fetch({"keywords": ["a"]})
     assert [u for u, _ in sent] == [cj._API_URL]                      # only the search call
     assert sent[0][1]["user_ip"] == "203.0.113.5" and sent[0][1]["user_agent"] == "Mozilla/5.0 test"
+
+
+# The same ad as the API sent it on 28 and 29 Sept 2026: new tracking link, new date, other snippet
+AD_28 = {"title": "Administrativo/a con Inglés- Zona Franca", "company": "Adecco", "locations": "Barcelona",
+         "url": "https://jobviewtrack.com/v2/Mou7N8x8WwnP", "date": "Thu, 10 Sep 2026 22:49:25 GMT",
+         "description": "…apoyo al <b>administrativo</b>…"}
+AD_29 = {**AD_28, "url": "https://jobviewtrack.com/v2/-uO-LDpVe0Ms", "date": "Mon, 28 Sep 2026 05:04:09 GMT",
+         "description": "…gestión <b>administrativa</b>…"}
+
+
+def test_same_ad_same_id_across_days():
+    assert cj._ad_id(AD_28) == cj._ad_id(AD_29)
+
+
+def test_spacing_and_case_do_not_matter():
+    assert cj._ad_id({**AD_28, "title": "  administrativo/a con inglés-  Zona Franca "}) == cj._ad_id(AD_28)
+
+
+def test_other_ad_other_id():
+    assert cj._ad_id({**AD_28, "locations": "Madrid"}) != cj._ad_id(AD_28)
+    assert cj._ad_id({**AD_28, "company": "Randstad"}) != cj._ad_id(AD_28)
+
+
+def test_an_ad_found_by_two_keywords_is_kept_once(tmp_path, monkeypatch):
+    # each keyword's search returns the same ad under a new tracking link
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
+        200, {"jobs": [{**AD_28, "url": f"https://jobviewtrack.com/v2/{params['keywords']}"}], "hits": 1}))
+    monkeypatch.setattr(cj.time, "sleep", lambda s: None)
+    assert len(make(tmp_path).fetch({"keywords": ["administrativa", "auxiliar administrativo"]})) == 1

@@ -9,6 +9,7 @@ v4 uses Basic auth: base64(api_key + ":") in Authorization header.
 """
 
 import base64
+import hashlib
 import re
 import time
 import requests
@@ -26,6 +27,14 @@ _API_URL = "https://search.api.careerjet.net/v4/query"
 _IP_LOOKUP_URL = "https://api.ipify.org"
 _FALLBACK_IP = "1.0.0.1"
 _MAX_OFFSET = 999  # documented upper limit of the `offset` parameter
+
+
+def _ad_id(raw: dict) -> str:
+    """A stable id for an ad. The API has no job id, and its `url` is a tracking link that changes on
+    every request (the same ad came back under a new link the next day); its `date` and description
+    snippet change too. Title + company + location stay the same."""
+    parts = [re.sub(r"\s+", " ", str(raw.get(k) or "")).strip().lower() for k in ("title", "company", "locations")]
+    return "cj-" + hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
 def _posted_day(value) -> str | None:
@@ -111,8 +120,12 @@ class CareerjetSource(BaseSource):
 
                 jobs = data.get("jobs", [])
                 hits = data.get("hits", hits)
-                new = [j for j in jobs if j.get("url") not in seen]
-                seen.update(j.get("url") for j in new)
+                # The same ad found by an earlier keyword comes back under another link: kept once
+                new = []
+                for j in jobs:
+                    if _ad_id(j) not in seen:
+                        seen.add(_ad_id(j))
+                        new.append(j)
                 records.extend(new)
                 offset += len(jobs)
                 # No new job = last page (or a repeated page); offset past the last hit = done
@@ -139,7 +152,7 @@ class CareerjetSource(BaseSource):
         url = raw.get("url", "")
         return {
             "source": SOURCE_NAME,
-            "external_id": url,
+            "external_id": _ad_id(raw),
             "title": title,
             "company_name": raw.get("company", ""),
             "company_domain": None,
@@ -150,6 +163,7 @@ class CareerjetSource(BaseSource):
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency_code"),
             "posting_language": self._detect_language(title),
+            # The API's `date` is the day Careerjet last refreshed the ad (it moves forward over time)
             "date_posted": _posted_day(raw.get("date")),
             "date_found": date.today().isoformat(),
             "tags": [],

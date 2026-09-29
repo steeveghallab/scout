@@ -141,7 +141,9 @@ class NodeskSource(BaseSource):
             "date_posted": relative_date(raw.get("date_raw")),   # "Today", "4d"
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._fetch_description(url),
+            # The ad alone: div.grey-800 (the generic scrape also took the tags, share buttons
+            # and "Subscribe to Apply" around it)
+            "description": self._fetch_description(url, "div.grey-800"),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
