@@ -17,6 +17,8 @@ Load this file when defining the profile, choosing sources to build, or seeding 
 | `api-registrations.md` | Registration steps for sources that need a key, with `config.yaml` snippets |
 | `dead-sources.md` | Sources dead for job search — check before adding or reviving a plugin |
 | `update-checklist.md` | Docs to update after a task |
+| `source-audit-requirements.md` | What every passive plugin must satisfy (profile keywords, locations, all pages, no caps…), how to audit it, report format, failures already seen |
+| `source-audit-report.md` | Audit of the passive track (30 Sept 2026): every plugin checked per profile, issues found, Adzuna/Apify budget proposal. Fix plan → `session-prompts/fixes/` |
 
 `check_sources.py` does one lightweight request per source and classifies it on the ease scale —
 feasibility only, it never collects listings (see `scripts/CLAUDE.md`).

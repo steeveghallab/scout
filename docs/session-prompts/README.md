@@ -38,3 +38,4 @@ is recorded.
 | [e24-session-prompt.md](e24-session-prompt.md) | Only load detail pages for new jobs | Planned; `BaseSource._fetch_description` already reuses saved descriptions and `run()` loads detail pages only for kept jobs |
 | [e25-session-prompt.md](e25-session-prompt.md) | A second profile: another job, Spanish sources only | Mechanics built (per-profile sources, cache, folders, job keys); running each Spanish source with the profile's keywords is open |
 | [e26-session-prompt.md](e26-session-prompt.md) | Run Scout twice a day on a schedule | Planned |
+| [fixes/README.md](fixes/README.md) | Fix plan from the audit: shared fixes S1–S7, L1–L2, then one chat per plugin | Planned |
