@@ -15,7 +15,12 @@ Do not read other plugins, other docs or the agent files.
 
 ## Do
 
-1. Explain in plain words, 2–4 lines: the bug, the exact change for this site, how you will check it. **Wait for the user's yes.**
+1. Present the proposal in plain words, in exactly this format, then **wait for the user's yes**:
+   - **Rule:** the line's Rule column (what the plugin must do with the profile).
+   - **Today:** what the plugin does not take from the profile, in one sentence.
+   - **After:** what it will do with the profile's data (e.g. one search per profile keyword).
+   - **What you'll see:** the test numbers before → after (from the Test data).
+   - **Side effects:** anything visible that changes (e.g. fewer jobs, and why).
 2. If the issue's `When` column in `issues.md` (`grep -n "^| P042 |"`) says "after S…" and that shared fix is not `Done` in `README.md`, stop
    and tell the user.
 3. Change only what this issue needs.

@@ -30,10 +30,10 @@ for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
         phase = line[3:].strip()
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) == 8 and cells[0].isdigit():
-        n, iid, plugin, bug, fix, check, data, cmd = cells
+    if len(cells) == 9 and cells[0].isdigit():
+        n, iid, plugin, rule, bug, fix, check, data, cmd = cells
         done = status.get(iid, "") == "Done" or (HERE / "proofs" / f"{iid}.md").exists()
-        rows.append({"n": int(n), "id": iid, "plugin": plugin, "phase": phase, "bug": md_inline(bug),
+        rows.append({"n": int(n), "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
                      "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "cmd": cmd.strip("`"), "done": done})
 
 page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -70,7 +70,7 @@ for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='ope
 if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix).toLowerCase().includes(t))continue;
 if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;
 html+='<div class="card'+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+(r.done?'Done':'Open')+'</span></div>'
-+'<div class="row"><b class="k">Bug</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
++'<div class="row"><b class="k">Rule</b> '+r.rule+'</div><div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
 +'<div class="cmd"><code>'+r.cmd+'</code><button onclick="navigator.clipboard.writeText(\\''+r.cmd+'\\');this.textContent=\\'Copied\\'">Copy</button></div></div>'}
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
 [q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
