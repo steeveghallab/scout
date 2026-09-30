@@ -1,0 +1,79 @@
+"""Build order.html (readable view of order.md) with each issue's status from issues.md.
+
+Run: python docs/session-prompts/fixes/make_order_html.py — then open order.html in a browser.
+"""
+import html
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).parent
+
+
+def md_inline(text):
+    text = html.escape(text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+
+
+status = {}
+for line in (HERE / "issues.md").read_text(encoding="utf-8").splitlines():
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if len(cells) >= 5 and re.fullmatch(r"[PG]\d+", cells[0]):
+        status[cells[0]] = cells[-1]
+for proof in (HERE / "proofs").glob("*.md"):
+    status.setdefault(proof.stem, "")
+
+rows, phase = [], ""
+for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
+    if line.startswith("## "):
+        phase = line[3:].strip()
+        continue
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if len(cells) == 8 and cells[0].isdigit():
+        n, iid, plugin, bug, fix, check, data, cmd = cells
+        done = status.get(iid, "") == "Done" or (HERE / "proofs" / f"{iid}.md").exists()
+        rows.append({"n": int(n), "id": iid, "plugin": plugin, "phase": phase, "bug": md_inline(bug),
+                     "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "cmd": cmd.strip("`"), "done": done})
+
+page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scout fix order</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--accent:#2f5dbf;--done:#2e7d4f;--code:#f0efea}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--text:#ecebe6;--muted:#a3a29c;--line:#34332f;--accent:#7fa2ea;--done:#5cbf85;--code:#2a2a27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;z-index:2}
+h1{font-size:18px;margin:0 0 8px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
+input{flex:1;min-width:180px}.count{color:var(--muted);font-size:13px}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}h2{font-size:15px;margin:24px 0 8px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0}
+.card.done{border-left:4px solid var(--done);opacity:.75}.top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.num{color:var(--muted);font-size:13px}.id{font-weight:700;color:var(--accent)}.pl{font-weight:600}
+.badge{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.done .badge{color:var(--done);border-color:var(--done)}
+.row{margin-top:6px}.row b.k{display:inline-block;min-width:92px;color:var(--muted);font-weight:600}
+code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:13px;word-break:break-word}
+.cmd{display:flex;gap:6px;margin-top:8px}.cmd code{flex:1;padding:6px 8px}
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
+</style></head><body>
+<header><h1>Scout — fix order</h1><div class="bar">
+<input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All phases</option></select>
+<select id="st"><option value="">All</option><option value="open">Open</option><option value="done">Done</option></select>
+<span class="count" id="count"></span></div></header><main id="list"></main>
+<script>
+const ROWS=__ROWS__;
+const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st');
+[...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
+function draw(){const t=q.value.toLowerCase();let last='',html='',n=0,d=0;
+for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='open'&&r.done)continue;if(st.value==='done'&&!r.done)continue;
+if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix).toLowerCase().includes(t))continue;
+if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;
+html+='<div class="card'+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+(r.done?'Done':'Open')+'</span></div>'
++'<div class="row"><b class="k">Bug</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
++'<div class="cmd"><code>'+r.cmd+'</code><button onclick="navigator.clipboard.writeText(\\''+r.cmd+'\\');this.textContent=\\'Copied\\'">Copy</button></div></div>'}
+document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
+[q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
+</script></body></html>"""
+(HERE / "order.html").write_text(page.replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
+print(f"order.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done")

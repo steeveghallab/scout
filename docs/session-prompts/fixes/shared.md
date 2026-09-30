@@ -6,7 +6,7 @@ files listed under the item, and the matching lines of `docs/source-audit-report
 
 For every item: propose the change in 3–5 lines and **wait for the user's yes**; add a pytest test;
 `pytest tests/ -q` passes; one live check on a DB copy (root `CLAUDE.md` rule 16) with
-`--profile SGTest --source <one plugin>`; update the docs named; mark the item `Done` in `README.md` and its `G…` rows `Done` in `issues.md`.
+`--profile SGTest --source <one plugin>` (3 keywords, temp cache), run before and after the change; write the proof file `proofs/<item>.md` (command, before → after, 2–3 jobs checked, verdict); update the docs named; mark the item `Done` in `README.md` and its `G…` rows `Done` in `issues.md`.
 No commit unless the user asks.
 
 ## S1 — Work-mode setting + hybrid only in the profile's places

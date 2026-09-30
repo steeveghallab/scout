@@ -3,7 +3,11 @@
 One small fix per chat, to keep each chat's context small. Start a **new chat** for every line and
 paste the prompt shown. Do the lines in order. Mark a line `Done` when its fix has passed the live test.
 
-**Fix order:** [order.md](order.md) — one chat per line, colombiana first.
+**Fix order:** [order.md](order.md) — easier to read in the browser: open [order.html](order.html) (rebuild it with `python docs/session-prompts/fixes/make_order_html.py` after a fix).
+
+**Fix order (Markdown):** [order.md](order.md) — one chat per line, colombiana first.
+
+**Proof:** every fix is tested (3 keywords, before and after) and its proof written in [proofs/](proofs/README.md), one file per issue.
 
 **Progress:** [issues.md](issues.md) lists every issue found (310) with a Status column.
 
