@@ -246,7 +246,7 @@ One row per issue. A plugin issue = one requirement failed by one plugin (for an
 | P198 | reed | R10 Errors reported | all that run it | plugin chat | |
 | P199 | reed | R11 Rate limit | all that run it | after S8 | |
 | P200 | reed | R13 Built like the others | all that run it | after S1–S5 | |
-| P201 | remote_es_list | R1 Keywords | all that run it | plugin chat | |
+| P201 | remote_es_list | R1 Keywords | all that run it | plugin chat | Done |
 | P202 | remote_es_list | R5 Pages | all that run it | plugin chat | |
 | P203 | remote_es_list | R10 Errors reported | all that run it | plugin chat | |
 | P204 | remote_es_list | R11 Rate limit | all that run it | after S8 | |

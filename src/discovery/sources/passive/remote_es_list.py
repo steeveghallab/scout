@@ -3,8 +3,8 @@
 Probe 2026-09-08: https://remote.es/api/jobs returns JSON {html, page, hasMore, total}.
 HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
 Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date).
-Pagination: ?page=N, stop when hasMore=False. ~12 articles per page.
-No keyword filtering in the API — client-side keyword filter applied at fetch time.
+Search: ?q=<keyword>&page=N — one search per profile keyword, stop when hasMore=False.
+~12 articles per page. A job found by several keywords is kept once.
 All jobs on this board are remote (chip-green present on every card).
 """
 
@@ -57,10 +57,9 @@ def _parse_relative_date(text: str) -> str | None:
     return None
 
 
-def _parse_articles(html: str, keywords: list[str]) -> list[dict]:
+def _parse_articles(html: str) -> list[dict]:
     soup = BeautifulSoup(html, "lxml")
     articles = soup.find_all("article", class_="job-row")
-    kw_pattern = re.compile("|".join(re.escape(kw) for kw in keywords), re.I) if keywords else None
     records = []
     for article in articles:
         href = article.get("data-href", "")
@@ -72,8 +71,6 @@ def _parse_articles(html: str, keywords: list[str]) -> list[dict]:
 
         title_el = article.find("h3")
         title = title_el.get_text(strip=True) if title_el else ""
-        if kw_pattern and not kw_pattern.search(title):
-            continue
 
         company_el = article.find(class_="company")
         company_name = company_el.get_text(strip=True) if company_el else ""
@@ -105,38 +102,40 @@ class RemoteEsListSource(BaseSource):
         keywords = profile.get("keywords", [])
         scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
         records = []
+        seen_ids: set[str] = set()
 
-        for page in range(1, self.max_pages + 1):
-            try:
-                resp = requests.get(
-                    _API_URL,
-                    params={"page": page},
-                    headers=_HEADERS,
-                    timeout=self.timeout_scraper,
-                )
-            except requests.exceptions.Timeout:
-                logging.warning("remote_es_list: timeout on page %d", page)
-                break
+        for keyword in keywords:
+            for page in range(1, self.max_pages + 1):
+                try:
+                    resp = requests.get(
+                        _API_URL,
+                        params={"q": keyword, "page": page},
+                        headers=_HEADERS,
+                        timeout=self.timeout_scraper,
+                    )
+                except requests.exceptions.Timeout:
+                    logging.warning("remote_es_list: timeout on '%s' page %d", keyword, page)
+                    break
 
-            if resp.status_code in (403, 404, 429):
-                logging.warning("remote_es_list: HTTP %d on page %d", resp.status_code, page)
-                break
-            resp.raise_for_status()
+                if resp.status_code in (403, 404, 429):
+                    logging.warning("remote_es_list: HTTP %d on '%s' page %d", resp.status_code, keyword, page)
+                    break
+                resp.raise_for_status()
 
-            try:
-                data = resp.json()
-            except Exception:
-                logging.warning("remote_es_list: invalid JSON on page %d", page)
-                break
+                try:
+                    data = resp.json()
+                except Exception:
+                    logging.warning("remote_es_list: invalid JSON on '%s' page %d", keyword, page)
+                    break
 
-            html = data.get("html", "")
-            page_records = _parse_articles(html, keywords)
-            records.extend(page_records)
+                for record in _parse_articles(data.get("html", "")):
+                    if record["external_id"] not in seen_ids:
+                        seen_ids.add(record["external_id"])
+                        records.append(record)
 
-            if not data.get("hasMore", False):
-                break
+                if not data.get("hasMore", False):
+                    break
 
-            if page < self.max_pages:
                 time.sleep(scraper_delay)
 
         self._save_cache(records)
