@@ -4,9 +4,9 @@
 # ── PROFILES ────────────────────────────────────────────────────────────────
 # Each profile is a complete, self-contained search configuration.
 # Profiles can represent different people or different search strategies.
-# Use --profile <name> on any CLI command.
+# Use --profile <name> on any CLI command. A profile name ending in _test is never committed.
 
-default_profile: SG
+default_profile: SG            # Its jobs keep the plain job key; changing it changes those keys
 
 profiles:
 

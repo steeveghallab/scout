@@ -1,0 +1,29 @@
+---
+paths:
+  - "src/**"
+  - "scripts/**"
+  - "tests/**"
+---
+
+# How to test
+
+Every change starts from its backlog line (`docs/backlog.md`): Requirement, Expected behavior,
+Test live, Unit test. A change with no line gets one first.
+
+1. **Unit test first.** Write the line's pytest test; it fails before the change and passes after.
+   `pytest tests/` passes (no network).
+2. **One source at a time.** Change one plugin, test it live, then the next.
+3. **Smallest live test.** Profile `SG_test`, 1 keyword that returns results, 1–2 pages, cache in a
+   temporary folder. Never a full-profile run as a first test.
+4. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
+   check the real database got no test write.
+5. **Before and after.** Run the same live test before and after the change.
+6. **Compare with the site.** Open 2–3 saved jobs and compare title, location, remote, salary and
+   date with what the live page shows.
+7. **0 results is not proof of no data.** Check the raw payload; run the same request on a case
+   that should return data.
+8. **Raw vs saved.** Data in `raw_data` missing from the saved job is a bug.
+9. **Report evidence.** The command run, before → after numbers, the jobs compared (title + URL),
+   and which parts were tested live and which only by unit test.
+
+A dead source (`docs/dead-sources.md`) is probed live again before any work on it.

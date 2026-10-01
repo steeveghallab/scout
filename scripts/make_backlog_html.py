@@ -1,14 +1,14 @@
-"""Build order.html (readable view of order.md, the only list: order, description, command, status).
+"""Build docs/backlog.html, the readable view of docs/backlog.md (bugs and features).
 
-Run: python docs/session-prompts/fixes/make_order_html.py — then open order.html in a browser.
-Subtask lines (# like `S4.A1`, inside a <details> group of order.md) are shown under their parent line.
+Run: python scripts/make_backlog_html.py — then open docs/backlog.html in a browser.
+Subtask lines (# like `S4.A1`, inside a <details> group of backlog.md) are shown under their parent line.
 """
 import html
 import json
 import re
 from pathlib import Path
 
-HERE = Path(__file__).parent
+DOCS = Path(__file__).parent.parent / "docs"
 
 
 def md_inline(text):
@@ -18,7 +18,7 @@ def md_inline(text):
 
 
 rows, phase, group = [], "", ""
-for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
+for line in (DOCS / "backlog.md").read_text(encoding="utf-8").splitlines():
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
@@ -27,11 +27,11 @@ for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
         group = m.group(1)
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) != 11 or not re.fullmatch(r"\d+|S\d+\.[A-Z]?\d+", cells[0]):
+    if len(cells) != 11 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
         continue
-    n, iid, plugin, rule, bug, fix, check, data, cmd, after, state = cells
+    n, iid, plugin, rule, bug, fix, check, data, unit, after, state = cells
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
-            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "cmd": cmd.strip("`"),
+            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": "/fix-item " + iid,
             "after": after, "done": state == "Done", "state": state or "Open", "subs": []}
     parent = re.match(r"(S\d+)\.", n)
     if parent:
@@ -41,7 +41,7 @@ for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
         rows.append(item)
 
 page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scout fix order</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scout backlog</title>
 <style>
 :root{--bg:#f7f7f5;--card:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--accent:#2f5dbf;--done:#2e7d4f;--code:#f0efea}
 @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--text:#ecebe6;--muted:#a3a29c;--line:#34332f;--accent:#7fa2ea;--done:#5cbf85;--code:#2a2a27}}
@@ -62,7 +62,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:13px;wor
 summary{cursor:pointer;font-weight:600}details.subs{margin-top:10px}details.grp{margin:6px 0 6px 12px}.card.sub{margin-left:12px}
 button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
 </style></head><body>
-<header><h1>Scout — fix order</h1><div class="bar">
+<header><h1>Scout — backlog</h1><div class="bar">
 <input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All phases</option></select>
 <select id="st"><option value="">All</option><option value="open">Open</option><option value="done">Done</option></select>
 <span class="count" id="count"></span></div></header><main id="list"></main>
@@ -72,8 +72,8 @@ const ph=document.getElementById('ph'),q=document.getElementById('q'),st=documen
 [...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
 function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="navigator.clipboard.writeText(\\''+c+'\\');this.textContent=\\'Copied\\'">Copy</button></div>'}
 function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
-+(sub?'':'<div class="row"><b class="k">Rule</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
-+(r.after?'<div class="row"><b class="k">After</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}
++(sub?'':'<div class="row"><b class="k">Requirement</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Expected</b> '+r.check+'</div><div class="row"><b class="k">Test live</b> '+r.data+'</div>'+(r.unit?'<div class="row"><b class="k">Unit test</b> '+r.unit+'</div>':'')
++(r.after?'<div class="row"><b class="k">Depends on</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}
 function subs(r){if(!r.subs.length)return '';const done=l=>l.filter(x=>x.done).length;
 let h='<details class="subs"><summary>Subtasks ('+r.subs.length+', '+done(r.subs)+' done)</summary>';
 for(const g of [...new Set(r.subs.map(x=>x.group))]){const l=r.subs.filter(x=>x.group===g);
@@ -86,7 +86,7 @@ if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;h
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
 [q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
 </script></body></html>"""
-(HERE / "order.html").write_text(page.replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
+(DOCS / "backlog.html").write_text(page.replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
 subs = [x for r in rows for x in r["subs"]]
-print(f"order.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
+print(f"backlog.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
       f"{len(subs)} subtasks, {sum(x['done'] for x in subs)} done")

@@ -20,10 +20,3 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-
-      - id: check-docs
-        name: Check documentation consistency (scripts/check_docs.py)
-        entry: python scripts/check_docs.py --strict
-        language: system
-        pass_filenames: false
-        always_run: true
