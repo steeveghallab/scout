@@ -14,7 +14,7 @@ Changes the common code only, no plugin file. Every plugin fix below can rely on
 
 | # | Issue | Plugin | Rule (what the plugin must do with the profile) | Bug (what it does today) | Proposed fix | How to check it worked | Test data | Command | After | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | S4 | shared (no plugin) | Shared rule (common code, applies to every plugin) | Only one plugin asks for jobs since the last run; there is no one-month default for a first run. | Shared helper for the date to ask for and a complete fetch (detail: `shared.md` S4). | Test without fetching (detail: `shared.md` S4). | None: no plugin uses the helper yet. | `run docs/session-prompts/fixes/shared.md item S4` |  |  |
+| 1 | S4 | shared (no plugin) | Shared rule (common code, applies to every plugin) | Only one plugin asks for jobs since the last run; there is no one-month default for a first run. | Shared helper for the date to ask for and a complete fetch (detail: `shared.md` S4). Done when its 55 subtasks are Done: S4.0 (shared code) + 54 plugins. | Every subtask `Done`. | See the subtasks. | `run docs/session-prompts/fixes/shared.md item S4` |  |  |
 | 2 | S1 | shared (no plugin) | Shared rule (common code, applies to every plugin) | No work-mode setting in the profile; hybrid jobs are kept anywhere for SG (e.g. 201 Swiss hybrid jobs). | Add a work-mode setting to the profile (you choose the name/values) and keep a hybrid job only in the profile's city and nearby towns. | A hybrid job in Zürich is dropped for SG; a hybrid job in Barcelona is kept. | Profile **SG** (no nearby towns) and **colombiana** (31 towns) — test jobs: hybrid Zürich (dropped), hybrid Barcelona (kept), hybrid Terrassa (kept for colombiana). | `run docs/session-prompts/fixes/shared.md item S1` |  |  |
 | 3 | S3 | shared (no plugin) | Shared rule (common code, applies to every plugin) | Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…). | Work out the country from the first city (Barcelona → Spain) and one region table (EU, Europe, EMEA…); drop a remote job that names only other countries; keep it when unknown. Add a profile setting for how far remote reaches (you choose name and values, e.g. Spain only / Europe / worldwide): plugins with country editions (careerjet, indeed…) read it to choose which countries they search for remote jobs. | "Remote – US only" is dropped; "Remote – EU" and "Remote" are kept; the run prints "Profile SG: lives in Barcelona, Spain" and its remote reach. | Profile **SG** (Barcelona → Spain) — test jobs: "Remote – US only", "Remote – EU", "Remote" with no country, "Remote (Canada)". | `run docs/session-prompts/fixes/shared.md item S3` |  |  |
 | 4 | S2 | shared (no plugin) | Shared rule (common code, applies to every plugin) | The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads. | Drop a job whose detected language is not in the profile's languages; keep it when the language cannot be detected (you decide about Catalan). | A German ad is dropped for SG; an English ad is dropped for colombiana; an ad with no text is kept. | Profiles **SG** (en, fr, es) and **colombiana** (es) — test jobs: one German ad, one English ad, one Catalan ad, one ad with no text. | `run docs/session-prompts/fixes/shared.md item S2` |  |  |
@@ -24,11 +24,20 @@ Changes the common code only, no plugin file. Every plugin fix below can rely on
 
 ### S4 subtasks — R7 dates since last run, one per plugin (54)
 
-Each plugin reads the date from the S4 helper, uses it as its group allows, and marks its fetch complete only when it read every page. A date never throws away jobs already downloaded. Start them after phase 1 (S5 tells a plugin when the page limit stopped it). adzuna, infojobs_api and remotive last (quota or cost). S4 is `Done` only when all 54 are `Done`.
+Each plugin reads the date from the S4 helper, uses it as its group allows, and marks its fetch complete only when it read every page. A date never throws away jobs already downloaded. Start them after phase 1 (S5 tells a plugin when the page limit stopped it). adzuna, infojobs_api and remotive last (quota or cost). S4.0 (the shared code) comes first; S4 is `Done` only when S4.0 and the 54 plugin subtasks are `Done`.
 
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 - Evidence in brackets: live = checked on the site by the audit, docs = official docs, code = the plugin, to check = not verified (check live first).
+
+<details>
+<summary><b>0. Shared code, do first</b> (1)</summary>
+
+| # | Issue | Plugin | Rule (what the plugin must do with the profile) | Bug (what it does today) | Proposed fix | How to check it worked | Test data | Command | After | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S4.0 | S4.0 | shared (no plugin) | Shared rule (common code, applies to every plugin) | No shared helper: `since_date` is a bare attribute, no first-run default, no way to turn the date into days or the site's fixed choices. | In `src/discovery/base.py`: `fetch_since()`, `mark_fetch_complete()`, `days_since()`, `pick_window()`; config key `network.first_run_days: 30` (detail: `shared.md` S4). No plugin changed. | pytest without fetching (fake plugin, temporary database): no date stored → 30 days back and today saved after a complete fetch; a stored date → that date, unchanged when not complete; plus `days_since` / `pick_window` cases. `pytest tests/ -q` passes. | Fake plugin + temporary database; no live run (no plugin uses the helper yet). | `run docs/session-prompts/fixes/shared.md item S4` | | |
+
+</details>
 
 <details>
 <summary><b>A. Exact date</b> (2)</summary>

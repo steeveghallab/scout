@@ -27,7 +27,7 @@ for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
         group = m.group(1)
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) != 11 or not re.fullmatch(r"\d+|S\d+\.[A-Z]\d+", cells[0]):
+    if len(cells) != 11 or not re.fullmatch(r"\d+|S\d+\.[A-Z]?\d+", cells[0]):
         continue
     n, iid, plugin, rule, bug, fix, check, data, cmd, after, state = cells
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),

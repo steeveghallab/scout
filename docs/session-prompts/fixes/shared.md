@@ -42,7 +42,7 @@ No commit unless the user asks.
 - Test (no fetch): pytest with a fake plugin, a temporary database and the real `run_jobs.py` read/write functions: no date stored → today − 30, complete → today written; date stored → that date, not complete → date unchanged; rerun after a complete run → today. Plus `days_since` / `pick_window` cases. Replaces the live check for this item; each plugin gets its live check in its subtask. Proof `proofs/S4.md` says so.
 - Docs: `src/discovery/CLAUDE.md` (how a plugin uses the helper), root `CLAUDE.md` (`source_runs` paragraph: helper + first-run default, list of plugins using it), `config/CLAUDE.md`, `config.example.yaml`.
 - Subtasks: the 54 lines under "S4 subtasks" in `order.md` (one per plugin, grouped A–E). Rate-limited plugins (adzuna, infojobs_api, remotive) last.
-- Status: S4, G10, G16 and G17 stay open until all 54 subtasks are `Done`; then mark them `Done`.
+- Status: subtask S4.0 (this shared code) is `Done` when its test passes. S4, G10, G16 and G17 stay open until S4.0 and the 54 plugin subtasks are `Done`; then mark them `Done`.
 
 ## S5 — Shared page loop with "page limit reached"
 - Problem: plugins stop at `max_pages` silently.
