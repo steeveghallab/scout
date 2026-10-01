@@ -286,7 +286,7 @@ One row per issue. A plugin issue = one requirement failed by one plugin (for an
 | P238 | teamtailor | R10 Errors reported | all that run it | plugin chat | |
 | P239 | teamtailor | R11 Rate limit | all that run it | after S8 | |
 | P240 | teamtailor | R13 Built like the others | all that run it | after S1–S5 | |
-| P241 | tecnoempleo | R1 Keywords | all that run it | plugin chat | |
+| P241 | tecnoempleo | R1 Keywords | all that run it | plugin chat | Done |
 | P242 | tecnoempleo | R5 Pages | all that run it | plugin chat | |
 | P243 | tecnoempleo | R7 Dates since last run | all that run it | after S4 | |
 | P244 | tecnoempleo | R9 Work setup / keep decision | SG, colombiana_test, SGManager, SGTest | after S1/S3 | |

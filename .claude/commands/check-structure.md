@@ -34,10 +34,10 @@ Check `src/discovery/sources/passive/` and `src/discovery/sources/active/`.
 For each `.py` file found:
 1. Check it declares `SOURCE_NAME` and `SOURCE_TIER`
 2. Check it implements the `BaseSource` interface (`fetch`, `normalize`, `compute_dedup_hash`)
-3. Check its source and tier match the per-source table in `src/discovery/CLAUDE.md`
+3. Check its docstring still describes what the code fetches and how
 
-Report any source file missing from the spec, any spec source with no file yet, and any tier
-mismatch between the file and the table.
+Report any source file missing `SOURCE_NAME`/`SOURCE_TIER` and any docstring that no longer matches
+the code.
 
 ## Step 4 — Check config completeness
 

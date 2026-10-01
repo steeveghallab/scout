@@ -55,7 +55,7 @@ job, `quota_status.py` shows API usage and Apify spend. Detail → "Database" be
 
 **Known gaps** (open session prompts → `docs/session-prompts/README.md`):
 - Sources returning 0 kept jobs: paradigma_digital (single Madrid office, no per-job remote
-  signal). Detail → `src/discovery/CLAUDE.md`.
+  signal). Detail → the plugin's docstring.
 - Most keyword-based sources only search the first 1–5 profile keywords.
 - Jobs without a description (most from greenhouse, dailyremote, arbeitnow, findwork)
   can only be found by their title.
@@ -119,7 +119,7 @@ Detailed implementation rules live in module-level files. Load them when working
 | `config/` | File safety rules, profile fields, API quota reference, how to add a key |
 | `docs/` | Career plan, source-research catalogue and prober files, BCN company seed, dead sources |
 | `scripts/` | Every standalone script: what it reads, writes and prints |
-| `src/discovery/` | Plugin pattern, fetcher interface, cache, normalization, dedup_hash, per-source status |
+| `src/discovery/` | Plugin pattern, fetcher interface, cache, normalization, dedup_hash, rules for changing a source |
 | `src/discovery/sources/active/` | The 2 active-track sources (licorne_society, frenchtech120) |
 | `src/source_finder/` | Source discovery agent — **deferred**, spec only, not built |
 
@@ -340,7 +340,8 @@ whether a source runs.
 Active-track sources (company discovery): `licorne_society.py`, `frenchtech120.py` (~290
 companies) — see `src/discovery/sources/active/CLAUDE.md`.
 
-Full source list, tiers, limits, credentials, and per-source rules → `src/discovery/CLAUDE.md`.
+Plugin rules → `src/discovery/CLAUDE.md`. What each source does (endpoint, limits, credentials,
+quirks) → the plugin's own docstring. Issue status per source → `docs/session-prompts/fixes/`.
 Candidate catalogue (~130 sources) + BCN company seed → `docs/CLAUDE.md`.
 
 Automated source discovery (`src/source_finder/`) is deferred. Add a source by hand: one plugin

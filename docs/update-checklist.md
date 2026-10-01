@@ -3,15 +3,15 @@
 Run through this after finishing any coding task. Check only the sections that apply.
 
 `scripts/check_docs.py` runs on every commit (pre-commit hook) and catches stale plugin counts,
-dangling `§`-heading references and status rows for deleted plugins. It cannot judge whether prose
+dangling `§`-heading references and deleted plugins whose file came back. It cannot judge whether prose
 is accurate — that is this checklist, or `/check-structure` for a deeper pass.
 
 ---
 
 ## After adding, changing, or deleting a plugin (`src/discovery/sources/passive/` or `active/`)
 
-- [ ] `src/discovery/CLAUDE.md` — per-source table row (status, count, tokens, one-line notes);
-      a deleted plugin's row is removed and the plugin added to `docs/dead-sources.md`'s RETIRED table
+- [ ] The plugin's docstring — what it fetches and how, if that changed
+- [ ] A deleted plugin is added to `docs/dead-sources.md`'s RETIRED table
 - [ ] Root `CLAUDE.md` "Data sources" section — plugin count
 - [ ] `config/config.example.yaml` — new config keys added, keys of a deleted plugin removed
 - [ ] `docs/api-registrations.md` — if the source needs a registration or key

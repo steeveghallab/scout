@@ -8,7 +8,8 @@ Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Sal
 Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" after the location, kept
 (`discovery/work_mode.keep_hybrid`); "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
 (yearly gross) → salary fields.
-Pagination via ?pagina=N.
+One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or a 404.
+A job found by several keywords is kept once.
 """
 
 import json
@@ -52,87 +53,98 @@ class TecnoempleoSource(BaseSource):
             return cached
 
         scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        keywords = [k.strip() for k in (profile.get("keywords") or []) if k.strip()]
         records = []
+        seen_ids: set[str] = set()
+        first_request = True
 
-        for page in range(1, self.max_pages + 1):
-            url = _SEARCH_URL if page == 1 else f"{_SEARCH_URL}?pagina={page}"
-            try:
-                resp = requests.get(
-                    url,
-                    headers=_HEADERS,
-                    timeout=self.timeout_scraper,
-                )
-            except requests.exceptions.Timeout:
-                import logging
-                logging.warning("tecnoempleo: timeout on page %d", page)
-                break
+        for keyword in keywords:
+            for page in range(1, self.max_pages + 1):
+                params = {"te": keyword}
+                if page > 1:
+                    params["pagina"] = page
+                if not first_request:
+                    time.sleep(scraper_delay)
+                first_request = False
+                try:
+                    resp = requests.get(
+                        _SEARCH_URL,
+                        params=params,
+                        headers=_HEADERS,
+                        timeout=self.timeout_scraper,
+                    )
+                except requests.exceptions.Timeout:
+                    import logging
+                    logging.warning("tecnoempleo: timeout on '%s' page %d", keyword, page)
+                    break
 
-            if resp.status_code in (403, 404):
-                break
-            resp.raise_for_status()
+                if resp.status_code in (403, 404):
+                    break
+                resp.raise_for_status()
 
-            soup = BeautifulSoup(resp.text, "lxml")
-            job_anchors = soup.find_all("a", href=_JOB_HREF_RE)
-            if not job_anchors:
-                break
+                soup = BeautifulSoup(resp.text, "lxml")
+                job_anchors = soup.find_all("a", href=_JOB_HREF_RE)
+                if not job_anchors:
+                    break
 
-            for a in job_anchors:
-                href = a.get("href", "")
-                title = a.get_text(strip=True)
-                if not title:
-                    continue
+                for a in job_anchors:
+                    href = a.get("href", "")
+                    title = a.get_text(strip=True)
+                    if not title:
+                        continue
 
-                m = _RF_ID_RE.search(href)
-                external_id = m.group(1) if m else href
+                    m = _RF_ID_RE.search(href)
+                    external_id = m.group(1) if m else href
+                    if external_id in seen_ids:
+                        continue
+                    seen_ids.add(external_id)
 
-                # Container: h3 parent div
-                h3 = a.find_parent("h3")
-                container = h3.parent if h3 else a.parent
+                    # Container: h3 parent div
+                    h3 = a.find_parent("h3")
+                    container = h3.parent if h3 else a.parent
 
-                # Company: a.link-muted to /<company>-trabajo (older cards: /re-NNN)
-                comp_a = container.find("a", href=_COMPANY_HREF_RE)
-                company_name = comp_a.get_text(strip=True) if comp_a else ""
+                    # Company: a.link-muted to /<company>-trabajo (older cards: /re-NNN)
+                    comp_a = container.find("a", href=_COMPANY_HREF_RE)
+                    company_name = comp_a.get_text(strip=True) if comp_a else ""
 
-                # Location + date: in <span> containing <b> with location text
-                location = ""
-                date_str = None
-                salary_text = None
-                for span in container.find_all("span"):
-                    b = span.find("b")
-                    if b:
-                        span_text = span.get_text(" ", strip=True)
-                        location = b.get_text(strip=True)
-                        # Append modality if present (text after the <b>)
-                        rest = span_text[len(location):].strip()
-                        if rest.startswith("("):
-                            paren_end = rest.find(")")
-                            if paren_end != -1:
-                                modality = rest[:paren_end + 1]
-                                location = f"{location} {modality}"
-                        date_str = _parse_date(span_text)
-                        sal = _SALARY_RE.search(span_text)
-                        salary_text = sal.group(0) if sal else None
-                        break
+                    # Location + date: in <span> containing <b> with location text
+                    location = ""
+                    date_str = None
+                    salary_text = None
+                    for span in container.find_all("span"):
+                        b = span.find("b")
+                        if b:
+                            span_text = span.get_text(" ", strip=True)
+                            location = b.get_text(strip=True)
+                            # Append modality if present (text after the <b>)
+                            rest = span_text[len(location):].strip()
+                            if rest.startswith("("):
+                                paren_end = rest.find(")")
+                                if paren_end != -1:
+                                    modality = rest[:paren_end + 1]
+                                    location = f"{location} {modality}"
+                            date_str = _parse_date(span_text)
+                            sal = _SALARY_RE.search(span_text)
+                            salary_text = sal.group(0) if sal else None
+                            break
 
-                loc_lower = (location or "").lower()
-                is_remote = any(
-                    w in loc_lower
-                    for w in ("remoto", "teletrabajo", "remote")
-                )
+                    loc_lower = (location or "").lower()
+                    is_remote = any(
+                        w in loc_lower
+                        for w in ("remoto", "teletrabajo", "remote")
+                    )
 
-                records.append({
-                    "external_id": external_id,
-                    "title": title,
-                    "company_name": company_name,
-                    "url": href,  # already a full URL
-                    "location": location,
-                    "remote": is_remote,
-                    "date_str": date_str,
-                    "salary_text": salary_text,
-                })
-
-            if page < self.max_pages:
-                time.sleep(scraper_delay)
+                    records.append({
+                        "external_id": external_id,
+                        "title": title,
+                        "company_name": company_name,
+                        "url": href,  # already a full URL
+                        "location": location,
+                        "remote": is_remote,
+                        "date_str": date_str,
+                        "salary_text": salary_text,
+                        "keyword": keyword,
+                    })
 
         self._save_cache(records)
         return records

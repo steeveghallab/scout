@@ -6,7 +6,7 @@ so collected data syncs between the user's two laptops via git. See root `CLAUDE
 ## check_docs.py — deterministic documentation consistency checker
 
 **Purpose:** catch mechanically-checkable doc drift — stale plugin counts, dangling `§`-heading
-references to `docs/dead-sources.md`, live status-table rows for deleted plugins, module folders
+references to `docs/dead-sources.md`, retired plugins whose file still exists, module folders
 missing a `CLAUDE.md`, plugins missing `SOURCE_NAME`/`SOURCE_TIER`, and `docs/update-checklist.md`
 referencing a file that doesn't exist. Pure stdlib, no network. It cannot judge whether prose is
 accurate (`/check-structure` does that).
@@ -65,7 +65,7 @@ overwritten. Tests: `tests/test_run_jobs_merge.py`, `tests/test_run_parallel.py`
 - Run: `python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]` (`--profile` is required)
 - A full run runs every source. `NEEDS_BROWSER` sources run when Playwright can launch Chromium;
   otherwise the summary lists them as skipped (no browser)
-- Respects the cache TTL and per-source page cap described in `src/discovery/CLAUDE.md`
+- Respects the cache TTL and page cap (`network.max_pages_per_source`) described in `src/discovery/CLAUDE.md`
 
 ## run_companies.py — active-track company collection
 

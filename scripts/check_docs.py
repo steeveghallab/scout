@@ -22,7 +22,6 @@ ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = ROOT / "src" / "discovery" / "sources" / "passive"
 ACTIVE_DIR = ROOT / "src" / "discovery" / "sources" / "active"
 ROOT_CLAUDE = ROOT / "CLAUDE.md"
-DISCOVERY_CLAUDE = ROOT / "src" / "discovery" / "CLAUDE.md"
 DEAD_SOURCES = ROOT / "docs" / "dead-sources.md"
 
 findings: list[str] = []
@@ -81,7 +80,7 @@ def check_cross_references():
                              f"{target_name}, but no exact-matching heading exists there")
 
 
-# ── Check 3: retired sources don't reappear as live status rows ────────────────
+# ── Check 3: retired sources don't come back as plugin files ───────────────────
 
 def check_retired_leakage():
     dead_text = read(DEAD_SOURCES)
@@ -89,14 +88,7 @@ def check_retired_leakage():
     if not m:
         return
     retired_names = re.findall(r"\|\s*([\w.]+)\.py\s*\|", m.group(1))
-    discovery_text = read(DISCOVERY_CLAUDE)
     for name in retired_names:
-        # A markdown table row (`| name.py | ... |`) for a deleted file is a real bug —
-        # a leftover live status row. A prose mention (e.g. in "Lessons learned",
-        # citing it as a case study) is legitimate and not flagged.
-        if re.search(rf"^\|\s*{re.escape(name)}\.py\s*\|", discovery_text, re.MULTILINE):
-            flag(f"src/discovery/CLAUDE.md: '{name}.py' (retired, plugin file deleted) still has "
-                 f"a live status-table row")
         if (PASSIVE_DIR / f"{name}.py").exists():
             flag(f"docs/dead-sources.md lists '{name}.py' as RETIRED, but the file still exists "
                  f"at src/discovery/sources/passive/{name}.py")

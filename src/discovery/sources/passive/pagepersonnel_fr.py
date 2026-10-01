@@ -6,8 +6,7 @@ Job cards: class="job-tile"; link via class="view-job" > a[href]
 Pagination: ?page=N (0-indexed or 1-indexed — probe showed /jobs/...?page=1 for next page)
 
 Confirmed alive and already fetching real data 2026-09-11 (a prior session's URL fix was
-applied in code but the status table was never updated to reflect it — see src/discovery/CLAUDE.md
-round 4 note). Two real bugs fixed in that pass: the salary regex was matching "à" (\\xe0) instead
+applied in code). Two real bugs fixed in that pass: the salary regex was matching "à" (\\xe0) instead
 of "€" — likely a mis-typed/mis-encoded character from whenever this was first written — so
 salary was never actually parsed despite being right there in the card text; now uses the
 shared BaseSource._parse_salary_range() instead of a broken bespoke regex. Also added

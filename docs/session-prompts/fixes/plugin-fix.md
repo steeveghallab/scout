@@ -32,7 +32,7 @@ Do not read other plugins, other docs or the agent files.
    - Open 2–3 saved jobs and compare them with the site.
    - Not proven = not done: if the test fails or cannot run, say so and leave the issue open.
 5. `pytest tests/ -q` must still pass.
-6. Update the plugin's docstring / its row in `src/discovery/CLAUDE.md` only if they describe what changed.
+6. Update the plugin's docstring only if it describes what changed.
 7. Write the proof file `docs/session-prompts/fixes/proofs/P042.md`: title `P042 — <plugin> — <requirement>`, then the command run, the keywords used, the result before →
    after (searches made, raw jobs, jobs kept), the 2–3 jobs compared with the site (title + URL), verdict.
 8. Set the issue's Status to `Done` in `issues.md` (only with a proof written). When every issue of the plugin is `Done`, mark the
