@@ -6,7 +6,7 @@ files listed under the item, and the matching lines of `docs/source-audit-report
 
 For every item: propose the change in 3–5 lines and **wait for the user's yes**; add a pytest test;
 `pytest tests/ -q` passes; one live check on a DB copy (root `CLAUDE.md` rule 16) with
-`--profile SGTest --source <one plugin>` (3 keywords, temp cache), run before and after the change; write the proof file `proofs/<item>.md` (command, before → after, 2–3 jobs checked, verdict); update the docs named; mark the item `Done` in `README.md` and its `G…` rows `Done` in `issues.md`.
+`--profile SGTest --source <one plugin>` (3 keywords, temp cache), run before and after the change; write the proof file `proofs/<item>.md` (command, before → after, 2–3 jobs checked, verdict); update the docs named; set the item's Status to `Done` in `order.md`, and its `G…` rows at the end of `order.md`.
 No commit unless the user asks.
 
 ## S1 — Work-mode setting + hybrid only in the profile's places
@@ -26,13 +26,23 @@ No commit unless the user asks.
 - Read: `_matches_profile` in `base.py`, `work_mode.py`.
 - Build: country of residence from the first city (Barcelona → Spain), one region table (EU, Europe, EMEA …);
   a remote job naming only other countries is dropped; unknown → kept. The run prints "Profile SG: lives in Barcelona, Spain".
-- Docs: root `CLAUDE.md` "Keep filter", `src/discovery/CLAUDE.md`.
+- Also build: a profile setting for how far remote reaches (e.g. Spain only / Europe / worldwide), read through one shared helper;
+  plugins with country editions (careerjet `locale_code`, indeed…) use it to choose which countries they search for remote jobs.
+- Ask the user first: the setting's name and values, and the default when a profile has none.
+- Docs: root `CLAUDE.md` "Keep filter" and "Profile system", `src/discovery/CLAUDE.md`, `config/CLAUDE.md`, `config.example.yaml`.
 
 ## S4 — Shared "since last run" helper
 - Problem: only infojobs_api uses `since_date`; no one-month first-run default.
-- Read: `since_date` / `fetch_completed` lines in `base.py` and `scripts/run_jobs.py`.
-- Build: helper returning the date to ask for (last complete run, else today − 30 days) and a way for a plugin to mark the fetch complete.
-- Plugins adopt it in their own chat (plugin-fix).
+- Read: `since_date` / `fetch_completed` lines in `base.py` and `scripts/run_jobs.py`; the group lines at the top of "S4 subtasks" in `order.md`.
+- Build, in `src/discovery/base.py` only (no plugin, no change to `run_jobs.py`, which already reads and writes `source_runs`):
+  - `fetch_since()`: the profile's last complete run of the source (`since_date`), else today − `network.first_run_days`; prints one line with the date and where it comes from.
+  - `mark_fetch_complete()`: sets `fetch_completed`; a plugin calls it only when it read every page.
+  - `days_since()` (group B: number of days to send) and `pick_window(choices)` (group C: smallest choice that reaches the date, none if older than the largest).
+  - Config key `network.first_run_days: 30` in `config.yaml` and `config.example.yaml`.
+- Test (no fetch): pytest with a fake plugin, a temporary database and the real `run_jobs.py` read/write functions: no date stored → today − 30, complete → today written; date stored → that date, not complete → date unchanged; rerun after a complete run → today. Plus `days_since` / `pick_window` cases. Replaces the live check for this item; each plugin gets its live check in its subtask. Proof `proofs/S4.md` says so.
+- Docs: `src/discovery/CLAUDE.md` (how a plugin uses the helper), root `CLAUDE.md` (`source_runs` paragraph: helper + first-run default, list of plugins using it), `config/CLAUDE.md`, `config.example.yaml`.
+- Subtasks: the 54 lines under "S4 subtasks" in `order.md` (one per plugin, grouped A–E). Rate-limited plugins (adzuna, infojobs_api, remotive) last.
+- Status: S4, G10, G16 and G17 stay open until all 54 subtasks are `Done`; then mark them `Done`.
 
 ## S5 — Shared page loop with "page limit reached"
 - Problem: plugins stop at `max_pages` silently.

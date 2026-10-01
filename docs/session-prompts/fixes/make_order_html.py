@@ -1,6 +1,7 @@
-"""Build order.html (readable view of order.md) with each issue's status from issues.md.
+"""Build order.html (readable view of order.md, the only list: order, description, command, status).
 
 Run: python docs/session-prompts/fixes/make_order_html.py — then open order.html in a browser.
+Subtask lines (# like `S4.A1`, inside a <details> group of order.md) are shown under their parent line.
 """
 import html
 import json
@@ -16,25 +17,28 @@ def md_inline(text):
     return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
 
 
-status = {}
-for line in (HERE / "issues.md").read_text(encoding="utf-8").splitlines():
-    cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) >= 5 and re.fullmatch(r"[PG]\d+", cells[0]):
-        status[cells[0]] = cells[-1]
-for proof in (HERE / "proofs").glob("*.md"):
-    status.setdefault(proof.stem, "")
-
-rows, phase = [], ""
+rows, phase, group = [], "", ""
 for line in (HERE / "order.md").read_text(encoding="utf-8").splitlines():
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
+    m = re.match(r"<summary><b>(.+?)</b>", line)
+    if m:
+        group = m.group(1)
+        continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) == 9 and cells[0].isdigit():
-        n, iid, plugin, rule, bug, fix, check, data, cmd = cells
-        done = status.get(iid, "") == "Done" or (HERE / "proofs" / f"{iid}.md").exists()
-        rows.append({"n": int(n), "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
-                     "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "cmd": cmd.strip("`"), "done": done})
+    if len(cells) != 11 or not re.fullmatch(r"\d+|S\d+\.[A-Z]\d+", cells[0]):
+        continue
+    n, iid, plugin, rule, bug, fix, check, data, cmd, after, state = cells
+    item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
+            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "cmd": cmd.strip("`"),
+            "after": after, "done": state == "Done", "state": state or "Open", "subs": []}
+    parent = re.match(r"(S\d+)\.", n)
+    if parent:
+        item["group"] = group
+        next(r for r in rows if r["id"] == parent.group(1))["subs"].append(item)
+    else:
+        rows.append(item)
 
 page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Scout fix order</title>
@@ -55,6 +59,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}h2{font-size:15px;marg
 .row{margin-top:6px}.row b.k{display:inline-block;min-width:92px;color:var(--muted);font-weight:600}
 code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:13px;word-break:break-word}
 .cmd{display:flex;gap:6px;margin-top:8px}.cmd code{flex:1;padding:6px 8px}
+summary{cursor:pointer;font-weight:600}details.subs{margin-top:10px}details.grp{margin:6px 0 6px 12px}.card.sub{margin-left:12px}
 button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
 </style></head><body>
 <header><h1>Scout — fix order</h1><div class="bar">
@@ -65,15 +70,23 @@ button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
 const ROWS=__ROWS__;
 const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st');
 [...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
+function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="navigator.clipboard.writeText(\\''+c+'\\');this.textContent=\\'Copied\\'">Copy</button></div>'}
+function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
++(sub?'':'<div class="row"><b class="k">Rule</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
++(r.after?'<div class="row"><b class="k">After</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}
+function subs(r){if(!r.subs.length)return '';const done=l=>l.filter(x=>x.done).length;
+let h='<details class="subs"><summary>Subtasks ('+r.subs.length+', '+done(r.subs)+' done)</summary>';
+for(const g of [...new Set(r.subs.map(x=>x.group))]){const l=r.subs.filter(x=>x.group===g);
+h+='<details class="grp"><summary>'+g+' ('+l.length+', '+done(l)+' done)</summary>'+l.map(x=>card(x,true)).join('')+'</details>'}
+return h+'</details>'}
 function draw(){const t=q.value.toLowerCase();let last='',html='',n=0,d=0;
 for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='open'&&r.done)continue;if(st.value==='done'&&!r.done)continue;
-if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix).toLowerCase().includes(t))continue;
-if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;
-html+='<div class="card'+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+(r.done?'Done':'Open')+'</span></div>'
-+'<div class="row"><b class="k">Rule</b> '+r.rule+'</div><div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Check</b> '+r.check+'</div><div class="row"><b class="k">Test data</b> '+r.data+'</div>'
-+'<div class="cmd"><code>'+r.cmd+'</code><button onclick="navigator.clipboard.writeText(\\''+r.cmd+'\\');this.textContent=\\'Copied\\'">Copy</button></div></div>'}
+if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
+if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;html+=card(r,false)}
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
 [q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
 </script></body></html>"""
 (HERE / "order.html").write_text(page.replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
-print(f"order.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done")
+subs = [x for r in rows for x in r["subs"]]
+print(f"order.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
+      f"{len(subs)} subtasks, {sum(x['done'] for x in subs)} done")
