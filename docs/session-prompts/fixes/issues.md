@@ -137,8 +137,8 @@ One row per issue. A plugin issue = one requirement failed by one plugin (for an
 | P089 | himalayas | R8 Site obeys the request | all that run it | plugin chat | |
 | P090 | himalayas | R9 Work setup / keep decision | all that run it | after S1/S3 | |
 | P091 | himalayas | R11 Rate limit | all that run it | after S8 | |
-| P092 | indeed_es | R1 Keywords | SG, colombiana, SGTest | plugin chat | |
-| P093 | indeed_es | R2 Location | all that run it | plugin chat | |
+| P092 | indeed_es | R1 Keywords | SG, colombiana, SGTest | plugin chat | Done |
+| P093 | indeed_es | R2 Location | all that run it | plugin chat | Done |
 | P094 | indeed_es | R6 Result cap | all that run it | plugin chat | |
 | P095 | indeed_es | R7 Dates since last run | all that run it | after S4 | |
 | P096 | indeed_es | R9 Work setup / keep decision | SG, colombiana_test, SGManager, SGTest | after S1/S3 | |

@@ -1,6 +1,12 @@
 """indeed_es — JobSpy-based fetcher for Indeed Spain. No browser required.
 
-Jobs of the last 72 hours in Spain (`hours_old=72`), remote or not (JobSpy cannot combine
+One search per profile keyword, written in quotes so Indeed matches the words in the ad's text (a
+job found by several keywords is kept once). Ads written only in Catalan are not matched by the
+Spanish keywords. Per keyword: one search per profile city (Indeed answers with the city's whole
+area, nearby towns included; the radius makes no difference) and, when the profile's `locations`
+holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are (Indeed's
+own remote filter ignores the keyword). Indeed stops each search at 1,000 jobs.
+Jobs of the last 72 hours (`hours_old=72`), remote or not (JobSpy cannot combine
 `hours_old` with `is_remote` for Indeed). Work mode from the ad's own words
 (`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
 "(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag. The keep filter
@@ -31,23 +37,44 @@ class IndeedEsSource(BaseSource):
 
         from jobspy import scrape_jobs
 
-        keywords = profile.get("keywords", ["product manager"])
-        keyword = keywords[0] if keywords else "product manager"
-
-        try:
-            df = scrape_jobs(
-                site_name=["indeed"],
-                search_term=keyword,
-                location="Spain",
-                country_indeed="SPAIN",
-                results_wanted=self.max_pages * 15,
-                hours_old=72,
-            )
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: JobSpy error — {e}")
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
-        raw_list = [_sanitize(r) for r in df.to_dict("records")]
+        # One search per profile city (Indeed returns the city's whole area, nearby towns included)
+        # and, when the profile takes remote jobs, one with no place: all of Indeed Spain.
+        places = [loc for loc in profile.get("locations") or [] if loc.lower() != "remote"]
+        if any(loc.lower() == "remote" for loc in profile.get("locations") or []):
+            places.append(None)
+
+        raw_list = []
+        seen = set()
+        for keyword in keywords:
+            for place in places:
+                try:
+                    df = scrape_jobs(
+                        site_name=["indeed"],
+                        # In quotes Indeed matches the words in the ad's text; without quotes it
+                        # returns only its own job category for those words (far fewer jobs).
+                        search_term=f'"{keyword}"',
+                        location=place,
+                        country_indeed="SPAIN",
+                        results_wanted=self.max_pages * 100,  # JobSpy reads Indeed 100 jobs per page
+                        hours_old=72,
+                    )
+                except Exception as e:
+                    where = place or "all of Spain"
+                    print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
+                    continue
+                for r in df.to_dict("records"):
+                    rec = _sanitize(r)
+                    key = rec.get("id") or rec.get("job_url")
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    raw_list.append(rec)
+
         self._save_cache(raw_list)
         return raw_list
 
