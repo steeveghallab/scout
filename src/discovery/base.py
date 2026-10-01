@@ -44,6 +44,8 @@ class BaseSource(ABC):
         # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
         # It exists because some sites ignore the page number and keep serving page 1.
         self.max_pages = net.get("max_pages_per_source", 20)
+        # How far back fetch_since() reaches when the profile has no complete run of the source yet.
+        self.first_run_days = net.get("first_run_days", 30)
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
         self._republished: set[str] = set()       # urls whose page says the ad was published again
@@ -90,6 +92,33 @@ class BaseSource(ABC):
           contact_phone — phone number
         """
         ...
+
+    def fetch_since(self) -> date:
+        """First publication day to fetch: the day of this profile's last complete fetch of this
+        source (that day included), else today − `network.first_run_days`. Prints where it comes from."""
+        if self.since_date:
+            since, origin = self.since_date, "last complete run"
+        else:
+            since = date.today() - timedelta(days=self.first_run_days)
+            origin = f"first run: {self.first_run_days} days back"
+        print(f"  [{self._src_name()}] jobs from {since.isoformat()} ({origin})")
+        return since
+
+    def mark_fetch_complete(self) -> None:
+        """Call only after every page was read: run_jobs.py then moves the last-run day to today."""
+        self.fetch_completed = True
+
+    def days_since(self) -> int:
+        """Days to ask a site for, counted back from today, that reach the start of fetch_since()'s
+        day: 1 on a same-day rerun."""
+        return (date.today() - self.fetch_since()).days + 1
+
+    def pick_window(self, choices) -> int | None:
+        """Smallest of a site's fixed "last N days" choices that reaches fetch_since()'s day; None
+        when the day is older than the largest choice (send no date filter)."""
+        days = self.days_since()
+        fitting = [c for c in choices if c >= days]
+        return min(fitting) if fitting else None
 
     def run(self, profile: dict) -> list[dict]:
         """Fetch → normalize → keep-filter → dedup-hash. Returns ready-to-write records."""

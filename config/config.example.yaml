@@ -116,6 +116,7 @@ network:
   max_pages_per_source: 20  # Safety ceiling per source — sources stop earlier when a page comes back empty
   scraper_delay_seconds: 2  # Politeness delay between requests to the same scraped domain
   max_seconds_per_source: 900  # run_jobs.py kills a source after this long (15 min) and reports TIMEOUT
+  first_run_days: 30        # A source with no complete run yet for the profile fetches jobs this many days back
 
 # ── CACHE ───────────────────────────────────────────────────────────────────
 
