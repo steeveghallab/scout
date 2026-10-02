@@ -6,22 +6,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 
 ## 1. How Scout must work
 
-1. **The profile defines the search** (section 2). Nothing about a person's search is written in
-   the code.
-2. **Every plugin builds its search from the profile it is run with:** one search per keyword, for
-   each location of the profile and for remote jobs, every page, every contract type. The country,
-   board, city filter and remote filter are worked out from the profile.
-3. **A site with no search** (company job board, full feed) is fetched completely.
-4. **Every run starts from the last one:** each source fetches what was published since its last
-   complete run for that profile. First run of a source for a profile: one month back.
-5. **The keep filter** keeps a job when it is remote, or on-site / hybrid near one of the profile's
-   cities; it is open to someone living in the profile's country; and its language is one of the
-   profile's languages.
-   Nothing else drops a job — not its title, salary, contract type, seniority or time zone.
-6. **Every plugin stays under its site's rate limit.**
-7. **Every run reports**, per source, what was searched and whether everything was fetched. Nothing
-   is cut silently.
-8. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
+1. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
 
 ---
 
@@ -41,8 +26,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
   freelance, internship), job title, seniority, time zone, a preferred work mode (no profile
   setting to refuse remote, hybrid or on-site).
-- **First-run depth:** one month back by default; the person is asked when the profile is created
-  whether to go further.
+- **First-run depth:** the person is asked when the profile is created whether to go further back
+  than R7's default.
 
 ---
 
@@ -97,7 +82,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   profile's places.
 - Fail: only the first city searched; remote-only on a site that also lists jobs in the profile's
   places; a city-only filter that misses remote jobs
-  listed under another city; a city, country, province, locale or remote filter written in the
+  listed under another city; a city, country, board, province, locale or remote filter written in the
   code.
 - A remote-only board passes.
 
@@ -108,7 +93,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R4 — Every contract type
 
-- No contract-type filter in the request, no job dropped for its contract type.
+- No contract-type filter in the request.
 
 ### R5 — Every page
 
@@ -146,6 +131,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 - An error, a 429, a block or an empty answer prints a clear line and ends `ERR` / `SUSPECT` —
   never `OK` with fewer jobs. A partial fetch is reported and not cached as complete.
   `except Exception: return []` without a printed reason fails.
+- The run reports, per source, what was searched and whether everything was fetched.
 
 ### R11 — Rate limit
 
