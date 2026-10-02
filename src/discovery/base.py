@@ -37,15 +37,16 @@ class BaseSource(ABC):
 
     def __init__(self, config: dict):
         self.config = config
-        net = config.get("network", {})
+        waits = config.get("waits", {})
+        limits = config.get("limits", {})
         self.cache_dir = Path(config.get("cache_dir", "cache/passive"))
-        self.timeout_api = net.get("timeout_api", 10)
-        self.timeout_scraper = net.get("timeout_scraper", 15)
+        self.timeout_api = waits.get("api_seconds", 10)
+        self.timeout_scraper = waits.get("website_seconds", 15)
         # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
         # It exists because some sites ignore the page number and keep serving page 1.
-        self.max_pages = net.get("max_pages_per_source", 20)
+        self.max_pages = limits.get("max_pages_per_source", 20)
         # How far back fetch_since() reaches when the profile has no complete run of the source yet.
-        self.first_run_days = net.get("first_run_days", 30)
+        self.first_run_days = config.get("first_run", {}).get("days_back", 30)
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
         self._republished: set[str] = set()       # urls whose page says the ad was published again
@@ -95,7 +96,7 @@ class BaseSource(ABC):
 
     def fetch_since(self) -> date:
         """First publication day to fetch: the day of this profile's last complete fetch of this
-        source (that day included), else today − `network.first_run_days`. Prints where it comes from."""
+        source (that day included), else today − `first_run.days_back`. Prints where it comes from."""
         if self.since_date:
             since, origin = self.since_date, "last complete run"
         else:
@@ -202,7 +203,7 @@ class BaseSource(ABC):
         if not path.exists():
             return None
         age = datetime.now() - datetime.fromtimestamp(path.stat().st_mtime)
-        if age > timedelta(hours=24):
+        if age > timedelta(hours=self.config.get("reuse_saved", {}).get("job_results_hours", 24)):
             return None
         with path.open(encoding="utf-8") as f:
             records = json.load(f)

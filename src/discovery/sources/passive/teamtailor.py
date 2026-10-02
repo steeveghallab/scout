@@ -6,7 +6,7 @@ The public jobs endpoint (/jobs.json) returns all open positions as JSON Feed
   {"version": "...", "title": "...", "items": [...jobs...]}
 Each item: id, title, url, date_published, content_html, _jobposting (schema.org)
 
-Add slugs to config.yaml under teamtailor.company_slugs.
+Add slugs to config/settings.yaml under teamtailor.companies.
 """
 
 import requests
@@ -37,7 +37,7 @@ DEFAULT_SLUGS: list[str] = [
 class TeamtailorSource(BaseSource):
 
     def _slugs(self) -> list[str]:
-        extra = self.config.get("teamtailor", {}).get("company_slugs", [])
+        extra = self.config.get("teamtailor", {}).get("companies", [])
         seen = set()
         result = []
         for slug in DEFAULT_SLUGS + list(extra):

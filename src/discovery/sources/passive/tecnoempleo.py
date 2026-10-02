@@ -52,7 +52,7 @@ class TecnoempleoSource(BaseSource):
         if cached is not None:
             return cached
 
-        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         keywords = [k.strip() for k in (profile.get("keywords") or []) if k.strip()]
         records = []
         seen_ids: set[str] = set()

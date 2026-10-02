@@ -1,0 +1,46 @@
+# Scout — technical settings, the same on every laptop (committed to git).
+# Profiles: config/profiles.yaml. API keys, name and email: config/secrets.yaml (never committed).
+
+# ── WAITS ───────────────────────────────────────────────────────────────────
+
+waits:
+  api_seconds: 10                     # Wait for a site's API to answer
+  website_seconds: 15                 # Wait for a website page to answer
+  pause_between_requests_seconds: 2   # Pause between two requests to the same site
+
+# ── LIMITS ──────────────────────────────────────────────────────────────────
+
+limits:
+  stop_source_after_seconds: 900      # run_jobs.py stops a source after this long and reports TIMEOUT
+  max_pages_per_source: 20            # Safety ceiling per source; sources stop earlier on an empty page
+  sources_at_once: 3                  # Sources run_jobs.py runs together (one browser source at a time); 1 = one by one
+
+# ── FIRST RUN ───────────────────────────────────────────────────────────────
+
+first_run:
+  days_back: 30                       # A source with no complete run yet for the profile fetches jobs this many days back
+
+# ── SAVED RESULTS ───────────────────────────────────────────────────────────
+
+reuse_saved:
+  job_results_hours: 24               # A source's saved job results are reused for this long
+  company_lists_days: 7               # A saved company list is reused for this long
+
+# ── SOURCES ─────────────────────────────────────────────────────────────────
+
+adzuna:
+  countries:                          # Adzuna country codes to search. Each run: keywords × countries × 2 pages calls.
+    - es                              # Limits: 250/day, 2,500/month, 25/minute.
+    - gb
+    - fr
+    - de
+    - nl
+
+careerjet:
+  search_country: es_ES               # Careerjet search country; without it Careerjet answers with UK jobs
+  identify_as: scout-job-tool/1.0     # The name Scout gives itself to Careerjet
+
+teamtailor:
+  companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)
+    - schibsted
+    - softonic

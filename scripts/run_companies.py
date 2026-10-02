@@ -6,7 +6,7 @@ upserts results into data/raw_companies/<profile>/companies_master.json, deduped
 domain (when known) else normalized company name.
 
 Unlike scripts/run_jobs.py, there's no daily-file + consolidate step: active
-sources are slow-changing directories (7-day cache TTL), so writing straight
+sources are slow-changing directories (saved lists reused for days), so writing straight
 to one master file on each run is enough — no need to preserve day-by-day
 snapshots the way job postings need them.
 
@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
-from config import add_profile_argument  # noqa: E402
+from config import add_profile_argument, load_config  # noqa: E402
 from paths import raw_companies_dir  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -81,7 +81,7 @@ def main() -> None:
     MASTER_FILE = DATA_DIR / "companies_master.json"
     print(f"Profile: {args.profile}   companies file: {MASTER_FILE}")
 
-    config = {"cache_active_dir": str(CACHE_DIR), "network": {}}
+    config = {**load_config(), "cache_active_dir": str(CACHE_DIR)}
 
     if args.refresh:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)

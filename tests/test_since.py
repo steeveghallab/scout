@@ -63,7 +63,7 @@ def test_first_run_reaches_30_days_back_and_a_complete_fetch_saves_today(tmp_pat
 
 def test_first_run_days_comes_from_the_config(tmp_path, monkeypatch):
     use_temp_db(tmp_path, monkeypatch)
-    src = run_once("SG", {"network": {"first_run_days": 7}})
+    src = run_once("SG", {"first_run": {"days_back": 7}})
     assert src.asked_from == TODAY - timedelta(days=7)
 
 

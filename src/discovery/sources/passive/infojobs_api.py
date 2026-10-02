@@ -3,7 +3,7 @@
 Two routes, chosen by the config:
 
 1. **Official InfoJobs API** (free to register at https://developer.infojobs.net) — used when
-   `infojobs.client_id` and `infojobs.client_secret` are set in config.yaml. HTTP basic
+   `infojobs.client_id` and `infojobs.client_secret` are set in config/secrets.yaml. HTTP basic
    authentication with the app credentials, role "public", scope "none" (no user login):
      - list:   GET https://api.infojobs.net/api/9/offer   (q, page, maxResults <= 50, order, ...)
      - detail: GET https://api.infojobs.net/api/7/offer/{id}   (full `description`; /api/9/ is tried on a 404)
@@ -150,7 +150,7 @@ class InfoJobsApiSource(BaseSource):
             if resp.status_code in (401, 403):
                 raise RuntimeError(
                     f"InfoJobs rejected the credentials (HTTP {resp.status_code}) — check "
-                    f"infojobs.client_id / infojobs.client_secret in config.yaml: {resp.text[:120]}")
+                    f"infojobs.client_id / infojobs.client_secret in config/secrets.yaml: {resp.text[:120]}")
             if resp.status_code != 429:
                 resp.raise_for_status()
                 return resp
@@ -165,7 +165,7 @@ class InfoJobsApiSource(BaseSource):
 
     def _fetch_official(self, profile: dict, creds: tuple[str, str]) -> tuple[list[dict], bool]:
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
         seen: set[str] = set()
         complete = True

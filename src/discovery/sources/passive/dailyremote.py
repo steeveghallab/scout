@@ -46,7 +46,7 @@ class DailyremoteSource(BaseSource):
         if cached is not None:
             return cached
 
-        scraper_delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records = []
 
         for page in range(1, self.max_pages + 1):

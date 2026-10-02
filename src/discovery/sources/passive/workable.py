@@ -99,7 +99,7 @@ class WorkableSource(BaseSource):
                         break
                 else:
                     print(f"  WARN [workable search {kw!r} {flt}]: stopped at the page ceiling "
-                          f"(network.max_pages_per_source={self.max_pages}); "
+                          f"(limits.max_pages_per_source={self.max_pages}); "
                           f"{data.get('totalSize')} jobs listed")
         return records, complete
 

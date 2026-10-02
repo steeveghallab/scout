@@ -1,6 +1,6 @@
 """Recruitee ATS pattern — E1 unauthenticated JSON per company subdomain token.
 
-Add tokens to config.yaml under recruitee.tokens: {token: "Company Name"}
+Add tokens to config/settings.yaml under recruitee.tokens: {token: "Company Name"}
 """
 
 import requests

@@ -11,14 +11,14 @@ Needs Python 3.11+ and Git.
 
 ```bash
 pip install -r requirements.txt
-copy config\config.example.yaml config\config.yaml     # then fill in keys and profiles
+copy config\secrets.example.yaml config\secrets.yaml   # then fill in keys, name and email
 pip install -r requirements-dev.txt                    # pytest
 pip install pre-commit && pre-commit install           # secrets + database-dump hooks
 ```
 
 ### API keys
 
-Register once, paste the values into `config/config.yaml`. All other sources need no key.
+Register once, paste the values into `config/secrets.yaml`. All other sources need no key.
 
 | Source | Register | Notes |
 |---|---|---|
@@ -55,15 +55,15 @@ pre-commit hook (if the dump changed, the commit stops once: `git add data/scout
 commit again). After `git pull` on the other laptop: `python scripts/db_restore.py`. If both
 laptops changed the database, choose: `python scripts/db_restore.py` (take the other laptop's
 version; yours is kept as `.bak`) or `python scripts/db_dump.py --force` (keep this one).
-`config/config.yaml` is not in git: copy profile changes by hand.
+`config/secrets.yaml` is not in git: copy key, name and email changes by hand.
 
 To try something on a copy: `SCOUT_DB_PATH=/path/to/copy.db` (also `SCOUT_RAW_JOBS_DIR`,
 `SCOUT_RAW_COMPANIES_DIR`).
 
 ## Troubleshooting
 
-- **`FileNotFoundError` for the config:** copy `config.example.yaml` to `config.yaml`.
-- **A source returns 0 results:** run it alone with `--source`; check its key in `config.yaml`.
+- **`FileNotFoundError` for the config:** copy `config/secrets.example.yaml` to `config/secrets.yaml`.
+- **A source returns 0 results:** run it alone with `--source`; check its key in `config/secrets.yaml`.
 - **SSL `certificate verify failed` on a corporate network:** `pip install python-certifi-win32`
   (in `requirements.txt`).
 - **Results look wrong:** stop, don't re-run, ask Claude.

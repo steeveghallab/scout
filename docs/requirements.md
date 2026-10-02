@@ -113,7 +113,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R5 — Every page
 
-- Fetches until the site says there is nothing more, up to `network.max_pages_per_source`.
+- Fetches until the site says there is nothing more, up to `limits.max_pages_per_source`.
 - Reaching the page limit (raw count = pages × page size) is reported by the run.
 - A plugin reading one page only ("load more" is JavaScript) is `UNKNOWN` until the page's own
   network requests are checked live for a JSON endpoint or page parameter.

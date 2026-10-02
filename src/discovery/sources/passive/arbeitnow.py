@@ -24,7 +24,7 @@ class ArbeitnowSource(BaseSource):
         records = []
         seen_slugs: set[str] = set()
         headers = {"User-Agent": "scout-job-tool/1.0"}
-        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         complete = True
 
         for page in range(1, self.max_pages + 1):
