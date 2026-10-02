@@ -26,7 +26,6 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 10. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
     A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
 11. Every external record keeps its full raw data (`raw_data`, never trimmed).
-12. Never drop a job because of its title. Never exclude a source; a broken one is fixed.
 13. `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
     comparisons use the local calendar date.
 14. Cache first: check the cache before fetching. Cache only an OK response with ≥ 1 record.
