@@ -5,7 +5,6 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 `data/raw_companies/<profile>/`.
 
 **Daily command:** `python scripts/daily.py --profile <name>` (`--no-commit`, `--dry-run`).
-Profiles: `SG` (the user), `colombiana` (a friend), `SG_test` (tests, never committed).
 
 ## How we work
 
@@ -18,7 +17,8 @@ Profiles: `SG` (the user), `colombiana` (a friend), `SG_test` (tests, never comm
 7. Errors are shown and discussed, never auto-fixed.
 8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
-9. Change a doc only when it is wrong. Facts only: no dates, history or explanations.
+9. Documentation is simple: each piece of information is written in only one place. Change a doc
+   only when it is wrong. Facts only: no dates, history or explanations.
 
 ## How we build
 
