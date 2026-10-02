@@ -19,7 +19,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | Issue | Plugin | Requirement | Today | Proposed fix | Expected behavior | Test live | Unit test | Depends on | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2 | D8 | `docs/backlog.md` | An open row needs no decision in the middle of the fix. | S1, S3, S6, S7 contain "you choose". | Move the questions to one "Questions" section; the user answers; the rows hold the answers. | `/fix-item` never stops halfway for a choice. | — | — | | Open |
+| 2 | D8 | `docs/backlog.md` | An open row needs no decision in the middle of the fix. | S3, S6 contain "you choose". | Move the questions to one "Questions" section; the user answers; the rows hold the answers. | `/fix-item` never stops halfway for a choice. | — | — | | Done |
 | 3 | D12 | `docs/backlog.md` | Nothing written twice. | G01–G… table repeats the S lines; G04 names `config/CLAUDE.md` (gone). | Delete the G table. | Each issue in one place. | — | — | | Open |
 | 4 | D7 | `docs/backlog.md` | Every row names its requirement (R1–R12, L1–L2) or `docs/architecture.md`. | S rows say "Shared rule (common code…)". | Put the R number in each Requirement cell. | Claude opens the right section of `requirements.md`. | — | — | | Open |
 | 5 | D9 | `docs/backlog.md` | Rows name files and functions, not line numbers. | "Today" cells hold `:54-56`, stale after any edit. | Replace line numbers with function names. | References stay right after edits. | — | — | | Open |
