@@ -427,44 +427,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 | 265 | P108 | infojobs_api | **Shared code** (`docs/architecture.md`) — Use the shared code for keywords, places, work mode, dates, pages, job pages. | **Uses its own copy instead of the shared code** — own remote rules instead of `work_mode.py` (review point 3): `_is_remote` word list on the teleworking field (:77-82), `"remote" in title` (:401, :427), and on the Apify route any "teletrabajo" in `workplaceType` = remote (:425-427) with no exclusion of "parcial", unlike `_is_remote`. Cache colombiana: `workplaceType` only Presencial / Híbrido, so no wrong keep seen. | Replace the plugin's own copy of shared logic (own job-page loader, own remote word test, own date parser …) with the shared helper from base.py / work_mode.py / dates.py. | Test run with the profile's first 3 keywords, before and after the fix: the plugin uses the shared helper (its own copy removed) and saves the same jobs as before. | Keywords: administrativa, recursos humanos, auxiliar administrativo — locations: Barcelona, Remote (+ 31 nearby towns, e.g. Terrassa, Sabadell, Mataró) — language: es. |  | S1–S5 |  |
 | 266 | P006 | adzuna | **R11 Rate limit** — Wait between requests as the site's limit requires (shared list: `docs/architecture.md`). | **Does not respect the site's rate limit** — calls back to back, nothing keeps them under 25/minute (:42-44 says so). | Wait between requests to the same site as the shared rate-limit list says (S8), including job pages. | Test run with the profile's first 3 keywords, before and after the fix: the log shows the wait between two requests to the same site, as the shared rate-limit list says. | Keywords: Jira Administrator, Product Ops, Atlassian Consultant — locations: Barcelona, Remote — languages: en, fr, es — read the timestamps of two requests to the same site in the log. |  | S8 |  |
 
-## Shared issues found by the audit (fixed by the S lines)
-
-| ID | Part | Issue | Fixed by | Status |
-|---|---|---|---|---|
-| G01 | A1 | Work mode in every profile | S1/S2 |  |
-| G02 | A1 | Languages in every profile | S1/S2 |  |
-| G03 | A1 | Search settings held elsewhere | S1/S2 |  |
-| G04 | A2 | `config.example.yaml` ↔ `config/CLAUDE.md` | S7 |  |
-| G05 | A3 | Country of residence worked out | S3 |  |
-| G06 | A3 | Region table (EU, EMEA, Schengen) | S3 |  |
-| G07 | B1 | Keyword order / slices outside plugins | L1 |  |
-| G08 | B2 | Missing: keywords helper | S4/S5 |  |
-| G09 | B2 | Missing: locations / work-mode search helper | S4/S5 |  |
-| G10 | B2 | Missing: since-date helper + first-run window | S4/S5 |  |
-| G11 | B2 | Missing: rate-limit helper | S4/S5 |  |
-| G12 | B2 | Missing: pagination helper with page-limit reporting | S4/S5 |  |
-| G13 | B2 | Missing: country/region + remote-restriction + language keep rules | S4/S5 |  |
-| G14 | B3 | Global keys holding search values | L1/plugins |  |
-| G15 | D2 | One list of site rate limits, used by runner and plugins | S5 |  |
-| G16 | D3 | `since_date` used — see S4 subtasks | S4 |  |
-| G17 | D3 | First run: one month back — see S4 subtasks | S4 |  |
-| G18 | D4 | SUSPECT means "0 records on an OK answer" | S6 |  |
-| G19 | D4 | Consecutive-SUSPECT counter ("⚠ may be broken") | S6 |  |
-| G20 | D4 | Page limit reached / partial fetch reported | S6 |  |
-| G21 | D5 | Never partial/empty cached as complete | S5 |  |
-| G22 | E1 | Place + work mode match | S1 |  |
-| G23 | E1 | Substring match on "Remote" | S1 |  |
-| G24 | E2 | Language drop per section 3 | S2 |  |
-| G25 | E3 | Remote restricted to other countries | S3 |  |
-| G26 | G1 | Root `CLAUDE.md` "Silent-breakage … persisted consecutive-SUSPECT counter prints ⚠ after 3 runs"; same in `src/discovery/CLAUDE.md:139–142` | docs, with the fix |  |
-| G27 | G1 | `src/discovery/CLAUDE.md:19` `MIN_EXPECTED_RESULTS` "fewer → SUSPECT" | docs, with the fix |  |
-| G28 | G1 | `src/discovery/CLAUDE.md:143–144` status line `OK: N new / OK: 0 new / SUSPECT: 0 records / FAIL / SKIPPED` | docs, with the fix |  |
-| G29 | G1 | Root + `src/discovery/CLAUDE.md:136` "Timeouts … from config, never hardcoded" | docs, with the fix |  |
-| G30 | G1 | `src/discovery/CLAUDE.md:43` "fetch() saves … always, even on partial results" vs `:151` "never partial" | docs, with the fix |  |
-| G31 | G1 | Root "Keep filter: discard unless remote / location / nearby" | docs, with the fix |  |
-| G32 | G1 | `work_mode.py:8` "Used by jobup_ch, jobs_ch, indeed_es, indeed_fr"; `config/CLAUDE.md:31` same 4 | docs, with the fix |  |
-| G33 | G1 | `config/config.example.yaml:32` "languages: Language codes to search in" | docs, with the fix |  |
-
 ## Still UNKNOWN (checks to run, not issues yet)
 
 | Plugin | Requirement | Profiles |
