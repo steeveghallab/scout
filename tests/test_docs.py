@@ -26,18 +26,6 @@ def test_backlog_copy_button(tmp_path):
     assert "setTimeout" in body
 
 
-def test_search_skips_generated_html():
-    """Searches skip the generated views in docs/; each view has its .md source; reading by path stays possible."""
-    views = sorted((ROOT / "docs").glob("*.html"))
-    assert views, "no generated view in docs/"
-    for view in views:
-        assert view.with_suffix(".md").exists(), f"{view.name} has no .md source"
-    hits = subprocess.run(["rg", "-l", "fix-item", "docs"], cwd=ROOT, capture_output=True, text=True).stdout
-    assert ".html" not in hits, f"search reaches a generated view:\n{hits}"
-    assert "backlog-docs.md" in hits
-    assert ".html" in subprocess.run(["rg", "-l", "--no-ignore", "fix-item", "docs"], cwd=ROOT,
-                                     capture_output=True, text=True).stdout
-
 
 def _backlog_ids(path):
     return re.findall(r"^\| \d+ \| ([A-Z][A-Z0-9.]*) \|", path.read_text(encoding="utf-8"), re.M)

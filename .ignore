@@ -1,3 +1,0 @@
-# Searches (ripgrep, Claude's Grep/Glob) skip these; reading a file by its path still works.
-# Generated views: the .md beside each one has the same content.
-docs/*.html

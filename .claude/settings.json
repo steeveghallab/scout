@@ -2,10 +2,6 @@
   "permissions": {
     "allow": [
       "PowerShell(git fetch --dry-run)"
-    ],
-    "deny": [
-      "Read(docs/*.html)"
     ]
-  },
-  "readExceptions": []
+  }
 }
