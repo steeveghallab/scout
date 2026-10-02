@@ -65,3 +65,26 @@ def test_fix_item_reads_all_backlogs():
                 raise AssertionError(f"{doc.relative_to(ROOT)}:{n} names only docs/backlog.md: {line}")
             if re.search(r"make_backlog_html\.py`", line):
                 raise AssertionError(f"{doc.relative_to(ROOT)}:{n} rebuilds only docs/backlog.html: {line}")
+
+
+def test_live_test_profile():
+    """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
+    assert "Profile `SG_test` for every live test" in (
+        ROOT / ".claude" / "rules" / "testing.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
+    header = next(line for line in text.splitlines() if line.startswith("| **Test live** |"))
+    assert "SG_test" not in header
+    col, wrong = None, []
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            col = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if "Test live" in cells:
+            col = cells.index("Test live")
+            continue
+        if col is None or not re.match(r"\d+$", cells[0]) or len(cells) <= col:
+            continue
+        if re.search(r"[Pp]rofiles? \*\*\w+\*\*", cells[col]):
+            wrong.append(f"{cells[1]}: {cells[col][:60]}")
+    assert not wrong, f"{len(wrong)} live tests name a profile: {wrong[:5]}"
