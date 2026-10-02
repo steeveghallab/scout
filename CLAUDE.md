@@ -18,7 +18,7 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
 9. Documentation is simple: each piece of information is written in only one place. Change a doc
-   only when it is wrong. Facts only: no dates, history or explanations.
+   when it is wrong, inefficient or badly organized. Facts only: no dates, history or explanations.
 
 ## How we build
 
