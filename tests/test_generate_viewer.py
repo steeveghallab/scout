@@ -50,10 +50,10 @@ def test_a_profile_without_jobs_gives_no_file_and_says_what_to_run(tmp_path, mon
     add_jobs(tmp_path, monkeypatch)
     mod = load()
     monkeypatch.setattr(mod, "VIEWER_DIR", tmp_path / "viewer")
-    monkeypatch.setattr(sys, "argv", ["generate_viewer.py", "--profile", "SGManager"])
+    monkeypatch.setattr(sys, "argv", ["generate_viewer.py", "--profile", "SG_test"])
     with pytest.raises(SystemExit):
         mod.main()
-    assert "build_jobs_db.py --profile SGManager" in capsys.readouterr().out
+    assert "build_jobs_db.py --profile SG_test" in capsys.readouterr().out
 
 
 def test_the_viewer_needs_a_profile(monkeypatch):

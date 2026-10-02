@@ -40,6 +40,7 @@ Profiles: `SG` (the user), `colombiana` (a friend), `SG_test` (tests, never comm
 
 | What | Where |
 |---|---|
+| How Scout and every plugin must work | `docs/requirements.md` |
 | Bugs and features | `docs/backlog.md` |
 | How to test | `.claude/rules/testing.md` |
 | Config keys | `config/config.example.yaml` |

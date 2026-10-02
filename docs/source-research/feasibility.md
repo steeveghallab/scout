@@ -102,7 +102,7 @@ Whole section pending (Agent B stalled before reaching it):
 LinkedIn Jobs · Indeed ES/FR · Glassdoor · Welcome to the Jungle · Wellfound · APEC ·
 HelloWork · Cadremploi · jobs.ch / jobup.ch · SEPE/Empléate (is the unauthenticated Solr endpoint real?) ·
 Manfred · JobFluent · Ticjob.
-_Prior research (`MASTER.md` Tier 5) already rates these E6/E7 — this pass was to confirm current status._
+_this pass was to confirm current status._
 
 ## 6. BCN 500+ companies — 5 of ~70 resolved
 

@@ -10,7 +10,7 @@ Sabadell, Terrassa). Feeds the eventual `active_targets` watch list + `outreach_
 > Priority: ★★★ = strong fit (Steeve's sectors + known SM hiring + machine-readable ATS) ·
 > ★★ = solid · ★ = long tail / harder access.
 
-**How to work each row:** (1) hit the ATS endpoint (patterns in `MASTER.md` Tier 3) and grep
+**How to work each row:** (1) hit the ATS endpoint (patterns in `feasibility.md` section 3) and grep
 titles for `scrum master` / `agile` / `delivery` / `product op`; (2) check LinkedIn Jobs filtered
 to that one company; (3) check the careers page. Workday/SuccessFactors rows = scrape or manual.
 
@@ -158,7 +158,7 @@ number of openings, though often via InfoJobs/Tecnoempleo (so already captured b
 ## Next actions to make this operational
 
 1. **Verify size + ATS token** for the ★★★ / ★★ rows (LinkedIn company page for headcount; view-source / network tab on the careers page for the ATS).
-2. For each with a public ATS endpoint → add to the `MASTER.md` Tier-3 watch list with its token.
+2. For each with a public ATS endpoint → add to `sources.csv` with its token.
 3. For Workday/SuccessFactors rows → LinkedIn Jobs saved alert per company, or capture the `cxs` endpoint.
 4. Cross-check against `remote-es/remotes` (some of these also hire fully-remote).
 5. This becomes the seed for `active_targets` + `outreach_targets` when the outreach track is built (post-ACP).
