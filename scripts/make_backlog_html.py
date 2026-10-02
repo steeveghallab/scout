@@ -36,7 +36,7 @@ for line in TEXT.splitlines():
     n, iid, plugin, rule, bug, fix, check, data, unit, after, state = cells
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": "/fix-item " + iid,
-            "after": after, "done": state == "Done", "state": state or "Open", "subs": []}
+            "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "state": state or "Open", "subs": []}
     parent = re.match(r"(S\d+)\.", n)
     if parent:
         item["group"] = group
