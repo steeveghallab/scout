@@ -68,5 +68,5 @@ To try something on a copy: `SCOUT_DB_PATH=/path/to/copy.db` (also `SCOUT_RAW_JO
   (in `requirements.txt`).
 - **Results look wrong:** stop, don't re-run, ask Claude.
 
-Bugs and features: `docs/backlog.md` (view: `python scripts/make_backlog_html.py` →
-`docs/backlog.html`).
+Bugs and features: `docs/backlog*.md` (view: `python scripts/make_backlog_html.py <name>` →
+`docs/<name>.html`).
