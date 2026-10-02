@@ -2,7 +2,7 @@
 
 Personal Python tool for the user's job search, run once a day. It fetches every job board source
 into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to target into
-`data/raw_companies/<profile>/`. The user filters jobs themselves in the viewer or the database.
+`data/raw_companies/<profile>/`.
 
 **Daily command:** `python scripts/daily.py --profile <name>` (`--no-commit`, `--dry-run`).
 Profiles: `SG` (the user), `colombiana` (a friend), `SG_test` (tests, never committed).
