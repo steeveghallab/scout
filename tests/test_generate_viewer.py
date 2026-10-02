@@ -11,10 +11,12 @@ import db  # noqa: E402
 ROOT = Path(__file__).parent.parent
 
 
-def load():
+def load(monkeypatch=None):
     spec = importlib.util.spec_from_file_location("generate_viewer", ROOT / "scripts" / "generate_viewer.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    if monkeypatch:   # the test's own profiles, never the local config/config.yaml
+        monkeypatch.setattr(mod, "load_config", lambda: {"profiles": {"colombiana": {}, "SG_test": {}}})
     return mod
 
 
@@ -31,7 +33,7 @@ def add_jobs(tmp_path, monkeypatch):
 
 def test_a_profiles_viewer_holds_only_that_profiles_jobs(tmp_path, monkeypatch):
     add_jobs(tmp_path, monkeypatch)
-    mod = load()
+    mod = load(monkeypatch)
     monkeypatch.setattr(mod, "VIEWER_DIR", tmp_path / "viewer")
     (tmp_path / "viewer").mkdir()
     (tmp_path / "viewer" / "template.html").write_text(
@@ -48,7 +50,7 @@ def test_a_profiles_viewer_holds_only_that_profiles_jobs(tmp_path, monkeypatch):
 
 def test_a_profile_without_jobs_gives_no_file_and_says_what_to_run(tmp_path, monkeypatch, capsys):
     add_jobs(tmp_path, monkeypatch)
-    mod = load()
+    mod = load(monkeypatch)
     monkeypatch.setattr(mod, "VIEWER_DIR", tmp_path / "viewer")
     monkeypatch.setattr(sys, "argv", ["generate_viewer.py", "--profile", "SG_test"])
     with pytest.raises(SystemExit):

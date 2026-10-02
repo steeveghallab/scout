@@ -18,16 +18,22 @@ def task(tmp_path, name, code, needs_browser=False, group=None, position=1):
                          tmp_path / f"{name}.log", needs_browser, group)
 
 
-def alive(pid: int) -> bool:
-    if os.name == "nt":
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                             capture_output=True, text=True).stdout
-        return str(pid) in out
-    try:
-        os.kill(pid, 0)
-        return True
-    except OSError:
-        return False
+def alive(pid: int, wait_seconds: float = 10) -> bool:
+    """True when the process still runs after `wait_seconds`: a killed process can take a moment to
+    disappear (Windows ends it after taskkill returns; Unix keeps it as a zombie until reaped)."""
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        if os.name == "nt":
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+                                 capture_output=True, text=True).stdout
+            running = str(pid) in out.split()
+        else:
+            state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
+                                   capture_output=True, text=True).stdout.strip()
+            running = bool(state) and not state.startswith("Z")
+        if not running or time.monotonic() > deadline:
+            return running
+        time.sleep(0.2)
 
 
 def run(tasks, max_concurrent=3, max_seconds=30):
