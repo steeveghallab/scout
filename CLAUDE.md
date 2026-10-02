@@ -18,12 +18,13 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
 9. Documentation is simple: each piece of information is written in only one place. Change a doc
-   only when it is wrong. Facts only: no dates, history or explanations.
+   when it is wrong, inefficient or badly organized. Technical information the code itself does
+   not show goes in `docs/architecture.md`, and only that. Facts only: no dates, history or explanations.
 
 ## How we build
 
 10. Every bug or feature follows the template in `docs/backlog.md`. Done = its unit test passes
-    and its live test matches the expected behavior (`.claude/rules/testing.md`).
+    (a line names one only when needed) and its live test matches the expected behavior (`.claude/rules/testing.md`).
 11. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
     A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
 12. Every external record keeps its full raw data (`raw_data`, never trimmed).
@@ -41,6 +42,7 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 | What | Where |
 |---|---|
 | How Scout and every plugin must work | `docs/requirements.md` |
+| How the code is built (shared code every plugin uses) | `docs/architecture.md` |
 | Bugs and features | `docs/backlog*.md` |
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
