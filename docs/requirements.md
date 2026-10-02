@@ -18,8 +18,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
    cities; it is open to someone living in the profile's country; and its language is one of the
    profile's languages.
    Nothing else drops a job — not its title, salary, contract type, seniority or time zone.
-6. **Every plugin stays under its site's rate limit.** The limits are in one list, in one place.
-7. **Plugins are independent and built the same way**, so they can run in parallel.
+6. **Every plugin stays under its site's rate limit.**
+7. **Plugins are independent**, so they can run in parallel.
 8. **Every run reports**, per source, what was searched and whether everything was fetched. Nothing
    is cut silently.
 9. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
@@ -150,18 +150,11 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R11 — Rate limit
 
-- The plugin waits between requests to the same site as that site's limit requires, from the
-  shared list — not its own number, not none.
+- The plugin waits between requests to the same site as that site's limit requires — not none.
 
 ### R12 — Independent, safe to run in parallel
 
 - No shared state with other plugins, no writes outside its own cache, a known site (domain) so the
   runner never runs two plugins on the same site together, finishes within the time limit.
-
-### R13 — Built like the others
-
-- Uses the shared helpers of `base.py` for keywords, locations and work mode, dates, rate limit,
-  detail pages, keep filter — no own copy of the same logic. Where no shared helper exists yet,
-  it is a backlog line.
 
 ---

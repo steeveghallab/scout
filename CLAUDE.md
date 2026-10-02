@@ -48,6 +48,6 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
 | Search profiles (keywords, places, languages) | `config/profiles.yaml` |
 | API keys, each profile's name and email: never committed | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
-| Source plugins | `src/discovery/sources/passive/` (shared code: `src/discovery/base.py`) |
+| Source plugins | `src/discovery/sources/passive/` |
 | Scripts | `scripts/` (each script's docstring) |
 | Database schema | `src/db.py` |
