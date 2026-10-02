@@ -30,7 +30,7 @@ reuse_saved:
 
 adzuna:
   countries:                          # Adzuna country codes to search. Each run: keywords × countries × 2 pages calls.
-    - es                              # Limits: 250/day, 2,500/month, 25/minute.
+    - es                              # Limits: 25/minute, 250/day, 1,000/week, 2,500/month.
     - gb
     - fr
     - de
