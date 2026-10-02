@@ -9,9 +9,9 @@ One line per bug or feature, every line with the same fields:
 | **Proposed fix** | The change; adapted to the site and shown to the user before any change |
 | **Expected behavior** | What the user sees when it works |
 | **Test live** | Keyword or case, the test data it needs (keywords, places, languages, settings), expected result |
-| **Unit test** | The pytest test that proves it, written first and failing until the fix |
+| **Unit test** | The pytest test that proves it, only when needed (`—` when none), written first and failing until the fix |
 | **Depends on** | Lines that must be `Done` first |
-| **Status** | Open / Done — `Done` only when the unit test passes and the live test matches |
+| **Status** | Open / Done — `Done` only when the unit test (if any) passes and the live test matches |
 
 Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature: add a line with
 every field filled. After a change to this file: `python scripts/make_backlog_html.py` →

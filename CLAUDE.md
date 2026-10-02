@@ -23,7 +23,7 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 ## How we build
 
 10. Every bug or feature follows the template in `docs/backlog.md`. Done = its unit test passes
-    and its live test matches the expected behavior (`.claude/rules/testing.md`).
+    (a line names one only when needed) and its live test matches the expected behavior (`.claude/rules/testing.md`).
 11. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
     A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
 12. Every external record keeps its full raw data (`raw_data`, never trimmed).
