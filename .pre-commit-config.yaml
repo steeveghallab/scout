@@ -5,10 +5,10 @@ repos:
   - repo: local
     hooks:
       - id: block-secrets
-        name: Block committing config/secrets.yaml or config/config.yaml
+        name: Block committing config/secrets.yaml or the old config/config.yaml
         entry: python scripts/block_secrets.py
         language: system
-        files: '^config/(secrets|config)\.yaml$'
+        files: '^config/(secrets\.yaml|config\.yaml(\.old)?)$'
         pass_filenames: false
 
       # Dump data/scout.db before every commit. If the dump changes, the commit stops once:
