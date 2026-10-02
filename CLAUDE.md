@@ -41,6 +41,7 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 | What | Where |
 |---|---|
 | How Scout and every plugin must work | `docs/requirements.md` |
+| How the code is built (shared code every plugin uses) | `docs/architecture.md` |
 | Bugs and features | `docs/backlog*.md` |
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
