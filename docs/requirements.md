@@ -24,7 +24,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 - **Regions** containing that country (Spain → EU, Europe, EMEA, Schengen) come from one general
   table in the code, the same for every profile.
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
-  freelance, internship), job title, seniority, time zone, a preferred work mode (no profile
+  freelance, internship), job title, seniority, a preferred work mode (no profile
   setting to refuse remote, hybrid or on-site).
 - **First-run depth:** the person is asked when the profile is created whether to go further back
   than R7's default.
@@ -44,7 +44,6 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |
 | Language cannot be detected | Kept |
-| Time-zone requirement ("US hours") | Ignored — kept |
 
 ---
 
