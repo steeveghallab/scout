@@ -17,9 +17,9 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 7. Errors are shown and discussed, never auto-fixed.
 8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
-9. Documentation is simple: each piece of information is written in only one place. Change a doc
-   when it is wrong, inefficient or badly organized. Technical information the code itself does
-   not show goes in `docs/architecture.md`, and only that. Facts only: no dates, history or explanations.
+9. Documentation is written only when the code is not enough. Each piece of information is written
+   once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
+   or badly organized. Facts only: no dates, history or explanations.
 
 ## How we build
 
