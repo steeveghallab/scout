@@ -74,7 +74,13 @@ button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
 const ROWS=__ROWS__;
 const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st');
 [...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
-function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="navigator.clipboard.writeText(\\''+c+'\\');this.textContent=\\'Copied\\'">Copy</button></div>'}
+function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="copyCmd(this)">Copy</button></div>'}
+function copyOld(code){const sel=getSelection(),r=document.createRange();r.selectNodeContents(code);sel.removeAllRanges();sel.addRange(r);
+try{return document.execCommand('copy')}catch(e){return false}}
+function copyCmd(btn){const code=btn.previousElementSibling,c=code.textContent;
+const show=ok=>{btn.textContent=ok?'Copied':'Select + Ctrl+C';setTimeout(()=>btn.textContent='Copy',2000)};
+const fallback=()=>show(copyOld(code));
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(c).then(()=>show(true),fallback);else fallback()}
 function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
 +(sub?'':'<div class="row"><b class="k">Requirement</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Expected</b> '+r.check+'</div><div class="row"><b class="k">Test live</b> '+r.data+'</div>'+(r.unit?'<div class="row"><b class="k">Unit test</b> '+r.unit+'</div>':'')
 +(r.after?'<div class="row"><b class="k">Depends on</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}

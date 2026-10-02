@@ -72,3 +72,9 @@ Same fields as `docs/backlog.md`; **Plugin** = the file changed. Every unit test
 |---|---|---|---|---|---|---|---|---|---|---|
 | 25 | D25 | `CLAUDE.md` | CLAUDE.md stays small: it is paid on every message. | 2.8 KB, no limit. | Test a 4 KB limit. | A growing CLAUDE.md fails the test. | — | `test_claude_md_size` | | Open |
 | 26 | D26 | `CLAUDE.md` | Every path in CLAUDE.md exists. | Not checked. | Test every path in backticks. | A moved file fails the test. | — | `test_claude_md_paths_exist` | | Open |
+
+## Phase 9 — Backlog view
+
+| # | Issue | Plugin | Requirement | Today | Proposed fix | Expected behavior | Test live | Unit test | Depends on | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 27 | D27 | `scripts/make_backlog_html.py` | The Copy button copies the `/fix-item` command, and says "Copied" only when it did. | Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy". | Show "Copied" only after the clipboard write succeeds; otherwise use `execCommand('copy')`; if that fails too, select the command and show "Select + Ctrl+C"; back to "Copy" after 2 s. | Copy puts `/fix-item <Issue>` on the clipboard and shows "Copied"; where blocked, the command is selected and the button says "Select + Ctrl+C". | Open `docs/backlog-docs.html` in a browser, click Copy on D1, paste: `/fix-item D1`. | `test_backlog_copy_button` | | Open |
