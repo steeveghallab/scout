@@ -11,7 +11,7 @@ default_profile: SG            # Its jobs keep the plain job key; changing it ch
 profiles:
 
   SG:                          # Rename to anything — initials, role name, etc.
-    keywords:                  # Search terms — ORDER MATTERS: most sources only use the first 3-5
+    keywords:                  # Search terms — every source searches every keyword
       - "Jira Administrator"
       - "Product Ops"
       - "Atlassian Consultant"
@@ -37,9 +37,9 @@ profiles:
                                # jobs whose location names one of them are kept; hybrid jobs elsewhere (indeed_es,
                                # indeed_fr, jobup_ch, jobs_ch) are then dropped. Absent or empty = hybrid kept anywhere.
     # viewer_language: en      # optional: language of the HTML viewer's own texts — en or es (job content is not translated)
-    salary_min_employee: 0     # Minimum annual salary (employee), in salary_currency
-    salary_min_independent: 0  # Minimum annual (freelance/contract), in salary_currency
-    salary_currency: EUR
+    salary_min_employee: 0     # Not used yet: no job is dropped or marked for salary (possible feature later)
+    salary_min_independent: 0  # Not used yet: no job is dropped or marked for salary (possible feature later)
+    salary_currency: EUR       # Not used yet: no job is dropped or marked for salary (possible feature later)
     # Optional, per profile (each person uses their own Apify account and free credit):
     # apify_api_key: ""      # this profile's own Apify key; falls back to apify.api_key when empty
     # use_apify: false       # true = InfoJobs may use Apify for this profile (off by default)
@@ -58,9 +58,9 @@ profiles:
   #     - ""
   #   locations:
   #     - ""
-  #   salary_min_employee: 0
-  #   salary_min_independent: 0
-  #   salary_currency: EUR
+  #   salary_min_employee: 0     # Not used yet: no job is dropped or marked for salary (possible feature later)
+  #   salary_min_independent: 0  # Not used yet: no job is dropped or marked for salary (possible feature later)
+  #   salary_currency: EUR       # Not used yet: no job is dropped or marked for salary (possible feature later)
 
 # ── PASSIVE TRACK: Job board APIs ───────────────────────────────────────────
 # Arbeitnow, Remotive, RemoteOK, Working Nomads: no credentials needed (open APIs)

@@ -1,14 +1,18 @@
-"""Build docs/backlog.html, the readable view of docs/backlog.md (bugs and features).
+"""Build docs/<name>.html, the readable view of docs/<name>.md (default name: backlog).
 
-Run: python scripts/make_backlog_html.py — then open docs/backlog.html in a browser.
+Run: python scripts/make_backlog_html.py [name] — then open docs/<name>.html in a browser.
 Subtask lines (# like `S4.A1`, inside a <details> group of backlog.md) are shown under their parent line.
 """
 import html
 import json
 import re
+import sys
 from pathlib import Path
 
 DOCS = Path(__file__).parent.parent / "docs"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "backlog"
+TEXT = (DOCS / f"{NAME}.md").read_text(encoding="utf-8")
+TITLE = "Scout — " + NAME
 
 
 def md_inline(text):
@@ -18,7 +22,7 @@ def md_inline(text):
 
 
 rows, phase, group = [], "", ""
-for line in (DOCS / "backlog.md").read_text(encoding="utf-8").splitlines():
+for line in TEXT.splitlines():
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
@@ -41,7 +45,7 @@ for line in (DOCS / "backlog.md").read_text(encoding="utf-8").splitlines():
         rows.append(item)
 
 page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Scout backlog</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__</title>
 <style>
 :root{--bg:#f7f7f5;--card:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#e2e1dc;--accent:#2f5dbf;--done:#2e7d4f;--code:#f0efea}
 @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#20201e;--text:#ecebe6;--muted:#a3a29c;--line:#34332f;--accent:#7fa2ea;--done:#5cbf85;--code:#2a2a27}}
@@ -62,7 +66,7 @@ code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:13px;wor
 summary{cursor:pointer;font-weight:600}details.subs{margin-top:10px}details.grp{margin:6px 0 6px 12px}.card.sub{margin-left:12px}
 button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
 </style></head><body>
-<header><h1>Scout — backlog</h1><div class="bar">
+<header><h1>__TITLE__</h1><div class="bar">
 <input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All phases</option></select>
 <select id="st"><option value="">All</option><option value="open">Open</option><option value="done">Done</option></select>
 <span class="count" id="count"></span></div></header><main id="list"></main>
@@ -86,7 +90,7 @@ if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;h
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
 [q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
 </script></body></html>"""
-(DOCS / "backlog.html").write_text(page.replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
+(DOCS / f"{NAME}.html").write_text(page.replace("__TITLE__", TITLE).replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
 subs = [x for r in rows for x in r["subs"]]
-print(f"backlog.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
+print(f"{NAME}.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
       f"{len(subs)} subtasks, {sum(x['done'] for x in subs)} done")

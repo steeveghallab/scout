@@ -13,7 +13,7 @@ Test live, Unit test. A change with no line gets one first.
 1. **Unit test first.** Write the line's pytest test; it fails before the change and passes after.
    `pytest tests/` passes (no network).
 2. **One source at a time.** Change one plugin, test it live, then the next.
-3. **Smallest live test.** Profile `SG_test`, 1 keyword that returns results, 1–2 pages, cache in a
+3. **Smallest live test.** Profile `SG_test`, 3 keywords that return results, 1–2 pages, cache in a
    temporary folder. Never a full-profile run as a first test.
 4. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
    check the real database got no test write.

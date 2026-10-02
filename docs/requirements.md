@@ -9,13 +9,14 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 1. **The profile defines the search** (section 2). Nothing about a person's search is written in
    the code.
 2. **Every plugin builds its search from the profile it is run with:** one search per keyword, for
-   each location and work mode of the profile, every page, every contract type. The country,
+   each location of the profile and for remote jobs, every page, every contract type. The country,
    board, city filter and remote filter are worked out from the profile.
 3. **A site with no search** (company job board, full feed) is fetched completely.
 4. **Every run starts from the last one:** each source fetches what was published since its last
    complete run for that profile. First run of a source for a profile: one month back.
-5. **The keep filter** keeps a job when its place and work mode match the profile, it is open to
-   someone living in the profile's country, and its language is one of the profile's languages.
+5. **The keep filter** keeps a job when it is remote, or on-site / hybrid near one of the profile's
+   cities; it is open to someone living in the profile's country; and its language is one of the
+   profile's languages.
    Nothing else drops a job — not its title, salary, contract type, seniority or time zone.
 6. **Every plugin stays under its site's rate limit.** The limits are in one list, in one place.
 7. **Plugins are independent and built the same way**, so they can run in parallel.
@@ -31,7 +32,6 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 |---|---|
 | **Keywords** | The jobs to search for |
 | **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives |
-| **Work mode** | Remote, hybrid, on-site — which ones are accepted. Remote = every site in the world |
 | **Languages** | The posting languages the person reads |
 
 - **Country of residence** is worked out from the locations (Barcelona → Spain). The run prints it
@@ -40,7 +40,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 - **Regions** containing that country (Spain → EU, Europe, EMEA, Schengen) come from one general
   table in the code, the same for every profile.
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
-  freelance, internship), job title, seniority, time zone.
+  freelance, internship), job title, seniority, time zone, a preferred work mode (no profile
+  setting to refuse remote, hybrid or on-site).
 - **First-run depth:** one month back by default; the person is asked when the profile is created
   whether to go further.
 
@@ -50,7 +51,9 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 
 | Case | Result |
 |---|---|
-| Place and work mode match the profile | Kept |
+| Remote | Kept (then the country and language rows below) |
+| On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities | Kept |
+| On-site or hybrid farther away | Dropped |
 | Remote, open to the profile's country or a region containing it ("EU only", "EMEA") | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
 | Remote, restriction unknown | Kept |
@@ -88,16 +91,16 @@ Holds **per profile**: a plugin that passes for one profile can fail for another
 Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-manager..."`,
 `_CATEGORIES = [...]`, `keywords[:3]`, `keywords[0]`.
 
-### R2 — Locations and work mode: all of them, from the profile
+### R2 — Locations and remote: all of them, from the profile
 
 - Every city and nearby place of the profile is searched on each site that filters by place.
-- Remote jobs are searched when the profile accepts remote; hybrid and on-site jobs in the
-  profile's places when it accepts them.
+- Remote, hybrid and on-site jobs are always searched: remote anywhere, hybrid and on-site in the
+  profile's places.
 - Fail: only the first city searched; remote-only on a site that also lists jobs in the profile's
-  places (when the profile accepts hybrid or on-site); a city-only filter that misses remote jobs
+  places; a city-only filter that misses remote jobs
   listed under another city; a city, country, province, locale or remote filter written in the
   code.
-- A remote-only board passes for a profile that accepts remote; `N/A` for one that doesn't.
+- A remote-only board passes.
 
 ### R3 — Languages
 
