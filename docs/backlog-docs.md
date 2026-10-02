@@ -55,7 +55,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 20 | D11 | `docs/backlog.md` | Top to bottom = order of work. | S4 subtasks sit inside Phase 1 but say "start after phase 1". | Move them after Phase 1. | Order read = order done. | — | `test_s4_after_phase_1` | | Open |
 | 21 | D12 | `docs/backlog.md` | Nothing written twice. | G01–G… table repeats the S lines; G04 names `config/CLAUDE.md` (gone). | Delete the G table. | Each issue in one place. | — | `test_no_g_table` | | Open |
 | 22 | D13 | `docs/backlog.md` | Every item has the template's fields. | "Still UNKNOWN" is a 3-column list. | Turn each into a normal row (Test live = the check to run). | `/fix-item` works on them. | — | `test_no_unknown_table` | | Open |
-| 23 | D43 | `docs/backlog-docs.md` | The header says where the unit tests are. | Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 name `tests/test_requirements.py`. | **Question:** which file holds which tests? The header says it. | Header and lines name the same test files. | — | `test_header_names_test_files` | | Needs answer |
+| 23 | D43 | `docs/backlog-docs.md` | The header says where the unit tests are. | Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 name `tests/test_requirements.py`. | **Question:** where do the tests go? a) all in `tests/test_docs.py`: the lines that name `tests/test_requirements.py` name `tests/test_docs.py`. b) two files: tests on docs in `tests/test_docs.py`, tests that check the code follows a written rule in `tests/test_requirements.py`; the header says so. | Header and lines name the same test files. | — | `test_header_names_test_files` | | Needs answer |
 
 ## Phase 6 — requirements.md says what the code does
 
