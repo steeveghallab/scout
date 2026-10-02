@@ -19,10 +19,9 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
    profile's languages.
    Nothing else drops a job — not its title, salary, contract type, seniority or time zone.
 6. **Every plugin stays under its site's rate limit.**
-7. **Plugins are independent**, so they can run in parallel.
-8. **Every run reports**, per source, what was searched and whether everything was fetched. Nothing
+7. **Every run reports**, per source, what was searched and whether everything was fetched. Nothing
    is cut silently.
-9. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
+8. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
 
 ---
 
