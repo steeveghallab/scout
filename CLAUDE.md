@@ -13,27 +13,26 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 3. Build only what was asked. Own ideas are proposed separately and marked as such.
 4. Before the user chooses between options, name what each one stops doing.
 5. No assumptions. Anything unclear is asked, not guessed.
-6. When two docs disagree, tell the user, the user decides, then fix the doc.
-7. Errors are shown and discussed, never auto-fixed.
-8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
+6. Errors are shown and discussed, never auto-fixed.
+7. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
-9. Documentation is written only when the code is not enough. Each piece of information is written
+8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
 
 ## How we build
 
-10. Every bug or feature follows the template in `docs/backlog.md`. Done = its unit test passes
-    (a line names one only when needed) and its live test matches the expected behavior (`.claude/rules/testing.md`).
-11. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
+9. Every bug or feature follows the template in `docs/backlog.md`. Done = its unit test passes
+   (a line names one only when needed) and its live test matches the expected behavior (`.claude/rules/testing.md`).
+10. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
     A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
-12. Every external record keeps its full raw data (`raw_data`, never trimmed).
-13. Never drop a job because of its title. Never exclude a source; a broken one is fixed.
-14. `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
+11. Every external record keeps its full raw data (`raw_data`, never trimmed).
+12. Never drop a job because of its title. Never exclude a source; a broken one is fixed.
+13. `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
     comparisons use the local calendar date.
-15. Cache first: check the cache before fetching. Cache only an OK response with ≥ 1 record.
-16. One profile never touches another's data: its own folders, cache and database rows.
-17. A source error never stops the run: print it clearly and continue. Suspect our own code first;
+14. Cache first: check the cache before fetching. Cache only an OK response with ≥ 1 record.
+15. One profile never touches another's data: its own folders, cache and database rows.
+16. A source error never stops the run: print it clearly and continue. Suspect our own code first;
     "impossible" needs the official docs and a live test as proof. Legitimate routes only: no
     defeating captchas or anti-bot checks.
 
