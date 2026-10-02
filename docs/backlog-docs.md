@@ -13,7 +13,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | Issue | Plugin | Requirement | Today | Proposed fix | Expected behavior | Test live | Unit test | Depends on | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | D3 | `.claude/skills/fix-item/SKILL.md` | `/fix-item` works for every backlog file. | It looks only in `docs/backlog.md`; `/fix-item D1` finds nothing. | Grep `docs/backlog*.md`. | `/fix-item D1` shows D1. | New session: `/fix-item D1` presents D1. | `test_fix_item_reads_all_backlogs` | | Open |
+| 1 | D3 | `.claude/skills/fix-item/SKILL.md` | `/fix-item` works for every backlog file. | It looks only in `docs/backlog.md`; `/fix-item D1` finds nothing. | Grep `docs/backlog*.md`. | `/fix-item D1` shows D1. | New session: `/fix-item D1` presents D1. | `test_fix_item_reads_all_backlogs` | | Done |
 
 ## Phase 2 — Nothing broken reaches main
 
