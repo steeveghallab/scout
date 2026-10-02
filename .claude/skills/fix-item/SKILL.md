@@ -23,8 +23,9 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    - **Side effects:** anything else that changes (e.g. fewer jobs, and why).
 3. If the line names a unit test, write it; it fails.
 4. Make the change.
-5. Test as `.claude/rules/testing.md` says: unit test (if any) passes, `pytest tests/` passes, live test
-   before and after, 2–3 jobs compared with the site. Not proven = not done: leave the item open.
+5. Test as `.claude/rules/testing.md` says. Done = the unit test (if any) passes, `pytest tests/` passes,
+   the live test before and after matches the expected behavior, 2–3 jobs compared with the site.
+   Not proven = not done: leave the item open.
 6. Set the line's **Unit test** cell to the test's name (or `—`) and **Status** to `Done`; run
    `python scripts/make_backlog_html.py <name>` (`<name>` = the line's file without `.md`,
    e.g. `backlog-docs`).
