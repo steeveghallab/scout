@@ -16,7 +16,7 @@ Profiles: `SG` (the user), `colombiana` (a friend), `SG_test` (tests, never comm
 5. No assumptions. Anything unclear is asked, not guessed.
 6. When two docs disagree, tell the user, the user decides, then fix the doc.
 7. Errors are shown and discussed, never auto-fixed.
-8. Stage files by name. Never push. After `git pull`, run `scripts/db_restore.py` first. If the
+8. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
    database dump refuses because both laptops changed it, the user chooses; never `--force`.
 9. Change a doc only when it is wrong. Facts only: no dates, history or explanations.
 
