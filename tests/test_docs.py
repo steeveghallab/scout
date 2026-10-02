@@ -1,5 +1,6 @@
 """Tests for the documentation backlog (docs/backlog-docs.md)."""
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -31,6 +32,16 @@ def _backlog_ids(path):
     return re.findall(r"^\| \d+ \| ([A-Z][A-Z0-9.]*) \|", path.read_text(encoding="utf-8"), re.M)
 
 
+def _grep(command):
+    """Run `grep -n "<text>" <files>` in Python: the same output on Windows, which has no grep."""
+    args = shlex.split(command)
+    assert args[:2] == ["grep", "-n"] and len(args) == 4, f"unexpected grep command: {command}"
+    text, files = args[2], args[3]
+    return "".join(f"{path.relative_to(ROOT).as_posix()}:{n}:{line}\n"
+                   for path in sorted(ROOT.glob(files))
+                   for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if text in line)
+
+
 def test_fix_item_reads_all_backlogs():
     """/fix-item finds every line of every docs/backlog*.md; no guidance names only docs/backlog.md."""
     skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
@@ -42,8 +53,7 @@ def test_fix_item_reads_all_backlogs():
         ids = _backlog_ids(backlog)
         assert ids, f"no lines in {backlog.name}"
         for issue in ids:
-            out = subprocess.run(grep.group(1).replace("$ARGUMENTS", issue), shell=True, cwd=ROOT,
-                                 capture_output=True, text=True).stdout
+            out = _grep(grep.group(1).replace("$ARGUMENTS", issue))
             assert f"docs/{backlog.name}:" in out and f"| {issue} |" in out, \
                 f"/fix-item {issue} does not find its line in {backlog.name}"
     # The view is rebuilt for the item's own backlog file
