@@ -55,7 +55,7 @@ class AgeelinkSource(BaseSource):
                 break
             urls.extend(new)
 
-        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records = []
         for url in urls:
             time.sleep(delay)

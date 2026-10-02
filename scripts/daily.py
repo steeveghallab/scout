@@ -113,7 +113,7 @@ def commit(profile: str, companies: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the whole daily routine in one command.")
-    add_profile_argument(parser, "Profile name from config.yaml; a run never guesses whose search it is")
+    add_profile_argument(parser, "Profile name from config/profiles.yaml; a run never guesses whose search it is")
     parser.add_argument("--no-commit", action="store_true", help="Do every step except the git commit")
     parser.add_argument("--dry-run", action="store_true", help="Only print the steps, run nothing")
     args = parser.parse_args()

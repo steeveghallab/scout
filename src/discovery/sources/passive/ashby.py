@@ -1,6 +1,6 @@
 """Ashby ATS pattern — E1 unauthenticated JSON per company token.
 
-Add tokens to config.yaml under ashby.tokens or extend DEFAULT_TOKENS.
+Add tokens to config/settings.yaml under ashby.tokens or extend DEFAULT_TOKENS.
 """
 
 import requests

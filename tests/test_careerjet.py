@@ -23,7 +23,7 @@ class Resp:
 
 
 def make(tmp_path, **extra):
-    return CareerjetSource({"cache_dir": str(tmp_path), "network": {"scraper_delay_seconds": 0},
+    return CareerjetSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
                             "careerjet": {"api_key": "k", "user_ip": "203.0.113.5", **extra}})
 
 
@@ -49,7 +49,7 @@ def test_asks_for_spain_and_the_profile_location_per_keyword(tmp_path, monkeypat
 def test_locale_can_be_changed_in_the_config(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(requests, "get", lambda *a, **k: seen.append(k["params"]) or Resp(200, {"jobs": [], "pages": 1}))
-    make(tmp_path, locale_code="en_GB").fetch({"keywords": ["a"], "locations": ["Remote"]})
+    make(tmp_path, search_country="en_GB").fetch({"keywords": ["a"], "locations": ["Remote"]})
     assert seen[0]["locale_code"] == "en_GB" and "location" not in seen[0]
 
 
@@ -87,7 +87,7 @@ def test_the_page_ceiling_is_reported_not_silent(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
         200, {"jobs": [job(n) for n in range(params.get("offset", 0), params.get("offset", 0) + 20)], "hits": 299}))
     monkeypatch.setattr(cj.time, "sleep", lambda s: None)
-    s = CareerjetSource({"cache_dir": str(tmp_path), "network": {"scraper_delay_seconds": 0, "max_pages_per_source": 3},
+    s = CareerjetSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}, "limits": {"max_pages_per_source": 3},
                          "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}})
     assert len(s.fetch({"keywords": ["a"]})) == 60
     assert "60 of 299 jobs fetched" in capsys.readouterr().out
@@ -138,7 +138,7 @@ def test_a_configured_ip_and_agent_win_and_no_lookup_happens(tmp_path, monkeypat
     sent = []
     monkeypatch.setattr(requests, "get", lambda url, params=None, **kw:
                         sent.append((url, params)) or Resp(200, {"jobs": [], "hits": 0}))
-    make(tmp_path, user_agent="Mozilla/5.0 test").fetch({"keywords": ["a"]})
+    make(tmp_path, identify_as="Mozilla/5.0 test").fetch({"keywords": ["a"]})
     assert [u for u, _ in sent] == [cj._API_URL]                      # only the search call
     assert sent[0][1]["user_ip"] == "203.0.113.5" and sent[0][1]["user_agent"] == "Mozilla/5.0 test"
 

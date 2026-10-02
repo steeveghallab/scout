@@ -1,6 +1,6 @@
 """Greenhouse ATS pattern — E1 unauthenticated JSON per company token.
 
-Covers all companies using Greenhouse. Add tokens to config.yaml under
+Covers all companies using Greenhouse. Add tokens to config/settings.yaml under
 greenhouse.tokens or extend DEFAULT_TOKENS below.
 """
 

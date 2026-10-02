@@ -2,7 +2,7 @@
 
 Active sources return company records directly (no per-profile keep-filter,
 unlike passive job sources — a company directory isn't scoped to job
-keywords/locations). Cache TTL is 7 days, not 24h, so the cache file uses a
+keywords/locations). A saved list is reused for `reuse_saved.company_lists_days`, so the cache file uses a
 stable per-source name (not date-stamped) and freshness is checked via the
 file's mtime instead of matching today's exact date.
 """
@@ -12,7 +12,6 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-CACHE_TTL_DAYS = 7
 
 
 def cache_path(cache_dir: str, source_name: str) -> Path:
@@ -21,12 +20,12 @@ def cache_path(cache_dir: str, source_name: str) -> Path:
     return d / f"{source_name}.json"
 
 
-def load_cache(cache_dir: str, source_name: str) -> list[dict] | None:
+def load_cache(cache_dir: str, source_name: str, max_age_days: float = 7) -> list[dict] | None:
     path = cache_path(cache_dir, source_name)
     if not path.exists():
         return None
     age = datetime.now() - datetime.fromtimestamp(path.stat().st_mtime)
-    if age > timedelta(days=CACHE_TTL_DAYS):
+    if age > timedelta(days=max_age_days):
         return None
     with path.open(encoding="utf-8") as f:
         return json.load(f)

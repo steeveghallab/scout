@@ -24,8 +24,8 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 
 10. Every bug or feature follows the template in `docs/backlog.md`. Done = its unit test passes
     and its live test matches the expected behavior (`.claude/rules/testing.md`).
-11. No hardcoded values: keywords, places, limits, timeouts and keys come from `config.yaml` or
-    the profile. A new key is also added to `config/config.example.yaml`.
+11. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
+    A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
 12. Every external record keeps its full raw data (`raw_data`, never trimmed).
 13. Never drop a job because of its title. Never exclude a source; a broken one is fixed.
 14. `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
@@ -43,7 +43,9 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 | How Scout and every plugin must work | `docs/requirements.md` |
 | Bugs and features | `docs/backlog*.md` |
 | How to test | `.claude/rules/testing.md` |
-| Config keys | `config/config.example.yaml` |
+| Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
+| Search profiles (keywords, places, languages) | `config/profiles.yaml` |
+| API keys, each profile's name and email: never committed | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
 | Source plugins | `src/discovery/sources/passive/` (shared code: `src/discovery/base.py`) |
 | Scripts | `scripts/` (each script's docstring) |
 | Database schema | `src/db.py` |

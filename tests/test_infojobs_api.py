@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import discovery.sources.passive.infojobs_api as ij  # noqa: E402
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource  # noqa: E402
 
-CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "network": {"scraper_delay_seconds": 0}}
+CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "waits": {"pause_between_requests_seconds": 0}}
 
 
 def offer(n, **extra):

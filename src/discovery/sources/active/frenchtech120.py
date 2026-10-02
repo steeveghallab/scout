@@ -31,11 +31,12 @@ _MAX_PAGES = 20  # safety cap; the directory has 8 pages as of 2026-09-13
 
 def fetch(config: dict) -> list[dict]:
     cache_dir = config.get("cache_active_dir", "cache/active")
-    cached = load_cache(cache_dir, SOURCE_NAME)
+    cached = load_cache(cache_dir, SOURCE_NAME,
+                        config.get("reuse_saved", {}).get("company_lists_days", 7))
     if cached is not None:
         return cached
 
-    timeout = config.get("network", {}).get("timeout_scraper", 15)
+    timeout = config.get("waits", {}).get("website_seconds", 15)
     headers = {"User-Agent": "Mozilla/5.0 (scout-job-tool/1.0)"}
     records = []
     seen_ids = set()

@@ -106,7 +106,7 @@ class JobfluentSource(BaseSource):
         if cached is not None:
             return cached
 
-        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
         seen: set[str] = set()
         for page in range(1, self.max_pages + 1):
@@ -127,7 +127,7 @@ class JobfluentSource(BaseSource):
             records.extend(new)
         else:
             print(f"  WARN [jobfluent]: stopped at the page ceiling "
-                  f"(network.max_pages_per_source={self.max_pages}); more pages may exist")
+                  f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
 
         self._save_cache(records)
         return records

@@ -7,8 +7,8 @@ Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
 
-Each source runs in its own process (this script with --worker), up to network.max_concurrent at
-once. A process still running after network.max_seconds_per_source is killed with its whole
+Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
+once. A process still running after limits.stop_source_after_seconds is killed with its whole
 process tree (browser included). Only this main process writes today's file, the run-status file
 and the database.
 
@@ -397,13 +397,13 @@ def _browser_available() -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run every passive plugin.")
-    add_profile_argument(parser, "Profile name from config.yaml; a run never guesses whose search it is")
+    add_profile_argument(parser, "Profile name from config/profiles.yaml; a run never guesses whose search it is")
     parser.add_argument("--refresh", action="store_true",
                         help="Bypass cache — force re-fetch all sources")
     parser.add_argument("--source", metavar="NAME",
                         help="Run only this one source")
     parser.add_argument("--sequential", action="store_true",
-                        help="Run one source at a time (same as network.max_concurrent: 1)")
+                        help="Run one source at a time (same as limits.sources_at_once: 1)")
     # Used by the run itself to start one source in its own process
     parser.add_argument("--worker", metavar="NAME", help=argparse.SUPPRESS)
     parser.add_argument("--result-file", help=argparse.SUPPRESS)
@@ -472,9 +472,9 @@ def main() -> None:
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
-    net = config.get("network", {}) or {}
-    max_seconds = net.get("max_seconds_per_source", 900)
-    max_concurrent = 1 if args.sequential else max(1, int(net.get("max_concurrent", 3)))
+    limits = config.get("limits", {}) or {}
+    max_seconds = limits.get("stop_source_after_seconds", 900)
+    max_concurrent = 1 if args.sequential else max(1, int(limits.get("sources_at_once", 3)))
 
     sources_run = 0
     skipped_no_browser: list[str] = []

@@ -105,7 +105,7 @@ class JobupChSource(BaseSource):
                     break
             else:
                 print(f"  WARN [{self.SOURCE_NAME} {kw!r}]: stopped at the page ceiling "
-                      f"(network.max_pages_per_source={self.max_pages})")
+                      f"(limits.max_pages_per_source={self.max_pages})")
 
         if complete:
             self._save_cache(records)

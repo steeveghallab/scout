@@ -2,7 +2,7 @@
 
 API v4 — requires a free API key from https://www.careerjet.com/partners/api
 (instant registration, no approval, 1,000 requests/hour free tier).
-Set careerjet.api_key in config.yaml.
+Set careerjet.api_key in config/secrets.yaml.
 
 Replaces the legacy public.api.careerjet.net endpoint (dead as of 2026).
 v4 uses Basic auth: base64(api_key + ":") in Authorization header.
@@ -58,7 +58,7 @@ class CareerjetSource(BaseSource):
             return resp.text.strip()
         except requests.RequestException as exc:
             print(f"  WARN [careerjet]: public IP not found ({exc}) — sending {_FALLBACK_IP}; "
-                  f"set careerjet.user_ip in config.yaml")
+                  f"set careerjet.user_ip in config/secrets.yaml")
             return _FALLBACK_IP
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -78,12 +78,12 @@ class CareerjetSource(BaseSource):
             "User-Agent": "scout-job-tool/1.0",
             "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
-        # Without locale_code Careerjet answers with UK jobs. es_ES = Spain; set another one in config.
-        locale = cfg.get("locale_code", "es_ES")
+        # Without locale_code Careerjet answers with UK jobs. es_ES = Spain; careerjet.search_country sets another one.
+        locale = cfg.get("search_country", "es_ES")
         location = next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
-        delay = self.config.get("network", {}).get("scraper_delay_seconds", 2)
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         user_ip = self._user_ip(cfg)
-        user_agent = cfg.get("user_agent", "scout-job-tool/1.0")
+        user_agent = cfg.get("identify_as", "scout-job-tool/1.0")
 
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
         records, seen, complete = [], set(), True
@@ -140,7 +140,7 @@ class CareerjetSource(BaseSource):
                 time.sleep(delay)
             else:
                 print(f"  WARN [careerjet {kw!r}]: stopped at the page ceiling "
-                      f"(network.max_pages_per_source={self.max_pages}); {offset} of {hits} jobs fetched")
+                      f"(limits.max_pages_per_source={self.max_pages}); {offset} of {hits} jobs fetched")
 
         if complete:
             self._save_cache(records)

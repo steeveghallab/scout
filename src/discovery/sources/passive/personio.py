@@ -1,6 +1,6 @@
 """Personio ATS pattern — E1 unauthenticated XML per company subdomain token.
 
-Add tokens to config.yaml under personio.tokens: {token: "Company Name"}
+Add tokens to config/settings.yaml under personio.tokens: {token: "Company Name"}
 """
 
 import requests

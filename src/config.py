@@ -4,17 +4,40 @@ from pathlib import Path
 import yaml
 
 _PROJECT_ROOT = Path(__file__).parent.parent
-_CONFIG_PATH = _PROJECT_ROOT / "config" / "config.yaml"
+_CONFIG_DIR = _PROJECT_ROOT / "config"
+# Read in this order; a later file adds its keys into the earlier ones.
+CONFIG_FILES = ("settings.yaml", "profiles.yaml", "secrets.yaml")
 
 
-def load_config(path: str | None = None) -> dict:
-    p = Path(path) if path else _CONFIG_PATH
-    if not p.exists():
+def _merge(base: dict, extra: dict) -> dict:
+    """`base` with `extra`'s keys added; nested sections are merged key by key."""
+    merged = dict(base)
+    for key, value in extra.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_config(folder: str | None = None) -> dict:
+    """settings.yaml + profiles.yaml + secrets.yaml from `config/`, as one dict."""
+    d = Path(folder) if folder else _CONFIG_DIR
+    if (d / "config.yaml").exists():
         raise FileNotFoundError(
-            f"Config not found at {p}. Copy config/config.example.yaml to config/config.yaml and fill in your values."
+            f"{d / 'config.yaml'} is no longer read. Move its API keys and each profile's sender_name, "
+            f"sender_email and apify_api_key into {d / 'secrets.yaml'} (see secrets.example.yaml), then delete config.yaml."
         )
-    with p.open(encoding="utf-8") as f:
-        return yaml.safe_load(f)
+    config: dict = {}
+    for name in CONFIG_FILES:
+        p = d / name
+        if not p.exists():
+            hint = " Copy config/secrets.example.yaml to config/secrets.yaml and fill in your values." \
+                if name == "secrets.yaml" else ""
+            raise FileNotFoundError(f"Config not found at {p}.{hint}")
+        with p.open(encoding="utf-8") as f:
+            config = _merge(config, yaml.safe_load(f) or {})
+    return config
 
 
 def get_profile(config: dict, profile_name: str | None = None) -> dict:
@@ -30,18 +53,18 @@ def get_profile(config: dict, profile_name: str | None = None) -> dict:
 
 
 def available_profiles() -> list[str]:
-    """The profile names in config.yaml ([] when the config cannot be read, e.g. on a new laptop)."""
+    """The profile names in config/profiles.yaml ([] when the config cannot be read, e.g. on a new laptop)."""
     try:
         return list((load_config().get("profiles") or {}))
     except Exception:
         return []
 
 
-def add_profile_argument(parser: argparse.ArgumentParser, help_text: str = "Profile name from config.yaml") -> None:
+def add_profile_argument(parser: argparse.ArgumentParser, help_text: str = "Profile name from config/profiles.yaml") -> None:
     """Add a required --profile that names the profiles that exist when it is missing or unknown,
     with a ready-to-copy example command. Validates the name when the config can be read."""
     names = available_profiles()
-    listing = ", ".join(names) if names else "(none found - is config/config.yaml there?)"
+    listing = ", ".join(names) if names else "(none found - are config/profiles.yaml and config/secrets.yaml there?)"
 
     def known(value: str) -> str:
         if names and value not in names:

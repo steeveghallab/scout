@@ -1,4 +1,5 @@
 config/config.yaml
+config/secrets.yaml
 data/scout.db
 data/scout.db.bak.*
 data/scout.db.sync

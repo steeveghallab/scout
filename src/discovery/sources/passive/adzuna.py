@@ -1,7 +1,7 @@
 """Adzuna — free API key required.
 
 Register at https://developer.adzuna.com to get app_id + app_key.
-Set adzuna.app_id and adzuna.app_key in config.yaml.
+Set adzuna.app_id and adzuna.app_key in config/secrets.yaml.
 
 Searches multiple country endpoints in one run — each page across each country costs
 one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
@@ -36,7 +36,7 @@ class AdzunaSource(BaseSource):
 
         countries = self.config.get("adzuna", {}).get("countries") or []
         if not countries:
-            print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config.yaml")
+            print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config/settings.yaml")
             return []
 
         # Cap at 2 pages per keyword/country: 5 keywords × 5 countries × 2 pages = up to

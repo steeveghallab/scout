@@ -75,7 +75,7 @@ class WellfoundSource(BaseSource):
                 records.extend(new)
             else:
                 print(f"  WARN [{SOURCE_NAME}]: stopped at the page ceiling "
-                      f"(network.max_pages_per_source={self.max_pages}); more pages may exist")
+                      f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
 
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
