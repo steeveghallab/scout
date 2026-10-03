@@ -21,6 +21,22 @@ KNOWN_SILENT = {
     "weworkremotely.py": "an RSS date that cannot be parsed is cut to its first 10 characters",
 }
 
+# R1: plugins that search only part of the profile's keywords today, each with what they search. Remove a plugin once fixed.
+KNOWN_KEYWORD_CUTS = {
+    "findwork.py": "the first 3 keywords",
+    "france_travail.py": "the first 5 keywords",
+    "indeed_fr.py": "the first keyword only",
+    "job_room_swiss.py": "the first 5 keywords",
+    "reed.py": "the first 3 keywords",
+    "usajobs.py": "the first 3 keywords",
+}
+
+# R1 exceptions (requirements.md section 4): allowed to cut the keywords.
+KEYWORD_CUT_EXCEPTIONS = {
+    "adzuna.py": "Adzuna",
+    "infojobs_api.py": "InfoJobs through Apify",
+}
+
 
 def _key_read(node):
     """(variable, key) when node is var.get("key", ...) or var["key"], else None."""
@@ -117,3 +133,37 @@ def test_r10_no_silent_except():
     assert not new, "except Exception with no printed reason (requirements.md R10):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_SILENT) - set(found))
     assert not fixed, f"no longer silent, remove from KNOWN_SILENT: {fixed}"
+
+
+def _is_keywords(node):
+    """True when node is the profile's keywords: keywords, profile.get("keywords"), profile["keywords"],
+    the same with `or [...]`, or a list comprehension over them."""
+    if isinstance(node, ast.Name):
+        return node.id == "keywords"
+    if isinstance(node, ast.BoolOp):
+        return _is_keywords(node.values[0])
+    if isinstance(node, ast.ListComp):
+        return _is_keywords(node.generators[0].iter)
+    return _key_read(node) == ("profile", "keywords")
+
+
+def _keyword_cuts(source):
+    """Each slice or [0] on the profile's keywords in a plugin's code."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Subscript) and _is_keywords(node.value)):
+            continue
+        part = node.slice
+        if (isinstance(part, ast.Slice) and (part.lower or part.upper)) or (isinstance(part, ast.Constant) and part.value == 0):
+            found.append(f"{node.lineno}: {ast.unparse(node)}")
+    return found
+
+
+def test_r1_no_keyword_slice():
+    found = {p.name: _keyword_cuts(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {name: cuts for name, cuts in found.items() if cuts}
+    allowed = set(KNOWN_KEYWORD_CUTS) | set(KEYWORD_CUT_EXCEPTIONS)
+    new = [f"{name}:{c}" for name, cuts in found.items() if name not in allowed for c in cuts]
+    assert not new, "keywords cut (requirements.md R1):\n" + "\n".join(new)
+    fixed = sorted(set(KNOWN_KEYWORD_CUTS) - set(found))
+    assert not fixed, f"no longer cut keywords, remove from KNOWN_KEYWORD_CUTS: {fixed}"
