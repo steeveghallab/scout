@@ -4,8 +4,6 @@ Personal Python tool for the user's job search, run once a day. It fetches every
 into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to target into
 `data/raw_companies/<profile>/`.
 
-**Daily command:** `python scripts/daily.py --profile <name>` (`--no-commit`, `--dry-run`).
-
 ## How we work
 
 1. Propose the plan in plain words and wait for a yes. A direct instruction ("fix it") is the yes.
