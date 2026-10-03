@@ -12,6 +12,15 @@ KNOWN_TRIMS = {
     "wellfound.py": "record drops the __typename key",
 }
 
+# R10: plugins with an `except Exception` that prints no reason today, each with what it hides. Remove a plugin once fixed.
+KNOWN_SILENT = {
+    "fourday_week.py": "invalid JSON on a page is logged, not printed, and paging stops",
+    "germantechjobs_de.py": "an unreadable LD+JSON block on a results page is skipped",
+    "remote_es_list.py": "invalid JSON on a page is logged, not printed, and paging stops",
+    "swissdevjobs_ch.py": "an unreadable LD+JSON block on a results page is skipped",
+    "weworkremotely.py": "an RSS date that cannot be parsed is cut to its first 10 characters",
+}
+
 
 def _key_read(node):
     """(variable, key) when node is var.get("key", ...) or var["key"], else None."""
@@ -75,3 +84,36 @@ def test_raw_data_not_trimmed():
     assert not new, "raw_data trimmed (requirements.md R13):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_TRIMS) - set(found))
     assert not fixed, f"no longer trim raw_data, remove from KNOWN_TRIMS: {fixed}"
+
+
+def _silent_excepts(source):
+    """Each `except Exception` (or bare `except:`) in a plugin's code whose body calls no print."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        types = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+        if not any(t is None or (isinstance(t, ast.Name) and t.id in ("Exception", "BaseException")) for t in types):
+            continue
+        inner = [n for stmt in node.body for n in ast.walk(stmt)]
+        calls = [n.func for n in inner if isinstance(n, ast.Call)]
+        if any(isinstance(f, ast.Name) and f.id == "print" for f in calls):
+            continue
+        if any(isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in ("logging", "logger")
+               for f in calls):
+            kind = "logs instead of printing"
+        elif any(isinstance(n, ast.Return) for n in inner):
+            kind = "returns with no print"
+        else:
+            kind = "goes on with no print"
+        found.append(f"{node.lineno}: {kind}")
+    return found
+
+
+def test_r10_no_silent_except():
+    found = {p.name: _silent_excepts(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {name: silent for name, silent in found.items() if silent}
+    new = [f"{name}:{s}" for name, silent in found.items() if name not in KNOWN_SILENT for s in silent]
+    assert not new, "except Exception with no printed reason (requirements.md R10):\n" + "\n".join(new)
+    fixed = sorted(set(KNOWN_SILENT) - set(found))
+    assert not fixed, f"no longer silent, remove from KNOWN_SILENT: {fixed}"

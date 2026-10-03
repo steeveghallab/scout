@@ -16,7 +16,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
 | 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Done |  |
 | 3 | D37 | `tests/test_requirements.py`: Not checked | Done |  |
-| 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
+| 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Done |  |
 | 5 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
 | 6 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
 | 7 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
