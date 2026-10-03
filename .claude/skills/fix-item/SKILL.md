@@ -8,13 +8,15 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
 
 ## Read only this
 
-1. The item's line: `grep -n "| $ARGUMENTS |" docs/backlog*.md` (the Issue column holds the ID).
-   For a subtask (`S4.B3`) also the group lines at the top of its section.
-2. The line of each item in its **Depends on** cell (same grep, one per ID).
-3. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
-4. For a line of `backlog.md`: the section of `docs/requirements.md` its Requirement cell names,
+1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
+   the ID), and its backlog file: `grep -l "| $ARGUMENTS |" docs/backlog*.md`.
+   For a subtask (`S4.B3`) also the group lines at the top of its section in `docs/backlog/index.md`.
+2. The item's line: `docs/backlog/$ARGUMENTS.md`.
+3. The index line of each item in its **Depends on** cell (same grep, one per ID).
+4. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
+5. For a line of `backlog.md`: the section of `docs/requirements.md` its Requirement cell names,
    the section "Requirements for every plugin" of `docs/requirements.md`, and `docs/architecture.md`.
-5. `.claude/rules/testing.md`.
+6. `.claude/rules/testing.md`.
 
 ## Steps
 
@@ -30,9 +32,9 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    "after" matching Expected behavior. `pytest tests/` passes after any code change.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
-7. Set the line's **Unit test** cell to the test's name (or `—`) and **Status** to `Done`; run
-   `python scripts/make_backlog_html.py <name>` (`<name>` = the line's file without `.md`,
-   e.g. `backlog-docs`).
+7. In the line's backlog file, set its **Unit test** cell to the test's name (or `—`) and **Status**
+   to `Done`; run `python scripts/split_backlog.py`, then `python scripts/make_backlog_html.py <name>`
+   (`<name>` = the backlog file without `.md`, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
    commit message: the same facts, no history; commit only when the user asks.

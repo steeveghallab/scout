@@ -83,29 +83,40 @@ def _backlog_ids(path):
 
 
 def _grep(command):
-    """Run `grep -n "<text>" <files>` in Python: the same output on Windows, which has no grep."""
+    """Run `grep -n|-l "<text>" <files>` in Python: the same output on Windows, which has no grep."""
     args = shlex.split(command)
-    assert args[:2] == ["grep", "-n"] and len(args) == 4, f"unexpected grep command: {command}"
+    assert args[0] == "grep" and args[1] in ("-n", "-l") and len(args) == 4, f"unexpected grep command: {command}"
     text, files = args[2], args[3]
-    return "".join(f"{path.relative_to(ROOT).as_posix()}:{n}:{line}\n"
-                   for path in sorted(ROOT.glob(files))
-                   for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if text in line)
+    hits = [(path.relative_to(ROOT).as_posix(), n, line)
+            for path in sorted(ROOT.glob(files))
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if text in line]
+    if args[1] == "-l":
+        return "".join(f"{path}\n" for path in dict.fromkeys(path for path, _, _ in hits))
+    return "".join(f"{path}:{n}:{line}\n" for path, n, line in hits)
 
 
 def test_fix_item_reads_all_backlogs():
-    """/fix-item finds every line of every docs/backlog*.md; no guidance names only docs/backlog.md."""
+    """/fix-item finds, for every line of every docs/backlog*.md, its index line, its item file and its
+    backlog file; no guidance names only docs/backlog.md."""
     skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
-    grep = re.search(r"`(grep [^`]*\$ARGUMENTS[^`]*)`", skill)
-    assert grep, "no grep command with $ARGUMENTS in the skill"
+    greps = re.findall(r"`(grep [^`]*\$ARGUMENTS[^`]*)`", skill)
+    index = next((g for g in greps if g.startswith("grep -n") and g.endswith("docs/backlog/index.md")), None)
+    source = next((g for g in greps if g.startswith("grep -l") and g.endswith("docs/backlog*.md")), None)
+    assert index, "no grep -n of docs/backlog/index.md with $ARGUMENTS in the skill"
+    assert source, "no grep -l of docs/backlog*.md with $ARGUMENTS in the skill"
+    assert "`docs/backlog/$ARGUMENTS.md`" in skill, "the skill does not read the item file"
     backlogs = sorted((ROOT / "docs").glob("backlog*.md"))
     assert len(backlogs) >= 2
     for backlog in backlogs:
         ids = _backlog_ids(backlog)
         assert ids, f"no lines in {backlog.name}"
         for issue in ids:
-            out = _grep(grep.group(1).replace("$ARGUMENTS", issue))
-            assert f"docs/{backlog.name}:" in out and f"| {issue} |" in out, \
-                f"/fix-item {issue} does not find its line in {backlog.name}"
+            out = _grep(index.replace("$ARGUMENTS", issue))
+            assert re.search(rf"^docs/backlog/index\.md:\d+:\| [^|]+ \| {re.escape(issue)} \|", out, re.M), \
+                f"/fix-item {issue} does not find its index line"
+            assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
+            assert f"docs/{backlog.name}\n" in _grep(source.replace("$ARGUMENTS", issue)), \
+                f"/fix-item {issue} does not find its backlog file {backlog.name}"
     # The view is rebuilt for the item's own backlog file
     assert re.search(r"make_backlog_html\.py <name>", skill), "the skill rebuilds only docs/backlog.html"
     guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *sorted((ROOT / ".claude").rglob("*.md"))]
