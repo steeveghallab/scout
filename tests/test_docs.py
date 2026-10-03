@@ -88,3 +88,24 @@ def test_live_test_profile():
         if re.search(r"[Pp]rofiles? \*\*\w+\*\*", cells[col]):
             wrong.append(f"{cells[1]}: {cells[col][:60]}")
     assert not wrong, f"{len(wrong)} live tests name a profile: {wrong[:5]}"
+
+
+def test_backlog_lines_name_their_requirement():
+    """Every backlog.md line names the requirements.md section or architecture.md it comes from,
+    and /fix-item reads it."""
+    req = (ROOT / "docs" / "requirements.md").read_text(encoding="utf-8")
+    sections = set(re.findall(r"^### (R\d+) ", req, re.M)) | {f"§{n}" for n in re.findall(r"^## (\d+)\. ", req, re.M)}
+    text = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
+    template = next(line for line in text.splitlines() if line.startswith("| **Requirement** |"))
+    assert "requirements.md" in template and "architecture.md" in template, "the template does not ask for the section"
+    wrong = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 11 or cells[1] == "Issue" or cells[0].startswith("---"):
+            continue
+        named = re.findall(r"\bR\d+\b|§\d+", cells[3])
+        if not (named or "architecture.md" in cells[3]) or any(s not in sections for s in named):
+            wrong.append(f"{cells[1]}: {cells[3][:60]}")
+    assert not wrong, f"{len(wrong)} lines name no existing section: {wrong}"
+    skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
+    assert "docs/requirements.md" in skill and "docs/architecture.md" in skill, "/fix-item does not read the rule"
