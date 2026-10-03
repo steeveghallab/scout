@@ -1,0 +1,77 @@
+"""Tests that read the plugin code for rules of docs/requirements.md."""
+import ast
+from pathlib import Path
+
+ROOT = Path(__file__).parent.parent
+PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
+
+# R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed.
+KNOWN_TRIMS = {
+    "fourday_week.py": "record is 9 fields built from the API job; the rest of the JSON is lost",
+    "paradigma_digital.py": "record copies 5 fields of the page's JobPosting data",
+    "wellfound.py": "record drops the __typename key",
+}
+
+
+def _key_read(node):
+    """(variable, key) when node is var.get("key", ...) or var["key"], else None."""
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get"
+            and isinstance(node.func.value, ast.Name) and node.args and isinstance(node.args[0], ast.Constant)):
+        return node.func.value.id, node.args[0].value
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and isinstance(node.slice, ast.Constant):
+        return node.value.id, node.slice.value
+    return None
+
+
+def _raw_exprs(tree):
+    """What becomes raw_data: the value of each "raw_data" key and each dict a plugin appends as a record."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if isinstance(key, ast.Constant) and key.value == "raw_data":
+                    yield value
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "append"
+                and node.args and isinstance(node.args[0], (ast.Dict, ast.DictComp))):
+            yield node.args[0]
+
+
+def _trims(source):
+    """Each trim of raw_data in a plugin's code: a slice, a dropped key, or keys copied from a fetched dict."""
+    found = []
+    for expr in _raw_exprs(ast.parse(source)):
+        renames = set()
+        for node in ast.walk(expr):
+            # {**{k: v for k, v in raw.items() if k != "_detail"}, "detail": ...} renames, it drops nothing
+            if isinstance(node, ast.Dict):
+                keys = {k.value for k in node.keys if isinstance(k, ast.Constant)}
+                for key, value in zip(node.keys, node.values):
+                    if key is None and isinstance(value, ast.DictComp):
+                        dropped = [c.comparators[0].value for c in value.generators[0].ifs
+                                   if isinstance(c, ast.Compare) and isinstance(c.comparators[0], ast.Constant)]
+                        if dropped and all(str(d).lstrip("_") in keys for d in dropped):
+                            renames.add(value)
+        for node in ast.walk(expr):
+            if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice) and (node.slice.lower or node.slice.upper):
+                found.append(f"{node.lineno}: slice {ast.unparse(node)}")
+            if isinstance(node, ast.DictComp) and any(g.ifs for g in node.generators) and node not in renames:
+                found.append(f"{node.lineno}: drops keys {ast.unparse(node)}")
+            if not isinstance(node, ast.Dict):
+                continue
+            copied = {}
+            for key, value in zip(node.keys, node.values):
+                read = _key_read(value)
+                if isinstance(key, ast.Constant) and read and read[1] == key.value:
+                    copied.setdefault(read[0], []).append(key.value)
+            for var, names in copied.items():
+                if len(names) >= 2:
+                    found.append(f"{node.lineno}: copies keys {', '.join(names)} from {var}")
+    return found
+
+
+def test_raw_data_not_trimmed():
+    found = {p.name: _trims(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {name: trims for name, trims in found.items() if trims}
+    new = [f"{name}:{t}" for name, trims in found.items() if name not in KNOWN_TRIMS for t in trims]
+    assert not new, "raw_data trimmed (requirements.md R13):\n" + "\n".join(new)
+    fixed = sorted(set(KNOWN_TRIMS) - set(found))
+    assert not fixed, f"no longer trim raw_data, remove from KNOWN_TRIMS: {fixed}"

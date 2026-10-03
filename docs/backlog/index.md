@@ -15,7 +15,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | # | ID | Title | Status | Depends on |
 | 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
 | 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Done |  |
-| 3 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
+| 3 | D37 | `tests/test_requirements.py`: Not checked | Done |  |
 | 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
 | 5 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
 | 6 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
@@ -30,60 +30,61 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 15 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
 | 16 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
 | 17 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test | Open |  |
+| 18 | D81 | `tests/test_requirements.py`, `docs/requirements.md`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Needs answer | D37 |
 
 ## Done
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| 18 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Done | D20 |
-| 19 | D16 | `scripts/make_backlog_html.py`, `scripts/split_backlog.py`: It reads `docs/backlog*.md` | Done | D14, D77 |
-| 20 | D79 | `.claude/skills/run-error/SKILL.md`: Step 7 gives a proposed fix in words; no backlog line | Done | D20 |
-| 20 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Done |  |
-| 21 | D20 | `.claude/skills/run-error/SKILL.md`: No skill; Claude reads everything | Done |  |
-| 22 | D15 | `.claude/skills/fix-item/SKILL.md`: It greps the 307 KB file | Done | D14, D77 |
-| 23 | D77 | `scripts/split_backlog.py`: It splits only `backlog.md`; `backlog-docs.md` and `backlog-tooling.md` stay single files | Done | D14 |
-| 24 | D14 | `docs/backlog/`: One 307 KB file | Done | D7–D13 |
-| 25 | D69 | `CLAUDE.md`: Rule 7 "After `git pull`, run `scripts/db_restore.py` first" repeats the `scripts/db_restore.py` docstring ("Run it after `git pull` brings a newer dump"); `scripts/daily.py` step 0 also restores it | Done |  |
-| 26 | D68 | `docs/requirements.md`: §4 "250 calls/day, 1,000/week, 2,500/month" repeats the `adzuna` comment of `config/settings.yaml` ("25/minute, 250/day, 1,000/week, 2,500/month") | Done |  |
-| 27 | D67 | `docs/backlog.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: `python scripts/make_backlog_html.py` is in the script's docstring, `fix-item` step 7, the `backlog.md` header ("After a change to this file: …") and the `backlog-docs.md` and `backlog-tooling.md` headers ("View: …") | Done |  |
-| 28 | D66 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`: `testing.md` 1 (unit test fails before the change, passes after) is repeated in `fix-item` step 3 "write it; it fails" and the `backlog.md` **Unit test** field "written first and failing until the fix" | Done |  |
-| 29 | D65 | `docs/backlog.md`: The **Status** field "`Done` only when the unit test (if any) passes and the live test matches" repeats `fix-item` step 6, where D51 keeps the definition | Done |  |
-| 30 | D56 | `CLAUDE.md`: Rule 7 "never `--force`" reads as if no one may use it, while `scripts/daily.py` and `scripts/db_dump.py` offer `db_dump.py --force` to the user as one of the two choices | Done |  |
-| 31 | D47 | `CLAUDE.md`, `docs/requirements.md`: The `CLAUDE.md` intro (`data/raw_jobs/<profile>/`, `data/scout.db`, `data/raw_companies/<profile>/`) and `requirements.md` §1 (daily file → master file → database → HTML viewer) both describe where the data goes | Done |  |
-| 32 | D48 | `CLAUDE.md`, `scripts/daily.py`, `README.md`: The "Daily command" line repeats the `scripts/daily.py` docstring (`python scripts/daily.py --profile SG [--no-commit] [--dry-run]`); "Where things are" already points to each script's docstring | Done |  |
-| 33 | D49 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Rule 1 "Propose the plan… and wait for a yes" is repeated in `fix-item` step 2 "then wait for the user's yes" | Done |  |
-| 34 | D64 | `.claude/skills/fix-item/SKILL.md`: For a `backlog.md` line, `fix-item` step 4 reads only the `requirements.md` section its Requirement cell names, or `architecture.md` | Done | D62 |
-| 35 | D62 | `CLAUDE.md`, `docs/requirements.md`, `docs/architecture.md`, `.claude/rules/testing.md`, `docs/backlog-docs.md`: Rules 9, 10, 11 and 16 are in `CLAUDE.md` | Done |  |
-| 36 | D58 | `CLAUDE.md`, `docs/requirements.md`: Rule 15 "One profile never touches another's data: its own folders, cache and database rows" is only in `CLAUDE.md`; R12 (Independent, safe to run in parallel) "no writes outside its own cache" does not say whose cache (plugin or profile) | Done | D44 |
-| 37 | D57 | `CLAUDE.md`, `docs/architecture.md`: Rule 13 "`date_posted` = the latest publication date seen | Done | D44 |
-| 38 | D76 | `docs/requirements.md`, `config/profiles.yaml`: R2 "Remote, hybrid and on-site jobs are always searched"; §2 "Never a filter: … a preferred work mode (no profile setting to refuse remote, hybrid or on-site)"; §3 "Remote → Kept"; the `profiles.yaml` comment "a job is kept only if remote or matching one of these" | Done |  |
-| 39 | D54 | `CLAUDE.md`, `docs/requirements.md`: Rule 14 "Cache only an OK response with ≥ 1 record" overlaps R10 (No silent failure) "A partial fetch is not cached as complete" | Done | D44 |
-| 40 | D63 | `README.md`, `config/settings.yaml`, `config/secrets.example.yaml`: 72 lines; the daily commands, single commands, two-laptop sync, API keys and troubleshooting repeat the scripts' docstrings, `secrets.example.yaml`, `.pre-commit-config.yaml`, `requirements.txt` and `src/config.py` | Done |  |
-| 41 | D53 | `CLAUDE.md`: Rule 12 "Never drop a job because of its title | Done | D44 |
-| 42 | D61 | `docs/requirements.md`: §2 "Never a filter" lists time zone; §3 has a row "Time-zone requirement ("US hours") — Ignored, kept" | Done |  |
-| 43 | D60 | `docs/requirements.md`: Section 1 summarises the sections below it: §1.1–1.3 repeat R1, R2, R4, R5; §1.4 repeats R7 ("one month back" also in §2); §1.5 repeats §3 and §2 "Never a filter" (also R4); §1.6 repeats R11; §1.7 repeats R5 and R10 | Done |  |
-| 44 | D59 | `docs/requirements.md`: §1.7 "Plugins are independent, so they can run in parallel" repeats R12 "Independent, safe to run in parallel" | Done |  |
-| 45 | D51 | `CLAUDE.md`, `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`: Rule 9 says "Done = its unit test passes and its live test matches"; `testing.md` 1 and 5 and `fix-item` step 5 say it again | Done |  |
-| 46 | D44 | `docs/backlog-docs.md`: Not chosen | Done |  |
-| 47 | D50 | `CLAUDE.md`: Rule 6 (two docs disagree → the user decides, then fix the doc) and rule 9 (each piece of information written once) are two rules about the same thing | Done |  |
-| 48 | D45 | `docs/backlog-docs.md`: Not chosen | Done |  |
-| 49 | D46 | `docs/architecture.md`, `docs/requirements.md`, `docs/backlog.md`: No architecture file | Done |  |
-| 50 | D8 | `docs/backlog.md`: S3, S6 contain "you choose" | Done |  |
-| 51 | D12 | `docs/backlog.md`: G01–G… table repeats the S lines; G04 names `config/CLAUDE.md` (gone) | Done |  |
-| 52 | D7 | `docs/backlog.md`: S rows say "Shared rule (common code…)"; L1 and L2 say "Limited source…" | Done |  |
-| 53 | D9 | `docs/backlog.md`: "Today" cells hold `:54-56`, stale after any edit | Done |  |
-| 54 | D11 | `docs/backlog.md`: S4 subtasks sit inside Phase 1 but say "start after phase 1" | Done |  |
-| 55 | D13 | `docs/backlog.md`: "Still UNKNOWN" is a 3-column list | Done |  |
-| 56 | D3 | `.claude/skills/fix-item/SKILL.md`: It looks only in `docs/backlog.md`; `/fix-item D1` finds nothing | Done |  |
-| 57 | D5 | `CLAUDE.md`, `docs/requirements.md`: CLAUDE.md: "the user filters jobs themselves"; requirements §3: jobs are dropped by place, work mode, language | Done |  |
-| 58 | D6 | `.claude/rules/testing.md`, `docs/backlog.md`: `testing.md`: `SG_test`; phase 4 rows: `SG` | Done |  |
-| 59 | D10 | `docs/backlog.md`: S7 names `timeouts.api_seconds`; code and `config.example.yaml` use `network.timeout_api` | Done |  |
-| 60 | D55 | `CLAUDE.md`, `docs/requirements.md`: Rule 16 "print it clearly and continue" repeats R10 "prints a clear line and ends `ERR` / `SUSPECT`" | Replaced by D62 |  |
-| 61 | D52 | `CLAUDE.md`: Rule 10 "A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`" repeats the "Where things are" rows for `config/settings.yaml` and `config/secrets.yaml` | Replaced by D62 |  |
-| 62 | D24 | `docs/requirements.md`: R11 (shared rate-limit list) and R13 read as existing | Replaced by D46 |  |
-| 63 | D42 | `CLAUDE.md`, `.claude/rules/testing.md`: 42 written rules (16 `CLAUDE.md`, 9 `testing.md`, 15 `requirements.md`); the checked ones are also in prose | Not needed: D62 moves the checked rules out of `CLAUDE.md` | D30–D41, D22, D23 |
-| 64 | D26 | `CLAUDE.md`: Not checked | Not needed: no test for a doc file |  |
-| 65 | D25 | `CLAUDE.md`: 2.8 KB, no limit | Not needed: no test for a doc file |  |
+| 19 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Done | D20 |
+| 20 | D16 | `scripts/make_backlog_html.py`, `scripts/split_backlog.py`: It reads `docs/backlog*.md` | Done | D14, D77 |
+| 21 | D79 | `.claude/skills/run-error/SKILL.md`: Step 7 gives a proposed fix in words; no backlog line | Done | D20 |
+| 21 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Done |  |
+| 22 | D20 | `.claude/skills/run-error/SKILL.md`: No skill; Claude reads everything | Done |  |
+| 23 | D15 | `.claude/skills/fix-item/SKILL.md`: It greps the 307 KB file | Done | D14, D77 |
+| 24 | D77 | `scripts/split_backlog.py`: It splits only `backlog.md`; `backlog-docs.md` and `backlog-tooling.md` stay single files | Done | D14 |
+| 25 | D14 | `docs/backlog/`: One 307 KB file | Done | D7–D13 |
+| 26 | D69 | `CLAUDE.md`: Rule 7 "After `git pull`, run `scripts/db_restore.py` first" repeats the `scripts/db_restore.py` docstring ("Run it after `git pull` brings a newer dump"); `scripts/daily.py` step 0 also restores it | Done |  |
+| 27 | D68 | `docs/requirements.md`: §4 "250 calls/day, 1,000/week, 2,500/month" repeats the `adzuna` comment of `config/settings.yaml` ("25/minute, 250/day, 1,000/week, 2,500/month") | Done |  |
+| 28 | D67 | `docs/backlog.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: `python scripts/make_backlog_html.py` is in the script's docstring, `fix-item` step 7, the `backlog.md` header ("After a change to this file: …") and the `backlog-docs.md` and `backlog-tooling.md` headers ("View: …") | Done |  |
+| 29 | D66 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`: `testing.md` 1 (unit test fails before the change, passes after) is repeated in `fix-item` step 3 "write it; it fails" and the `backlog.md` **Unit test** field "written first and failing until the fix" | Done |  |
+| 30 | D65 | `docs/backlog.md`: The **Status** field "`Done` only when the unit test (if any) passes and the live test matches" repeats `fix-item` step 6, where D51 keeps the definition | Done |  |
+| 31 | D56 | `CLAUDE.md`: Rule 7 "never `--force`" reads as if no one may use it, while `scripts/daily.py` and `scripts/db_dump.py` offer `db_dump.py --force` to the user as one of the two choices | Done |  |
+| 32 | D47 | `CLAUDE.md`, `docs/requirements.md`: The `CLAUDE.md` intro (`data/raw_jobs/<profile>/`, `data/scout.db`, `data/raw_companies/<profile>/`) and `requirements.md` §1 (daily file → master file → database → HTML viewer) both describe where the data goes | Done |  |
+| 33 | D48 | `CLAUDE.md`, `scripts/daily.py`, `README.md`: The "Daily command" line repeats the `scripts/daily.py` docstring (`python scripts/daily.py --profile SG [--no-commit] [--dry-run]`); "Where things are" already points to each script's docstring | Done |  |
+| 34 | D49 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Rule 1 "Propose the plan… and wait for a yes" is repeated in `fix-item` step 2 "then wait for the user's yes" | Done |  |
+| 35 | D64 | `.claude/skills/fix-item/SKILL.md`: For a `backlog.md` line, `fix-item` step 4 reads only the `requirements.md` section its Requirement cell names, or `architecture.md` | Done | D62 |
+| 36 | D62 | `CLAUDE.md`, `docs/requirements.md`, `docs/architecture.md`, `.claude/rules/testing.md`, `docs/backlog-docs.md`: Rules 9, 10, 11 and 16 are in `CLAUDE.md` | Done |  |
+| 37 | D58 | `CLAUDE.md`, `docs/requirements.md`: Rule 15 "One profile never touches another's data: its own folders, cache and database rows" is only in `CLAUDE.md`; R12 (Independent, safe to run in parallel) "no writes outside its own cache" does not say whose cache (plugin or profile) | Done | D44 |
+| 38 | D57 | `CLAUDE.md`, `docs/architecture.md`: Rule 13 "`date_posted` = the latest publication date seen | Done | D44 |
+| 39 | D76 | `docs/requirements.md`, `config/profiles.yaml`: R2 "Remote, hybrid and on-site jobs are always searched"; §2 "Never a filter: … a preferred work mode (no profile setting to refuse remote, hybrid or on-site)"; §3 "Remote → Kept"; the `profiles.yaml` comment "a job is kept only if remote or matching one of these" | Done |  |
+| 40 | D54 | `CLAUDE.md`, `docs/requirements.md`: Rule 14 "Cache only an OK response with ≥ 1 record" overlaps R10 (No silent failure) "A partial fetch is not cached as complete" | Done | D44 |
+| 41 | D63 | `README.md`, `config/settings.yaml`, `config/secrets.example.yaml`: 72 lines; the daily commands, single commands, two-laptop sync, API keys and troubleshooting repeat the scripts' docstrings, `secrets.example.yaml`, `.pre-commit-config.yaml`, `requirements.txt` and `src/config.py` | Done |  |
+| 42 | D53 | `CLAUDE.md`: Rule 12 "Never drop a job because of its title | Done | D44 |
+| 43 | D61 | `docs/requirements.md`: §2 "Never a filter" lists time zone; §3 has a row "Time-zone requirement ("US hours") — Ignored, kept" | Done |  |
+| 44 | D60 | `docs/requirements.md`: Section 1 summarises the sections below it: §1.1–1.3 repeat R1, R2, R4, R5; §1.4 repeats R7 ("one month back" also in §2); §1.5 repeats §3 and §2 "Never a filter" (also R4); §1.6 repeats R11; §1.7 repeats R5 and R10 | Done |  |
+| 45 | D59 | `docs/requirements.md`: §1.7 "Plugins are independent, so they can run in parallel" repeats R12 "Independent, safe to run in parallel" | Done |  |
+| 46 | D51 | `CLAUDE.md`, `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`: Rule 9 says "Done = its unit test passes and its live test matches"; `testing.md` 1 and 5 and `fix-item` step 5 say it again | Done |  |
+| 47 | D44 | `docs/backlog-docs.md`: Not chosen | Done |  |
+| 48 | D50 | `CLAUDE.md`: Rule 6 (two docs disagree → the user decides, then fix the doc) and rule 9 (each piece of information written once) are two rules about the same thing | Done |  |
+| 49 | D45 | `docs/backlog-docs.md`: Not chosen | Done |  |
+| 50 | D46 | `docs/architecture.md`, `docs/requirements.md`, `docs/backlog.md`: No architecture file | Done |  |
+| 51 | D8 | `docs/backlog.md`: S3, S6 contain "you choose" | Done |  |
+| 52 | D12 | `docs/backlog.md`: G01–G… table repeats the S lines; G04 names `config/CLAUDE.md` (gone) | Done |  |
+| 53 | D7 | `docs/backlog.md`: S rows say "Shared rule (common code…)"; L1 and L2 say "Limited source…" | Done |  |
+| 54 | D9 | `docs/backlog.md`: "Today" cells hold `:54-56`, stale after any edit | Done |  |
+| 55 | D11 | `docs/backlog.md`: S4 subtasks sit inside Phase 1 but say "start after phase 1" | Done |  |
+| 56 | D13 | `docs/backlog.md`: "Still UNKNOWN" is a 3-column list | Done |  |
+| 57 | D3 | `.claude/skills/fix-item/SKILL.md`: It looks only in `docs/backlog.md`; `/fix-item D1` finds nothing | Done |  |
+| 58 | D5 | `CLAUDE.md`, `docs/requirements.md`: CLAUDE.md: "the user filters jobs themselves"; requirements §3: jobs are dropped by place, work mode, language | Done |  |
+| 59 | D6 | `.claude/rules/testing.md`, `docs/backlog.md`: `testing.md`: `SG_test`; phase 4 rows: `SG` | Done |  |
+| 60 | D10 | `docs/backlog.md`: S7 names `timeouts.api_seconds`; code and `config.example.yaml` use `network.timeout_api` | Done |  |
+| 61 | D55 | `CLAUDE.md`, `docs/requirements.md`: Rule 16 "print it clearly and continue" repeats R10 "prints a clear line and ends `ERR` / `SUSPECT`" | Replaced by D62 |  |
+| 62 | D52 | `CLAUDE.md`: Rule 10 "A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`" repeats the "Where things are" rows for `config/settings.yaml` and `config/secrets.yaml` | Replaced by D62 |  |
+| 63 | D24 | `docs/requirements.md`: R11 (shared rate-limit list) and R13 read as existing | Replaced by D46 |  |
+| 64 | D42 | `CLAUDE.md`, `.claude/rules/testing.md`: 42 written rules (16 `CLAUDE.md`, 9 `testing.md`, 15 `requirements.md`); the checked ones are also in prose | Not needed: D62 moves the checked rules out of `CLAUDE.md` | D30–D41, D22, D23 |
+| 65 | D26 | `CLAUDE.md`: Not checked | Not needed: no test for a doc file |  |
+| 66 | D25 | `CLAUDE.md`: 2.8 KB, no limit | Not needed: no test for a doc file |  |
 <!-- backlog-tooling -->
 # Backlog — tooling (git checks, Claude hooks and permissions, code checks, backlog viewer)
 
