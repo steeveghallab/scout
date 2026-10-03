@@ -15,7 +15,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Setting | What it says |
 |---|---|
 | **Keywords** | The jobs to search for |
-| **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives |
+| **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives. `Remote` when the person takes remote jobs: every profile has it unless the person refuses them |
 | **Languages** | The posting languages the person reads |
 
 - **Country of residence** is worked out from the locations (Barcelona → Spain). The run prints it
@@ -24,8 +24,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 - **Regions** containing that country (Spain → EU, Europe, EMEA, Schengen) come from one general
   table in the code, the same for every profile.
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
-  freelance, internship), job title, seniority, a preferred work mode (no profile
-  setting to refuse remote, hybrid or on-site).
+  freelance, internship), job title, seniority, hybrid or on-site work (no profile setting to
+  refuse them).
 - **First-run depth:** the person is asked when the profile is created whether to go further back
   than R7's default.
 
@@ -35,7 +35,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 
 | Case | Result |
 |---|---|
-| Remote | Kept (then the country and language rows below) |
+| Remote, the profile's locations include `Remote` | Kept (then the country and language rows below) |
+| Remote, the profile's locations do not include `Remote` | Dropped |
 | On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities | Kept |
 | On-site or hybrid farther away | Dropped |
 | Remote, open to the profile's country or a region containing it ("EU only", "EMEA") | Kept |
@@ -77,8 +78,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 ### R2 — Locations and remote: all of them, from the profile
 
 - Every city and nearby place of the profile is searched on each site that filters by place.
-- Remote, hybrid and on-site jobs are always searched: remote anywhere, hybrid and on-site in the
-  profile's places.
+- Hybrid and on-site jobs are always searched in the profile's places; remote jobs anywhere when the
+  profile's locations include `Remote`.
 - Fail: only the first city searched; remote-only on a site that also lists jobs in the profile's
   places; a city-only filter that misses remote jobs
   listed under another city; a city, country, board, province, locale or remote filter written in the

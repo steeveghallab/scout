@@ -9,7 +9,7 @@ with no shared helper yet is a backlog line.
 
 | Need | Shared helper |
 |---|---|
-| Keep filter | `BaseSource._matches_profile` (`base.py`); hybrid and nearby places: `keep_hybrid`, `nearby_places`, `names_place` (`work_mode.py`) |
+| Keep filter | `BaseSource._matches_profile` (`base.py`); remote wanted: `wants_remote`; hybrid and nearby places: `keep_hybrid`, `nearby_places`, `names_place` (`work_mode.py`) |
 | Work mode (remote, hybrid) | `work_mode()` (`work_mode.py`) |
 | Dates of a job | `relative_date`, `date_value`, `page_posted_date` (`dates.py`) |
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |

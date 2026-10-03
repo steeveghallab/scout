@@ -9,7 +9,7 @@ from pathlib import Path
 
 from discovery.dates import page_description, page_posted_date
 from discovery.language import detect_language
-from discovery.work_mode import names_place, nearby_places
+from discovery.work_mode import names_place, nearby_places, wants_remote
 
 
 def profile_slug(name: str) -> str:
@@ -462,9 +462,10 @@ class BaseSource(ABC):
         return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Keep filter: keep if remote=True OR location matches a profile `locations` entry OR names
-        one of its `nearby_locations` (on-site or hybrid, e.g. Sabadell for a Barcelona search)."""
-        if normalized.get("remote"):
+        """Keep filter: keep if remote=True and the profile's `locations` include "Remote", OR location
+        matches a profile `locations` entry OR names one of its `nearby_locations` (on-site or hybrid,
+        e.g. Sabadell for a Barcelona search)."""
+        if normalized.get("remote") and wants_remote(profile):
             return True
         location = (normalized.get("location") or "").lower()
         for loc in profile.get("locations", []):

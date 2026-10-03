@@ -67,9 +67,22 @@ def test_detect_language_too_little_text(source):
     assert source._detect_language("Product Manager") is None   # a title alone: no guess
 
 
-def test_matches_profile_remote_always_kept(source):
-    normalized = {"remote": True, "location": "Anywhere"}
-    assert source._matches_profile(normalized, {"locations": ["Barcelona"]}) is True
+@pytest.mark.parametrize("locations, location, expected", [
+    (["Barcelona", "Remote"], "Anywhere", True),        # the profile takes remote jobs
+    (["Barcelona", "remote"], "Anywhere", True),        # case ignored
+    (["Barcelona"], "Anywhere", False),                 # no "Remote": remote jobs dropped
+    (["Barcelona"], "Barcelona or Remote", True),       # still in one of the profile's cities
+])
+def test_remote_needs_profile_remote(source, locations, location, expected):
+    assert source._matches_profile({"remote": True, "location": location}, {"locations": locations}) is expected
+
+
+def test_remote_needs_profile_remote_in_a_plugin_filter():
+    """A plugin filter that also keeps hybrid jobs drops a remote job too when the profile has no "Remote"."""
+    from discovery.sources.passive.tecnoempleo import TecnoempleoSource
+    job = {"remote": True, "location": "Madrid", "tags": ["remote"]}
+    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona"]}) is False
+    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona", "Remote"]}) is True
 
 
 def test_matches_profile_location_match(source):

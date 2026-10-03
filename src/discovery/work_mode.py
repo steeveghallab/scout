@@ -63,6 +63,11 @@ def nearby_places(profile: dict | None) -> list[str]:
     return [p.strip() for p in ((profile or {}).get("nearby_locations") or []) if p and p.strip()]
 
 
+def wants_remote(profile: dict | None) -> bool:
+    """True when the profile's `locations` include "Remote" (case ignored)."""
+    return any(str(loc).strip().lower() == "remote" for loc in ((profile or {}).get("locations") or []))
+
+
 def names_place(location: str | None, places: list[str]) -> bool:
     """True when the location names one of the places (whole words, case and accents ignored):
     "Cornellà de Llobregat, CT, ES" names "Cornella"; "Gavàlia" does not name "Gavà"."""

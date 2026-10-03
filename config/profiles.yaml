@@ -29,7 +29,7 @@ profiles:
       - en
       - fr
       - es
-    locations:                 # On-site city and/or "Remote" — a job is kept only if remote or matching one of these
+    locations:                 # On-site cities, and "Remote" to get remote jobs
       - Barcelona              # On-site
       - Remote                 # Fully remote — any country, no restriction
     salary_min_employee: 50000      # EUR/year. Not used yet: no job is dropped or marked for salary
@@ -135,6 +135,11 @@ profiles:
     locations:
       - Barcelona
       - Remote
+    nearby_locations:          # Barcelona and 3 nearby towns, for live tests that need nearby places
+      - Barcelona
+      - Sabadell
+      - Terrassa
+      - Mataró
     salary_min_employee: 50000
     salary_min_independent: 70000
     salary_currency: EUR

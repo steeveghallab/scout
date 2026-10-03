@@ -1,11 +1,16 @@
-"""Jobfluent — Barcelona-focused job board.
+"""Jobfluent — Spanish startup job board. Its only lists (home page, Site Directory) are Barcelona,
+Madrid, Valencia (`/jobs-<city>`) and Remote (`/jobs-remote`). It has no list per town: a place it
+does not know shows the Barcelona list, and the page heading ("Startup jobs in <place>") names the
+list shown. A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
+(`/jobs/product-owner-ux-madrid-2694a2`). A job of a city list that can be done remotely is also in
+the Remote list.
 
-Server-rendered list, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
+Server-rendered lists, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
 empty. Job title links are <h3 class="offer-title"><a> with text "Title at Company".
 Only the newer jobs show "added N days ago" on their card; every job page carries its own date as
 `<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no date
 yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused.
-All jobs are Barcelona-based (may include remote options). posting_language = "es".
+posting_language = "es".
 """
 
 import re
@@ -16,6 +21,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import relative_date
+from discovery.work_mode import _fold, wants_remote
 
 SOURCE_NAME = "jobfluent"
 SOURCE_TIER = "best_effort"
@@ -23,7 +29,8 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.jobfluent.com"
-_JOBS_URL = "https://www.jobfluent.com/jobs-barcelona"
+_HEADING_RE = re.compile(r"jobs in (.+)", re.I)
+_LINK_CITY_RE = re.compile(r"-([a-z]+)-[0-9a-f]{6}$")
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -99,6 +106,29 @@ def _parse_page(html: str) -> list[dict]:
     return records
 
 
+def _list_places(profile: dict) -> list[str]:
+    """The profile's cities, then Remote when the profile's locations include it."""
+    cities = [loc for loc in (profile.get("locations") or []) if loc.strip().lower() != "remote"]
+    return [*cities, "Remote"] if wants_remote(profile) else cities
+
+
+def _city_from_link(slug: str) -> str | None:
+    """The job's city, the last word of its link: "product-owner-ux-madrid-2694a2" → "Madrid"."""
+    m = _LINK_CITY_RE.search(slug)
+    return m.group(1).capitalize() if m else None
+
+
+def _list_url(place: str) -> str:
+    return f"{_BASE_URL}/jobs-{'-'.join(_fold(place).split())}"
+
+
+def _shown_place(html: str) -> str | None:
+    """The place whose list the page shows, from its heading "Startup jobs in <place>"."""
+    h1 = BeautifulSoup(html, "lxml").find("h1")
+    m = _HEADING_RE.search(h1.get_text(" ", strip=True)) if h1 else None
+    return m.group(1).strip() if m else None
+
+
 class JobfluentSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -108,26 +138,42 @@ class JobfluentSource(BaseSource):
 
         delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
-        seen: set[str] = set()
-        for page in range(1, self.max_pages + 1):
-            if page > 1:
-                time.sleep(delay)
-            try:
-                resp = requests.get(_JOBS_URL, params={"page": page}, headers=_HEADERS,
-                                    timeout=self.timeout_scraper)
-                resp.raise_for_status()
-            except requests.RequestException as exc:
-                print(f"  WARN [jobfluent] page {page}: {exc} — keeping the {len(records)} jobs of "
-                      f"the earlier pages, not cached")
-                return records
-            new = [r for r in _parse_page(resp.text) if r["external_id"] not in seen]
-            if not new:
-                break
-            seen.update(r["external_id"] for r in new)
-            records.extend(new)
-        else:
-            print(f"  WARN [jobfluent]: stopped at the page ceiling "
-                  f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
+        by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
+        requested = False
+        for place in _list_places(profile):
+            in_list: set[str] = set()
+            for page in range(1, self.max_pages + 1):
+                if requested:
+                    time.sleep(delay)
+                requested = True
+                try:
+                    resp = requests.get(_list_url(place), params={"page": page}, headers=_HEADERS,
+                                        timeout=self.timeout_scraper)
+                    resp.raise_for_status()
+                except requests.RequestException as exc:
+                    print(f"  WARN [jobfluent] {place} page {page}: {exc} — keeping the {len(records)} jobs "
+                          f"of the earlier pages, not cached")
+                    return records
+                if page == 1:
+                    shown = _shown_place(resp.text)
+                    if shown and _fold(shown) != _fold(place):
+                        print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
+                              f"{place} skipped")
+                        break
+                new = [r for r in _parse_page(resp.text) if r["external_id"] not in in_list]
+                if not new:
+                    break
+                in_list.update(r["external_id"] for r in new)
+                for r in new:
+                    if r["external_id"] in by_id:
+                        by_id[r["external_id"]]["lists"].append(place)
+                    else:
+                        r["lists"] = [place]
+                        by_id[r["external_id"]] = r
+                        records.append(r)
+            else:
+                print(f"  WARN [jobfluent] {place}: stopped at the page ceiling "
+                      f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
 
         self._save_cache(records)
         return records
@@ -139,6 +185,8 @@ class JobfluentSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
+        in_lists = raw.get("lists") or []
+        city = next((p for p in in_lists if p != "Remote"), None) or _city_from_link(raw.get("external_id", ""))
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -146,8 +194,8 @@ class JobfluentSource(BaseSource):
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
             "url": url,
-            "location": "Barcelona",
-            "remote": False,
+            "location": city or "",
+            "remote": "Remote" in in_lists,
             "salary_min": raw.get("salary_min"),
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency"),

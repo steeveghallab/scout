@@ -1,0 +1,109 @@
+import sys
+from pathlib import Path
+
+import requests
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import discovery.sources.passive.jobfluent as jf  # noqa: E402
+from discovery.sources.passive.jobfluent import JobfluentSource  # noqa: E402
+
+# The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
+SITE_LISTS = {"/jobs-barcelona": "Barcelona", "/jobs-madrid": "Madrid", "/jobs-remote": "Remote"}
+
+
+class Resp:
+    def __init__(self, text):
+        self.status_code, self.text = 200, text
+
+    def raise_for_status(self):
+        pass
+
+
+def site(monkeypatch):
+    """Fake Jobfluent: two jobs on page 1 of each list, page 2 empty. Returns the requested paths."""
+    calls = []
+
+    def fake_get(url, params=None, headers=None, timeout=None):
+        path = url.split("jobfluent.com")[-1]
+        calls.append(path)
+        place = SITE_LISTS.get(path, "Barcelona")
+        cards = "" if params["page"] > 1 else "".join(
+            f'<div><h3 class="offer-title"><a href="/jobs/{place.lower()}-{n}">Job {n} at Co</a></h3></div>'
+            for n in (1, 2))
+        return Resp(f"<h1>Startup jobs in {place}</h1>{cards}")
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(jf.time, "sleep", lambda s: None)
+    return calls
+
+
+def make(tmp_path):
+    return JobfluentSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}})
+
+
+def lists(calls):
+    return list(dict.fromkeys(calls))
+
+
+def ids(records):
+    return {r["external_id"] for r in records}
+
+
+def test_reads_each_profile_city_and_the_remote_list(tmp_path, monkeypatch):
+    calls = site(monkeypatch)
+    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"], "nearby_locations": ["Sabadell", "Terrassa"]})
+    assert lists(calls) == ["/jobs-barcelona", "/jobs-remote"]   # nearby towns show the Barcelona list
+    assert ids(recs) == {"barcelona-1", "barcelona-2", "remote-1", "remote-2"}
+
+
+def test_the_remote_list_is_read_only_when_the_profile_has_remote(tmp_path, monkeypatch):
+    calls = site(monkeypatch)
+    make(tmp_path).fetch({"locations": ["Madrid"]})
+    assert lists(calls) == ["/jobs-madrid"]
+
+
+def test_a_place_the_site_does_not_have_is_skipped_and_said(tmp_path, monkeypatch, capsys):
+    site(monkeypatch)
+    recs = make(tmp_path).fetch({"locations": ["Lyon", "Remote"]})
+    assert ids(recs) == {"remote-1", "remote-2"}
+    assert "Lyon" in capsys.readouterr().out
+
+
+def test_no_place_is_written_in_the_code():
+    assert "jobs-barcelona" not in Path(jf.__file__).read_text(encoding="utf-8")
+
+
+def test_a_job_in_both_lists_names_both(tmp_path, monkeypatch):
+    calls = site(monkeypatch)
+    real_get = requests.get
+
+    def get(url, params=None, **kw):   # the Remote list also shows barcelona-1 ("Barcelona or Remote")
+        resp = real_get(url, params=params, **kw)
+        if url.endswith("/jobs-remote") and params["page"] == 1:
+            resp.text += '<div><h3 class="offer-title"><a href="/jobs/barcelona-1">Job 1 at Co</a></h3></div>'
+        return resp
+
+    monkeypatch.setattr(requests, "get", get)
+    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Barcelona", "Remote"]]
+
+
+def labelled(tmp_path, monkeypatch, slug, in_lists):
+    src = make(tmp_path)
+    monkeypatch.setattr(src, "_fetch_description", lambda url: None)
+    job = src.normalize({"external_id": slug, "title": "Product Owner UX", "url": "https://www.jobfluent.com/jobs/" + slug,
+                         "lists": in_lists})
+    return job["remote"], job["location"]
+
+
+def test_a_job_of_the_remote_list_is_remote_in_its_own_city(tmp_path, monkeypatch):
+    assert labelled(tmp_path, monkeypatch, "product-owner-ux-madrid-2694a2", ["Remote"]) == (True, "Madrid")
+
+
+def test_a_job_in_a_city_list_and_the_remote_list_is_remote(tmp_path, monkeypatch):
+    assert labelled(tmp_path, monkeypatch, "sr-engineer-barcelona-1a2b3c", ["Barcelona", "Remote"]) == (True, "Barcelona")
+
+
+def test_a_job_only_in_a_city_list_is_on_site_there(tmp_path, monkeypatch):
+    assert labelled(tmp_path, monkeypatch, "kotlin-developer-barcelona-1faa19", ["Barcelona"]) == (False, "Barcelona")
