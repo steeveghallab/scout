@@ -28,7 +28,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 13 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Open |  |
 | 14 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
 | 15 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
-| 16 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test | Open |  |
+| 16 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Open |  |
 | 17 | D81 | `tests/test_requirements.py`, `docs/requirements.md`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Needs answer | D37 |
 | 18 | D82 | `tests/test_requirements.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Open |  |
 
