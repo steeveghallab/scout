@@ -29,7 +29,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change.
 6. Test. `Done` = the tests the line names pass: the unit test, and the live test run again, its
-   "after" matching Expected behavior. `pytest tests/` passes after any code change.
+   "after" matching Expected behavior.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
 7. In the line's backlog file, set its **Unit test** cell to the test's name (or `—`) and **Status**
@@ -38,3 +38,4 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
    commit message: the same facts, no history; commit only when the user asks.
+9. End the report, and each message after it, with: next: `/clear`.

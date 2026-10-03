@@ -5,7 +5,7 @@ by tests. Three layers: **CLAUDE.md** (read on every message: short), **skills a
 one kind of task), **docs** (read only when a skill points to them).
 
 Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section. Every unit test is in
-`tests/test_docs.py`. One line per session, then `/clear`.
+`tests/test_docs.py`.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
 
@@ -13,29 +13,29 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 | 1 | D16 | `scripts/make_backlog_html.py`: It reads `docs/backlog*.md` | Open | D14, D77 |
-| 2 | D20 | `.claude/skills/run-error/SKILL.md`: No skill; Claude reads everything | Open |  |
-| 3 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Open | D20 |
-| 4 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`: Nothing tells the user when to clear; sessions last 8+ hours | Open |  |
-| 5 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
-| 6 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
-| 7 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
-| 8 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
-| 9 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
-| 10 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
-| 11 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
-| 12 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
-| 13 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
-| 14 | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
-| 15 | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
-| 16 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Open |  |
-| 17 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
-| 18 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
-| 19 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Open |  |
+| 2 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Open | D20 |
+| 3 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Open |  |
+| 4 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
+| 5 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
+| 6 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
+| 7 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
+| 8 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
+| 9 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
+| 10 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
+| 11 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
+| 12 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
+| 13 | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
+| 14 | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
+| 15 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Open |  |
+| 16 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
+| 17 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
 
 ## Done
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+| 18 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Done |  |
+| 19 | D20 | `.claude/skills/run-error/SKILL.md`: No skill; Claude reads everything | Done |  |
 | 20 | D15 | `.claude/skills/fix-item/SKILL.md`: It greps the 307 KB file | Done | D14, D77 |
 | 21 | D77 | `scripts/split_backlog.py`: It splits only `backlog.md`; `backlog-docs.md` and `backlog-tooling.md` stay single files | Done | D14 |
 | 22 | D14 | `docs/backlog/`: One 307 KB file | Done | D7–D13 |
@@ -85,7 +85,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 Items that are neither a plugin bug or feature (`docs/backlog.md`) nor documentation
 (`docs/backlog-docs.md`).
 
-Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section. One line per session, then `/clear`.
+Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
 
