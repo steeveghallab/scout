@@ -11,9 +11,10 @@ before any request to it (steps 3 and 5).
 ## Steps
 
 1. **Read the error line**: the one the user pasted, else this source's entry (status, note) in the
-   newest `cache/passive/run_status_<date>_<profile>.json` that holds it; the file name gives the
-   profile. Keep the line as written: a rerun today overwrites that entry. A company source
-   (`src/discovery/sources/active/`) has no such file: ask the user for the line and the profile.
+   newest `cache/passive/run_status_<date>_<profile>.json` where its status is not OK; the file
+   name gives the profile. Keep the line as written: a rerun today overwrites that entry. A company
+   source (`src/discovery/sources/active/`) has no such file: ask the user for the line and the
+   profile.
 2. **Read the plugin** completely: `src/discovery/sources/passive/$ARGUMENTS.py` (or `active/`).
 3. **Rerun that source alone**, same profile, with `SCOUT_DB_PATH` set to a copy of `data/scout.db`
    and `SCOUT_RAW_JOBS_DIR` / `SCOUT_RAW_COMPANIES_DIR` set to a temporary folder:
@@ -21,16 +22,20 @@ before any request to it (steps 3 and 5).
    - companies: `python scripts/run_companies.py --profile <profile> --source $ARGUMENTS`
 4. **Check the raw payload**: the rerun's lines, and for jobs the cache file
    `cache/passive/<source>_<profile>_<today>.json` (each job's `raw_data` as the site sent it).
-5. **Check the site is still open**: send the plugin's request by hand with the keyword `manager`
-   (every board has jobs for it). Jobs back: the site works; the cause is our request or our code.
+5. **Check the site is still open**: send the plugin's request by hand: with the keyword `manager`
+   when the plugin searches by keyword (every board has jobs for it), as is when it loads one page
+   of every job. Jobs back: the site works; the cause is our request or our code.
    An error or no jobs: open the site's home page; the board may have moved or closed
    (`.claude/rules/testing.md` 7).
 6. **Read the site's official documentation** (API docs, help pages) on what the error says: a moved
-   URL, a new limit, a closed API, a key now required. No URL or behavior is guessed.
+   URL, a new limit, a closed API, a key now required. A site with none (one company's careers
+   page): say so. No URL or behavior is guessed.
 7. **Report** in plain words: the error line; the rerun's result (same error, another one, or OK);
    what the payload shows; whether the site is open; what its docs say; the cause (our code or the
-   site) with its evidence; the proposed fix as a new backlog line (`docs/backlog*.md`), every field
-   the header lists filled. Ask the user its backlog file, Issue ID, #, Plugin cell and section.
+   site) with its evidence. When our code needs a change: the proposed fix as a new backlog line
+   (`docs/backlog*.md`), every field the header lists filled; ask the user its backlog file,
+   Issue ID, #, Plugin cell and section. When the site failed once and the rerun is OK: no line;
+   say so.
 8. **On the user's yes**, add the line, then run `python scripts/split_backlog.py` and
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog file without `.md`).
    The fix itself is not made.

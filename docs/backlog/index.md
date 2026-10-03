@@ -14,28 +14,28 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 | 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Open | D16 |
-| 2 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Open | D20 |
-| 3 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Open |  |
-| 4 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
-| 5 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
-| 6 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
-| 7 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
-| 8 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
-| 9 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
-| 10 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
-| 11 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
-| 12 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
-| 13 | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
-| 14 | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
-| 15 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Open |  |
-| 16 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
-| 17 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
-| 18 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test | Open |  |
+| 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Open |  |
+| 3 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
+| 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
+| 5 | D22 | `tests/test_requirements.py`: R1 only in prose | Open |  |
+| 6 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
+| 7 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
+| 8 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
+| 9 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
+| 10 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
+| 11 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
+| 12 | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
+| 13 | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
+| 14 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Open |  |
+| 15 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
+| 16 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
+| 17 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test | Open |  |
 
 ## Done
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+| 18 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Done | D20 |
 | 19 | D16 | `scripts/make_backlog_html.py`, `scripts/split_backlog.py`: It reads `docs/backlog*.md` | Done | D14, D77 |
 | 20 | D79 | `.claude/skills/run-error/SKILL.md`: Step 7 gives a proposed fix in words; no backlog line | Done | D20 |
 | 20 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Done |  |
