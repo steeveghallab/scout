@@ -68,6 +68,161 @@ RESULT_CAP_EXCEPTIONS = {
     "infojobs_api.py": "InfoJobs through Apify",
 }
 
+# architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
+# that removes or explains it. Remove a value once fixed.
+KNOWN_HARDCODED = {
+    "src/discovery/base.py": {
+        "DETAIL_DELAY_SECONDS = 0": "S8",
+        "MIN_EXPECTED_RESULTS = 1": "S15",
+        "_MAX_THROTTLED = 3": "S8",
+        "_RETRY_WAIT_SECONDS = 10": "S8",
+        "fallback cache_dir = 'cache/passive'": "S12",
+        "fallback first_run.days_back = 30": "S12",
+        "fallback limits.max_pages_per_source = 20": "S12",
+        "fallback reuse_saved.job_results_hours = 24": "S12",
+        "fallback waits.api_seconds = 10": "S12",
+        "fallback waits.website_seconds = 15": "S12",
+    },
+    "src/discovery/browser.py": {
+        "_CONSENT_WAIT_MS = 5000": "S9",
+        "fetch_rendered(timeout=15000)": "S9",
+        "timeout=8000": "S9",
+    },
+    "src/discovery/language.py": {"_MIN_HITS = 3": "S14"},
+    "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14"},
+    "src/discovery/sources/active/frenchtech120.py": {
+        "_MAX_PAGES = 20": "S14",
+        "fallback cache_active_dir = 'cache/active'": "S12",
+        "fallback reuse_saved.company_lists_days = 7": "S12",
+        "fallback waits.website_seconds = 15": "S12",
+    },
+    "src/discovery/sources/active/licorne_society.py": {
+        "fallback cache_active_dir = 'cache/active'": "S12",
+        "fallback reuse_saved.company_lists_days = 7": "S12",
+        "fallback waits.website_seconds = 15": "S12",
+    },
+    "src/discovery/sources/passive/adzuna.py": {"'results_per_page': 50": "S13", "MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/ageelink.py": {
+        "MIN_EXPECTED_RESULTS = 1": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/apec_fr.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 100": "S13"},
+    "src/discovery/sources/passive/arbeitnow.py": {
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/ashby.py": {"MIN_EXPECTED_RESULTS = 0": "S15"},
+    "src/discovery/sources/passive/careerjet.py": {
+        "'page_size': 100": "S13",
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "_MAX_OFFSET = 999": "S13",
+        "fallback careerjet.identify_as = 'scout-job-tool/1.0'": "S12",
+        "fallback careerjet.search_country = 'es_ES'": "S12",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/collective_work.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=25000": "S9"},
+    "src/discovery/sources/passive/dailyremote.py": {
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/dynamite_jobs.py": {
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "_MAX_HITS = 1000": "S13",
+        "_MIN_DESCRIPTION = 20": "S14",
+        "_search_credentials(timeout_ms=30000)": "S9",
+    },
+    "src/discovery/sources/passive/findwork.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/fourday_week.py": {
+        "DETAIL_DELAY_SECONDS = 1.0": "S8",
+        "MIN_EXPECTED_RESULTS = 20": "S15",
+    },
+    "src/discovery/sources/passive/france_travail.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/germantechjobs_de.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
+    "src/discovery/sources/passive/glassdoor.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/greenhouse.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/hellowork.py": {
+        "MIN_EXPECTED_RESULTS = 10": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13", "MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/indeed_es.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/indeed_fr.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/infojobs_api.py": {
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "_ACTOR_TIMEOUT = 90": "S9",
+        "_DEFAULT_MAX_ITEMS = 60": "S14",
+        "_MAX_KEYWORDS = 3": "S14",
+        "_PAGE_SIZE = 50": "S13",
+        "fallback infojobs.apify_max_items = _DEFAULT_MAX_ITEMS": "S12",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+        "timeout=15": "S9",
+    },
+    "src/discovery/sources/passive/job_room_swiss.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 50": "S13"},
+    "src/discovery/sources/passive/jobfluent.py": {
+        "MIN_EXPECTED_RESULTS = 10": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/jobgether.py": {"MIN_EXPECTED_RESULTS = 20": "S15"},
+    "src/discovery/sources/passive/jobicy.py": {"'count': 50": "S13", "MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/jobs_ch.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/jobspresso.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/jobup_ch.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/kairosds.py": {"MIN_EXPECTED_RESULTS = 3": "S15"},
+    "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "S13", "MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/lennys_jobs.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
+    "src/discovery/sources/passive/lever.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/linkedin.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/manfred.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=15": "S9"},
+    "src/discovery/sources/passive/nodesk.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/pagepersonnel_fr.py": {
+        "MIN_EXPECTED_RESULTS = 10": "S15",
+        "timeout=25000": "S9",
+        "wait_for_timeout(2000)": "S9",
+    },
+    "src/discovery/sources/passive/paradigma_digital.py": {"MIN_EXPECTED_RESULTS = 3": "S15"},
+    "src/discovery/sources/passive/personio.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/recruitee.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/reed.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "_PAGE_SIZE = 25": "S13"},
+    "src/discovery/sources/passive/remote_es_list.py": {
+        "MIN_EXPECTED_RESULTS = 5": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/remotefr.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/remoteok.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "src/discovery/sources/passive/remotive.py": {"'limit': 100": "S13", "MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/smartrecruiters.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/swissdevjobs_ch.py": {
+        "MIN_EXPECTED_RESULTS = 10": "S15",
+        "_REPUBLISHED_AFTER_DAYS = 7": "S14",
+        "timeout=25000": "S9",
+    },
+    "src/discovery/sources/passive/talent_com_fr.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/teamtailor.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/tecnoempleo.py": {
+        "MIN_EXPECTED_RESULTS = 10": "S15",
+        "fallback waits.pause_between_requests_seconds = 2": "S12",
+    },
+    "src/discovery/sources/passive/themuse.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "_PAGE_SIZE = 20": "S13"},
+    "src/discovery/sources/passive/usajobs.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 25": "S13"},
+    "src/discovery/sources/passive/wellfound.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
+    "src/discovery/sources/passive/weworkremotely.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/workable.py": {
+        "MIN_EXPECTED_RESULTS = 1": "S15",
+        "_RETRY_WAIT_SECONDS = 10": "S8",
+        "sleep(2)": "S8",
+    },
+    "src/discovery/sources/passive/working_nomads.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
+    "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14"},
+    "scripts/run_jobs.py": {
+        "fallback limits.sources_at_once = 3": "S12",
+        "fallback limits.stop_source_after_seconds = 900": "S12",
+        "page_cap = 2": "S14",
+        "run_parallel(poll_seconds=0.2)": "S9",
+        "sleep(0.2)": "S9",
+        "timeout=15": "S9",
+    },
+}
+
 # Shared code (architecture.md): plugins with their own copy of a shared helper today, per need, each with
 # what the copy does. Remove a plugin once fixed. Rate limit has no shared helper yet (backlog S8).
 KNOWN_OWN_COPIES = {
@@ -371,8 +526,8 @@ def _key_of(node):
     return None
 
 
-def _config_reads(source):
-    """{key path: line} of each config key the code reads: .get("a") or ["a"] on config, self.config or
+def _config_read_nodes(source):
+    """{node: key path} of each config read in the code: .get("a") or ["a"] on config, self.config or
     load_config(), chained (a.b), through a variable set from a read (cfg = config.get("a", {}) or {}) and
     through a function's argument given one (self._user_ip(cfg))."""
     tree = ast.parse(source)
@@ -410,7 +565,7 @@ def _config_reads(source):
                         names.pop(node.targets[0].id, None)
                 keys = path(node) if isinstance(node, (ast.Call, ast.Subscript)) else None
                 if keys:
-                    found.setdefault(keys, node.lineno)
+                    found.setdefault(node, keys)
                 if not isinstance(node, ast.Call):
                     continue
                 callee = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
@@ -419,6 +574,14 @@ def _config_reads(source):
                     if keys and i not in given.setdefault(callee, {}):
                         given[callee][i] = keys
                         grew = True
+    return found
+
+
+def _config_reads(source):
+    """{key path: line} of each config key the code reads (_config_read_nodes), at its first line."""
+    found = {}
+    for node, keys in sorted(_config_read_nodes(source).items(), key=lambda item: item[0].lineno):
+        found.setdefault(keys, node.lineno)
     return found
 
 
@@ -459,6 +622,72 @@ def test_config_keys_exist():
     assert not new, f"config keys read by the code, in none of {', '.join(CONFIG_FILES)} (architecture.md \"No hardcoded values\"):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_MISSING_KEYS) - set(missing))
     assert not fixed, f"in a config file now, remove from KNOWN_MISSING_KEYS: {fixed}"
+
+
+# A word of a name (split on "_") that says it holds a limit, a timeout or a wait.
+_LIMIT_WORDS = {"max", "min", "cap", "size", "limit", "timeout", "wait", "delay", "poll", "retry", "days", "hours",
+                "seconds", "ms"}
+# Request parameters that set how many jobs a site sends per page.
+_PAGE_PARAMS = {"per_page", "perpage", "page_size", "pagesize", "results_per_page", "limit", "count", "rows", "size",
+                "max_results", "hitsperpage"}
+
+
+def _is_number(node):
+    return isinstance(node, ast.Constant) and type(node.value) in (int, float)
+
+
+def _is_empty(node):
+    """True for a fallback that holds no value: None, "", {}, [] or ()."""
+    if isinstance(node, ast.Constant):
+        return node.value is None or node.value == ""
+    return isinstance(node, (ast.Dict, ast.List, ast.Tuple)) and not (node.keys if isinstance(node, ast.Dict) else node.elts)
+
+
+def _names_limit(name):
+    return bool(set(name.lower().split("_")) & _LIMIT_WORDS)
+
+
+def _hardcoded(source):
+    """Each typed-in value in the code: a config fallback (config.get("a", value)), a timeout or wait
+    (timeout=n, sleep(n), wait_for_timeout(n)), a page size sent to a site ({"per_page": n}), and a name that
+    says limit, timeout or wait (_LIMIT_WORDS) set to a number or given one as an argument's default."""
+    found = set()
+    for node, keys in _config_read_nodes(source).items():
+        if isinstance(node, ast.Call) and len(node.args) > 1 and not _is_empty(node.args[1]):
+            found.add(f"fallback {'.'.join(keys)} = {ast.unparse(node.args[1])}")
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Call):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+            if name in ("sleep", "wait_for_timeout") and node.args and _is_number(node.args[0]):
+                found.add(f"{name}({node.args[0].value})")
+            found |= {f"{k.arg}={k.value.value}" for k in node.keywords
+                      if k.arg and "timeout" in k.arg.lower() and _is_number(k.value)}
+        elif isinstance(node, ast.Dict):
+            found |= {f"{k.value!r}: {v.value}" for k, v in zip(node.keys, node.values)
+                      if isinstance(k, ast.Constant) and str(k.value).lower() in _PAGE_PARAMS and _is_number(v)}
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None and _is_number(node.value):
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                name = target.id if isinstance(target, ast.Name) else getattr(target, "attr", None)
+                if name and _names_limit(name):
+                    found.add(f"{name} = {node.value.value}")
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            args = node.args.posonlyargs + node.args.args
+            pairs = list(zip(args[len(args) - len(node.args.defaults):], node.args.defaults))
+            pairs += [(a, d) for a, d in zip(node.args.kwonlyargs, node.args.kw_defaults) if d is not None]
+            found |= {f"{node.name}({a.arg}={d.value})" for a, d in pairs if _names_limit(a.arg) and _is_number(d)}
+    return found
+
+
+def test_no_hardcoded_values():
+    found = {}
+    for p in sorted((ROOT / "src").rglob("*.py")) + sorted((ROOT / "scripts").rglob("*.py")):
+        values = _hardcoded(p.read_text(encoding="utf-8"))
+        if values:
+            found[p.relative_to(ROOT).as_posix()] = values
+    new = [f"{name}: {v}" for name, values in found.items() for v in sorted(values) if v not in KNOWN_HARDCODED.get(name, {})]
+    assert not new, "typed-in values (architecture.md \"No hardcoded values\"):\n" + "\n".join(new)
+    fixed = [f"{name}: {v}" for name, known in KNOWN_HARDCODED.items() for v in known if v not in found.get(name, set())]
+    assert not fixed, f"no longer in the code, remove from KNOWN_HARDCODED: {fixed}"
 
 
 _BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src" / "discovery" / "base.py").read_text(encoding="utf-8")))
