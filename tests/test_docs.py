@@ -28,6 +28,49 @@ def test_backlog_copy_button(tmp_path):
 
 
 
+def _item_cells(line):
+    """The 11 cells of a backlog item row, or None for any other line."""
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if not line.startswith("|") or len(cells) != 11 or cells[0] == "#" or cells[0].startswith("---"):
+        return None
+    return cells
+
+
+def test_backlog_split_sizes(tmp_path):
+    """split_backlog.py gives each backlog.md item its own small file holding its row unchanged;
+    index.md keeps every other line and one line per item: #, ID, title, status, depends on."""
+    source = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "backlog.md").write_text(source, encoding="utf-8", newline="\n")
+    script = tmp_path / "scripts" / "split_backlog.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "split_backlog.py").read_text(encoding="utf-8"), encoding="utf-8")
+    subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
+    out = tmp_path / "docs" / "backlog"
+    lines = source.splitlines()
+    items = [cells for cells in map(_item_cells, lines) if cells]
+    assert sorted(p.name for p in out.iterdir()) == sorted([f"{c[1]}.md" for c in items] + ["index.md"])
+    for line, cells in ((line, _item_cells(line)) for line in lines):
+        if cells:
+            item = out / f"{cells[1]}.md"
+            assert line in item.read_text(encoding="utf-8").splitlines(), f"{cells[1]}: row changed"
+            assert item.stat().st_size <= 2048, f"{cells[1]}.md is {item.stat().st_size} bytes"
+    index = (out / "index.md").read_text(encoding="utf-8").splitlines()
+    assert len(index) == len(lines)
+    for i, (line, entry) in enumerate(zip(lines, index), 1):
+        cells = _item_cells(line)
+        if cells:
+            num, issue, title, status, depends = [c.strip() for c in entry.strip().strip("|").split("|")]
+            assert [num, issue, status, depends] == [cells[0], cells[1], cells[10], cells[9]], f"line {i}: {entry}"
+            assert title.startswith(cells[2] + ": ") and len(title) > len(cells[2]) + 2, f"line {i}: {entry}"
+        elif line.startswith("| # | Issue |"):
+            assert entry == "| # | ID | Title | Status | Depends on |", f"line {i}: {entry}"
+        elif line.startswith("|---") and lines[i - 2].startswith("| # | Issue |"):
+            assert entry == "|---|---|---|---|---|", f"line {i}: {entry}"
+        else:
+            assert entry == line, f"line {i}: other text changed"
+
+
 def _backlog_ids(path):
     return re.findall(r"^\| \d+ \| ([A-Z][A-Z0-9.]*) \|", path.read_text(encoding="utf-8"), re.M)
 
