@@ -17,7 +17,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Done |  |
 | 3 | D37 | `tests/test_requirements.py`: Not checked | Done |  |
 | 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Done |  |
-| 5 | D38 | `tests/test_requirements.py`: R6 only in prose | Open |  |
+| 5 | D38 | `tests/test_requirements.py`: R6 only in prose | Done |  |
 | 6 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
 | 7 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
 | 8 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |

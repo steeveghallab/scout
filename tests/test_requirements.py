@@ -37,6 +37,15 @@ KEYWORD_CUT_EXCEPTIONS = {
     "infojobs_api.py": "InfoJobs through Apify",
 }
 
+# R6: plugins that cap their results today, each with what they cap. Remove a plugin once fixed.
+KNOWN_RESULT_CAPS = {}
+
+# R6 exceptions (requirements.md section 4): allowed to cap the results.
+RESULT_CAP_EXCEPTIONS = {
+    "adzuna.py": "Adzuna",
+    "infojobs_api.py": "InfoJobs through Apify",
+}
+
 
 def _key_read(node):
     """(variable, key) when node is var.get("key", ...) or var["key"], else None."""
@@ -167,3 +176,83 @@ def test_r1_no_keyword_slice():
     assert not new, "keywords cut (requirements.md R1):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_KEYWORD_CUTS) - set(found))
     assert not fixed, f"no longer cut keywords, remove from KNOWN_KEYWORD_CUTS: {fixed}"
+
+
+def _job_lists(tree):
+    """Names of the lists that hold a plugin's jobs: jobs, results, records, each list it .extend()s
+    or .append()s a dict to, each list it passes to .extend(), and each name fetch returns."""
+    names = {"jobs", "results", "records"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            if node.func.attr == "extend" or (node.func.attr == "append" and node.args
+                                              and isinstance(node.args[0], (ast.Dict, ast.DictComp))):
+                names.add(node.func.value.id)
+            if node.func.attr == "extend" and node.args and isinstance(node.args[0], ast.Name):
+                names.add(node.args[0].id)
+        if isinstance(node, ast.FunctionDef) and node.name == "fetch":
+            names |= {n.value.id for n in ast.walk(node) if isinstance(n, ast.Return) and isinstance(n.value, ast.Name)}
+    return names
+
+
+def _has_end(node):
+    """True when node is a slice with an end: x[:n] or x[a:n]."""
+    return isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice) and node.slice.upper is not None
+
+
+# Comparison turned around so that len(...) is on its left: n <= len(jobs) reads len(jobs) >= n.
+_MIRROR = {ast.Lt: ast.Gt, ast.LtE: ast.GtE, ast.Gt: ast.Lt, ast.GtE: ast.LtE, ast.Eq: ast.Eq, ast.NotEq: ast.NotEq}
+
+
+def _result_caps(source):
+    """Each cap on a plugin's jobs: a slice with an end on a job list, on what is added to one or on what
+    a loop adding to one goes through; an `if len(job list) >= n` that breaks or returns; a `while len(job list) < n`."""
+    tree = ast.parse(source)
+    lists = _job_lists(tree)
+
+    def is_list(node):
+        return isinstance(node, ast.Name) and node.id in lists
+
+    def adds(node):
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("append", "extend") and is_list(node.func.value))
+
+    def is_len(node):
+        return (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "len"
+                and node.args and is_list(node.args[0]))
+
+    found = []
+    for node in ast.walk(tree):
+        if _has_end(node) and is_list(node.value):
+            found.append(f"{node.lineno}: slice {ast.unparse(node)}")
+        if adds(node) and node.args:
+            arg = node.args[0]
+            parts = [g.iter for g in arg.generators] if isinstance(arg, (ast.ListComp, ast.GeneratorExp)) else [arg]
+            found += [f"{p.lineno}: slice {ast.unparse(p)}" for p in parts if _has_end(p)]
+        if isinstance(node, ast.For) and _has_end(node.iter) and any(adds(n) for s in node.body for n in ast.walk(s)):
+            found.append(f"{node.iter.lineno}: slice {ast.unparse(node.iter)}")
+        if not isinstance(node, (ast.If, ast.While)):
+            continue
+        for cmp in ast.walk(node.test):
+            if not (isinstance(cmp, ast.Compare) and len(cmp.ops) == 1):
+                continue
+            if is_len(cmp.left):
+                op = type(cmp.ops[0])
+            elif is_len(cmp.comparators[0]):
+                op = _MIRROR.get(type(cmp.ops[0]))
+            else:
+                continue
+            stops = any(isinstance(n, (ast.Break, ast.Return)) for s in node.body for n in ast.walk(s))
+            if (isinstance(node, ast.If) and op in (ast.Gt, ast.GtE, ast.Eq) and stops) or (
+                    isinstance(node, ast.While) and op in (ast.Lt, ast.LtE)):
+                found.append(f"{node.lineno}: stop on {ast.unparse(cmp)}")
+    return list(dict.fromkeys(found))
+
+
+def test_r6_no_result_cap():
+    found = {p.name: _result_caps(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {name: caps for name, caps in found.items() if caps}
+    allowed = set(KNOWN_RESULT_CAPS) | set(RESULT_CAP_EXCEPTIONS)
+    new = [f"{name}:{c}" for name, caps in found.items() if name not in allowed for c in caps]
+    assert not new, "results capped (requirements.md R6):\n" + "\n".join(new)
+    fixed = sorted(set(KNOWN_RESULT_CAPS) - set(found))
+    assert not fixed, f"no longer cap results, remove from KNOWN_RESULT_CAPS: {fixed}"

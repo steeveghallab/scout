@@ -110,7 +110,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 ### R6 — No cap on results
 
 - `limit`, `count`, `results_wanted`, `maxItems`, `per_page` are the site's maximum per request, with
-  pagination on top — never a total cap. Exception: Apify (section 4).
+  pagination on top — never a total cap. Exception: Adzuna and InfoJobs/Apify (section 4).
 
 ### R7 — Dates from the last run
 
