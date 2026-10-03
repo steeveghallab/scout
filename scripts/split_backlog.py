@@ -1,6 +1,7 @@
 """Split every docs/backlog*.md into docs/backlog/: one file per item, named by its Issue ID, holding
-its table header and its row unchanged; and docs/backlog/index.md, which holds each backlog in turn
-with every item row replaced by one line: #, ID, title (plugin: what is wrong today), status, depends on.
+its table header and its row unchanged; and docs/backlog/index.md, which holds each backlog in turn, after
+a line naming its file (`<!-- backlog-docs -->`), with every item row replaced by one line: #, ID, title
+(plugin: what is wrong today), status, depends on.
 An ID in two backlogs stops it before anything is written.
 
 Run: python scripts/split_backlog.py — after any change to a backlog; it rewrites docs/backlog/.
@@ -37,6 +38,7 @@ def write(path, lines):
 items, index = {}, []
 for source in sorted(DOCS.glob("backlog*.md")):
     lines, header = source.read_text(encoding="utf-8").splitlines(), []
+    index.append(f"<!-- {source.stem} -->")
     for n, line in enumerate(lines):
         cells = cells_of(line)
         if cells:

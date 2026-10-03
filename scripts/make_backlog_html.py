@@ -1,4 +1,6 @@
-"""Build docs/<name>.html, the readable view of docs/<name>.md (default name: backlog).
+"""Build docs/<name>.html, the readable view of one backlog (default name: backlog), from docs/backlog/ only:
+the section of index.md after the line `<!-- <name> -->` written by split_backlog.py, each item's row read
+from docs/backlog/<ID>.md.
 
 Run: python scripts/make_backlog_html.py [name] — then open docs/<name>.html in a browser.
 Subtask lines (# like `S4.A1`, inside a <details> group of backlog.md) are shown under their parent line.
@@ -10,9 +12,18 @@ import sys
 from pathlib import Path
 
 DOCS = Path(__file__).parent.parent / "docs"
+SPLIT = DOCS / "backlog"
 NAME = sys.argv[1] if len(sys.argv) > 1 else "backlog"
-TEXT = (DOCS / f"{NAME}.md").read_text(encoding="utf-8")
 TITLE = "Scout — " + NAME
+SECTION, inside = [], False
+for line in (SPLIT / "index.md").read_text(encoding="utf-8").splitlines():
+    mark = re.fullmatch(r"<!-- (\S+) -->", line)
+    if mark:
+        inside = mark.group(1) == NAME
+    elif inside:
+        SECTION.append(line)
+if not SECTION:
+    sys.exit(f"no <!-- {NAME} --> section in {SPLIT / 'index.md'}: run scripts/split_backlog.py")
 
 
 def md_inline(text):
@@ -22,7 +33,7 @@ def md_inline(text):
 
 
 rows, phase, group = [], "", ""
-for line in TEXT.splitlines():
+for line in SECTION:
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
@@ -31,9 +42,10 @@ for line in TEXT.splitlines():
         group = m.group(1)
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) != 11 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+    if len(cells) != 5 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
         continue
-    n, iid, plugin, rule, bug, fix, check, data, unit, after, state = cells
+    row = (SPLIT / f"{cells[1]}.md").read_text(encoding="utf-8").splitlines()[-1]
+    n, iid, plugin, rule, bug, fix, check, data, unit, after, state = [c.strip() for c in row.strip().strip("|").split("|")]
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": "/fix-item " + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "state": state or "Open", "subs": []}

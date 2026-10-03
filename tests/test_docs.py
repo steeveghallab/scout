@@ -1,4 +1,6 @@
 """Tests for the documentation backlog (docs/backlog-docs.md)."""
+import html
+import json
 import re
 import shlex
 import subprocess
@@ -10,9 +12,9 @@ ROOT = Path(__file__).parent.parent
 
 def test_backlog_copy_button(tmp_path):
     docs = tmp_path / "docs"
-    docs.mkdir()
-    (docs / "t.md").write_text(
-        "## Phase\n| 1 | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
+    (docs / "backlog").mkdir(parents=True)
+    (docs / "backlog" / "index.md").write_text("<!-- t -->\n## Phase\n| 1 | D1 | p: b | Open |  |\n", encoding="utf-8")
+    (docs / "backlog" / "D1.md").write_text("| 1 | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
     script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
@@ -38,8 +40,8 @@ def _item_cells(line):
 
 def test_backlog_split_sizes(tmp_path):
     """split_backlog.py gives each item of every docs/backlog*.md its own small file holding its row
-    unchanged; index.md holds each backlog in turn, every item row replaced by one line: #, ID, title,
-    status, depends on. An ID in two backlogs stops it."""
+    unchanged; index.md holds each backlog in turn, after a line naming its file (<!-- backlog-docs -->),
+    every item row replaced by one line: #, ID, title, status, depends on. An ID in two backlogs stops it."""
     docs = tmp_path / "docs"
     docs.mkdir()
     sources = sorted((ROOT / "docs").glob("backlog*.md"))
@@ -51,7 +53,8 @@ def test_backlog_split_sizes(tmp_path):
     script.write_text((ROOT / "scripts" / "split_backlog.py").read_text(encoding="utf-8"), encoding="utf-8")
     subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
     out = docs / "backlog"
-    lines = [line for source in sources for line in source.read_text(encoding="utf-8").splitlines()]
+    lines = [line for source in sources
+             for line in [f"<!-- {source.stem} -->", *source.read_text(encoding="utf-8").splitlines()]]
     items = [cells for cells in map(_item_cells, lines) if cells]
     assert sorted(p.name for p in out.iterdir()) == sorted([f"{c[1]}.md" for c in items] + ["index.md"])
     for line, cells in ((line, _item_cells(line)) for line in lines):
@@ -76,6 +79,46 @@ def test_backlog_split_sizes(tmp_path):
     (docs / "backlog-copy.md").write_text(next(line for line in lines if _item_cells(line)) + "\n", encoding="utf-8")
     run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
     assert run.returncode != 0 and "twice" in run.stderr, "an ID in two backlogs did not stop the split"
+
+
+def _plain(text, page):
+    """Cell text without its markup: the viewer's <b>/<code> and HTML escapes, or the backlog's ** and `."""
+    if page:
+        return html.unescape(re.sub(r"</?(?:b|code)>", "", text))
+    return re.sub(r"`(.+?)`", r"\1", re.sub(r"\*\*(.+?)\*\*", r"\1", text))
+
+
+def test_viewer_reads_split_backlog(tmp_path):
+    """make_backlog_html.py <name> builds docs/<name>.html from docs/backlog/ alone: the section of index.md
+    that split_backlog.py marks with <name>, each item's row read from its item file. The page holds the
+    same lines as docs/<name>.md: same cells, same phase."""
+    docs, scripts = tmp_path / "docs", tmp_path / "scripts"
+    docs.mkdir()
+    scripts.mkdir()
+    for script in ("split_backlog.py", "make_backlog_html.py"):
+        (scripts / script).write_text((ROOT / "scripts" / script).read_text(encoding="utf-8"), encoding="utf-8")
+    sources = sorted((ROOT / "docs").glob("backlog*.md"))
+    for source in sources:
+        (docs / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    subprocess.run([sys.executable, str(scripts / "split_backlog.py")], check=True, capture_output=True)
+    for source in sources:
+        (docs / source.name).unlink()
+    fields = ("rule", "bug", "fix", "check", "data", "unit")
+    for source in sources:
+        expected, phase = [], ""
+        for line in source.read_text(encoding="utf-8").splitlines():
+            phase = line[3:].strip() if line.startswith("## ") else phase
+            cells = _item_cells(line)
+            if cells and re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+                expected.append((*cells[:3], phase, *(_plain(c, False) for c in cells[3:9]), cells[9], cells[10] or "Open"))
+        run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), source.stem], capture_output=True, text=True)
+        assert run.returncode == 0, f"{source.stem}: {run.stderr[-300:]}"
+        page = (docs / f"{source.stem}.html").read_text(encoding="utf-8")
+        rows = json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
+        shown = [(r["n"], r["id"], r["plugin"], r["phase"], *(_plain(r[f], True) for f in fields), r["after"], r["state"])
+                 for row in rows for r in [row, *row["subs"]]]
+        assert expected, f"no lines in {source.name}"
+        assert sorted(shown) == sorted(expected), f"{source.stem}.html does not hold the lines of {source.name}"
 
 
 def _backlog_ids(path):
