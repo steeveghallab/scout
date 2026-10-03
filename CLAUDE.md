@@ -20,16 +20,6 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
 
-## How we build
-
-9. Every bug or feature follows the template in `docs/backlog.md`.
-10. No hardcoded values: keywords, places, limits, timeouts and keys come from the config files.
-    A new setting goes in `config/settings.yaml`; a new secret also in `config/secrets.example.yaml`.
-11. Every external record keeps its full raw data (`raw_data`, never trimmed).
-16. A source error never stops the run: print it clearly and continue. Suspect our own code first;
-    "impossible" needs the official docs and a live test as proof. Legitimate routes only: no
-    defeating captchas or anti-bot checks.
-
 ## Where things are
 
 | What | Where |
@@ -40,7 +30,7 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
 | Search profiles (keywords, places, languages) | `config/profiles.yaml` |
-| API keys, each profile's name and email: never committed | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
+| API keys, each profile's name and email: never committed; a new one also goes in the template | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
 | Source plugins | `src/discovery/sources/passive/` |
 | Scripts | `scripts/` (each script's docstring) |
 | Database schema | `src/db.py` |

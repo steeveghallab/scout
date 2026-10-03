@@ -130,7 +130,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 - An error, a 429, a block or an empty answer prints a clear line and ends `ERR` / `SUSPECT` —
   never `OK` with fewer jobs. A partial fetch is reported.
-  `except Exception: return []` without a printed reason fails.
+  `except Exception: return []` without a printed reason fails. A source error never stops the run.
 - Cache first: the cache is checked before fetching. Only an `OK` response with ≥ 1 record is
   cached; a partial fetch is not cached as complete.
 - The run reports, per source, what was searched and whether everything was fetched.
@@ -138,6 +138,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 ### R11 — Rate limit
 
 - The plugin waits between requests to the same site as that site's limit requires — not none.
+- Legitimate routes only: no defeating captchas or anti-bot checks.
 
 ### R12 — Independent, safe to run in parallel
 
@@ -145,5 +146,9 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   inside the folders and database rows of the profile it is run with.
 - A known site (domain), so the runner never runs two plugins on the same site together.
 - Finishes within the time limit.
+
+### R13 — Full raw data
+
+- Every external record keeps its full raw data in `raw_data`, never trimmed.
 
 ---

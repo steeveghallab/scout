@@ -27,4 +27,5 @@ Test live, Unit test. A change with no line gets one first.
 9. **Report evidence.** The command run, before → after numbers, the jobs compared (title + URL),
    and which parts were tested live and which only by unit test.
 
+Suspect our own code first; "impossible" needs the official docs and a live test as proof.
 A dead source (`docs/dead-sources.md`) is probed live again before any work on it.

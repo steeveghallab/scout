@@ -22,6 +22,10 @@ with no shared helper yet is a backlog line.
 | Every page (page loop) | Backlog S5 |
 | Keywords and places of the profile | No shared helper |
 
+## No hardcoded values
+
+Limits, timeouts and keys come from the config files.
+
 ## Dates
 
 `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
