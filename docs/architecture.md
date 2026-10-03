@@ -21,3 +21,8 @@ with no shared helper yet is a backlog line.
 | Rate limit | One list of site rate limits (site → seconds between requests) in one place, and a shared wait helper: backlog S8. Until then: `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
 | Every page (page loop) | Backlog S5 |
 | Keywords and places of the profile | No shared helper |
+
+## Dates
+
+`date_posted` = the latest publication date seen. Times are stored in UTC; date-only
+comparisons use the local calendar date.
