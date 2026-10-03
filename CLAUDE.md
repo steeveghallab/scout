@@ -11,7 +11,8 @@ Personal Python tool for the user's job search, run once a day.
 5. No assumptions. Anything unclear is asked, not guessed.
 6. Errors are shown and discussed, never auto-fixed.
 7. Stage files by name. After `git pull`, run `scripts/db_restore.py` first. If the
-   database dump refuses because both laptops changed it, the user chooses; never `--force`.
+   database dump refuses because both laptops changed it, the user chooses; Claude never runs
+   `--force`.
 8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
