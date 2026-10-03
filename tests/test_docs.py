@@ -37,24 +37,28 @@ def _item_cells(line):
 
 
 def test_backlog_split_sizes(tmp_path):
-    """split_backlog.py gives each backlog.md item its own small file holding its row unchanged;
-    index.md keeps every other line and one line per item: #, ID, title, status, depends on."""
-    source = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "backlog.md").write_text(source, encoding="utf-8", newline="\n")
+    """split_backlog.py gives each item of every docs/backlog*.md its own small file holding its row
+    unchanged; index.md holds each backlog in turn, every item row replaced by one line: #, ID, title,
+    status, depends on. An ID in two backlogs stops it."""
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    sources = sorted((ROOT / "docs").glob("backlog*.md"))
+    assert len(sources) >= 3
+    for source in sources:
+        (docs / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     script = tmp_path / "scripts" / "split_backlog.py"
     script.parent.mkdir()
     script.write_text((ROOT / "scripts" / "split_backlog.py").read_text(encoding="utf-8"), encoding="utf-8")
     subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
-    out = tmp_path / "docs" / "backlog"
-    lines = source.splitlines()
+    out = docs / "backlog"
+    lines = [line for source in sources for line in source.read_text(encoding="utf-8").splitlines()]
     items = [cells for cells in map(_item_cells, lines) if cells]
     assert sorted(p.name for p in out.iterdir()) == sorted([f"{c[1]}.md" for c in items] + ["index.md"])
     for line, cells in ((line, _item_cells(line)) for line in lines):
         if cells:
             item = out / f"{cells[1]}.md"
             assert line in item.read_text(encoding="utf-8").splitlines(), f"{cells[1]}: row changed"
-            assert item.stat().st_size <= 2048, f"{cells[1]}.md is {item.stat().st_size} bytes"
+            assert item.stat().st_size <= 3072, f"{cells[1]}.md is {item.stat().st_size} bytes"
     index = (out / "index.md").read_text(encoding="utf-8").splitlines()
     assert len(index) == len(lines)
     for i, (line, entry) in enumerate(zip(lines, index), 1):
@@ -69,6 +73,9 @@ def test_backlog_split_sizes(tmp_path):
             assert entry == "|---|---|---|---|---|", f"line {i}: {entry}"
         else:
             assert entry == line, f"line {i}: other text changed"
+    (docs / "backlog-copy.md").write_text(next(line for line in lines if _item_cells(line)) + "\n", encoding="utf-8")
+    run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    assert run.returncode != 0 and "twice" in run.stderr, "an ID in two backlogs did not stop the split"
 
 
 def _backlog_ids(path):

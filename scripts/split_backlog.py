@@ -1,10 +1,12 @@
-"""Split docs/backlog.md into docs/backlog/: one file per item, named by its Issue ID, holding its
-table header and its row unchanged; and docs/backlog/index.md, which is backlog.md with each item
-row replaced by one line: #, ID, title (plugin: what is wrong today), status, depends on.
+"""Split every docs/backlog*.md into docs/backlog/: one file per item, named by its Issue ID, holding
+its table header and its row unchanged; and docs/backlog/index.md, which holds each backlog in turn
+with every item row replaced by one line: #, ID, title (plugin: what is wrong today), status, depends on.
+An ID in two backlogs stops it before anything is written.
 
-Run: python scripts/split_backlog.py — after any change to backlog.md; it rewrites docs/backlog/.
+Run: python scripts/split_backlog.py — after any change to a backlog; it rewrites docs/backlog/.
 """
 import re
+import sys
 from pathlib import Path
 
 DOCS = Path(__file__).parent.parent / "docs"
@@ -32,24 +34,28 @@ def write(path, lines):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-lines = (DOCS / "backlog.md").read_text(encoding="utf-8").splitlines()
+items, index = {}, []
+for source in sorted(DOCS.glob("backlog*.md")):
+    lines, header = source.read_text(encoding="utf-8").splitlines(), []
+    for n, line in enumerate(lines):
+        cells = cells_of(line)
+        if cells:
+            if cells[1] in items:
+                sys.exit(f"{cells[1]} is twice in the backlogs (again in {source.name}): nothing written")
+            items[cells[1]] = header + [line]
+            index.append(f"| {cells[0]} | {cells[1]} | {title_of(cells)} | {cells[10]} | {cells[9]} |")
+        elif line.startswith(HEADER):
+            header = [line]
+            index.append("| # | ID | Title | Status | Depends on |")
+        elif line.startswith("|---") and n and lines[n - 1].startswith(HEADER):
+            header.append(line)
+            index.append("|---|---|---|---|---|")
+        else:
+            index.append(line)
 OUT.mkdir(exist_ok=True)
 for old in OUT.glob("*.md"):
     old.unlink()
-index, header, items = [], [], 0
-for n, line in enumerate(lines):
-    cells = cells_of(line)
-    if cells:
-        write(OUT / f"{cells[1]}.md", header + [line])
-        index.append(f"| {cells[0]} | {cells[1]} | {title_of(cells)} | {cells[10]} | {cells[9]} |")
-        items += 1
-    elif line.startswith(HEADER):
-        header = [line]
-        index.append("| # | ID | Title | Status | Depends on |")
-    elif line.startswith("|---") and n and lines[n - 1].startswith(HEADER):
-        header.append(line)
-        index.append("|---|---|---|---|---|")
-    else:
-        index.append(line)
+for issue, item in items.items():
+    write(OUT / f"{issue}.md", item)
 write(OUT / "index.md", index)
-print(f"{items} items written to {OUT}")
+print(f"{len(items)} items written to {OUT}")
