@@ -3,7 +3,7 @@
 Items that are neither a plugin bug or feature (`docs/backlog.md`) nor documentation
 (`docs/backlog-docs.md`).
 
-Same fields as `docs/backlog.md`; **Plugin** = the file changed. One line per session, then `/clear`.
+Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section. One line per session, then `/clear`.
 View: `python scripts/make_backlog_html.py backlog-tooling`.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
@@ -18,7 +18,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | Issue | Plugin | Requirement | Today | Proposed fix | Expected behavior | Test live | Unit test | Depends on | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2 | D2 | `.claude/settings.json` | Claude never reads personal files. | `docs/personal/` (PDFs, career plan) can be read or searched. | Add `Read(docs/personal/**)` to `permissions.deny`. | Searches never return personal files. | New session: a search for "Six Sigma" returns nothing. | `test_deny_personal` | | Open |
+| 2 | D2 | `.claude/settings.json` | Claude never reads personal files. | `docs/personal/` can be read or searched. | Add `Read(docs/personal/**)` to `permissions.deny`. | Searches never return personal files. | New session: a search for "Six Sigma" returns nothing. | `test_deny_personal` | | Open |
 
 ## Phase 3 — Nothing broken reaches main
 
