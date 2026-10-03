@@ -31,6 +31,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 16 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Open |  |
 | 17 | D81 | `tests/test_requirements.py`, `docs/requirements.md`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Needs answer | D37 |
 | 18 | D82 | `tests/test_requirements.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Open | D78 |
+| 19 | D83 | `docs/backlog/`, `tests/test_docs.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Open |  |
 
 ## Done
 
