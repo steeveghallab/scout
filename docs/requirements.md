@@ -128,8 +128,10 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 ### R10 — No silent failure
 
 - An error, a 429, a block or an empty answer prints a clear line and ends `ERR` / `SUSPECT` —
-  never `OK` with fewer jobs. A partial fetch is reported and not cached as complete.
+  never `OK` with fewer jobs. A partial fetch is reported.
   `except Exception: return []` without a printed reason fails.
+- Cache first: the cache is checked before fetching. Only an `OK` response with ≥ 1 record is
+  cached; a partial fetch is not cached as complete.
 - The run reports, per source, what was searched and whether everything was fetched.
 
 ### R11 — Rate limit

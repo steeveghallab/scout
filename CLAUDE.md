@@ -28,7 +28,6 @@ into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to targ
 11. Every external record keeps its full raw data (`raw_data`, never trimmed).
 13. `date_posted` = the latest publication date seen. Times are stored in UTC; date-only
     comparisons use the local calendar date.
-14. Cache first: check the cache before fetching. Cache only an OK response with ≥ 1 record.
 15. One profile never touches another's data: its own folders, cache and database rows.
 16. A source error never stops the run: print it clearly and continue. Suspect our own code first;
     "impossible" needs the official docs and a live test as proof. Legitimate routes only: no
