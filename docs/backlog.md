@@ -9,7 +9,7 @@ One line per bug or feature, every line with the same fields:
 | **Proposed fix** | The change; adapted to the site and shown to the user before any change |
 | **Expected behavior** | What the user sees when it works |
 | **Test live** | Keyword or case, the test data it needs (keywords, places, languages, settings), expected result |
-| **Unit test** | The pytest test that proves it, only when needed (`—` when none), written first and failing until the fix |
+| **Unit test** | The pytest test that proves it, only when needed (`—` when none) |
 | **Depends on** | Lines that must be `Done` first |
 | **Status** | Open / Done |
 

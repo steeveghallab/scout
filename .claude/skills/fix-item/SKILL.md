@@ -23,7 +23,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
-3. If the line names a unit test, write it; it fails.
+3. If the line names a unit test, write it as `testing.md` 1 says.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change.
 6. Test. `Done` = the tests the line names pass: the unit test, and the live test run again, its
