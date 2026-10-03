@@ -19,7 +19,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Done |  |
 | 5 | D38 | `tests/test_requirements.py`: R6 only in prose | Done |  |
 | 6 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
-| 7 | D36 | `tests/test_requirements.py`: Not checked | Open |  |
+| 7 | D36 | `tests/test_requirements.py`: Not checked | Done |  |
 | 8 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
 | 9 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
 | 10 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |

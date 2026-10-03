@@ -1,9 +1,30 @@
-"""Tests that read the plugin code for rules of docs/requirements.md."""
+"""Tests that read the code for rules of docs/requirements.md and docs/architecture.md."""
 import ast
 from pathlib import Path
 
+import yaml
+
+from config import _merge
+
 ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
+
+# The committed config files: src/config.py reads settings.yaml + profiles.yaml + secrets.yaml, whose template this is.
+CONFIG_FILES = ("settings.yaml", "profiles.yaml", "secrets.example.yaml")
+
+# Config keys the code reads that none of CONFIG_FILES has today, each with what it is. Remove a key once added to a file.
+KNOWN_MISSING_KEYS = {
+    "ashby.tokens": "companies added to ashby.py's own list",
+    "greenhouse.tokens": "companies added to greenhouse.py's own list",
+    "lever.tokens": "companies added to lever.py's own list",
+    "personio.tokens": "companies added to personio.py's own list",
+    "recruitee.tokens": "companies added to recruitee.py's own list",
+    "smartrecruiters.tokens": "companies added to smartrecruiters.py's own list",
+    "workable.tokens": "companies added to workable.py's own list",
+    "careerjet.user_ip": "a commented-out line in secrets.example.yaml",
+    "infojobs.use_apify": "used when the profile has no use_apify",
+    "infojobs.apify_max_items": "used when the profile has no apify_max_items",
+}
 
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed.
 KNOWN_TRIMS = {
@@ -256,3 +277,113 @@ def test_r6_no_result_cap():
     assert not new, "results capped (requirements.md R6):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_RESULT_CAPS) - set(found))
     assert not fixed, f"no longer cap results, remove from KNOWN_RESULT_CAPS: {fixed}"
+
+
+def _is_config(node):
+    """True when node is the whole config: config, self.config or load_config()."""
+    if isinstance(node, ast.Name):
+        return node.id == "config"
+    if isinstance(node, ast.Attribute):
+        return node.attr == "config" and isinstance(node.value, ast.Name) and node.value.id == "self"
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "load_config"
+
+
+def _key_of(node):
+    """(dict, key) when node reads a key: x.get("key", ...) or x["key"], else None."""
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get"
+            and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+        return node.func.value, node.args[0].value
+    if (isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load)
+            and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str)):
+        return node.value, node.slice.value
+    return None
+
+
+def _config_reads(source):
+    """{key path: line} of each config key the code reads: .get("a") or ["a"] on config, self.config or
+    load_config(), chained (a.b), through a variable set from a read (cfg = config.get("a", {}) or {}) and
+    through a function's argument given one (self._user_ip(cfg))."""
+    tree = ast.parse(source)
+    functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    outside = [n for stmt in tree.body if not isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+               for n in ast.walk(stmt)]
+    scopes = [(None, [], outside)] + [(f.name, [a.arg for a in f.args.args if a.arg != "self"], list(ast.walk(f)))
+                                      for f in functions]
+    given = {}   # function name → {argument position: key path of the first call that gives one}
+    found = {}
+    grew = True
+    while grew:
+        grew = False
+        for name, args, nodes in scopes:
+            names = {args[i]: keys for i, keys in given.get(name, {}).items() if i < len(args)}
+
+            def path(node):
+                if _is_config(node):
+                    return ()
+                if isinstance(node, ast.Name):
+                    return names.get(node.id)
+                if isinstance(node, ast.BoolOp):
+                    return path(node.values[0])
+                read = _key_of(node)
+                base = path(read[0]) if read else None
+                return None if base is None else base + (read[1],)
+
+            # in source order: a variable holds the key path of its latest assignment
+            for node in sorted(nodes, key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0))):
+                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                    keys = path(node.value)
+                    if keys:
+                        names[node.targets[0].id] = keys
+                    else:
+                        names.pop(node.targets[0].id, None)
+                keys = path(node) if isinstance(node, (ast.Call, ast.Subscript)) else None
+                if keys:
+                    found.setdefault(keys, node.lineno)
+                if not isinstance(node, ast.Call):
+                    continue
+                callee = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+                for i, arg in enumerate(node.args):
+                    keys = path(arg)
+                    if keys and i not in given.setdefault(callee, {}):
+                        given[callee][i] = keys
+                        grew = True
+    return found
+
+
+def _config_writes(source):
+    """Keys the code sets in the config itself: config["a"] = ... and {**load_config(), "a": ...}."""
+    keys = set()
+    for node in ast.walk(ast.parse(source)):
+        if (isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store) and _is_config(node.value)
+                and isinstance(node.slice, ast.Constant)):
+            keys.add(node.slice.value)
+        if isinstance(node, ast.Dict) and any(k is None and _is_config(v) for k, v in zip(node.keys, node.values)):
+            keys |= {k.value for k in node.keys if isinstance(k, ast.Constant)}
+    return keys
+
+
+def _has_keys(data, keys):
+    for key in keys:
+        if not isinstance(data, dict) or key not in data:
+            return False
+        data = data[key]
+    return True
+
+
+def test_config_keys_exist():
+    files = {}
+    for name in CONFIG_FILES:
+        files = _merge(files, yaml.safe_load((ROOT / "config" / name).read_text(encoding="utf-8")) or {})
+    reads, written = {}, set()
+    for p in sorted((ROOT / "src").rglob("*.py")) + sorted((ROOT / "scripts").rglob("*.py")):
+        source = p.read_text(encoding="utf-8")
+        for keys, line in _config_reads(source).items():
+            reads.setdefault(keys, f"{p.relative_to(ROOT).as_posix()}:{line}")
+        written |= _config_writes(source)
+    # a.b checked covers a: only the longest key paths are kept
+    longest = [k for k in reads if not any(len(o) > len(k) and o[:len(k)] == k for o in reads)]
+    missing = {".".join(k): reads[k] for k in longest if k[0] not in written and not _has_keys(files, k)}
+    new = [f"{key} ({where})" for key, where in sorted(missing.items()) if key not in KNOWN_MISSING_KEYS]
+    assert not new, f"config keys read by the code, in none of {', '.join(CONFIG_FILES)} (architecture.md \"No hardcoded values\"):\n" + "\n".join(new)
+    fixed = sorted(set(KNOWN_MISSING_KEYS) - set(missing))
+    assert not fixed, f"in a config file now, remove from KNOWN_MISSING_KEYS: {fixed}"
