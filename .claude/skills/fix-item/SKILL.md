@@ -19,7 +19,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
 ## Steps
 
 1. If a line in **Depends on** is not `Done`, stop and tell the user.
-2. Present in plain words, then wait for the user's yes:
+2. Present in plain words:
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
