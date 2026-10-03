@@ -12,8 +12,8 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    For a subtask (`S4.B3`) also the group lines at the top of its section.
 2. The line of each item in its **Depends on** cell (same grep, one per ID).
 3. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
-4. For a line of `backlog.md`: the section of `docs/requirements.md` its Requirement cell names, or
-   `docs/architecture.md`.
+4. For a line of `backlog.md`: the section of `docs/requirements.md` its Requirement cell names,
+   the section "Requirements for every plugin" of `docs/requirements.md`, and `docs/architecture.md`.
 5. `.claude/rules/testing.md`.
 
 ## Steps
