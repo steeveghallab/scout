@@ -6,7 +6,11 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 
 ## 1. How Scout must work
 
-1. **Daily file → master file → database → HTML viewer.** The user filters the rest there.
+1. **Daily file → master file → database → HTML viewer.** Every source the profile runs is fetched
+   once a day into the daily file. The user filters the rest in the viewer.
+   `data/raw_jobs/<profile>/jobs_<date>.json` → `data/raw_jobs/<profile>/jobs_master.json` →
+   `data/scout.db` → `viewer/scout_viewer_<profile>.html`.
+2. **Companies to target** go to `data/raw_companies/<profile>/companies_master.json`.
 
 ---
 

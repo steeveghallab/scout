@@ -1,8 +1,6 @@
 # Scout — Claude Instructions
 
-Personal Python tool for the user's job search, run once a day. It fetches every job board source
-into `data/raw_jobs/<profile>/` and `data/scout.db`, and lists companies to target into
-`data/raw_companies/<profile>/`.
+Personal Python tool for the user's job search, run once a day.
 
 ## How we work
 
