@@ -1,9 +1,8 @@
 """Build docs/<name>.html, the readable view of one backlog (default name: backlog), from docs/backlog/ only:
-the section of index.md after the line `<!-- <name> -->` written by split_backlog.py, each item's row read
-from docs/backlog/<ID>.md.
+the section of index.md after the line `<!-- <name> -->`, each item's row read from docs/backlog/<ID>.md.
 
 Run: python scripts/make_backlog_html.py [name] — then open docs/<name>.html in a browser.
-Subtask lines (# like `S4.A1`, inside a <details> group of backlog.md) are shown under their parent line.
+Subtask lines (# like `S4.A1`, inside a <details> group of index.md) are shown under their parent line.
 """
 import html
 import json
@@ -23,7 +22,7 @@ for line in (SPLIT / "index.md").read_text(encoding="utf-8").splitlines():
     elif inside:
         SECTION.append(line)
 if not SECTION:
-    sys.exit(f"no <!-- {NAME} --> section in {SPLIT / 'index.md'}: run scripts/split_backlog.py")
+    sys.exit(f"no <!-- {NAME} --> section in {SPLIT / 'index.md'}")
 
 
 def md_inline(text):

@@ -5,7 +5,7 @@ Goal: Claude reads only what the task needs, never two docs that disagree, and r
 by tests. Three layers: **CLAUDE.md** (read on every message: short), **skills and rules** (read for
 one kind of task), **docs** (read only when a skill points to them).
 
-Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section. Every unit test is in
+Same fields as backlog `backlog`; **Plugin** = the file changed; **Requirement** names no section. Every unit test is in
 `tests/test_docs.py`.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
@@ -13,7 +13,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 ## Open
 
 | # | ID | Title | Status | Depends on |
-| 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Open | D16 |
+| 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
 | 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Open |  |
 | 3 | D37 | `tests/test_requirements.py`: Not checked | Open |  |
 | 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Open |  |
@@ -87,10 +87,10 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 <!-- backlog-tooling -->
 # Backlog — tooling (git checks, Claude hooks and permissions, code checks, backlog viewer)
 
-Items that are neither a plugin bug or feature (`docs/backlog.md`) nor documentation
-(`docs/backlog-docs.md`).
+Items that are neither a plugin bug or feature (backlog `backlog`) nor documentation
+(backlog `backlog-docs`).
 
-Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section.
+Same fields as backlog `backlog`; **Plugin** = the file changed; **Requirement** names no section.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
 
@@ -157,8 +157,9 @@ One line per bug or feature, every line with the same fields:
 | **Depends on** | Lines that must be `Done` first |
 | **Status** | Open / Done |
 
-Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature: add a line with
-every field filled.
+Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature: its file
+`docs/backlog/<ID>.md` (the table header, then its line with every field filled) and its index
+line (#, ID, title = Plugin: the start of Today, Status, Depends on) in its section.
 
 Order: phase 1 (shared code) first; phase 5 (rate limits, limited sources) last.
 

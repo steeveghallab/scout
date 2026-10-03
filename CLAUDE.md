@@ -22,7 +22,7 @@ Personal Python tool for the user's job search, run once a day.
 |---|---|
 | How Scout and every plugin must work | `docs/requirements.md` |
 | How the code is built (shared code every plugin uses) | `docs/architecture.md` |
-| Bugs and features | `docs/backlog*.md` |
+| Bugs and features | `docs/backlog/`: `index.md` (one line per item) and one `<ID>.md` per item |
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
 | Search profiles (keywords, places, languages) | `config/profiles.yaml` |

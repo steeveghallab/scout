@@ -7,7 +7,7 @@ paths:
 
 # How to test
 
-Every change starts from its backlog line (`docs/backlog*.md`): Requirement, Expected behavior,
+Every change starts from its backlog line (`docs/backlog/<ID>.md`): Requirement, Expected behavior,
 Test live, Unit test. A change with no line gets one first.
 
 1. **Unit test first, when the line names one.** Write the line's pytest test; it fails before the change and passes after.

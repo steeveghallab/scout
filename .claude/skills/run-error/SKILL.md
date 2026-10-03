@@ -33,9 +33,9 @@ before any request to it (steps 3 and 5).
 7. **Report** in plain words: the error line; the rerun's result (same error, another one, or OK);
    what the payload shows; whether the site is open; what its docs say; the cause (our code or the
    site) with its evidence. When our code needs a change: the proposed fix as a new backlog line
-   (`docs/backlog*.md`), every field the header lists filled; ask the user its backlog file,
-   Issue ID, #, Plugin cell and section. When the site failed once and the rerun is OK: no line;
-   say so.
-8. **On the user's yes**, add the line, then run `python scripts/split_backlog.py` and
-   `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog file without `.md`).
-   The fix itself is not made.
+   (`docs/backlog/`), every field the header lists filled; ask the user its backlog (a
+   `<!-- <name> -->` line of `docs/backlog/index.md`), Issue ID, #, Plugin cell and section. When
+   the site failed once and the rerun is OK: no line; say so.
+8. **On the user's yes**, write `docs/backlog/<ID>.md` (its backlog's table header, then the line)
+   and its index line in its section of `docs/backlog/index.md`, then run
+   `python scripts/make_backlog_html.py <name>`. The fix itself is not made.

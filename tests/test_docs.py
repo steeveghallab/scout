@@ -1,8 +1,9 @@
-"""Tests for the documentation backlog (docs/backlog-docs.md)."""
+"""Tests for the backlogs (docs/backlog/) and the guidance that reads them."""
 import html
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -38,47 +39,61 @@ def _item_cells(line):
     return cells
 
 
-def test_backlog_split_sizes(tmp_path):
-    """split_backlog.py gives each item of every docs/backlog*.md its own small file holding its row
-    unchanged; index.md holds each backlog in turn, after a line naming its file (<!-- backlog-docs -->),
-    every item row replaced by one line: #, ID, title, status, depends on. An ID in two backlogs stops it."""
-    docs = tmp_path / "docs"
-    docs.mkdir()
-    sources = sorted((ROOT / "docs").glob("backlog*.md"))
-    assert len(sources) >= 3
-    for source in sources:
-        (docs / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-    script = tmp_path / "scripts" / "split_backlog.py"
-    script.parent.mkdir()
-    script.write_text((ROOT / "scripts" / "split_backlog.py").read_text(encoding="utf-8"), encoding="utf-8")
-    subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
-    out = docs / "backlog"
-    lines = [line for source in sources
-             for line in [f"<!-- {source.stem} -->", *source.read_text(encoding="utf-8").splitlines()]]
-    items = [cells for cells in map(_item_cells, lines) if cells]
-    assert sorted(p.name for p in out.iterdir()) == sorted([f"{c[1]}.md" for c in items] + ["index.md"])
-    for line, cells in ((line, _item_cells(line)) for line in lines):
-        if cells:
-            item = out / f"{cells[1]}.md"
-            assert line in item.read_text(encoding="utf-8").splitlines(), f"{cells[1]}: row changed"
-            assert item.stat().st_size <= 3072, f"{cells[1]}.md is {item.stat().st_size} bytes"
-    index = (out / "index.md").read_text(encoding="utf-8").splitlines()
-    assert len(index) == len(lines)
-    for i, (line, entry) in enumerate(zip(lines, index), 1):
-        cells = _item_cells(line)
-        if cells:
-            num, issue, title, status, depends = [c.strip() for c in entry.strip().strip("|").split("|")]
-            assert [num, issue, status, depends] == [cells[0], cells[1], cells[10], cells[9]], f"line {i}: {entry}"
-            assert title.startswith(cells[2] + ": ") and len(title) > len(cells[2]) + 2, f"line {i}: {entry}"
-        elif line.startswith("| # | Issue |"):
-            assert entry == "| # | ID | Title | Status | Depends on |", f"line {i}: {entry}"
-        elif line.startswith("|---") and lines[i - 2].startswith("| # | Issue |"):
-            assert entry == "|---|---|---|---|---|", f"line {i}: {entry}"
-        else:
-            assert entry == line, f"line {i}: other text changed"
-    (docs / "backlog-copy.md").write_text(next(line for line in lines if _item_cells(line)) + "\n", encoding="utf-8")
-    run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
-    assert run.returncode != 0 and "twice" in run.stderr, "an ID in two backlogs did not stop the split"
+def _index_cells(line):
+    """The 5 cells of an item's index line (#, ID, title, status, depends on), or None for any other line."""
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if not line.startswith("|") or len(cells) != 5 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+        return None
+    return cells
+
+
+def _row(issue):
+    """The cells of an item's row, the last line of docs/backlog/<ID>.md."""
+    return _item_cells((ROOT / "docs" / "backlog" / f"{issue}.md").read_text(encoding="utf-8").splitlines()[-1])
+
+
+def _sections():
+    """Each backlog's lines in docs/backlog/index.md, by the name of its `<!-- <name> -->` line."""
+    sections = {}
+    for line in (ROOT / "docs" / "backlog" / "index.md").read_text(encoding="utf-8").splitlines():
+        mark = re.fullmatch(r"<!-- (\S+) -->", line)
+        if mark:
+            name = mark.group(1)
+            sections[name] = []
+        elif sections:
+            sections[name].append(line)
+    return sections
+
+
+def test_each_item_written_once():
+    """Each item is written once, in docs/backlog/: its file <ID>.md and its index line, which hold the same
+    #, ID, status and depends on. No docs/backlog*.md, no split_backlog.py, and no guidance names them."""
+    folder = ROOT / "docs" / "backlog"
+    assert not sorted((ROOT / "docs").glob("backlog*.md")), "docs/backlog*.md still exist"
+    assert not (ROOT / "scripts" / "split_backlog.py").exists(), "scripts/split_backlog.py still exists"
+    index, other = {}, []
+    for line in (folder / "index.md").read_text(encoding="utf-8").splitlines():
+        cells = _index_cells(line)
+        if not cells:
+            other.append(line)
+            continue
+        assert cells[1] not in index, f"{cells[1]} is twice in index.md"
+        index[cells[1]] = cells
+    files = sorted(p.stem for p in folder.glob("*.md") if p.name != "index.md")
+    assert files == sorted(index), f"item files without an index line, or index lines without a file: " \
+        f"{sorted(set(files) ^ set(index))}"
+    for issue, (num, _, _, status, depends) in index.items():
+        row = _row(issue)
+        assert row and [row[0], row[1], row[10], row[9]] == [num, issue, status, depends], \
+            f"{issue}: its file and its index line differ"
+    gone = re.compile(r"backlog[-*a-z]*\.md|split_backlog")
+    guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")),
+                *sorted((ROOT / ".claude").rglob("*.md")), *sorted((ROOT / "scripts").glob("*.py"))]
+    for doc in guidance:
+        for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+            assert not gone.search(line), f"{doc.relative_to(ROOT)}:{n} names a deleted file: {line}"
+    for line in other:
+        assert not gone.search(line), f"docs/backlog/index.md names a deleted file: {line}"
 
 
 def _plain(text, page):
@@ -90,39 +105,32 @@ def _plain(text, page):
 
 def test_viewer_reads_split_backlog(tmp_path):
     """make_backlog_html.py <name> builds docs/<name>.html from docs/backlog/ alone: the section of index.md
-    that split_backlog.py marks with <name>, each item's row read from its item file. The page holds the
-    same lines as docs/<name>.md: same cells, same phase."""
+    after `<!-- <name> -->`, each item's row read from its item file. The page holds every line of that
+    section: same cells, same phase."""
     docs, scripts = tmp_path / "docs", tmp_path / "scripts"
-    docs.mkdir()
     scripts.mkdir()
-    for script in ("split_backlog.py", "make_backlog_html.py"):
-        (scripts / script).write_text((ROOT / "scripts" / script).read_text(encoding="utf-8"), encoding="utf-8")
-    sources = sorted((ROOT / "docs").glob("backlog*.md"))
-    for source in sources:
-        (docs / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-    subprocess.run([sys.executable, str(scripts / "split_backlog.py")], check=True, capture_output=True)
-    for source in sources:
-        (docs / source.name).unlink()
+    shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
+    (scripts / "make_backlog_html.py").write_text(
+        (ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     fields = ("rule", "bug", "fix", "check", "data", "unit")
-    for source in sources:
+    sections = _sections()
+    assert len(sections) >= 3
+    for name, lines in sections.items():
         expected, phase = [], ""
-        for line in source.read_text(encoding="utf-8").splitlines():
+        for line in lines:
             phase = line[3:].strip() if line.startswith("## ") else phase
-            cells = _item_cells(line)
-            if cells and re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+            index = _index_cells(line)
+            if index:
+                cells = _row(index[1])
                 expected.append((*cells[:3], phase, *(_plain(c, False) for c in cells[3:9]), cells[9], cells[10] or "Open"))
-        run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), source.stem], capture_output=True, text=True)
-        assert run.returncode == 0, f"{source.stem}: {run.stderr[-300:]}"
-        page = (docs / f"{source.stem}.html").read_text(encoding="utf-8")
+        run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), name], capture_output=True, text=True)
+        assert run.returncode == 0, f"{name}: {run.stderr[-300:]}"
+        page = (docs / f"{name}.html").read_text(encoding="utf-8")
         rows = json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
         shown = [(r["n"], r["id"], r["plugin"], r["phase"], *(_plain(r[f], True) for f in fields), r["after"], r["state"])
                  for row in rows for r in [row, *row["subs"]]]
-        assert expected, f"no lines in {source.name}"
-        assert sorted(shown) == sorted(expected), f"{source.stem}.html does not hold the lines of {source.name}"
-
-
-def _backlog_ids(path):
-    return re.findall(r"^\| \d+ \| ([A-Z][A-Z0-9.]*) \|", path.read_text(encoding="utf-8"), re.M)
+        assert expected, f"no lines in backlog {name}"
+        assert sorted(shown) == sorted(expected), f"{name}.html does not hold the lines of backlog {name}"
 
 
 def _grep(command):
@@ -139,34 +147,34 @@ def _grep(command):
 
 
 def test_fix_item_reads_all_backlogs():
-    """/fix-item finds, for every line of every docs/backlog*.md, its index line, its item file and its
-    backlog file; no guidance names only docs/backlog.md."""
+    """/fix-item finds, for every item of docs/backlog/index.md, its index line, its item file and its
+    backlog name (the last `<!-- <name> -->` line above its index line), and rebuilds that backlog's page."""
     skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
-    greps = re.findall(r"`(grep [^`]*\$ARGUMENTS[^`]*)`", skill)
-    index = next((g for g in greps if g.startswith("grep -n") and g.endswith("docs/backlog/index.md")), None)
-    source = next((g for g in greps if g.startswith("grep -l") and g.endswith("docs/backlog*.md")), None)
+    greps = re.findall(r"`(grep [^`]*)`", skill)
+    index = next((g for g in greps if "$ARGUMENTS" in g and g.startswith("grep -n")
+                  and g.endswith("docs/backlog/index.md")), None)
+    names = next((g for g in greps if '"<!-- "' in g and g.startswith("grep -n")
+                  and g.endswith("docs/backlog/index.md")), None)
     assert index, "no grep -n of docs/backlog/index.md with $ARGUMENTS in the skill"
-    assert source, "no grep -l of docs/backlog*.md with $ARGUMENTS in the skill"
+    assert names, "no grep -n of the <!-- <name> --> lines of docs/backlog/index.md in the skill"
     assert "`docs/backlog/$ARGUMENTS.md`" in skill, "the skill does not read the item file"
-    backlogs = sorted((ROOT / "docs").glob("backlog*.md"))
-    assert len(backlogs) >= 2
-    for backlog in backlogs:
-        ids = _backlog_ids(backlog)
-        assert ids, f"no lines in {backlog.name}"
+    marks = [(int(n), name) for n, name in re.findall(r"^docs/backlog/index\.md:(\d+):<!-- (\S+) -->$", _grep(names), re.M)]
+    assert sorted(name for _, name in marks) == sorted(_sections()), "the grep does not find every backlog name"
+    for name, lines in _sections().items():
+        ids = [cells[1] for cells in map(_index_cells, lines) if cells]
+        assert ids, f"no lines in backlog {name}"
         for issue in ids:
-            out = _grep(index.replace("$ARGUMENTS", issue))
-            assert re.search(rf"^docs/backlog/index\.md:\d+:\| [^|]+ \| {re.escape(issue)} \|", out, re.M), \
-                f"/fix-item {issue} does not find its index line"
+            found = re.search(rf"^docs/backlog/index\.md:(\d+):\| [^|]+ \| {re.escape(issue)} \|",
+                              _grep(index.replace("$ARGUMENTS", issue)), re.M)
+            assert found, f"/fix-item {issue} does not find its index line"
             assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
-            assert f"docs/{backlog.name}\n" in _grep(source.replace("$ARGUMENTS", issue)), \
-                f"/fix-item {issue} does not find its backlog file {backlog.name}"
-    # The view is rebuilt for the item's own backlog file
+            above = [mark for n, mark in marks if n < int(found.group(1))]
+            assert above and above[-1] == name, f"/fix-item {issue} does not find its backlog {name}"
+    # The view is rebuilt for the item's own backlog
     assert re.search(r"make_backlog_html\.py <name>", skill), "the skill rebuilds only docs/backlog.html"
     guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *sorted((ROOT / ".claude").rglob("*.md"))]
     for doc in guidance:
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
-            if "docs/backlog.md" in line and "docs/backlog*.md" not in line and "template" not in line:
-                raise AssertionError(f"{doc.relative_to(ROOT)}:{n} names only docs/backlog.md: {line}")
             if re.search(r"make_backlog_html\.py`", line):
                 raise AssertionError(f"{doc.relative_to(ROOT)}:{n} rebuilds only docs/backlog.html: {line}")
 
@@ -175,38 +183,24 @@ def test_live_test_profile():
     """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
     assert "Profile `SG_test` for every live test" in (
         ROOT / ".claude" / "rules" / "testing.md").read_text(encoding="utf-8")
-    text = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
-    header = next(line for line in text.splitlines() if line.startswith("| **Test live** |"))
+    lines = _sections()["backlog"]
+    header = next(line for line in lines if line.startswith("| **Test live** |"))
     assert "SG_test" not in header
-    col, wrong = None, []
-    for line in text.splitlines():
-        if not line.startswith("|"):
-            col = None
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if "Test live" in cells:
-            col = cells.index("Test live")
-            continue
-        if col is None or not re.match(r"\d+$", cells[0]) or len(cells) <= col:
-            continue
-        if re.search(r"[Pp]rofiles? \*\*\w+\*\*", cells[col]):
-            wrong.append(f"{cells[1]}: {cells[col][:60]}")
+    rows = [_row(cells[1]) for cells in map(_index_cells, lines) if cells and re.match(r"\d+$", cells[0])]
+    wrong = [f"{cells[1]}: {cells[7][:60]}" for cells in rows if re.search(r"[Pp]rofiles? \*\*\w+\*\*", cells[7])]
     assert not wrong, f"{len(wrong)} live tests name a profile: {wrong[:5]}"
 
 
 def test_backlog_lines_name_their_requirement():
-    """Every backlog.md line names the requirements.md section or architecture.md it comes from,
+    """Every line of backlog `backlog` names the requirements.md section or architecture.md it comes from,
     and /fix-item reads it."""
     req = (ROOT / "docs" / "requirements.md").read_text(encoding="utf-8")
     sections = set(re.findall(r"^### (R\d+) ", req, re.M)) | {f"§{n}" for n in re.findall(r"^## (\d+)\. ", req, re.M)}
-    text = (ROOT / "docs" / "backlog.md").read_text(encoding="utf-8")
-    template = next(line for line in text.splitlines() if line.startswith("| **Requirement** |"))
+    lines = _sections()["backlog"]
+    template = next(line for line in lines if line.startswith("| **Requirement** |"))
     assert "requirements.md" in template and "architecture.md" in template, "the template does not ask for the section"
     wrong = []
-    for line in text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 11 or cells[1] == "Issue" or cells[0].startswith("---"):
-            continue
+    for cells in (_row(index[1]) for index in map(_index_cells, lines) if index):
         named = re.findall(r"\bR\d+\b|§\d+", cells[3])
         if not (named or "architecture.md" in cells[3]) or any(s not in sections for s in named):
             wrong.append(f"{cells[1]}: {cells[3][:60]}")
