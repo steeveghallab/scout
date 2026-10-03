@@ -14,8 +14,7 @@ One line per bug or feature, every line with the same fields:
 | **Status** | Open / Done |
 
 Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature: add a line with
-every field filled. After a change to this file: `python scripts/make_backlog_html.py` →
-`docs/backlog.html`.
+every field filled.
 
 Order: phase 1 (shared code) first; phase 5 (rate limits, limited sources) last.
 

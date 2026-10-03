@@ -4,7 +4,6 @@ Items that are neither a plugin bug or feature (`docs/backlog.md`) nor documenta
 (`docs/backlog-docs.md`).
 
 Same fields as `docs/backlog.md`; **Plugin** = the file changed; **Requirement** names no section. One line per session, then `/clear`.
-View: `python scripts/make_backlog_html.py backlog-tooling`.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
 
