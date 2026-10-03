@@ -141,7 +141,9 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R12 — Independent, safe to run in parallel
 
-- No shared state with other plugins, no writes outside its own cache, a known site (domain) so the
-  runner never runs two plugins on the same site together, finishes within the time limit.
+- No shared state with other plugins or other profiles. A plugin writes only to its own cache,
+  inside the folders and database rows of the profile it is run with.
+- A known site (domain), so the runner never runs two plugins on the same site together.
+- Finishes within the time limit.
 
 ---
