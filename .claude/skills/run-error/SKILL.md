@@ -29,4 +29,8 @@ before any request to it (steps 3 and 5).
    URL, a new limit, a closed API, a key now required. No URL or behavior is guessed.
 7. **Report** in plain words: the error line; the rerun's result (same error, another one, or OK);
    what the payload shows; whether the site is open; what its docs say; the cause (our code or the
-   site) with its evidence; a proposed fix. Then stop: nothing is fixed without the user's yes.
+   site) with its evidence; the proposed fix as a new backlog line (`docs/backlog*.md`), every field
+   the header lists filled. Ask the user its backlog file, Issue ID, #, Plugin cell and section.
+8. **On the user's yes**, add the line, then run `python scripts/split_backlog.py` and
+   `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog file without `.md`).
+   The fix itself is not made.

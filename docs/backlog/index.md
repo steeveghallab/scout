@@ -35,6 +35,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+| 19 | D79 | `.claude/skills/run-error/SKILL.md`: Step 7 gives a proposed fix in words; no backlog line | Done | D20 |
 | 19 | D72 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-tooling.md`: `fix-item` step 6 "`pytest tests/` passes after any code change" repeats `testing.md` item 1 "`pytest tests/` passes (no network)" | Done |  |
 | 20 | D20 | `.claude/skills/run-error/SKILL.md`: No skill; Claude reads everything | Done |  |
 | 21 | D15 | `.claude/skills/fix-item/SKILL.md`: It greps the 307 KB file | Done | D14, D77 |
