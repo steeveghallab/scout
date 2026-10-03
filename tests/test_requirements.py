@@ -1,5 +1,6 @@
 """Tests that read the code for rules of docs/requirements.md and docs/architecture.md."""
 import ast
+import re
 from pathlib import Path
 
 import yaml
@@ -65,6 +66,77 @@ KNOWN_RESULT_CAPS = {}
 RESULT_CAP_EXCEPTIONS = {
     "adzuna.py": "Adzuna",
     "infojobs_api.py": "InfoJobs through Apify",
+}
+
+# Shared code (architecture.md): plugins with their own copy of a shared helper today, per need, each with
+# what the copy does. Remove a plugin once fixed. Rate limit has no shared helper yet (backlog S8).
+KNOWN_OWN_COPIES = {
+    "dates": {
+        "arbeitnow.py": "Unix time converted itself (fromtimestamp, local time)",
+        "careerjet.py": "own _posted_day converts the RFC 2822 date (parsedate_to_datetime)",
+        "dynamite_jobs.py": "Unix milliseconds converted itself (fromtimestamp)",
+        "findwork.py": "own _parse_relative_date counts back from today",
+        "fourday_week.py": "Unix time converted itself (fromtimestamp)",
+        "himalayas.py": "Unix time converted itself (fromtimestamp, local time)",
+        "indeed_es.py": "own _parse_date keeps the first 10 characters",
+        "indeed_fr.py": "own _parse_date keeps the first 10 characters",
+        "infojobs_api.py": "own _published keeps the first 10 characters",
+        "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",
+        "lennys_jobs.py": "own _parse_age counts back from today",
+        "lever.py": "Unix milliseconds converted itself (fromtimestamp, local time)",
+        "remote_es_list.py": "own _parse_relative_date counts back from today",
+        "tecnoempleo.py": "own _parse_date splits dd/mm/yyyy",
+        "wellfound.py": "Unix time converted itself (fromtimestamp)",
+        "weworkremotely.py": "own _parse_rss_date converts the RFC 2822 date (parsedate_to_datetime)",
+    },
+    "work mode": {
+        "adzuna.py": '"remote" in the title, location and description',
+        "ageelink.py": "own _FULL_REMOTE_RE",
+        "careerjet.py": '"remote" in the title and location',
+        "collective_work.py": "own _REMOTE_RE (télétravail, à distance, remote)",
+        "findwork.py": '"remote" in the title and location, and in a badge link',
+        "france_travail.py": '"télétravail", "teletravail", "remote", "full remote" in the description',
+        "germantechjobs_de.py": '"remote" in a "+" tag; own regex on the title and slug',
+        "glassdoor.py": "own _REMOTE_RE (remote, teletrabajo, télétravail, distancia)",
+        "greenhouse.py": '"remote" in the location',
+        "hellowork.py": '"télétravail" in a card line',
+        "indeed_es.py": "own _REMOTE_RE on the location, passed to work_mode as the site's flag",
+        "indeed_fr.py": "own _REMOTE_RE on the location, passed to work_mode as the site's flag",
+        "infojobs_api.py": 'own _is_remote word list on the teleworking field; "remote" in the title',
+        "job_room_swiss.py": "own _REMOTE_HINTS word list",
+        "kairosds.py": '"remoto" in the location',
+        "lennys_jobs.py": '"remote" in the location',
+        "lever.py": '"remote" in the location',
+        "linkedin.py": 'own _REMOTE_RE ("remote") on the location',
+        "pagepersonnel_fr.py": "own _REMOTE_RE (télétravail)",
+        "personio.py": '"remote" in the office name',
+        "swissdevjobs_ch.py": '"remote" in a "+" tag; own regex on the title and slug',
+        "talent_com_fr.py": "own regex on the location, passed to work_mode as the site's flag",
+        "teamtailor.py": '"remote", "telecommute", "anywhere" in the title and location',
+        "tecnoempleo.py": "own word list on the location; own híbrido regex",
+        "themuse.py": '"remote" in the location and job name',
+    },
+    "job pages": {
+        "findwork.py": "own _fetch_description_uncached",
+        "germantechjobs_de.py": "own _fetch_description_uncached",
+        "reed.py": "own _fetch_description_uncached",
+        "swissdevjobs_ch.py": "own _fetch_description_uncached",
+        "tecnoempleo.py": "own _fetch_description_uncached",
+    },
+    "browser": {
+        "dynamite_jobs.py": "starts Playwright itself to read the search credentials (_search_credentials)",
+        "pagepersonnel_fr.py": "starts Playwright itself (fetch)",
+    },
+    "salary": {
+        "jobfluent.py": "own _parse_salary_es",
+        "nodesk.py": "own _parse_annual_salary",
+    },
+    "date to ask from": {
+        "infojobs_api.py": "reads self.since_date and picks InfoJobs' window itself (_since_window)",
+    },
+    "keep filter": {},
+    "language": {},
+    "cache": {},
 }
 
 
@@ -387,3 +459,109 @@ def test_config_keys_exist():
     assert not new, f"config keys read by the code, in none of {', '.join(CONFIG_FILES)} (architecture.md \"No hardcoded values\"):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_MISSING_KEYS) - set(missing))
     assert not fixed, f"in a config file now, remove from KNOWN_MISSING_KEYS: {fixed}"
+
+
+_BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src" / "discovery" / "base.py").read_text(encoding="utf-8")))
+                 if isinstance(n, ast.FunctionDef)}
+# What dates.py's date_value and relative_date do: RFC 2822, format strings, Unix time.
+_DATE_CALLS = {"strptime", "parsedate_to_datetime", "fromtimestamp", "utcfromtimestamp"}
+_WORK_MODE_WORDS = ("remote", "remoto", "teletrabajo", "télétravail", "teletravail", "hybrid", "hybride", "híbrido",
+                    "hibrido", "home office", "homeoffice", "telecommute", "en casa", "à distance")
+# What a regex is tried on: the words and work_mode.py's full-remote phrases.
+_WORK_MODE_PHRASES = _WORK_MODE_WORDS + ("full remote", "fully remote", "100% remote", "télétravail complet")
+_LANGUAGE_LIBS = {"langdetect", "langid", "lingua", "fasttext", "polyglot", "pycld2", "cld3"}
+_FILE_CALLS = {"read_text", "write_text", "read_bytes", "write_bytes", "json.dump", "pickle.dump", "pickle.load"}
+
+
+def _is_work_mode_word(value):
+    """True for a lowercase text of letters and spaces holding a work-mode word: "remote", "full remote".
+    A site's own value ("Remote", "TELECOMMUTE") or a URL piece ("/remote-jobs/") is not one."""
+    return isinstance(value, str) and bool(re.fullmatch(r"[a-zà-ÿ ]+", value)) and any(w in value for w in _WORK_MODE_WORDS)
+
+
+def _is_work_mode_regex(pattern):
+    """True when the regex finds a work-mode word in one of the work-mode phrases."""
+    if not isinstance(pattern, str):
+        return False
+    try:
+        matches = [re.search(pattern, p, re.I) for p in _WORK_MODE_PHRASES]
+    except re.error:
+        return False
+    return any(m and any(w in m.group(0).lower() for w in _WORK_MODE_WORDS) for m in matches)
+
+
+def _word_list(node):
+    """True for a literal tuple, list or set of two or more work-mode words."""
+    return isinstance(node, (ast.Tuple, ast.List, ast.Set)) and sum(
+        isinstance(e, ast.Constant) and _is_work_mode_word(e.value) for e in node.elts) >= 2
+
+
+def _calls_super(node, method):
+    return any(isinstance(n, ast.Attribute) and n.attr == method and isinstance(n.value, ast.Call)
+               and isinstance(n.value.func, ast.Name) and n.value.func.id == "super" for n in ast.walk(node))
+
+
+def _own_copies(source):
+    """{need of architecture.md: each own copy of its shared helper in a plugin's code}:
+    dates: strptime, parsedate_to_datetime, fromtimestamp, a count back from today or now, a function named
+    with date, age, posted or published; work mode: "remote" (or another work-mode word) in a text, a regex
+    or a word list finding one; job pages: its own _fetch_description(_uncached); browser: Playwright or
+    Selenium; salary: a function named with salary; date to ask from: self.since_date; keep filter: a
+    _matches_profile that skips super()._matches_profile; language: a language library or a function named
+    detect...lang(uage); cache: a file read or written."""
+    tree = ast.parse(source)
+    found = {need: [] for need in KNOWN_OWN_COPIES}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and _word_list(node.value):
+            found["work mode"].append(f"{node.lineno}: word list {ast.unparse(node.targets[0])}")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            words = set(node.name.lower().split("_"))
+            if node.name not in _BASE_METHODS and words & {"date", "age", "posted", "published"}:
+                found["dates"].append(f"{node.lineno}: def {node.name}")
+            if node.name in ("_fetch_description", "_fetch_description_uncached"):
+                found["job pages"].append(f"{node.lineno}: def {node.name}")
+            if "salary" in words:
+                found["salary"].append(f"{node.lineno}: def {node.name}")
+            if "detect" in words and words & {"lang", "language"}:
+                found["language"].append(f"{node.lineno}: def {node.name}")
+            if node.name == "_matches_profile" and not _calls_super(node, "_matches_profile"):
+                found["keep filter"].append(f"{node.lineno}: _matches_profile without super()._matches_profile")
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for module in [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]:
+                if module.split(".")[0] in ("playwright", "selenium"):
+                    found["browser"].append(f"{node.lineno}: import {module}")
+                if module.split(".")[0] in _LANGUAGE_LIBS:
+                    found["language"].append(f"{node.lineno}: import {module}")
+        elif isinstance(node, ast.Call):
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name in _DATE_CALLS:
+                found["dates"].append(f"{node.lineno}: {ast.unparse(func)}")
+            if (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "re"
+                    and node.args and isinstance(node.args[0], ast.Constant) and _is_work_mode_regex(node.args[0].value)):
+                found["work mode"].append(f"{node.lineno}: regex {node.args[0].value!r}")
+            if (isinstance(func, ast.Name) and name == "open") or name in _FILE_CALLS or ast.unparse(func) in _FILE_CALLS:
+                found["cache"].append(f"{node.lineno}: {ast.unparse(func)}")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Sub) and re.search(r"\b(today|now)\(", ast.unparse(node.left)):
+            found["dates"].append(f"{node.lineno}: {ast.unparse(node)}")
+        elif (isinstance(node, ast.Compare) and isinstance(node.ops[0], (ast.In, ast.NotIn))
+              and isinstance(node.left, ast.Constant) and _is_work_mode_word(node.left.value)):
+            found["work mode"].append(f"{node.lineno}: {ast.unparse(node)}")
+        elif isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp)) and any(_word_list(g.iter) for g in node.generators):
+            found["work mode"].append(f"{node.lineno}: word list in {ast.unparse(node)}")
+        elif (isinstance(node, ast.Attribute) and node.attr == "since_date"
+              and isinstance(node.value, ast.Name) and node.value.id == "self"):
+            found["date to ask from"].append(f"{node.lineno}: self.since_date")
+    return {need: list(dict.fromkeys(copies)) for need, copies in found.items()}
+
+
+def test_uses_shared_helpers():
+    found = {p.name: _own_copies(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    new, fixed = [], []
+    for need, known in KNOWN_OWN_COPIES.items():
+        has = {name for name, copies in found.items() if copies[need]}
+        new += [f"{name}: {need}: {c}" for name in sorted(has - set(known)) for c in found[name][need]]
+        fixed += [f"{name} ({need})" for name in sorted(set(known) - has)]
+    assert not new, "own copy of a shared helper (architecture.md \"Shared code every plugin uses\"):\n" + "\n".join(new)
+    assert not fixed, f"no longer has its own copy, remove from KNOWN_OWN_COPIES: {fixed}"

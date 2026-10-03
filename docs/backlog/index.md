@@ -18,7 +18,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | 3 | D37 | `tests/test_requirements.py`: Not checked | Done |  |
 | 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Done |  |
 | 5 | D38 | `tests/test_requirements.py`: R6 only in prose | Done |  |
-| 6 | D39 | `tests/test_requirements.py`: The rule only in prose | Open | D46 |
+| 6 | D39 | `tests/test_requirements.py`: The rule only in prose | Done | D46 |
 | 7 | D36 | `tests/test_requirements.py`: Not checked | Done |  |
 | 8 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Needs answer |  |
 | 9 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
@@ -345,242 +345,249 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 | 37 | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
 | 38 | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | 39 | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 40 | P039 | dynamite_jobs (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 41 | P038 | dynamite_jobs (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 42 | P122 | jobgether (2 fixes): Does not use the profile's keywords |  |  |
-| 43 | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 44 | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 45 | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 46 | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 47 | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 48 | P008 | ageelink (3 fixes): Does not read every page of the profile's searches |  |  |
-| 49 | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 50 | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 51 | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 52 | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 53 | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 54 | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 55 | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 56 | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 57 | P174 | nodesk (3 fixes): Does not use the profile's keywords |  |  |
-| 58 | P175 | nodesk (3 fixes): Does not read every page of the profile's searches |  |  |
-| 59 | P176 | nodesk (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 60 | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 61 | P188 | personio (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 62 | P191 | personio (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 63 | P206 | remotefr (3 fixes): Does not use the profile's keywords |  |  |
-| 64 | P207 | remotefr (3 fixes): Does not read every page of the profile's searches |  |  |
-| 65 | P208 | remotefr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 66 | P210 | remoteok (3 fixes): Does not use the profile's keywords |  |  |
-| 67 | P211 | remoteok (3 fixes): Does not read every page of the profile's searches |  |  |
-| 68 | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 69 | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 70 | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 71 | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 72 | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 73 | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 74 | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches |  |  |
-| 75 | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 76 | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 77 | P017 | arbeitnow (4 fixes): Does not use the profile's keywords |  |  |
-| 78 | P018 | arbeitnow (4 fixes): Does not read every page of the profile's searches |  |  |
-| 79 | P020 | arbeitnow (4 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 80 | P019 | arbeitnow (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 81 | P027 | collective_work (4 fixes): Does not use the profile's keywords |  |  |
-| 82 | P028 | collective_work (4 fixes): Does not read every page of the profile's searches |  |  |
-| 83 | P029 | collective_work (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 84 | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 85 | P048 | fourday_week (4 fixes): Does not use the profile's keywords |  |  |
-| 86 | P049 | fourday_week (4 fixes): Does not read every page of the profile's searches |  |  |
-| 87 | P051 | fourday_week (4 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 88 | P050 | fourday_week (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 89 | P125 | jobicy (4 fixes): Does not use the profile's keywords |  |  |
-| 90 | P126 | jobicy (4 fixes): Caps the results of the profile's searches |  |  |
-| 91 | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 92 | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 93 | P131 | jobs_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 94 | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 95 | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 96 | P134 | jobspresso (4 fixes): Does not use the profile's keywords |  |  |
-| 97 | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches |  |  |
-| 98 | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 99 | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 100 | P141 | jobup_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 101 | P140 | jobup_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 102 | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 103 | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords |  |  |
-| 104 | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches |  |  |
-| 105 | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 106 | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 107 | P261 | wellfound (4 fixes): Does not use the profile's keywords |  |  |
-| 108 | P262 | wellfound (4 fixes): Does not use the profile's places |  |  |
-| 109 | P264 | wellfound (4 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 110 | P263 | wellfound (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 111 | P266 | weworkremotely (3 fixes): Does not use the profile's keywords |  |  |
-| 112 | P267 | weworkremotely (3 fixes): Does not read every page of the profile's searches |  |  |
-| 113 | P269 | weworkremotely (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 114 | P274 | working_nomads (3 fixes): Does not use the profile's keywords |  |  |
-| 115 | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches |  |  |
-| 116 | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 117 | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |
-| 118 | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches |  |  |
-| 119 | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 120 | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 121 | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 122 | P060 | germantechjobs_de (5 fixes): Does not use the profile's keywords |  |  |
-| 123 | P061 | germantechjobs_de (5 fixes): Does not read every page of the profile's searches |  |  |
-| 124 | P063 | germantechjobs_de (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 125 | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 126 | P062 | germantechjobs_de (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 127 | P086 | himalayas (5 fixes): Does not use the profile's keywords |  |  |
-| 128 | P088 | himalayas (5 fixes): Caps the results of the profile's searches |  |  |
-| 129 | P087 | himalayas (5 fixes): Does not read every page of the profile's searches |  |  |
-| 130 | P090 | himalayas (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 131 | P089 | himalayas (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 132 | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
-| 133 | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
-| 134 | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
-| 135 | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 136 | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 137 | P248 | themuse (5 fixes): Does not use the profile's keywords |  |  |
-| 138 | P249 | themuse (5 fixes): Does not read every page of the profile's searches |  |  |
-| 139 | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 140 | P250 | themuse (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 141 | P253 | themuse (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 142 | P041 | findwork (5 fixes): Does not use the profile's keywords |  |  |
-| 143 | P042 | findwork (5 fixes): Does not read every page of the profile's searches |  |  |
-| 144 | P045 | findwork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 145 | P044 | findwork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 146 | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 147 | P053 | france_travail (5 fixes): Does not use the profile's keywords |  |  |
-| 148 | P054 | france_travail (5 fixes): Does not read every page of the profile's searches |  |  |
-| 149 | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 150 | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 151 | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 152 | P079 | hellowork (5 fixes): Does not use the profile's keywords |  |  |
-| 153 | P080 | hellowork (5 fixes): Does not read every page of the profile's searches |  |  |
-| 154 | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 155 | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 156 | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 157 | P099 | indeed_fr (5 fixes): Does not use the profile's keywords |  |  |
-| 158 | P100 | indeed_fr (5 fixes): Does not use the profile's places |  |  |
-| 159 | P101 | indeed_fr (5 fixes): Caps the results of the profile's searches |  |  |
-| 160 | P103 | indeed_fr (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 161 | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 162 | P147 | landing_jobs (5 fixes): Does not use the profile's keywords |  |  |
-| 163 | P148 | landing_jobs (5 fixes): Does not read every page of the profile's searches |  |  |
-| 164 | P151 | landing_jobs (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 165 | P153 | landing_jobs (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 166 | P150 | landing_jobs (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 167 | P178 | pagepersonnel_fr (6 fixes): Does not use the profile's keywords |  |  |
-| 168 | P179 | pagepersonnel_fr (6 fixes): Does not use the profile's places |  |  |
-| 169 | P180 | pagepersonnel_fr (6 fixes): Does not read every page of the profile's searches |  |  |
-| 170 | P182 | pagepersonnel_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 171 | P181 | pagepersonnel_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 172 | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 173 | P194 | reed (5 fixes): Does not use the profile's keywords |  |  |
-| 174 | P195 | reed (5 fixes): Does not read every page of the profile's searches |  |  |
-| 175 | P198 | reed (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 176 | P197 | reed (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 177 | P200 | reed (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 178 | P254 | usajobs (5 fixes): Does not use the profile's keywords |  |  |
-| 179 | P255 | usajobs (5 fixes): Does not read every page of the profile's searches |  |  |
-| 180 | P259 | usajobs (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 181 | P258 | usajobs (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 182 | P257 | usajobs (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 183 | P319 | talent_com_fr (6 fixes): Does not use the profile's keywords |  | D82 |
-| 184 | P230 | talent_com_fr (6 fixes): Does not use the profile's places |  |  |
-| 185 | P231 | talent_com_fr (6 fixes): Does not read every page of the profile's searches |  |  |
-| 186 | P234 | talent_com_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 187 | P233 | talent_com_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 188 | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 189 | P109 | job_room_swiss (6 fixes): Does not use the profile's keywords |  |  |
-| 190 | P111 | job_room_swiss (6 fixes): Does not read every page of the profile's searches |  |  |
-| 191 | P114 | job_room_swiss (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 192 | P113 | job_room_swiss (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 193 | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 194 | P110 | job_room_swiss (6 fixes): Filters the contract type itself |  |  |
-| 195 | P163 | linkedin (6 fixes): Does not use the profile's keywords |  |  |
-| 196 | P164 | linkedin (6 fixes): Does not use the profile's places |  |  |
-| 197 | P165 | linkedin (6 fixes): Does not read every page of the profile's searches |  |  |
-| 198 | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 199 | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 200 | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile |  |  |
-| 201 | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
-| 202 | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
-| 203 | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
-| 204 | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 205 | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 206 | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 207 | P066 | glassdoor (7 fixes): Does not use the profile's keywords |  |  |
-| 208 | P067 | glassdoor (7 fixes): Does not use the profile's places |  |  |
-| 209 | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
-| 210 | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| 211 | P071 | glassdoor (7 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| 212 | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-| 213 | P070 | glassdoor (7 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 40 | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 41 | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 42 | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 43 | P122 | jobgether (2 fixes): Does not use the profile's keywords |  |  |
+| 44 | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 45 | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 46 | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 47 | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 48 | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 49 | P008 | ageelink (3 fixes): Does not read every page of the profile's searches |  |  |
+| 50 | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 51 | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 52 | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 53 | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 54 | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 55 | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 56 | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 57 | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 58 | P174 | nodesk (4 fixes): Does not use the profile's keywords |  |  |
+| 59 | P175 | nodesk (4 fixes): Does not read every page of the profile's searches |  |  |
+| 60 | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 61 | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 62 | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 63 | P188 | personio (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 64 | P191 | personio (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 65 | P206 | remotefr (3 fixes): Does not use the profile's keywords |  |  |
+| 66 | P207 | remotefr (3 fixes): Does not read every page of the profile's searches |  |  |
+| 67 | P208 | remotefr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 68 | P210 | remoteok (3 fixes): Does not use the profile's keywords |  |  |
+| 69 | P211 | remoteok (3 fixes): Does not read every page of the profile's searches |  |  |
+| 70 | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 71 | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 72 | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 73 | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 74 | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 75 | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 76 | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches |  |  |
+| 77 | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 78 | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 79 | P017 | arbeitnow (5 fixes): Does not use the profile's keywords |  |  |
+| 80 | P018 | arbeitnow (5 fixes): Does not read every page of the profile's searches |  |  |
+| 81 | P020 | arbeitnow (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 82 | P019 | arbeitnow (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 83 | P320 | arbeitnow (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 84 | P027 | collective_work (4 fixes): Does not use the profile's keywords |  |  |
+| 85 | P028 | collective_work (4 fixes): Does not read every page of the profile's searches |  |  |
+| 86 | P029 | collective_work (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 87 | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 88 | P048 | fourday_week (5 fixes): Does not use the profile's keywords |  |  |
+| 89 | P049 | fourday_week (5 fixes): Does not read every page of the profile's searches |  |  |
+| 90 | P051 | fourday_week (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 91 | P050 | fourday_week (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 92 | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 93 | P125 | jobicy (4 fixes): Does not use the profile's keywords |  |  |
+| 94 | P126 | jobicy (4 fixes): Caps the results of the profile's searches |  |  |
+| 95 | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 96 | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 97 | P131 | jobs_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 98 | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 99 | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 100 | P134 | jobspresso (4 fixes): Does not use the profile's keywords |  |  |
+| 101 | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches |  |  |
+| 102 | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 103 | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 104 | P141 | jobup_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 105 | P140 | jobup_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 106 | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 107 | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords |  |  |
+| 108 | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches |  |  |
+| 109 | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 110 | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 111 | P261 | wellfound (5 fixes): Does not use the profile's keywords |  |  |
+| 112 | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
+| 113 | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 114 | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 115 | P325 | wellfound (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 116 | P266 | weworkremotely (4 fixes): Does not use the profile's keywords |  |  |
+| 117 | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
+| 118 | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 119 | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 120 | P274 | working_nomads (3 fixes): Does not use the profile's keywords |  |  |
+| 121 | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches |  |  |
+| 122 | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 123 | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |
+| 124 | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches |  |  |
+| 125 | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 126 | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 127 | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 128 | P060 | germantechjobs_de (5 fixes): Does not use the profile's keywords |  |  |
+| 129 | P061 | germantechjobs_de (5 fixes): Does not read every page of the profile's searches |  |  |
+| 130 | P063 | germantechjobs_de (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 131 | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 132 | P062 | germantechjobs_de (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 133 | P086 | himalayas (6 fixes): Does not use the profile's keywords |  |  |
+| 134 | P088 | himalayas (6 fixes): Caps the results of the profile's searches |  |  |
+| 135 | P087 | himalayas (6 fixes): Does not read every page of the profile's searches |  |  |
+| 136 | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 137 | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 138 | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 139 | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
+| 140 | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
+| 141 | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
+| 142 | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 143 | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 144 | P248 | themuse (5 fixes): Does not use the profile's keywords |  |  |
+| 145 | P249 | themuse (5 fixes): Does not read every page of the profile's searches |  |  |
+| 146 | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 147 | P250 | themuse (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 148 | P253 | themuse (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 149 | P041 | findwork (5 fixes): Does not use the profile's keywords |  |  |
+| 150 | P042 | findwork (5 fixes): Does not read every page of the profile's searches |  |  |
+| 151 | P045 | findwork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 152 | P044 | findwork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 153 | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 154 | P053 | france_travail (5 fixes): Does not use the profile's keywords |  |  |
+| 155 | P054 | france_travail (5 fixes): Does not read every page of the profile's searches |  |  |
+| 156 | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 157 | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 158 | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 159 | P079 | hellowork (5 fixes): Does not use the profile's keywords |  |  |
+| 160 | P080 | hellowork (5 fixes): Does not read every page of the profile's searches |  |  |
+| 161 | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 162 | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 163 | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 164 | P099 | indeed_fr (5 fixes): Does not use the profile's keywords |  |  |
+| 165 | P100 | indeed_fr (5 fixes): Does not use the profile's places |  |  |
+| 166 | P101 | indeed_fr (5 fixes): Caps the results of the profile's searches |  |  |
+| 167 | P103 | indeed_fr (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 168 | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 169 | P147 | landing_jobs (5 fixes): Does not use the profile's keywords |  |  |
+| 170 | P148 | landing_jobs (5 fixes): Does not read every page of the profile's searches |  |  |
+| 171 | P151 | landing_jobs (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 172 | P153 | landing_jobs (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 173 | P150 | landing_jobs (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 174 | P178 | pagepersonnel_fr (6 fixes): Does not use the profile's keywords |  |  |
+| 175 | P179 | pagepersonnel_fr (6 fixes): Does not use the profile's places |  |  |
+| 176 | P180 | pagepersonnel_fr (6 fixes): Does not read every page of the profile's searches |  |  |
+| 177 | P182 | pagepersonnel_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 178 | P181 | pagepersonnel_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 179 | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 180 | P194 | reed (5 fixes): Does not use the profile's keywords |  |  |
+| 181 | P195 | reed (5 fixes): Does not read every page of the profile's searches |  |  |
+| 182 | P198 | reed (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 183 | P197 | reed (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 184 | P200 | reed (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 185 | P254 | usajobs (5 fixes): Does not use the profile's keywords |  |  |
+| 186 | P255 | usajobs (5 fixes): Does not read every page of the profile's searches |  |  |
+| 187 | P259 | usajobs (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 188 | P258 | usajobs (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 189 | P257 | usajobs (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 190 | P319 | talent_com_fr (6 fixes): Does not use the profile's keywords |  | D82 |
+| 191 | P230 | talent_com_fr (6 fixes): Does not use the profile's places |  |  |
+| 192 | P231 | talent_com_fr (6 fixes): Does not read every page of the profile's searches |  |  |
+| 193 | P234 | talent_com_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 194 | P233 | talent_com_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 195 | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 196 | P109 | job_room_swiss (6 fixes): Does not use the profile's keywords |  |  |
+| 197 | P111 | job_room_swiss (6 fixes): Does not read every page of the profile's searches |  |  |
+| 198 | P114 | job_room_swiss (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 199 | P113 | job_room_swiss (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 200 | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 201 | P110 | job_room_swiss (6 fixes): Filters the contract type itself |  |  |
+| 202 | P163 | linkedin (6 fixes): Does not use the profile's keywords |  |  |
+| 203 | P164 | linkedin (6 fixes): Does not use the profile's places |  |  |
+| 204 | P165 | linkedin (6 fixes): Does not read every page of the profile's searches |  |  |
+| 205 | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 206 | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 207 | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile |  |  |
+| 208 | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
+| 209 | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
+| 210 | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
+| 211 | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 212 | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 213 | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 214 | P066 | glassdoor (7 fixes): Does not use the profile's keywords |  |  |
+| 215 | P067 | glassdoor (7 fixes): Does not use the profile's places |  |  |
+| 216 | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
+| 217 | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+| 218 | P071 | glassdoor (7 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| 219 | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+| 220 | P070 | glassdoor (7 fixes): The site ignores what the plugin asks for the profile |  |  |
 
 ## Phase 5 — rate limits and limited sources (at the end)
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| 214 | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none |  |  |
-| 215 | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
-| 216 | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
-| 217 | P145 | kairosds: Does not respect the site's rate limit |  | S8 |
-| 218 | P172 | manfred: Does not respect the site's rate limit |  | S8 |
-| 219 | P186 | paradigma_digital: Does not respect the site's rate limit |  | S8 |
-| 220 | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
-| 221 | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
-| 222 | P010 | ageelink: Does not respect the site's rate limit |  | S8 |
-| 223 | P016 | apec_fr: Does not respect the site's rate limit |  | S8 |
-| 224 | P023 | ashby: Does not respect the site's rate limit |  | S8 |
-| 225 | P030 | collective_work: Does not respect the site's rate limit |  | S8 |
-| 226 | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
-| 227 | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
-| 228 | P046 | findwork: Does not respect the site's rate limit |  | S8 |
-| 229 | P052 | fourday_week: Does not respect the site's rate limit |  | S8 |
-| 230 | P058 | france_travail: Does not respect the site's rate limit |  | S8 |
-| 231 | P064 | germantechjobs_de: Does not respect the site's rate limit |  | S8 |
-| 232 | P073 | glassdoor: Does not respect the site's rate limit |  | S8 |
-| 233 | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
-| 234 | P084 | hellowork: Does not respect the site's rate limit |  | S8 |
-| 235 | P091 | himalayas: Does not respect the site's rate limit |  | S8 |
-| 236 | P104 | indeed_fr: Does not respect the site's rate limit |  | S8 |
-| 237 | P115 | job_room_swiss: Does not respect the site's rate limit |  | S8 |
-| 238 | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
-| 239 | P132 | jobs_ch: Does not respect the site's rate limit |  | S8 |
-| 240 | P137 | jobspresso: Does not respect the site's rate limit |  | S8 |
-| 241 | P142 | jobup_ch: Does not respect the site's rate limit |  | S8 |
-| 242 | P152 | landing_jobs: Does not respect the site's rate limit |  | S8 |
-| 243 | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
-| 244 | P161 | lever: Does not respect the site's rate limit |  | S8 |
-| 245 | P169 | linkedin: Does not respect the site's rate limit |  | S8 |
-| 246 | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
-| 247 | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
-| 248 | P190 | personio: Does not respect the site's rate limit |  | S8 |
-| 249 | P199 | reed: Does not respect the site's rate limit |  | S8 |
-| 250 | P209 | remotefr: Does not respect the site's rate limit |  | S8 |
-| 251 | P218 | remotive: Does not respect the site's rate limit |  | S8 |
-| 252 | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
-| 253 | P228 | swissdevjobs_ch: Does not respect the site's rate limit |  | S8 |
-| 254 | P235 | talent_com_fr: Does not respect the site's rate limit |  | S8 |
-| 255 | P239 | teamtailor: Does not respect the site's rate limit |  | S8 |
-| 256 | P252 | themuse: Does not respect the site's rate limit |  | S8 |
-| 257 | P260 | usajobs: Does not respect the site's rate limit |  | S8 |
-| 258 | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
-| 259 | P273 | workable: Does not respect the site's rate limit |  | S8 |
-| 260 | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
-| 261 | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
-| 262 | P001 | adzuna: Does not use the profile's places |  |  |
-| 263 | P002 | adzuna: Does not read every page of the profile's searches |  |  |
-| 264 | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
-| 265 | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
-| 266 | P007 | adzuna: Uses its own copy instead of the shared code |  | S1–S5 |
-| 267 | P106 | infojobs_api: Does not use the profile's places |  |  |
-| 268 | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
-| 269 | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1–S5 |
-| 270 | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
+| 221 | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none |  |  |
+| 222 | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
+| 223 | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
+| 224 | P145 | kairosds: Does not respect the site's rate limit |  | S8 |
+| 225 | P172 | manfred: Does not respect the site's rate limit |  | S8 |
+| 226 | P186 | paradigma_digital: Does not respect the site's rate limit |  | S8 |
+| 227 | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
+| 228 | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
+| 229 | P010 | ageelink: Does not respect the site's rate limit |  | S8 |
+| 230 | P016 | apec_fr: Does not respect the site's rate limit |  | S8 |
+| 231 | P023 | ashby: Does not respect the site's rate limit |  | S8 |
+| 232 | P030 | collective_work: Does not respect the site's rate limit |  | S8 |
+| 233 | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
+| 234 | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
+| 235 | P046 | findwork: Does not respect the site's rate limit |  | S8 |
+| 236 | P052 | fourday_week: Does not respect the site's rate limit |  | S8 |
+| 237 | P058 | france_travail: Does not respect the site's rate limit |  | S8 |
+| 238 | P064 | germantechjobs_de: Does not respect the site's rate limit |  | S8 |
+| 239 | P073 | glassdoor: Does not respect the site's rate limit |  | S8 |
+| 240 | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
+| 241 | P084 | hellowork: Does not respect the site's rate limit |  | S8 |
+| 242 | P091 | himalayas: Does not respect the site's rate limit |  | S8 |
+| 243 | P104 | indeed_fr: Does not respect the site's rate limit |  | S8 |
+| 244 | P115 | job_room_swiss: Does not respect the site's rate limit |  | S8 |
+| 245 | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
+| 246 | P132 | jobs_ch: Does not respect the site's rate limit |  | S8 |
+| 247 | P137 | jobspresso: Does not respect the site's rate limit |  | S8 |
+| 248 | P142 | jobup_ch: Does not respect the site's rate limit |  | S8 |
+| 249 | P152 | landing_jobs: Does not respect the site's rate limit |  | S8 |
+| 250 | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
+| 251 | P161 | lever: Does not respect the site's rate limit |  | S8 |
+| 252 | P169 | linkedin: Does not respect the site's rate limit |  | S8 |
+| 253 | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
+| 254 | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
+| 255 | P190 | personio: Does not respect the site's rate limit |  | S8 |
+| 256 | P199 | reed: Does not respect the site's rate limit |  | S8 |
+| 257 | P209 | remotefr: Does not respect the site's rate limit |  | S8 |
+| 258 | P218 | remotive: Does not respect the site's rate limit |  | S8 |
+| 259 | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
+| 260 | P228 | swissdevjobs_ch: Does not respect the site's rate limit |  | S8 |
+| 261 | P235 | talent_com_fr: Does not respect the site's rate limit |  | S8 |
+| 262 | P239 | teamtailor: Does not respect the site's rate limit |  | S8 |
+| 263 | P252 | themuse: Does not respect the site's rate limit |  | S8 |
+| 264 | P260 | usajobs: Does not respect the site's rate limit |  | S8 |
+| 265 | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
+| 266 | P273 | workable: Does not respect the site's rate limit |  | S8 |
+| 267 | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+| 268 | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
+| 269 | P001 | adzuna: Does not use the profile's places |  |  |
+| 270 | P002 | adzuna: Does not read every page of the profile's searches |  |  |
+| 271 | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
+| 272 | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
+| 273 | P007 | adzuna: Uses its own copy instead of the shared code |  | S1–S5 |
+| 274 | P106 | infojobs_api: Does not use the profile's places |  |  |
+| 275 | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
+| 276 | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1–S5 |
+| 277 | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 
 ## Checks to run
 
@@ -588,13 +595,13 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| 271 | P311 | adzuna: Not checked | Open |  |
-| 272 | P312 | indeed_es: Not checked | Open |  |
-| 273 | P313 | indeed_es: Not checked | Open |  |
-| 274 | P314 | indeed_fr: Not checked | Open |  |
-| 275 | P315 | indeed_fr: Not checked | Open |  |
-| 276 | P316 | infojobs_api: Not checked | Open |  |
-| 277 | P317 | jobgether: Not checked | Done |  |
+| 278 | P311 | adzuna: Not checked | Open |  |
+| 279 | P312 | indeed_es: Not checked | Open |  |
+| 280 | P313 | indeed_es: Not checked | Open |  |
+| 281 | P314 | indeed_fr: Not checked | Open |  |
+| 282 | P315 | indeed_fr: Not checked | Open |  |
+| 283 | P316 | infojobs_api: Not checked | Open |  |
+| 284 | P317 | jobgether: Not checked | Done |  |
 
 ## Features
 
