@@ -5,39 +5,38 @@ Goal: Claude reads only what the task needs, never two docs that disagree, and r
 by tests. Three layers: **CLAUDE.md** (read on every message: short), **skills and rules** (read for
 one kind of task), **docs** (read only when a skill points to them).
 
-Same fields as backlog `backlog`; **Plugin** = the file changed; **Requirement** names no section. Every unit test is in
-`tests/test_docs.py`.
+Same fields as backlog `backlog`; **Plugin** = the file changed; **Requirement** names no section.
 Lines are in order of importance, most important first. Status `Needs answer` = the line holds a
 **Question** for the user; the answer is written in the line before the work starts.
 
 ## Open
 
 | # | ID | Title | Status | Depends on |
-| 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
+| 1 | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs_consistency.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
 | 2 | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Done |  |
-| 3 | D37 | `tests/test_requirements.py`: Not checked | Done |  |
-| 4 | D23 | `tests/test_requirements.py`: R10 only in prose | Done |  |
-| 5 | D38 | `tests/test_requirements.py`: R6 only in prose | Done |  |
-| 6 | D39 | `tests/test_requirements.py`: The rule only in prose | Done | D46 |
-| 7 | D36 | `tests/test_requirements.py`: Not checked | Done |  |
-| 8 | D35 | `tests/test_requirements.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Done |  |
+| 3 | D37 | `tests/test_code_rules.py`: Not checked | Done |  |
+| 4 | D23 | `tests/test_code_rules.py`: R10 only in prose | Done |  |
+| 5 | D38 | `tests/test_code_rules.py`: R6 only in prose | Done |  |
+| 6 | D39 | `tests/test_code_rules.py`: The rule only in prose | Done | D46 |
+| 7 | D36 | `tests/test_code_rules.py`: Not checked | Done |  |
+| 8 | D35 | `tests/test_code_rules.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Done |  |
 | 9 | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
 | 10 | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
 | 11 | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
 | 12 | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
-| 13 | D41 | `tests/test_requirements.py`: `CLAUDE.md` points to each script's docstring; not checked | Done |  |
-| 14 | D43 | `docs/backlog-docs.md`, `docs/backlog-tooling.md`, `tests/test_docs.py`: Header: "Every unit test is in `tests/test_docs.py`"; D22, D23, D35–D39, D41 and D40 (`backlog-tooling.md`) name `tests/test_requirements.py`; the docstring of `tests/test_docs.py` says it tests only `docs/backlog-docs.md` | Open | D45 |
+| 13 | D41 | `tests/test_code_rules.py`: `CLAUDE.md` points to each script's docstring; not checked | Done |  |
+| 14 | D43 | `docs/backlog/`, `tests/test_docs_consistency.py`, `tests/test_code_rules.py`: Header of backlog `backlog-docs`: "Every unit test is in `tests/test_docs.py`" | Done | D45 |
 | 15 | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
 | 16 | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Open |  |
-| 17 | D81 | `tests/test_requirements.py`, `docs/requirements.md`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Needs answer | D37 |
-| 18 | D82 | `tests/test_requirements.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Open | D78 |
-| 19 | D83 | `docs/backlog/`, `tests/test_docs.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Open |  |
+| 17 | D81 | `tests/test_code_rules.py`, `docs/requirements.md`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Needs answer | D37 |
+| 18 | D82 | `tests/test_code_rules.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Open | D78 |
+| 19 | D83 | `docs/backlog/`, `tests/test_docs_consistency.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Open |  |
 
 ## Done
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| 19 | D22 | `tests/test_requirements.py`: R1 only in prose | Done |  |
+| 19 | D22 | `tests/test_code_rules.py`: R1 only in prose | Done |  |
 | 20 | D21 | `.claude/skills/run-error/SKILL.md`: Not tried | Done | D20 |
 | 21 | D16 | `scripts/make_backlog_html.py`, `scripts/split_backlog.py`: It reads `docs/backlog*.md` | Done | D14, D77 |
 | 22 | D79 | `.claude/skills/run-error/SKILL.md`: Step 7 gives a proposed fix in words; no backlog line | Done | D20 |
@@ -135,14 +134,14 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| 10 | D40 | `tests/test_requirements.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
+| 10 | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 
 ## Phase 7 — /fix-item skill
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | 11 | D70 | `.claude/skills/fix-item/SKILL.md`: Step 7 reports commands and evidence with no explanation | Done |  |
-| 12 | D73 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`, `tests/test_docs.py`: "Read only this" never opens `requirements.md` or `architecture.md` | Done |  |
+| 12 | D73 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`, `tests/test_docs_consistency.py`: "Read only this" never opens `requirements.md` or `architecture.md` | Done |  |
 | 13 | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
 <!-- backlog -->
 # Backlog — bugs and features

@@ -1,4 +1,4 @@
-"""Tests that read the code for rules of docs/requirements.md and docs/architecture.md."""
+"""Tests that the code follows a written rule of docs/requirements.md and docs/architecture.md."""
 import ast
 import re
 from pathlib import Path

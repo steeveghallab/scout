@@ -1,4 +1,4 @@
-"""Tests for the backlogs (docs/backlog/) and the guidance that reads them."""
+"""Tests that the docs agree with each other: the backlogs (docs/backlog/) and the guidance that reads them."""
 import html
 import json
 import re
