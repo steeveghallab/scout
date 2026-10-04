@@ -60,6 +60,25 @@ KEYWORD_CUT_EXCEPTIONS = {
     "infojobs_api.py": "InfoJobs through Apify",
 }
 
+# R1: plugins with a job title written in their code today, each with the backlog item that fixes it.
+# Remove a plugin once fixed; these are real failures, so test_r1_no_written_job_title fails until the map is empty.
+JOB_TITLE_FIXES = {
+    "dailyremote.py": "P032",
+    "glassdoor.py": "P066",
+    "hellowork.py": "P079",
+    "indeed_fr.py": "P099",
+    "job_room_swiss.py": "P109",
+    "jobicy.py": "P125",
+    "linkedin.py": "P163",
+    "pagepersonnel_fr.py": "P178",
+    "reed.py": "P194",
+    "remotive.py": "P213",
+    "talent_com_fr.py": "P319",
+    "themuse.py": "P248",
+    "usajobs.py": "P254",
+    "wellfound.py": "P261",
+}
+
 # R6: plugins that cap their results today, each with what they cap. Remove a plugin once fixed.
 KNOWN_RESULT_CAPS = {}
 
@@ -430,6 +449,46 @@ def test_r1_no_keyword_slice():
     assert not new, "keywords cut (requirements.md R1):\n" + "\n".join(new)
     fixed = sorted(set(KNOWN_KEYWORD_CUTS) - set(found))
     assert not fixed, f"no longer cut keywords, remove from KNOWN_KEYWORD_CUTS: {fixed}"
+
+
+# R1: the words a written job title holds, in the languages the profiles search.
+_JOB_TITLE_WORDS = ("product", "produit", "manager", "management", "master", "owner", "analyst", "consultant",
+                    "coach", "administrator", "administrador", "administrativa", "director", "engineer",
+                    "developer", "designer", "chef", "responsable", "recruiter", "assistant", "scrum", "agile",
+                    "jira", "atlassian")
+# A job-title word on its own: "product" in "product-manager" and in "Product Management", not in "products".
+_JOB_TITLE = re.compile(r"(?<![a-z])(" + "|".join(_JOB_TITLE_WORDS) + r")(?![a-z])", re.IGNORECASE)
+
+
+def _written_job_titles(source):
+    """Each job-title word in a plugin's text values, except a docstring and a printed message: a search term,
+    a category, a tag, a role slug or a profession list written in the code."""
+    tree = ast.parse(source)
+    skip = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and ast.get_docstring(node):
+            skip.add(id(node.body[0].value))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print":
+            skip |= {id(n) for arg in node.args for n in ast.walk(arg) if isinstance(n, ast.Constant)}
+    found = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip):
+            continue
+        words = sorted({m.group(0).lower() for m in _JOB_TITLE.finditer(node.value)})
+        if words:
+            found.append((node.lineno, f"{node.lineno}: {', '.join(words)} in {node.value!r}"))
+    return [text for _, text in sorted(found)]
+
+
+def test_r1_no_written_job_title():
+    """R1: no search term, category, tag, role slug or profession list written in the plugin. Fails until every
+    plugin of JOB_TITLE_FIXES is fixed: each line names the plugin, the job title in its code and its fix item."""
+    found = {p.name: _written_job_titles(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {name: titles for name, titles in found.items() if titles}
+    written = [f"{name} ({JOB_TITLE_FIXES.get(name, 'no fix item')}): {t}" for name, titles in found.items() for t in titles]
+    written += [f"{name}: no job title left, remove it from JOB_TITLE_FIXES"
+                for name in sorted(set(JOB_TITLE_FIXES) - set(found))]
+    assert not written, "job title written in the plugin (requirements.md R1):\n" + "\n".join(written)
 
 
 def _job_lists(tree):
