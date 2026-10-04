@@ -14,8 +14,8 @@ ROOT = Path(__file__).parent.parent
 def test_backlog_copy_button(tmp_path):
     docs = tmp_path / "docs"
     (docs / "backlog").mkdir(parents=True)
-    (docs / "backlog" / "index.md").write_text("<!-- t -->\n## Phase\n| 1 | D1 | p: b | Open |  |\n", encoding="utf-8")
-    (docs / "backlog" / "D1.md").write_text("| 1 | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
+    (docs / "backlog" / "index.md").write_text("<!-- t -->\n## Phase\n|  | D1 | p: b | Open |  |\n", encoding="utf-8")
+    (docs / "backlog" / "D1.md").write_text("|  | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
     script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
@@ -39,10 +39,14 @@ def _item_cells(line):
     return cells
 
 
+LABEL = re.compile(r"|F\d+|S\d+\.[A-Z]?\d+")
+
+
 def _index_cells(line):
-    """The 5 cells of an item's index line (#, ID, title, status, depends on), or None for any other line."""
+    """The 5 cells of an item's index line (#, ID, title, status, depends on), or None for any other line.
+    The # cell is empty, or holds a feature or a subtask label."""
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if not line.startswith("|") or len(cells) != 5 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+    if not line.startswith("|") or len(cells) != 5 or not LABEL.fullmatch(cells[0]):
         return None
     return cells
 
@@ -96,6 +100,23 @@ def test_each_item_written_once():
         assert not gone.search(line), f"docs/backlog/index.md names a deleted file: {line}"
 
 
+def test_order_is_line_position():
+    """The order of a backlog is the position of the line in index.md: no order number is written, in an
+    index line or in a ticket file. The # cell is empty, or holds a subtask label (S4.A1) or a feature
+    label (F1)."""
+    wrong = []
+    for name, lines in _sections().items():
+        for cells in map(_index_cells, lines):
+            if not cells:
+                continue
+            if not LABEL.fullmatch(cells[0]):
+                wrong.append(f"docs/backlog/index.md, backlog {name}: {cells[1]} line holds # {cells[0]}")
+            row = _row(cells[1])
+            if not (row and LABEL.fullmatch(row[0])):
+                wrong.append(f"docs/backlog/{cells[1]}.md: its row holds # {row[0] if row else None}")
+    assert not wrong, f"{len(wrong)} order numbers are written: {wrong[:5]}"
+
+
 def _plain(text, page):
     """Cell text without its markup: the viewer's <b>/<code> and HTML escapes, or the backlog's ** and `."""
     if page:
@@ -106,7 +127,7 @@ def _plain(text, page):
 def test_viewer_reads_split_backlog(tmp_path):
     """make_backlog_html.py <name> builds docs/<name>.html from docs/backlog/ alone: the section of index.md
     after `<!-- <name> -->`, each item's row read from its item file. The page holds every line of that
-    section: same cells, same phase."""
+    section: same cells, same phase, and as its # the position of the line (a label keeps its own)."""
     docs, scripts = tmp_path / "docs", tmp_path / "scripts"
     scripts.mkdir()
     shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
@@ -116,13 +137,15 @@ def test_viewer_reads_split_backlog(tmp_path):
     sections = _sections()
     assert len(sections) >= 3
     for name, lines in sections.items():
-        expected, phase = [], ""
+        expected, phase, rank = [], "", 0
         for line in lines:
             phase = line[3:].strip() if line.startswith("## ") else phase
             index = _index_cells(line)
             if index:
                 cells = _row(index[1])
-                expected.append((*cells[:3], phase, *(_plain(c, False) for c in cells[3:9]), cells[9], cells[10] or "Open"))
+                rank += not index[0]
+                expected.append((index[0] or str(rank), *cells[1:3], phase,
+                                 *(_plain(c, False) for c in cells[3:9]), cells[9], cells[10] or "Open"))
         run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), name], capture_output=True, text=True)
         assert run.returncode == 0, f"{name}: {run.stderr[-300:]}"
         page = (docs / f"{name}.html").read_text(encoding="utf-8")
@@ -164,7 +187,7 @@ def test_fix_item_reads_all_backlogs():
         ids = [cells[1] for cells in map(_index_cells, lines) if cells]
         assert ids, f"no lines in backlog {name}"
         for issue in ids:
-            found = re.search(rf"^docs/backlog/index\.md:(\d+):\| [^|]+ \| {re.escape(issue)} \|",
+            found = re.search(rf"^docs/backlog/index\.md:(\d+):\|[^|]*\| {re.escape(issue)} \|",
                               _grep(index.replace("$ARGUMENTS", issue)), re.M)
             assert found, f"/fix-item {issue} does not find its index line"
             assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
@@ -186,7 +209,7 @@ def test_live_test_profile():
     lines = _sections()["backlog"]
     header = next(line for line in lines if line.startswith("| **Test live** |"))
     assert "SG_test" not in header
-    rows = [_row(cells[1]) for cells in map(_index_cells, lines) if cells and re.match(r"\d+$", cells[0])]
+    rows = [_row(cells[1]) for cells in map(_index_cells, lines) if cells and not cells[0]]
     wrong = [f"{cells[1]}: {cells[7][:60]}" for cells in rows if re.search(r"[Pp]rofiles? \*\*\w+\*\*", cells[7])]
     assert not wrong, f"{len(wrong)} live tests name a profile: {wrong[:5]}"
 

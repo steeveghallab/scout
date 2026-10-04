@@ -1,7 +1,9 @@
 """Build docs/<name>.html, the readable view of one backlog (default name: backlog), from docs/backlog/ only:
 the section of index.md after the line `<!-- <name> -->`, each item's row read from docs/backlog/<ID>.md.
 
-Subtask lines (# like `S4.A1`, inside a <details> group of index.md) are shown under their parent line.
+The # shown is the position of the line in index.md, counted here: no order number is written down.
+A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask
+(`S4.A1`, inside a <details> group of index.md) shown under its parent line.
 
 Usage:
     python scripts/make_backlog_html.py [name]   # then open docs/<name>.html in a browser
@@ -33,7 +35,8 @@ def md_inline(text):
     return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
 
 
-rows, phase, group = [], "", ""
+LABEL = re.compile(r"|F\d+|S\d+\.[A-Z]?\d+")
+rows, phase, group, rank = [], "", "", 0
 for line in SECTION:
     if line.startswith("## "):
         phase = line[3:].strip()
@@ -43,10 +46,13 @@ for line in SECTION:
         group = m.group(1)
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    if len(cells) != 5 or not re.fullmatch(r"\d+|F\d+|S\d+\.[A-Z]?\d+", cells[0]):
+    if len(cells) != 5 or not LABEL.fullmatch(cells[0]):
         continue
     row = (SPLIT / f"{cells[1]}.md").read_text(encoding="utf-8").splitlines()[-1]
-    n, iid, plugin, rule, bug, fix, check, data, unit, after, state = [c.strip() for c in row.strip().strip("|").split("|")]
+    _, iid, plugin, rule, bug, fix, check, data, unit, after, state = [c.strip() for c in row.strip().strip("|").split("|")]
+    if not cells[0]:
+        rank += 1
+    n = cells[0] or str(rank)
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": "/fix-item " + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "state": state or "Open", "subs": []}
