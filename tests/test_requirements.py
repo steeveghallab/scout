@@ -9,6 +9,7 @@ from config import _merge
 
 ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
+SCRIPTS = ROOT / "scripts"
 
 # The committed config files: src/config.py reads settings.yaml + profiles.yaml + secrets.yaml, whose template this is.
 CONFIG_FILES = ("settings.yaml", "profiles.yaml", "secrets.example.yaml")
@@ -66,6 +67,11 @@ KNOWN_RESULT_CAPS = {}
 RESULT_CAP_EXCEPTIONS = {
     "adzuna.py": "Adzuna",
     "infojobs_api.py": "InfoJobs through Apify",
+}
+
+# Scripts no one runs by hand, so their docstring has no run line, each with what runs them instead.
+NOT_RUN_BY_HAND = {
+    "block_secrets.py": "the body of the pre-commit hook git runs when config/secrets.yaml is staged",
 }
 
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
@@ -794,3 +800,20 @@ def test_uses_shared_helpers():
         fixed += [f"{name} ({need})" for name in sorted(set(known) - has)]
     assert not new, "own copy of a shared helper (architecture.md \"Shared code every plugin uses\"):\n" + "\n".join(new)
     assert not fixed, f"no longer has its own copy, remove from KNOWN_OWN_COPIES: {fixed}"
+
+
+def _run_line(source, name):
+    """The docstring line that says how to run scripts/<name>, or None."""
+    tree = ast.parse(source)
+    doc = ast.get_docstring(tree) or ""
+    want = f"python scripts/{name}"
+    return next((line for line in doc.splitlines() if line.strip().startswith(want)), None)
+
+
+def test_scripts_have_run_line():
+    missing = [p.name for p in sorted(SCRIPTS.glob("*.py"))
+               if p.name not in NOT_RUN_BY_HAND and not _run_line(p.read_text(encoding="utf-8"), p.name)]
+    assert not missing, ("no docstring line starting \"python scripts/<name>.py\" (CLAUDE.md \"Scripts\"): "
+                         + ", ".join(missing))
+    gone = sorted(n for n in NOT_RUN_BY_HAND if not (SCRIPTS / n).exists())
+    assert not gone, f"no longer a script, remove from NOT_RUN_BY_HAND: {gone}"

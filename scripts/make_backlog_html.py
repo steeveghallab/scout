@@ -1,8 +1,10 @@
 """Build docs/<name>.html, the readable view of one backlog (default name: backlog), from docs/backlog/ only:
 the section of index.md after the line `<!-- <name> -->`, each item's row read from docs/backlog/<ID>.md.
 
-Run: python scripts/make_backlog_html.py [name] — then open docs/<name>.html in a browser.
 Subtask lines (# like `S4.A1`, inside a <details> group of index.md) are shown under their parent line.
+
+Usage:
+    python scripts/make_backlog_html.py [name]   # then open docs/<name>.html in a browser
 """
 import html
 import json

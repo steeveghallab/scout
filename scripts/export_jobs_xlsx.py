@@ -1,8 +1,10 @@
 """
 One-off: export one profile's data/raw_jobs/<profile>/jobs_master.json to an .xlsx for manual inspection.
-Usage: python scripts/export_jobs_xlsx.py --profile SG
 Sheets: Jobs (flattened records), Summary (field completeness + distributions).
 Not part of the scout package — ad hoc analysis helper.
+
+Usage:
+    python scripts/export_jobs_xlsx.py --profile SG
 """
 import argparse
 import json
