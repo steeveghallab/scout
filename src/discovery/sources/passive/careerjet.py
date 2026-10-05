@@ -17,6 +17,7 @@ from datetime import date, timezone
 from email.utils import parsedate_to_datetime
 
 from discovery.base import BaseSource
+from discovery.places import city_name
 
 SOURCE_NAME = "careerjet"
 SOURCE_TIER = "best_effort"
@@ -80,7 +81,7 @@ class CareerjetSource(BaseSource):
         }
         # Without locale_code Careerjet answers with UK jobs. es_ES = Spain; careerjet.search_country sets another one.
         locale = cfg.get("search_country", "es_ES")
-        location = next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
+        location = city_name(next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), ""))
         delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         user_ip = self._user_ip(cfg)
         user_agent = cfg.get("identify_as", "scout-job-tool/1.0")

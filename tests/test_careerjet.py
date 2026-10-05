@@ -46,6 +46,13 @@ def test_asks_for_spain_and_the_profile_location_per_keyword(tmp_path, monkeypat
     assert all(c["locale_code"] == "es_ES" and c["location"] == "Barcelona" for c in calls)
 
 
+def test_the_city_is_sent_without_its_country(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: seen.append(k["params"]) or Resp(200, {"jobs": [], "pages": 1}))
+    make(tmp_path).fetch({"keywords": ["a"], "locations": ["Remote", "Madrid, Spain"]})
+    assert seen[0]["location"] == "Madrid"
+
+
 def test_locale_can_be_changed_in_the_config(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(requests, "get", lambda *a, **k: seen.append(k["params"]) or Resp(200, {"jobs": [], "pages": 1}))

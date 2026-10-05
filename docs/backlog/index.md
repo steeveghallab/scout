@@ -292,7 +292,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |---|---|---|---|---|
 | F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped | Done |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
-|  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
