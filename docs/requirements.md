@@ -21,6 +21,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | **Keywords** | The jobs to search for |
 | **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives. `Remote` when the person takes remote jobs: every profile has it unless the person refuses them |
 | **Languages** | The posting languages the person reads |
+| **Nearby km** | On-site and hybrid jobs within this distance of one of the cities are kept (default 30). A city is written "City, Country" (Barcelona, Spain), or "City, State or region, Country" when the country has several (San Diego, California, United States); else the run stops |
 
 - **Country of residence** is worked out from the locations (Barcelona → Spain). The run prints it
   ("Profile SG: lives in Barcelona, Spain"). An ambiguous or unknown city is asked once, never

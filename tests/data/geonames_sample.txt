@@ -1,0 +1,854 @@
+13924	milan	milan		39.3433	44.4327	P	PPL	IR		01				0				
+17850	milan	milan		37.92596	46.11465	P	PPL	IR		33				0				
+48621	gava	gava		26.0296	58.30068	P	PPL	IR		11				0				
+123979	milan	milan		36.01793	49.21008	P	PPL	IR		36				0				
+133873	gava	gava		25.90722	58.43861	P	PPL	IR		11				0				
+159918	gava	gava		-4.46667	37.91667	P	PPL	TZ		06				0				
+165266	rubi	rubi		36.79447	38.3108	P	PPL	SY		09				0				
+206075	rubi	rubi		2.81299	25.23038	P	PPL	CD		13				0				
+298229	paris	paris		37.77484	42.09295	P	PPL	TR		74				119				
+303681	milan	milan		39.4552	42.77123	P	PPL	TR		04				0				
+304350	milan	milan		37.75194	41.88861	P	PPL	TR		74				0				
+323982	milan	milan		39.79434	42.87568	P	PPL	TR		04				44				
+512554	paris	paris		55.5575	58.58361	P	PPL	RU		08				0				
+587210	paris	paris		40.44669	46.55599	P	PPL	AZ		21				0				
+689690	paris	paris		46.05437	29.28918	P	PPL	UA		17				1797				
+706383	berlin	berlin		50.14437	25.07703	P	PPL	UA		15				0				
+720581	gava	gava		48.16672	21.57371	P	PPL	HU		18				0				
+886108	milan	milan		-18.13333	29.91667	P	PPL	ZW		05				0				
+935264	saint-denis	saint-denis		-20.88231	55.4504	P	PPL	RE		RE				154765				
+966166	paris	paris		-26.9033	27.45727	P	PPL	ZA		03				71319				
+975889	milan	milan		-31.55149	27.3288	P	PPL	ZA		05				0				
+982299	london	london		-24.76667	30.86667	P	PPL	ZA		07				0				
+982300	london	london		-24.30262	30.5725	P	PPL	ZA		09				0				
+1019883	berlin	berlin		-32.88304	27.58186	P	PPL	ZA		05				3650				
+1019884	berlin	berlin		-29.03201	26.50657	P	PPL	ZA		03				0				
+1133568	milan	milan		33.60924	69.32293	P	PPL	AF		36				0				
+1216519	madrid	madrid		39.7	66.96667	P	PPL	UZ		00				0				
+1313003	london	london		25.09229	96.28854	P	PPL	MM		04				0				
+1345075	mataro	mataro		24.6159	67.54095	P	PPL	PK		05				0				
+1489797	london	london		52.8	79.55	P	PPL	RU		04				0				
+1495561	paris	paris		53.2974	60.1005	P	PPL	RU		13				2200				
+1510159	berlin	berlin		54.00603	61.19308	P	PPL	RU		13				613				
+1513999	gava	gava		41.13411	71.12111	P	PPL	UZ		06				0				
+1527053	gava	gava		41.25036	72.84025	P	PPL	KG		03				0				
+1690156	san diego	san diego		17.5745	120.5483	P	PPL	PH		15				0				
+1690157	san diego	san diego		14.4141	121.3423	P	PPL	PH		40				0				
+1690158	san diego	san diego		14.1872	121.4867	P	PPL	PH		40				2488				
+1690159	san diego	san diego		14.0933	121.358	P	PPL	PH		40				0				
+1690160	san diego	san diego		14.0422	120.6255	P	PPL	PH		40				3451				
+1690161	san diego	san diego		13.96667	122.26667	P	PPL	PH		40				0				
+1690162	san diego	san diego		13.95	122.2	P	PPL	PH		40				0				
+1690163	san diego	san diego		13.88333	122.18333	P	PPL	PH		40				0				
+1690164	san diego	san diego		13.8461	122.1847	P	PPL	PH		40				0				
+1690165	san diego	san diego		13.8	120.95	P	PPL	PH		40				0				
+1690166	san diego	san diego		11.22167	124.87139	P	PPL	PH		08				0				
+1690167	san diego	san diego		11.222	122.8796	P	PPL	PH		06				0				
+1690168	san diego	san diego		10.98333	124.9	P	PPL	PH		08				0				
+1694038	paris	paris		6.94389	124.32611	P	PPL	PH		14				0				
+1694661	paris	paris		11.30051	122.06151	P	PPL	PH		06				0				
+1699291	san diego	san diego		14.0664	122.0854	P	PPL	PH		40				0				
+1699715	milan	milan		11.4401	122.47211	P	PPL	PH		06				0				
+1699716	milan	milan		11.2432	122.9037	P	PPL	PH		06				0				
+1704129	madrid	madrid		9.26211	125.96437	P	PPL	PH		13				3119				
+1705729	london	london		6.00972	125.12944	P	PPL	PH		12				0				
+1726701	barcelona	barcelona		13.7715	123.0485	P	PPL	PH		05				2639				
+1726703	barcelona	barcelona		18.10991	120.75833	P	PPL	PH		01				0				
+1726704	barcelona	barcelona		16.3694	120.4008	P	PPL	PH		01				0				
+1726705	barcelona	barcelona		12.8683	124.1419	P	PPL	PH		05				3258				
+1726706	barcelona	barcelona		10.5778	122.7018	P	PPL	PH		06				0				
+1726707	barcelona	barcelona		8.5275	123.4587	P	PPL	PH		09				2255				
+1726708	barcelona	barcelona		8.15917	126.43417	P	PPL	PH		13				3541				
+1850147	tokyo	tokyo		35.6895	139.69171	P	PPL	JP		40				9733276				
+2085290	tokyo	tokyo		-8.4	147.15	P	PPL	PG		01				0				
+2100019	mataro	mataro		-8.43849	142.93804	P	PPL	PG		06				0				
+2138433	saint-denis	saint-denis		-21.1	165.33333	P	PPL	NC		01				0				
+2138434	saint-denis	saint-denis		-20.9	165.28333	P	PPL	NC		01				0				
+2138435	saint-denis	saint-denis		-20.4	164.56667	P	PPL	NC		01				0				
+2138436	saint-denis	saint-denis		-20.31667	164.5	P	PPL	NC		01				0				
+2255462	paris	paris		-4.74528	14.69056	P	PPL	CG		11				0				
+2255463	paris	paris		-4.26333	14.16889	P	PPL	CG		11				0				
+2308579	madrid	madrid		1.0879	9.6934	P	PPL	GQ		00				0				
+2308696	london	london		2.26815	9.78934	P	PPL	GQ		00				0				
+2331921	london	london		5.72349	5.78761	P	PPL	NG		36				0				
+2360620	gava	gava		10.33137	-3.18202	P	PPL	BF		13				45284				
+2364431	paris	paris		7.15	1.08333	P	PPL	TG		00				0				
+2396598	paris	paris		-1.30673	12.41924	P	PPL	GA		07				0				
+2396599	paris	paris		-0.66667	10.3	P	PPL	GA		03				0				
+2396600	paris	paris		-0.56667	10.0	P	PPL	GA		03				0				
+2406961	london	london		8.31068	-10.78731	P	PPL	SL		01				0				
+2481095	zurich	zurich		36.54212	2.3054	P	PPL	DZ		55				0				
+2565615	paris	paris		1.55278	15.64056	P	PPL	CG		10				0				
+2643741	london	london		51.51279	-0.09184	P	PPL	GB		ENG				8072				
+2643743	london	london		51.50853	-0.12574	P	PPL	GB		ENG				8961989				
+2657896	zurich	zurich		47.36667	8.55	P	PPL	CH		ZH				415367				
+2693251	madrid	madrid		58.31667	16.2	P	PPL	SE		16				0				
+2743611	zurich	zurich		53.11134	5.39437	P	PPL	NL		02				145				
+2787465	saint-denis	saint-denis		50.53567	4.78278	P	PPL	BE		WAL				1354				
+2787466	saint-denis	saint-denis		50.4905	4.02048	P	PPL	BE		WAL				1601				
+2843541	rubi	rubi		47.43382	10.28723	P	PPL	DE		02				0				
+2867711	munchen	munchen		51.60698	13.31243	P	PPL	DE		11				0				
+2867713	munchen	munchen		48.69668	13.46314	P	PPL	DE		02				0				
+2867714	munchen	munchen	munich	48.13743	11.57549	P	PPL	DE		02				1505005				
+2950158	berlin	berlin		54.03518	10.44908	P	PPL	DE		10				0				
+2950159	berlin	berlin		52.52437	13.41053	P	PPL	DE		16				3426354				
+2980867	saint-denis	saint-denis		49.70516	1.09491	P	PPL	FR		28				399				
+2980868	saint-denis	saint-denis	saint-denis-sur-sarthon	48.4532	-0.0472	P	PPL	FR		28				1082				
+2980869	saint-denis	saint-denis		47.82214	3.13027	P	PPL	FR		27				151				
+2980870	saint-denis	saint-denis		47.62476	1.38761	P	PPL	FR		24				945				
+2980871	saint-denis	saint-denis		48.46947	0.54332	P	PPL	FR		28				60				
+2980874	saint-denis	saint-denis		48.98214	-0.85773	P	PPL	FR		28				78				
+2980875	saint-denis	saint-denis		48.98643	-1.40381	P	PPL	FR		28				610				
+2980876	saint-denis	saint-denis		49.45924	1.36355	P	PPL	FR		28				502				
+2980877	saint-denis	saint-denis		48.83549	3.2102	P	PPL	FR		11				860				
+2980878	saint-denis	saint-denis		48.06692	1.29764	P	PPL	FR		24				1626				
+2980879	saint-denis	saint-denis		44.94052	1.66158	P	PPL	FR		76				391				
+2980880	saint-denis	saint-denis		46.20217	5.18924	P	PPL	FR		84				4917				
+2980881	saint-denis	saint-denis		48.94024	-1.32929	P	PPL	FR		28				498				
+2980882	saint-denis	saint-denis		49.33022	1.71786	P	PPL	FR		28				451				
+2980883	saint-denis	saint-denis		46.82254	-1.35877	P	PPL	FR		52				1775				
+2980885	saint-denis	saint-denis		47.87321	1.96601	P	PPL	FR		24				7632				
+2980886	saint-denis	saint-denis		45.94963	5.32773	P	PPL	FR		84				2132				
+2980887	saint-denis	saint-denis		46.40614	-1.26858	P	PPL	FR		52				364				
+2980888	saint-denis	saint-denis		47.96718	-0.52742	P	PPL	FR		52				423				
+2980889	saint-denis	saint-denis		48.8687	0.94618	P	PPL	FR		28				152				
+2980890	saint-denis	saint-denis		48.02964	-0.27245	P	PPL	FR		52				0				
+2980891	saint-denis	saint-denis		46.03422	-1.37834	P	PPL	FR		75				1172				
+2980892	saint-denis	saint-denis		48.51437	-0.54011	P	PPL	FR		28				131				
+2980893	saint-denis	saint-denis		46.79453	4.69833	P	PPL	FR		27				247				
+2980894	saint-denis	saint-denis		48.39249	1.17418	P	PPL	FR		24				119				
+2980896	saint-denis	saint-denis		49.26243	0.80942	P	PPL	FR		28				188				
+2980897	saint-denis	saint-denis		48.15043	0.5069	P	PPL	FR		52				93				
+2980900	saint-denis	saint-denis		48.86974	-0.51733	P	PPL	FR		28				840				
+2980901	saint-denis	saint-denis		49.09245	0.31206	P	PPL	FR		28				334				
+2980902	saint-denis	saint-denis		47.86667	2.11667	P	PPL	FR		24				0				
+2980903	saint-denis	saint-denis		46.96037	1.98828	P	PPL	FR		24				0				
+2980904	saint-denis	saint-denis		46.53086	1.86867	P	PPL	FR		24				0				
+2980905	saint-denis	saint-denis		48.34205	-0.85763	P	PPL	FR		52				1764				
+2980906	saint-denis	saint-denis		46.17249	4.21447	P	PPL	FR		84				1323				
+2980908	saint-denis	saint-denis		48.926	0.47121	P	PPL	FR		28				0				
+2980910	saint-denis	saint-denis		49.86511	0.95734	P	PPL	FR		28				202				
+2980912	saint-denis	saint-denis		45.9658	3.33546	P	PPL	FR		84				221				
+2980916	saint-denis	saint-denis		48.93564	2.35387	P	PPL	FR		11				96128				
+2980917	saint-denis	saint-denis		48.22816	3.26623	P	PPL	FR		27				663				
+2980918	saint-denis	saint-denis		46.94522	2.52937	P	PPL	FR		24				0				
+2980919	saint-denis	saint-denis		46.47905	-0.3894	P	PPL	FR		75				0				
+2980920	saint-denis	saint-denis		45.71667	2.25	P	PPL	FR		75				0				
+2980922	saint-denis	saint-denis		44.23317	4.25138	P	PPL	FR		76				201				
+2980923	saint-denis	saint-denis		43.3599	2.22015	P	PPL	FR		76				418				
+2988507	paris	paris		48.85341	2.3488	P	PPL	FR		11				2138551				
+3000074	paris	paris		45.63972	5.73742	P	PPL	FR		84				0				
+3070456	munchen	munchen		50.72233	14.07692	P	PPL	CZ		89				0				
+3105184	vilanova i la geltru	vilanova i la geltru		41.22392	1.72511	P	PPL	ES		56				65890				
+3108286	terrassa	terrassa		41.56667	2.01667	P	PPL	ES		56				218535				
+3110718	sant cugat del valles	sant cugat del valles		41.47063	2.08611	P	PPL	ES		56				79253				
+3110834	sant boi de llobregat	sant boi de llobregat		41.34357	2.03659	P	PPL	ES		56				82428				
+3111199	sabadell	sabadell		41.54329	2.10942	P	PPL	ES		56				211734				
+3111294	rubi	rubi		41.49226	2.03305	P	PPL	ES		56				72987				
+3112989	pozuelo de alarcon	pozuelo de alarcon		40.43293	-3.81338	P	PPL	ES		29				82428				
+3117164	mataro	mataro		41.54211	2.4445	P	PPL	ES		56				126988				
+3117735	madrid	madrid		40.4165	-3.70256	P	PPL	ES		29				3255944				
+3121456	girona	girona		41.98311	2.82493	P	PPL	ES		56				100266				
+3121519	gava	gava		41.30605	2.00123	P	PPL	ES		56				45994				
+3124569	cornella de llobregat	cornella de llobregat		41.35	2.08333	P	PPL	ES		56				87173				
+3128760	barcelona	barcelona		41.38879	2.15899	P	PPL	ES		56				1686208				
+3173435	milan	milan		45.46427	9.18951	P	PPL	IT		09				1371498				
+3205154	milan	milan		42.12889	19.5875	P	PPL	AL		49				0				
+3279772	milan	milan		43.73389	16.69833	P	PPL	HR		15				0				
+3357375	gava	gava		-17.8785	18.44175	P	PPL	NA		41				0				
+3406427	barcelona	barcelona		-5.95056	-35.92639	P	PPL	BR		22				3986				
+3430064	san diego	san diego		-28.75115	-58.6549	P	PPL	AR		06				2058				
+3444153	san diego	san diego		-18.21667	-58.31667	P	PPL	BO		08				0				
+3487789	berlin	berlin		8.25722	-68.54611	P	PPL	VE		05				0				
+3491395	berlin	berlin		17.91399	-77.6601	P	PPL	JM		11				0				
+3493183	san diego	san diego		18.79754	-69.74464	P	PPL	DO		32				0				
+3493184	san diego	san diego		18.53553	-69.97071	P	PPL	DO		37				0				
+3497287	madrid	madrid		19.17823	-69.7827	P	PPL	DO		06				0				
+3515449	san diego	san diego		19.74478	-98.43986	P	PPL	MX		13				373				
+3519490	san diego	san diego		19.38628	-99.63748	P	PPL	MX		17				2914				
+3519491	san diego	san diego		18.81004	-98.33107	P	PPL	MX		21				496				
+3519492	san diego	san diego		19.09276	-98.76336	P	PPL	MX		15				1824				
+3519495	san diego	san diego		18.44154	-97.36704	P	PPL	MX		21				0				
+3519497	san diego	san diego		18.95437	-98.24057	P	PPL	MX		21				0				
+3519503	san diego	san diego		25.58177	-99.78225	P	PPL	MX		19				0				
+3519504	san diego	san diego		25.55326	-99.80437	P	PPL	MX		19				0				
+3519505	san diego	san diego		25.33816	-98.67722	P	PPL	MX		19				0				
+3519506	san diego	san diego		25.23167	-99.25602	P	PPL	MX		19				4				
+3519508	san diego	san diego		23.21801	-98.71703	P	PPL	MX		28				0				
+3519509	san diego	san diego		21.5	-98.36667	P	PPL	MX		30				0				
+3519510	san diego	san diego		21.48389	-88.25472	P	PPL	MX		31				0				
+3519511	san diego	san diego		21.23827	-89.30588	P	PPL	MX		31				69				
+3519512	san diego	san diego		21.14676	-98.19183	P	PPL	MX		30				714				
+3519513	san diego	san diego		21.11667	-88.53333	P	PPL	MX		31				0				
+3519514	san diego	san diego		20.9943	-89.11425	P	PPL	MX		31				0				
+3519515	san diego	san diego		20.63806	-88.33417	P	PPL	MX		31				108				
+3519516	san diego	san diego		20.47078	-97.71466	P	PPL	MX		21				0				
+3519517	san diego	san diego		20.24262	-88.75583	P	PPL	MX		31				0				
+3519518	san diego	san diego		20.33553	-89.56497	P	PPL	MX		31				0				
+3519519	san diego	san diego		19.46263	-99.60975	P	PPL	MX		15				0				
+3519520	san diego	san diego		19.41329	-99.82537	P	PPL	MX		15				1091				
+3519521	san diego	san diego		18.91468	-95.98586	P	PPL	MX		30				0				
+3519522	san diego	san diego		18.16667	-93.23333	P	PPL	MX		27				0				
+3519523	san diego	san diego		17.86667	-92.71667	P	PPL	MX		27				0				
+3519525	san diego	san diego		15.78693	-93.33992	P	PPL	MX		05				0				
+3519526	san diego	san diego		14.85	-92.3	P	PPL	MX		05				0				
+3532269	berlin	berlin		16.31667	-93.8	P	PPL	MX		05				0				
+3540628	san diego	san diego		22.96111	-81.625	P	PPL	CU		03				0				
+3540629	san diego	san diego		21.82143	-78.761	P	PPL	CU		07				0				
+3540630	san diego	san diego		21.53333	-78.28333	P	PPL	CU		05				0				
+3540631	san diego	san diego		21.61927	-78.54884	P	PPL	CU		07				0				
+3540640	san diego	san diego		21.86194	-78.36028	P	PPL	CU		07				0				
+3540643	san diego	san diego		21.49195	-78.10916	P	PPL	CU		05				0				
+3540648	san diego	san diego		21.12503	-78.06098	P	PPL	CU		05				0				
+3540658	san diego	san diego		20.11451	-77.46222	P	PPL	CU		09				0				
+3548526	madrid	madrid		21.91099	-78.09115	P	PPL	CU		05				0				
+3573375	rubi	rubi		18.20799	-63.04178	P	PPLA	AI		11205439				0				
+3577272	barcelona	barcelona		12.51578	-70.01654	P	PPL	AW		00				0				
+3580031	munich	munich		12.08322	-61.64477	P	PPL	GD		01				0				
+3581797	london	london		17.98333	-88.43333	P	PPL	BZ		04				0				
+3583784	san diego	san diego		14.3	-89.46667	P	PPL	SV		11				0				
+3583785	san diego	san diego		14.0	-89.16667	P	PPL	SV		10				0				
+3583786	san diego	san diego		13.9	-88.26667	P	PPL	SV		08				0				
+3583787	san diego	san diego		13.65	-88.13333	P	PPL	SV		08				0				
+3583788	san diego	san diego		13.58333	-88.78333	P	PPL	SV		12				0				
+3583789	san diego	san diego		13.48444	-89.245	P	PPL	SV		05				0				
+3587266	berlin	berlin		13.5	-88.53333	P	PPL	SV		14				11313				
+3590309	san diego	san diego		16.0489	-90.06015	P	PPL	GT		12				0				
+3590310	san diego	san diego		14.92168	-90.19658	P	PPL	GT		05				0				
+3590311	san diego	san diego		14.90013	-90.55053	P	PPL	GT		02				0				
+3590312	san diego	san diego		14.78979	-89.77639	P	PPL	GT		22				557				
+3597709	san diego	san diego		14.27739	-90.00384	P	PPL	GT		11				0				
+3602365	san diego	san diego		15.11667	-87.15	P	PPL	HN		18				0				
+3602366	san diego	san diego		15.1	-86.38333	P	PPL	HN		15				0				
+3602367	san diego	san diego		14.43333	-86.15	P	PPL	HN		15				0				
+3602368	san diego	san diego		14.05	-86.46667	P	PPL	HN		07				1306				
+3602369	san diego	san diego		13.65444	-87.16111	P	PPL	HN		07				0				
+3602370	san diego	san diego		13.55	-87.11667	P	PPL	HN		07				0				
+3602371	san diego	san diego		13.43333	-86.75	P	PPL	HN		02				0				
+3602704	rubi	rubi		13.21667	-87.05	P	PPL	HN		02				0				
+3614787	berlin	berlin		15.45	-88.08333	P	PPL	HN		06				0				
+3614788	berlin	berlin		15.6	-86.56667	P	PPL	HN		01				0				
+3614789	berlin	berlin		14.84281	-88.49452	P	PPL	HN		16				1050				
+3616891	san diego	san diego		13.37654	-86.37092	P	PPL	NI		05				0				
+3616892	san diego	san diego		12.505	-85.81	P	PPL	NI		01				0				
+3620724	berlin	berlin		11.58571	-86.05424	P	PPL	NI		15				0				
+3621926	san diego	san diego		9.90028	-84.0017	P	PPL	CR		02				16991				
+3624709	berlin	berlin		10.01505	-84.47233	P	PPL	CR		01				0				
+3624710	berlin	berlin		9.43005	-83.75398	P	PPL	CR		08				0				
+3628460	san diego	san diego		10.4492	-71.08222	P	PPL	VE		23				0				
+3628461	san diego	san diego		10.34573	-66.95068	P	PPL	VE		15				0				
+3628462	san diego	san diego		10.26057	-67.95363	P	PPLA	VE		07				0				
+3628463	san diego	san diego		10.11233	-64.57341	P	PPL	VE		02				0				
+3628464	san diego	san diego		9.09718	-62.47318	P	PPL	VE		16				0				
+3628465	san diego	san diego		9.04167	-67.29167	P	PPL	VE		12				0				
+3644468	san diego	san diego		11.2	-68.66667	P	PPL	VE		11				0				
+3648302	berlin	berlin		11.91995	-70.12934	P	PPL	VE		11				0				
+3648303	berlin	berlin		8.86667	-72.01667	P	PPL	VE		23				0				
+3648304	berlin	berlin		8.36667	-68.43333	P	PPL	VE		05				0				
+3648559	barcelona	barcelona		10.1384	-64.68769	P	PPL	VE		02				815141				
+3648560	barcelona	barcelona		9.96833	-70.74111	P	PPL	VE		13				0				
+3648561	barcelona	barcelona		9.08333	-64.61667	P	PPL	VE		02				0				
+3648562	barcelona	barcelona		7.56667	-67.2	P	PPL	VE		03				0				
+3656593	milan	milan		0.1	-78.15	P	PPL	EC		18				0				
+3660227	berlin	berlin		-2.13333	-79.6	P	PPL	EC		10				0				
+3660319	barcelona	barcelona		-1.93579	-80.6866	P	PPL	EC		25				0				
+3668395	san diego	san diego		8.57821	-75.44824	P	PPL	CO		12				0				
+3669946	san diego	san diego		10.81667	-75.13333	P	PPL	CO		04				0				
+3669947	san diego	san diego		10.33384	-73.18048	P	PPL	CO		10				18531				
+3669948	san diego	san diego		5.66143	-74.93269	P	PPL	CO		37				0				
+3670578	rubi	rubi		10.84462	-74.18798	P	PPL	CO		38				0				
+3674784	milan	milan		1.29034	-75.50757	P	PPL	CO		08				7507				
+3675706	madrid	madrid		9.19261	-74.74685	P	PPL	CO		35				0				
+3675707	madrid	madrid		4.73245	-74.26419	P	PPL	CO		33				135000				
+3678104	san diego	san diego		6.71611	-75.76889	P	PPL	CO		02				0				
+3685142	san diego	san diego		11.24116	-73.69963	P	PPL	CO		38				0				
+3688511	berlin	berlin		4.39316	-74.76145	P	PPL	CO		33				0				
+3688889	berlin	berlin		6.28774	-75.55807	P	PPL	CO		02				0				
+3688890	berlin	berlin		10.14492	-74.34345	P	PPL	CO		38				0				
+3688891	berlin	berlin		9.6792	-75.52122	P	PPL	CO		27				0				
+3688892	berlin	berlin		9.66193	-74.09933	P	PPL	CO		38				0				
+3688893	berlin	berlin		9.31434	-74.37764	P	PPL	CO		38				0				
+3688894	berlin	berlin		8.75	-75.91667	P	PPL	CO		12				0				
+3688895	berlin	berlin		8.67384	-74.78183	P	PPL	CO		27				0				
+3688896	berlin	berlin		8.38389	-75.52945	P	PPL	CO		12				0				
+3688897	berlin	berlin		8.31562	-75.73192	P	PPL	CO		12				0				
+3688898	berlin	berlin		7.18722	-72.87811	P	PPL	CO		26				0				
+3688899	berlin	berlin		7.11667	-73.91667	P	PPL	CO		26				0				
+3688900	berlin	berlin		7.07333	-75.62889	P	PPL	CO		02				0				
+3688901	berlin	berlin		6.5043	-73.23223	P	PPL	CO		26				0				
+3688902	berlin	berlin		5.78333	-74.65	P	PPL	CO		36				0				
+3688903	berlin	berlin		5.6755	-74.89948	P	PPL	CO		37				0				
+3688905	berlin	berlin		5.03333	-73.86667	P	PPL	CO		33				0				
+3688906	berlin	berlin		4.82833	-72.18611	P	PPL	CO		32				0				
+3689196	barcelona	barcelona		6.2351	-75.58361	P	PPL	CO		02				0				
+3689197	barcelona	barcelona		9.93188	-74.5396	P	PPL	CO		38				0				
+3689198	barcelona	barcelona		9.50314	-74.66126	P	PPL	CO		38				0				
+3689199	barcelona	barcelona		8.98333	-75.9	P	PPL	CO		12				0				
+3689200	barcelona	barcelona		8.92974	-75.28215	P	PPL	CO		12				0				
+3689201	barcelona	barcelona		8.58222	-75.12187	P	PPL	CO		12				0				
+3692580	san diego	san diego		-9.46949	-78.34345	P	PPL	PE		02				457				
+3692581	san diego	san diego		-4.91667	-79.83333	P	PPL	PE		20				248				
+3699351	berlin	berlin		-5.73452	-74.70949	P	PPL	PE		16				0				
+3699352	berlin	berlin		-3.83333	-74.4	P	PPL	PE		16				0				
+3703358	paris	paris		8.05267	-80.55379	P	PPL	PA		06				894				
+3719265	paris	paris		19.69973	-72.35832	P	PPL	HT		09				0				
+3719266	paris	paris		18.5	-73.91667	P	PPL	HT		14				0				
+3719267	paris	paris		18.30009	-74.16964	P	PPL	HT		12				0				
+3730172	berlin	berlin		18.81667	-72.16667	P	PPL	HT		07				0				
+3732255	barcelona	barcelona		7.23498	-73.1468	P	PPL	CO		26				0				
+3732518	san diego	san diego		6.33952	-73.40345	P	PPL	CO		26				0				
+3733173	berlin	berlin		9.37471	-73.6821	P	PPL	CO		10				0				
+3734326	berlin	berlin		2.63942	-72.77392	P	PPL	CO		19				0				
+3736256	berlin	berlin		3.05361	-75.42361	P	PPL	CO		16				0				
+3737127	berlin	berlin		3.13417	-75.58139	P	PPL	CO		16				0				
+3737198	berlin	berlin		3.23278	-75.63722	P	PPL	CO		28				0				
+3737556	madrid	madrid		4.44825	-74.16037	P	PPL	CO		34				0				
+3739318	berlin	berlin		3.72333	-74.96472	P	PPL	CO		28				0				
+3739377	berlin	berlin		3.77833	-74.9275	P	PPL	CO		28				0				
+3748779	berlin	berlin		9.66716	-69.87598	P	PPL	VE		13				0				
+3756346	berlin	berlin		0.20983	-71.57917	P	PPL	CO		30				0				
+3757206	san diego	san diego		8.15988	-72.04831	P	PPL	VE		20				0				
+3766758	berlin	berlin		8.25139	-68.54917	P	PPL	VE		05				0				
+3768782	berlin	berlin		3.7375	-75.67889	P	PPL	CO		28				0				
+3769384	barcelona	barcelona		4.13639	-75.78694	P	PPL	CO		23				0				
+3769584	berlin	berlin		4.45538	-72.37685	P	PPL	CO		32				0				
+3776117	berlin	berlin		5.85889	-73.86278	P	PPL	CO		26				0				
+3778492	berlin	berlin		3.65417	-76.38139	P	PPL	CO		29				0				
+3779058	milan	milan		3.70944	-76.36667	P	PPL	CO		29				0				
+3779375	barcelona	barcelona		8.86623	-76.19548	P	PPL	CO		12				0				
+3780961	berlin	berlin		2.9793	-75.51015	P	PPL	CO		16				0				
+3781616	berlin	berlin		4.79736	-73.90962	P	PPL	CO		33				0				
+3782120	madrid	madrid		4.97167	-73.55389	P	PPL	CO		33				0				
+3782135	milan	milan		4.78988	-73.97552	P	PPL	CO		33				0				
+3782256	san diego	san diego		4.97492	-73.91999	P	PPL	CO		33				0				
+3783427	barcelona	barcelona		8.98139	-75.88722	P	PPL	CO		12				0				
+3783477	milan	milan		8.52162	-75.85317	P	PPL	CO		12				0				
+3785613	berlin	berlin		10.84912	-70.70236	P	PPL	VE		11				0				
+3787921	san diego	san diego		6.72333	-75.78833	P	PPL	CO		02				0				
+3791480	berlin	berlin		3.62389	-75.61139	P	PPL	CO		28				0				
+3791663	barcelona	barcelona		3.7975	-75.555	P	PPL	CO		28				0				
+3791699	barcelona	barcelona		3.83417	-75.6625	P	PPL	CO		28				0				
+3792439	berlin	berlin		2.37194	-75.97472	P	PPL	CO		16				0				
+3792440	berlin	berlin		2.20382	-75.56841	P	PPL	CO		16				0				
+3792972	milan	milan		2.22807	-75.62375	P	PPL	CO		16				0				
+3796995	barcelona	barcelona		10.65034	-63.16537	P	PPL	VE		19				0				
+3797002	berlin	berlin		10.63842	-62.64167	P	PPL	VE		19				0				
+3797003	berlin	berlin		10.39383	-63.493	P	PPL	VE		19				0				
+3801853	san diego	san diego		16.5625	-96.63861	P	PPL	MX		20				0				
+3803282	san diego	san diego		17.38333	-91.25	P	PPL	MX		27				0				
+3803838	london	london		10.36093	-66.73159	P	PPL	VE		15				0				
+3813115	san diego	san diego		-7.7733	-79.11437	P	PPL	PE		13				0				
+3814389	san diego	san diego		19.74167	-98.44722	P	PPL	MX		13				0				
+3815442	san diego	san diego		19.30932	-98.37471	P	PPL	MX		29				3628				
+3816493	san diego	san diego		16.11299	-91.96188	P	PPL	MX		05				692				
+3817700	san diego	san diego		19.5021	-98.86425	P	PPL	MX		15				0				
+3822576	san diego	san diego		20.33993	-89.22603	P	PPL	MX		31				0				
+3822936	milan	milan		20.03333	-87.66667	P	PPL	MX		23				0				
+3822983	san diego	san diego		19.84495	-88.72935	P	PPL	MX		23				581				
+3823038	san diego	san diego		19.35528	-88.25611	P	PPL	MX		23				2				
+3823624	san diego	san diego		19.04195	-96.35663	P	PPL	MX		30				0				
+3823824	berlin	berlin		18.91833	-96.92194	P	PPL	MX		30				781				
+3826913	san diego	san diego		19.40973	-99.80873	P	PPL	MX		15				213				
+3827294	san diego	san diego		19.00833	-99.65434	P	PPL	MX		17				1463				
+3827814	munich	munich		-3.73361	-73.26528	P	PPL	PE		16				0				
+3832758	san diego	san diego		-33.02028	-60.61792	P	PPL	AR		21				0				
+3905746	san diego	san diego		-21.45736	-64.22621	P	PPL	BO		09				0				
+3905748	san diego	san diego		-17.26733	-63.39496	P	PPL	BO		08				0				
+3905749	san diego	san diego		-16.06667	-60.46667	P	PPL	BO		08				0				
+3908443	paris	paris		-13.55	-62.48333	P	PPL	BO		03				0				
+3923156	berlin	berlin		-18.5877	-68.23989	P	PPL	BO		05				0				
+3923157	berlin	berlin		-10.78333	-66.33333	P	PPL	BO		06				0				
+3923332	barcelona	barcelona		-18.26667	-63.58333	P	PPL	BO		08				0				
+3923333	barcelona	barcelona		-10.91667	-66.88333	P	PPL	BO		06				0				
+3946746	berlin	berlin		-17.77423	-70.481	P	PPL	PE		23				0				
+3946825	barcelona	barcelona		-12.69326	-76.64465	P	PPL	PE		15				0				
+3946826	barcelona	barcelona		-11.85	-70.03333	P	PPL	PE		17				0				
+3972289	san diego	san diego		22.29613	-102.81454	P	PPL	MX		32				144				
+3972392	san diego	san diego		22.49944	-103.98028	P	PPL	MX		32				95				
+3973609	san diego	san diego		21.91692	-100.101	P	PPL	MX		24				1065				
+3973926	san diego	san diego		22.53834	-100.31673	P	PPL	MX		24				0				
+3974671	san diego	san diego		28.6459	-107.04718	P	PPL	MX		06				0				
+3974672	san diego	san diego		27.40198	-104.93208	P	PPL	MX		06				0				
+3978106	san diego	san diego		29.35406	-101.04125	P	PPL	MX		07				0				
+3979044	chula vista	chula vista		28.50028	-114.04318	P	PPL	MX		02				0				
+3987312	san diego	san diego		28.595	-105.57139	P	PPL	MX		06				130				
+3987314	san diego	san diego		24.0	-103.96667	P	PPL	MX		10				0				
+3987320	san diego	san diego		28.8551	-104.33679	P	PPL	MX		06				0				
+3987331	san diego	san diego		25.04434	-103.5643	P	PPL	MX		10				0				
+3987333	san diego	san diego		30.244	-108.01043	P	PPL	MX		06				105				
+3987335	san diego	san diego		28.05475	-100.6003	P	PPL	MX		07				0				
+3987336	san diego	san diego		25.33333	-106.76667	P	PPL	MX		10				0				
+3987337	san diego	san diego		25.10655	-103.61657	P	PPL	MX		10				0				
+3987339	san diego	san diego		24.38202	-107.33104	P	PPL	MX		25				1240				
+3987340	san diego	san diego		23.08333	-100.83333	P	PPL	MX		24				0				
+3987341	san diego	san diego		22.95713	-102.77314	P	PPL	MX		32				0				
+3987342	san diego	san diego		22.47722	-102.26472	P	PPL	MX		32				4				
+3987343	san diego	san diego		22.34974	-103.38264	P	PPL	MX		32				23				
+3987344	san diego	san diego		22.33333	-101.83333	P	PPL	MX		32				0				
+3987345	san diego	san diego		20.93557	-100.39376	P	PPL	MX		11				791				
+3987346	san diego	san diego		20.09775	-103.54667	P	PPL	MX		14				0				
+3987347	san diego	san diego		20.0304	-100.86386	P	PPL	MX		11				1140				
+3987348	san diego	san diego		18.16987	-101.89637	P	PPL	MX		12				77				
+3987359	san diego	san diego		25.37678	-106.92147	P	PPL	MX		10				22				
+3990797	chula vista	chula vista		29.11471	-111.78115	P	PPL	MX		26				0				
+3994415	san diego	san diego		23.15194	-101.22806	P	PPL	MX		24				2				
+3995929	milan	milan		19.35622	-104.08426	P	PPL	MX		08				0				
+3996933	madrid	madrid		19.08408	-103.87032	P	PPL	MX		08				3790				
+3998701	san diego	san diego		19.8893	-102.83251	P	PPL	MX		14				1361				
+4006514	san diego	san diego		25.17661	-103.6239	P	PPL	MX		10				0				
+4011691	barcelona	barcelona		26.22238	-103.42516	P	PPL	MX		10				0				
+4014027	chula vista	chula vista		25.28954	-106.84074	P	PPL	MX		10				0				
+4017146	berlin	berlin		23.58338	-103.92343	P	PPL	MX		10				0				
+4017541	san diego	san diego		28.58701	-105.54614	P	PPL	MX		06				0				
+4024589	san diego	san diego		20.88764	-101.40994	P	PPL	MX		11				1407				
+4026747	san diego	san diego		19.50118	-100.08138	P	PPL	MX		15				0				
+4030913	paris	paris		1.93325	-157.49103	P	PPL	KI		02				0				
+4030939	london	london		1.98487	-157.47502	P	PPL	KI		02				1829				
+4047787	berlin	berlin		34.18149	-86.74222	P	PPL	US		AL				0				
+4047789	berlin	berlin		32.25931	-87.00832	P	PPL	US		AL				0				
+4063867	paris	paris		32.20736	-87.4375	P	PPL	US		AL				0				
+4073570	london	london		31.29767	-87.08775	P	PPL	US		AL				0				
+4073571	london	london		32.2732	-86.05024	P	PPL	US		AL				0				
+4074307	madrid	madrid		31.03574	-85.39327	P	PPL	US		AL				338				
+4077242	berlin	berlin		32.43792	-87.99613	P	PPL	US		AL				0				
+4088649	berlin	berlin		32.28764	-86.98582	P	PPL	US		AL				0				
+4100323	barcelona	barcelona		35.62064	-94.45605	P	PPL	US		AR				0				
+4101288	berlin	berlin		33.08068	-91.76318	P	PPL	US		AR				0				
+4119617	london	london		35.32897	-93.25296	P	PPL	US		AR				1046				
+4125402	paris	paris		35.29203	-93.72992	P	PPL	US		AR				3443				
+4182096	berlin	berlin		31.06824	-83.62378	P	PPL	US		GA				559				
+4209235	milan	milan		32.0174	-83.06265	P	PPL	US		GA				766				
+4225346	paris	paris		32.59739	-82.33374	P	PPL	US		GA				7471				
+4233627	berlin	berlin		39.75894	-89.90316	P	PPL	US		IL				179				
+4244528	milan	milan		38.08616	-88.17837	P	PPL	US		IL				0				
+4246659	paris	paris		39.61115	-87.69614	P	PPL	US		IL				8432				
+4260673	london	london		39.6256	-85.92026	P	PPL	US		IN				0				
+4261361	milan	milan		39.12117	-85.13135	P	PPL	US		IN				1886				
+4262515	milan	milan		39.14644	-85.13246	P	PPL	US		IN				0				
+4262774	paris	paris		38.82422	-85.63385	P	PPL	US		IN				0				
+4265348	paris	paris		38.18477	-87.83281	P	PPL	US		IN				0				
+4268177	berlin	berlin		37.92143	-94.89608	P	PPL	US		KS				0				
+4275500	milan	milan		37.25974	-97.67394	P	PPL	US		KS				80				
+4282139	zurich	zurich		39.23445	-99.43816	P	PPL	US		KS				99				
+4283975	berlin	berlin		38.69479	-84.16243	P	PPL	US		KY				0				
+4298960	london	london		37.12898	-84.08326	P	PPL	US		KY				8126				
+4299674	madrid	madrid		37.61228	-86.3422	P	PPL	US		KY				0				
+4303602	paris	paris		38.2098	-84.25299	P	PPL	US		KY				9870				
+4315451	barcelona	barcelona		31.85266	-91.42289	P	PPL	US		LA				0				
+4348460	berlin	berlin		38.32262	-75.21769	P	PPL	US		MD				5065				
+4349706	berlin	berlin		39.31427	-77.62777	P	PPL	US		MD				6116				
+4364853	paris	paris		38.70262	-76.58274	P	PPL	US		MD				0				
+4402452	paris	paris		39.48087	-92.00128	P	PPL	US		MO				1176				
+4432542	paris	paris		33.058	-89.58956	P	PPL	US		MS				7187				
+4440269	paris	paris		34.17872	-89.4598	P	PPL	US		MS				0				
+4456006	berlin	berlin		36.48373	-81.499	P	PPL	US		NC				0				
+4500771	berlin	berlin		39.79123	-74.92905	P	PPL	US		NJ				7590				
+4509702	paris	paris		39.36117	-83.86382	P	PPL	US		OH				0				
+4517009	london	london		39.88645	-83.44825	P	PPL	US		OH				10060				
+4517025	london	london		39.26673	-82.79045	P	PPL	US		OH				0				
+4519642	paris	paris		39.85699	-84.79329	P	PPL	US		OH				1580				
+4522622	berlin	berlin		39.08118	-82.53794	P	PPL	US		OH				0				
+4530350	berlin	berlin		35.45061	-99.62538	P	PPL	US		OK				0				
+4556518	berlin	berlin		39.92064	-78.9578	P	PPL	US		PA				2019				
+4557666	berlin	berlin		39.9376	-76.97859	P	PPL	US		PA				1534				
+4562767	barcelona	barcelona		18.20384	-67.13962	P	PPL	PR		097				0				
+4566117	madrid	madrid		18.23357	-65.92127	P	PPL	PR		077				0				
+4566515	paris	paris		18.20468	-67.13518	P	PPL	PR		097				0				
+4568090	san diego	san diego		18.09802	-66.33711	P	PPL	PR		043				0				
+4570700	berlin	berlin		33.67376	-81.30371	P	PPL	US		SC				0				
+4605635	berlin	berlin		35.52979	-86.82444	P	PPL	US		TN				0				
+4637795	london	london		35.86982	-83.00209	P	PPL	US		TN				0				
+4641630	milan	milan		35.91979	-88.75895	P	PPL	US		TN				7813				
+4647963	paris	paris		36.302	-88.32671	P	PPL	US		TN				10150				
+4673607	berlin	berlin		30.17133	-96.4458	P	PPL	US		TX				0				
+4681029	chula vista	chula vista		28.66026	-99.80922	P	PPL	US		TX				450				
+4707414	london	london		30.67685	-99.57645	P	PPL	US		TX				180				
+4707415	london	london		32.23099	-94.94438	P	PPL	US		TX				0				
+4716381	london	london		32.22682	-94.94466	P	PPL	US		TX				0				
+4717560	paris	paris		33.66094	-95.55551	P	PPL	US		TX				24782				
+4726311	san diego	san diego		27.76391	-98.2389	P	PPL	US		TX				4368				
+4746766	berlin	berlin		36.85765	-76.97746	P	PPL	US		VA				0				
+4771278	madrid	madrid		38.13958	-78.88058	P	PPL	US		VA				0				
+4777909	paris	paris		39.00455	-77.95139	P	PPL	US		VA				0				
+4798708	berlin	berlin		39.0526	-80.35509	P	PPL	US		WV				0				
+4811193	berlin	berlin		38.0365	-81.42817	P	PPL	US		WV				0				
+4812926	london	london		38.19455	-81.36872	P	PPL	US		WV				0				
+4848290	berlin	berlin		42.41859	-93.16048	P	PPL	US		IA				0				
+4860549	paris	paris		40.76112	-93.59438	P	PPL	US		IA				0				
+4865871	madrid	madrid		41.87665	-93.82328	P	PPL	US		IA				2588				
+4870695	paris	paris		40.78863	-92.59241	P	PPL	US		IA				0				
+4870696	paris	paris		42.2386	-91.57906	P	PPL	US		IA				0				
+4894006	milan	milan		40.55782	-90.67346	P	PPL	US		IL				382				
+4902218	milan	milan		41.45309	-90.57208	P	PPL	US		IL				5096				
+4930431	berlin	berlin		42.3812	-71.63701	P	PPL	US		MA				2422				
+4970963	madrid	madrid		44.8645	-70.46201	P	PPL	US		ME				180				
+4974617	paris	paris		44.25979	-70.50062	P	PPL	US		ME				5073				
+4999913	london	london		42.02004	-83.61327	P	PPL	US		MI				0				
+5000943	berlin	berlin		43.03613	-85.82782	P	PPL	US		MI				0				
+5001962	milan	milan		42.08532	-83.68244	P	PPL	US		MI				5983				
+5004966	paris	paris		43.77335	-85.50255	P	PPL	US		MI				0				
+5035439	london	london		43.52607	-93.0627	P	PPL	US		MN				0				
+5035441	london	london		47.2027	-91.56962	P	PPL	US		MN				0				
+5037461	milan	milan		45.10857	-95.91337	P	PPL	US		MN				360				
+5054063	berlin	berlin		40.05361	-94.35107	P	PPL	US		MO				0				
+5056033	london	london		40.445	-95.23498	P	PPL	US		MO				0				
+5056280	milan	milan		40.20224	-93.12521	P	PPL	US		MO				1852				
+5058265	berlin	berlin		46.37858	-98.48982	P	PPL	US		ND				35				
+5059463	berlin	berlin		46.15385	-96.80202	P	PPL	US		ND				59				
+5059868	milan	milan		48.14416	-97.47008	P	PPL	US		ND				0				
+5060556	munich	munich		48.66917	-98.83263	P	PPL	US		ND				202				
+5074639	berlin	berlin		40.72361	-96.11695	P	PPL	US		NE				172				
+5083330	berlin	berlin		44.46867	-71.18508	P	PPL	US		NH				9367				
+5089546	milan	milan		44.57339	-71.18508	P	PPL	US		NH				1418				
+5107881	barcelona	barcelona		42.34034	-79.59588	P	PPL	US		NY				0				
+5108863	berlin	berlin		42.69314	-73.37205	P	PPL	US		NY				0				
+5125003	milan	milan		42.66063	-76.43077	P	PPL	US		NY				0				
+5125646	madrid	madrid		44.75034	-75.13104	P	PPL	US		NY				757				
+5126870	milan	milan		41.95343	-73.79208	P	PPL	US		NY				0				
+5130523	paris	paris		43.00063	-75.31378	P	PPL	US		NY				0				
+5140405	milan	milan		43.04812	-76.14742	P	PPL	US		NY				144142				
+5145326	zurich	zurich		43.15062	-77.0433	P	PPL	US		NY				0				
+5147132	berlin	berlin		40.56117	-81.7943	P	PPL	US		OH				898				
+5147133	berlin	berlin		41.60949	-84.7544	P	PPL	US		OH				0				
+5147140	berlin	berlin		41.32533	-82.49323	P	PPL	US		OH				690				
+5147144	berlin	berlin		41.35283	-82.49406	P	PPL	US		OH				0				
+5147701	barcelona	barcelona		40.70784	-82.71657	P	PPL	US		OH				0				
+5149188	milan	milan		40.88978	-81.59762	P	PPL	US		OH				5487				
+5154859	berlin	berlin		40.35144	-84.37384	P	PPL	US		OH				1491				
+5161176	london	london		40.91033	-82.62934	P	PPL	US		OH				0				
+5162677	milan	milan		40.65505	-84.58551	P	PPL	US		OH				0				
+5162920	milan	milan		41.29755	-82.60545	P	PPL	US		OH				1347				
+5164706	berlin	berlin		40.87589	-81.40234	P	PPL	US		OH				17441				
+5166094	paris	paris		41.16645	-81.05121	P	PPL	US		OH				0				
+5166095	paris	paris		40.79756	-81.16482	P	PPL	US		OH				0				
+5166900	paris	paris		40.95756	-82.58573	P	PPL	US		OH				0				
+5170013	paris	paris		40.12839	-83.95966	P	PPL	US		OH				2089				
+5198788	london	london		41.14367	-80.14867	P	PPL	US		PA				0				
+5201091	milan	milan		41.90757	-76.52328	P	PPL	US		PA				0				
+5205082	paris	paris		40.40368	-80.51257	P	PPL	US		PA				732				
+5226250	paris	paris		43.08054	-96.77366	P	PPL	US		SD				1976				
+5233780	berlin	berlin		44.21006	-72.57594	P	PPL	US		VT				0				
+5245497	berlin	berlin		43.96804	-88.94345	P	PPL	US		WI				5420				
+5260737	london	london		43.04778	-89.01289	P	PPL	US		WI				0				
+5262881	milan	milan		44.98108	-90.17958	P	PPL	US		WI				0				
+5266222	paris	paris		42.63363	-88.05147	P	PPL	US		WI				0				
+5278106	madrid	madrid		43.63332	-88.72955	P	PPL	US		WI				11343				
+5282244	berlin	berlin		41.62149	-72.74565	P	PPL	US		CT				0				
+5336899	chula vista	chula vista		32.64005	-117.0842	P	PPL	US		CA				265757				
+5351895	berlin	berlin		39.06989	-122.09164	P	PPL	US		CA				0				
+5367815	london	london		36.47606	-119.44318	P	PPL	US		CA				1869				
+5368274	paris	paris		35.30468	-118.43675	P	PPL	US		CA				0				
+5381143	paris	paris		34.47194	-118.18091	P	PPL	US		CA				0				
+5391811	san diego	san diego		32.71571	-117.16472	P	PPL	US		CA				1404452				
+5411240	zurich	zurich		37.18271	-118.2601	P	PPL	US		CA				0				
+5441575	madrid	madrid		37.12585	-104.66304	P	PPL	US		CO				0				
+5477631	madrid	madrid		35.4067	-106.15252	P	PPL	US		NM				204				
+5479418	milan	milan		35.16976	-107.89089	P	PPL	US		NM				3250				
+5499945	berlin	berlin		38.88187	-117.6076	P	PPL	US		NV				0				
+5603240	paris	paris		42.22715	-111.40104	P	PPL	US		ID				506				
+5687626	zurich	zurich		48.58444	-109.03044	P	PPL	US		MT				0				
+5697275	madrid	madrid		40.85	-101.5435	P	PPL	US		NE				236				
+5713705	berlin	berlin		44.4979	-122.74786	P	PPL	US		OR				0				
+5737562	london	london		43.63457	-123.09285	P	PPL	US		OR				0				
+5744934	paris	paris		44.25262	-123.77066	P	PPL	US		OR				0				
+5803387	milan	milan		47.96684	-117.33161	P	PPL	US		WA				0				
+5803530	berlin	berlin		47.71983	-121.39844	P	PPL	US		WA				0				
+5809844	seattle	seattle		47.60621	-122.33207	P	PPL	US		WA				780995				
+5873030	rubi	rubi		64.73944	-155.48694	P	PPL	US		AK				165				
+6058560	london	london		42.98339	-81.23304	P	PPL	CA		08				422324				
+6063999	madrid	madrid		50.38336	-105.26783	P	PPL	CA		11				0				
+6073533	milan	milan		45.60008	-71.13235	P	PPL	CA		10				0				
+6098358	paris	paris		63.81447	-138.65435	P	PPL	CA		12				0				
+6137671	saint-denis	saint-denis		45.78288	-73.15975	P	PPL	CA		10				0				
+6186201	zurich	zurich		43.42163	-81.62773	P	PPL	CA		08				0				
+6534356	saint-denis	saint-denis		45.75256	7.55531	P	PPL	IT		19				94				
+6560862	paris	paris		-11.06121	-75.33862	P	PPL	PE		12				0				
+6599661	paris	paris		-6.2525	107.52444	P	PPL	ID		30				0				
+6601248	paris	paris		-6.87583	106.77	P	PPL	ID		30				0				
+6837753	paris	paris		-7.5161	112.557	P	PPL	ID		08				0				
+6942553	paris	paris		43.2	-80.38333	P	PPL	CA		08				12310				
+6951411	milan	milan		42.78235	12.59836	P	PPL	IT		18				42				
+7019443	rubi	rubi		12.54254	6.27989	P	PPL	NG		57				0				
+7172780	chula vista	chula vista		26.1014	-80.18291	P	PPL	US		FL				0				
+7217650	madrid	madrid		27.9196	-82.4914	P	PPL	US		FL				0				
+7338627	paris	paris		0.7002	122.6434	P	PPL	ID		34				0				
+7453852	gava	gava		-19.54365	31.70178	P	PPL	ZW		08				0				
+7523304	san diego	san diego		5.17195	-74.94334	P	PPL	CO		28				0				
+7526701	barcelona	barcelona		4.06856	-73.5884	P	PPL	CO		19				0				
+7541876	berlin	berlin		1.10273	-75.68389	P	PPL	CO		08				0				
+7543760	berlin	berlin		-6.86053	-76.56889	P	PPL	PE		22				25				
+7544102	berlin	berlin		-7.05929	-76.71448	P	PPL	PE		22				20				
+7551169	berlin	berlin		1.30556	-75.56184	P	PPL	CO		08				0				
+7554251	barcelona	barcelona		1.64604	-75.79468	P	PPL	CO		08				0				
+7575636	milan	milan		25.42815	61.13827	P	PPL	IR		04				0				
+7753771	paris	paris		-6.9311	106.3939	P	PPL	ID		33				0				
+7945384	tokyo	tokyo		29.16998	83.16319	P	PPL	NP		6				0				
+8016380	berlin	berlin		11.87949	-85.99763	P	PPL	NI		06				0				
+8139361	berlin	berlin		3.88289	-77.00827	P	PPL	CO		29				0				
+8182113	berlin	berlin		4.74846	-74.12047	P	PPL	CO		34				0				
+8221628	paris	paris		55.15464	27.38456	P	PPL	BY		07				330				
+8264243	paris	paris		6.31265	-75.58116	P	PPL	CO		02				0				
+8336311	san diego	san diego		6.231	-75.56756	P	PPL	CO		02				0				
+8355969	berlin	berlin		1.68433	-75.37742	P	PPL	CO		08				0				
+8529645	paris	paris		-2.87068	106.20371	P	PPL	ID		35				0				
+8531075	chula vista	chula vista		31.64111	-116.52333	P	PPL	MX		02				4				
+8538756	berlin	berlin		1.55335	-75.62216	P	PPL	CO		08				0				
+8560245	milan	milan		10.1307	-73.23298	P	PPL	CO		10				0				
+8573638	chula vista	chula vista		32.45259	-117.03446	P	PPL	MX		02				5				
+8602682	paris	paris		-5.09844	-42.73891	P	PPL	BR		20				0				
+8604504	paris	paris		56.51417	8.48996	P	PPL	DK		18				0				
+8622958	san diego	san diego		3.00867	-76.2451	P	PPL	CO		09				0				
+8623747	san diego	san diego		2.68724	-76.43546	P	PPL	CO		09				0				
+8674770	chula vista	chula vista		18.95972	-88.1175	P	PPL	MX		23				100				
+8685856	san diego	san diego		24.03495	-97.97018	P	PPL	MX		28				0				
+8701577	san diego	san diego		22.64581	-97.98534	P	PPL	MX		28				0				
+8709234	san diego	san diego		22.09306	-98.11778	P	PPL	MX		30				6				
+8722831	san diego	san diego		20.88867	-97.28361	P	PPL	MX		30				0				
+8728163	san diego	san diego		21.30139	-97.45472	P	PPL	MX		30				7				
+8759733	san diego	san diego		28.47444	-109.16222	P	PPL	MX		26				0				
+8761702	san diego	san diego		28.78965	-111.54735	P	PPL	MX		26				0				
+8764671	san diego	san diego		29.50167	-110.75528	P	PPL	MX		26				0				
+8782357	san diego	san diego		25.35556	-99.64389	P	PPL	MX		19				3				
+8858713	san diego	san diego		19.85667	-97.36111	P	PPL	MX		21				2026				
+8858928	chula vista	chula vista		27.04083	-103.36611	P	PPL	MX		07				1671				
+8867737	berlin	berlin		17.09917	-92.70694	P	PPL	MX		05				296				
+8869169	berlin	berlin		21.31722	-100.63528	P	PPL	MX		11				258				
+8870964	berlin	berlin		25.82389	-103.57889	P	PPL	MX		10				219				
+8871735	san diego	san diego		17.8275	-97.77444	P	PPL	MX		20				206				
+8877692	san diego	san diego		18.98736	-97.77218	P	PPL	MX		21				128				
+8878492	berlin	berlin		17.28667	-92.84167	P	PPL	MX		05				120				
+8878506	berlin	berlin		17.15111	-93.08333	P	PPL	MX		05				120				
+8879643	san diego	san diego		18.27444	-95.43222	P	PPL	MX		30				111				
+8882516	san diego	san diego		30.32685	-111.10991	P	PPL	MX		26				90				
+8883230	san diego	san diego		20.83806	-102.67222	P	PPL	MX		14				85				
+8884859	san diego	san diego		22.41833	-101.52944	P	PPL	MX		32				76				
+8887720	san diego	san diego		20.25583	-89.36417	P	PPL	MX		31				62				
+8891368	san diego	san diego		18.91364	-97.63873	P	PPL	MX		21				48				
+8894958	milan	milan		15.09	-92.12389	P	PPL	MX		05				37				
+8899431	san diego	san diego		20.29174	-98.37336	P	PPL	MX		13				28				
+8900430	san diego	san diego		15.7675	-92.98	P	PPL	MX		05				26				
+8905264	san diego	san diego		19.38261	-98.8836	P	PPL	MX		15				20				
+8906606	san diego	san diego		17.67167	-93.94889	P	PPL	MX		30				19				
+8911600	san diego	san diego		25.56864	-100.93782	P	PPL	MX		07				14				
+8911720	berlin	berlin		15.47611	-92.41139	P	PPL	MX		05				14				
+8912498	san diego	san diego		17.74083	-97.5075	P	PPL	MX		20				14				
+8914593	san diego	san diego		20.75167	-88.17889	P	PPL	MX		31				13				
+8916846	berlin	berlin		15.36972	-92.51917	P	PPL	MX		05				11				
+8919164	san diego	san diego		16.20833	-91.67444	P	PPL	MX		05				10				
+8919975	san diego	san diego		21.06865	-98.53082	P	PPL	MX		13				10				
+8921740	berlin	berlin		15.25972	-92.76639	P	PPL	MX		05				9				
+8921792	berlin	berlin		15.775	-92.97778	P	PPL	MX		05				9				
+8922087	berlin	berlin		16.15278	-93.42361	P	PPL	MX		05				9				
+8922091	san diego	san diego		16.12083	-93.18139	P	PPL	MX		05				9				
+8922112	berlin	berlin		16.30944	-93.42722	P	PPL	MX		05				9				
+8922712	san diego	san diego		20.28608	-98.60521	P	PPL	MX		13				9				
+8924306	san diego	san diego		20.43472	-90.10556	P	PPL	MX		31				9				
+8926579	san diego	san diego		23.68119	-100.37105	P	PPL	MX		19				8				
+8928241	chula vista	chula vista		25.90351	-111.55182	P	PPL	MX		03				7				
+8928926	berlin	berlin		16.00278	-93.01194	P	PPL	MX		05				7				
+8928950	berlin	berlin		16.21556	-93.24806	P	PPL	MX		05				7				
+8928983	rubi	rubi		16.31889	-93.33028	P	PPL	MX		05				7				
+8932708	san diego	san diego		23.12813	-110.00237	P	PPL	MX		03				6				
+8936339	san diego	san diego		20.8028	-97.75025	P	PPL	MX		21				6				
+8938192	san diego	san diego		21.14722	-88.1875	P	PPL	MX		31				6				
+8939180	chula vista	chula vista		27.93887	-101.19787	P	PPL	MX		07				5				
+8939442	san diego	san diego		16.54444	-93.82139	P	PPL	MX		05				5				
+8944494	san diego	san diego		25.37944	-97.94167	P	PPL	MX		28				5				
+8944811	chula vista	chula vista		19.46972	-96.84944	P	PPL	MX		30				5				
+8945016	san diego	san diego		21.5575	-97.88333	P	PPL	MX		30				5				
+8945148	chula vista	chula vista		20.49694	-97.43306	P	PPL	MX		30				5				
+8947329	berlin	berlin		17.01333	-92.36333	P	PPL	MX		05				4				
+8947605	san diego	san diego		16.07694	-93.30833	P	PPL	MX		05				4				
+8971347	milan	milan		45.59282	12.17278	P	PPL	IT		20				27				
+8978959	milan	milan		45.38364	11.59961	P	PPL	IT		20				16				
+9012531	san diego	san diego		24.73852	-103.75524	P	PPL	MX		10				0				
+9025876	san diego	san diego		19.68802	-98.98447	P	PPL	MX		15				0				
+9082601	san diego	san diego		20.72917	-88.97867	P	PPL	MX		31				0				
+9082917	san diego	san diego		20.55103	-88.92531	P	PPL	MX		31				0				
+9083219	san diego	san diego		20.7688	-88.3391	P	PPL	MX		31				0				
+9084680	san diego	san diego		21.18666	-89.50216	P	PPL	MX		31				0				
+9084994	san diego	san diego		21.34962	-87.71876	P	PPL	MX		31				0				
+9085685	san diego	san diego		18.04295	-91.13702	P	PPL	MX		04				0				
+9111649	san diego	san diego		18.1142	-95.63811	P	PPL	MX		30				0				
+9189485	berlin	berlin		24.80735	-107.82742	P	PPL	MX		25				0				
+9195151	san diego	san diego		22.65856	-104.92465	P	PPL	MX		10				0				
+9196660	chula vista	chula vista		24.46313	-107.37386	P	PPL	MX		25				0				
+9270648	san diego	san diego		22.09728	-103.34942	P	PPL	MX		14				0				
+9273633	chula vista	chula vista		21.86718	-103.95376	P	PPL	MX		14				0				
+9275127	san diego	san diego		21.78962	-103.24735	P	PPL	MX		32				0				
+9291854	san diego	san diego		18.64001	-87.72855	P	PPL	MX		23				0				
+9292566	berlin	berlin		15.5516	-92.9008	P	PPL	MX		05				0				
+9501201	san diego	san diego		24.19739	-103.10533	P	PPL	MX		32				0				
+9505163	san diego	san diego		20.74274	-104.36301	P	PPL	MX		14				0				
+9506052	chula vista	chula vista		19.35635	-102.11022	P	PPL	MX		16				0				
+9506339	san diego	san diego		19.14524	-103.96863	P	PPL	MX		08				0				
+9623509	berlin	berlin		16.02983	-92.88018	P	PPL	MX		05				0				
+9624290	san diego	san diego		16.39903	-93.20841	P	PPL	MX		05				0				
+9626512	san diego	san diego		15.92875	-95.6216	P	PPL	MX		20				0				
+9626646	berlin	berlin		16.8333	-93.3384	P	PPL	MX		05				0				
+9633033	san diego	san diego		14.94908	-92.25423	P	PPL	MX		05				0				
+9637382	berlin	berlin		15.25931	-92.03819	P	PPL	GT		17				0				
+9803224	san diego	san diego		25.43384	-100.1948	P	PPL	MX		19				0				
+9805414	san diego	san diego		19.73693	-103.7901	P	PPL	MX		14				0				
+9811848	chula vista	chula vista		22.02111	-99.22985	P	PPL	MX		24				0				
+9811947	san diego	san diego		19.63219	-101.5267	P	PPL	MX		16				0				
+9814991	berlin	berlin		25.50459	-106.45812	P	PPL	MX		10				0				
+9817923	san diego	san diego		20.6083	-105.04135	P	PPL	MX		14				0				
+9868750	san diego	san diego		22.15693	-103.24304	P	PPL	MX		14				0				
+9873451	san diego	san diego		19.13244	-98.10138	P	PPL	MX		21				0				
+9876172	london	london		7.65137	-12.00293	P	PPL	SL		03				0				
+9902647	milan	milan		21.6863	108.109	P	PPL	CN		16				0				
+9903277	san diego	san diego		25.97367	-98.74541	P	PPL	MX		19				0				
+9908956	chula vista	chula vista		30.14473	-111.92012	P	PPL	MX		26				0				
+9925174	milan	milan		24.6391	107.79	P	PPL	CN		16				0				
+9979698	chula vista	chula vista		29.62393	-110.94163	P	PPL	MX		26				0				
+9979862	berlin	berlin		29.34857	-110.00896	P	PPL	MX		26				0				
+10009591	london	london		8.60002	-10.84547	P	PPL	SL		01				0				
+10164696	milan	milan		30.67862	77.38509	P	PPL	IN		11				0				
+10181535	san diego	san diego		9.10347	-79.25139	P	PPL	PA		08				323				
+10262059	san diego	san diego		30.70843	-112.04029	P	PPL	MX		26				0				
+10304286	london	london		31.52749	75.96443	P	PPL	IN		23				0				
+10321545	berlin	berlin		3.25856	-74.86467	P	PPL	CO		16				0				
+10323372	barcelona	barcelona		3.53685	-74.00024	P	PPL	CO		19				0				
+10323520	barcelona	barcelona		3.64972	-73.9301	P	PPL	CO		19				0				
+10323578	san diego	san diego		3.67893	-73.68713	P	PPL	CO		19				0				
+10331093	berlin	berlin		3.55036	-73.92699	P	PPL	CO		19				0				
+10331100	barcelona	barcelona		3.52168	-73.91845	P	PPL	CO		19				0				
+10331126	berlin	berlin		3.63876	-73.88256	P	PPL	CO		19				0				
+10332205	berlin	berlin		3.85378	-73.76697	P	PPL	CO		19				0				
+10332842	berlin	berlin		3.84634	-73.67268	P	PPL	CO		19				0				
+10356847	berlin	berlin		2.87826	-75.08893	P	PPL	CO		16				0				
+10865747	berlin	berlin		-6.72681	-76.66451	P	PPL	PE		22				0				
+11007546	san diego	san diego		22.8794	-80.45832	P	PPL	CU		16				0				
+11022968	gava	gava		21.85044	75.17036	P	PPL	IN		35				0				
+11035583	chula vista	chula vista		18.39749	-103.21153	P	PPL	MX		16				0				
+11076742	san diego	san diego		19.06741	-98.30569	P	PPL	MX		21				0				
+11076763	san diego	san diego		19.03092	-98.31929	P	PPL	MX		21				0				
+11076804	san diego	san diego		19.01158	-98.29297	P	PPL	MX		21				0				
+11077354	san diego	san diego		19.0373	-98.3108	P	PPL	MX		21				0				
+11085550	san diego	san diego		18.97291	-99.5853	P	PPL	MX		15				1063				
+11087543	san diego	san diego		19.17264	-97.78591	P	PPL	MX		21				0				
+11087578	san diego	san diego		19.00669	-97.73031	P	PPL	MX		21				0				
+11096604	san diego	san diego		18.97397	-97.71325	P	PPL	MX		21				0				
+11096649	san diego	san diego		18.95317	-97.89923	P	PPL	MX		21				0				
+11097073	san diego	san diego		18.61065	-98.45516	P	PPL	MX		21				0				
+11097314	san diego	san diego		18.60362	-98.45865	P	PPL	MX		21				0				
+11117363	chula vista	chula vista		20.89542	-103.83965	P	PPL	MX		14				0				
+11119271	san diego	san diego		17.9466	-94.91888	P	PPL	MX		30				0				
+11197438	san diego	san diego		20.68735	-99.82114	P	PPL	MX		22				0				
+11212106	san diego	san diego		17.55089	-98.56952	P	PPL	MX		12				0				
+11232940	san diego	san diego		20.13896	-90.17554	P	PPL	MX		04				0				
+11233020	san diego	san diego		20.43223	-90.02891	P	PPL	MX		04				0				
+11236583	berlin	berlin		15.75199	-92.70901	P	PPL	MX		05				0				
+11242443	milan	milan		30.75651	48.76306	P	PPL	IR		15				0				
+11266433	san diego	san diego		18.95874	-98.98623	P	PPL	MX		17				0				
+11267712	san diego	san diego		20.89732	-97.43539	P	PPL	MX		30				0				
+11269651	san diego	san diego		21.2019	-88.33274	P	PPL	MX		31				0				
+11281530	london	london		13.34046	-61.12514	P	PPL	VC						0				
+11337609	san diego	san diego		18.71567	-88.98718	P	PPL	MX		23				0				
+11360426	san diego	san diego		28.13907	-105.45859	P	PPL	MX		06				0				
+11371254	san diego	san diego		19.20001	-98.80166	P	PPL	MX		15				0				
+11415221	san diego	san diego		20.74352	-86.98947	P	PPL	MX		23				0				
+11469105	berlin	berlin		-11.61809	-68.9318	P	PPL	BO		06				0				
+11475613	san diego	san diego		15.68667	-93.34027	P	PPL	MX		05				0				
+11504596	berlin	berlin		-11.45517	-67.98447	P	PPL	BO		06				0				
+11504627	berlin	berlin		-11.20794	-67.81012	P	PPL	BO		06				0				
+11510156	san diego	san diego		16.05978	-90.09947	P	PPL	GT		12				0				
+11511656	berlin	berlin		-11.18093	-69.44751	P	PPL	PE		17				0				
+11512968	paris	paris		-11.19491	-69.52319	P	PPL	PE		17				0				
+11514246	paris	paris		-11.31565	-69.631	P	PPL	PE		17				0				
+11516278	san diego	san diego		18.95186	-97.66367	P	PPL	MX		21				0				
+11534106	san diego	san diego		18.06757	-91.38166	P	PPL	MX		04				0				
+11537972	chula vista	chula vista		19.59608	-99.05185	P	PPL	MX		15				0				
+11544118	saint-denis	saint-denis		16.04761	-61.58138	P	PPL	GP		00				0				
+11546715	london	london		16.26487	-61.48832	P	PPL	GP		00				0				
+11550006	san diego	san diego		40.39003	-3.66787	P	PPL	ES		29				45104				
+11562737	san diego	san diego		19.26357	-99.09993	P	PPL	MX		09				0				
+11602937	berlin	berlin		16.52097	-93.39589	P	PPL	MX		05				0				
+11618955	berlin	berlin		16.11905	-93.91548	P	PPL	MX		05				0				
+11631594	berlin	berlin		14.71208	-61.17878	P	PPL	MQ		00				0				
+11760320	mataro	mataro		-15.19014	-68.82036	P	PPL	BO		04				0				
+11812205	berlin	berlin		50.11992	25.07612	P	PPL	UA		15				1128				
+11966958	san diego	san diego		-36.77286	-72.43996	P	PPL	CL		06				0				
+12023428	san diego	san diego		37.41189	-5.96877	P	PPL	ES		51				0				
+12035512	berlin	berlin		2.43104	-76.59899	P	PPL	CO		09				0				
+12178518	san diego	san diego		14.05716	-90.13346	P	PPL	GT		18				0				
+12193055	barcelona	barcelona		24.83222	-107.43389	P	PPL	MX		25				0				
+12193389	san diego	san diego		24.76944	-107.46278	P	PPL	MX		25				0				
+12304199	rubi	rubi		10.80598	-84.44704	P	PPL	CR		01				0				
+12305917	saint-denis	saint-denis		46.62622	3.75224	P	PPL	FR		27				0				
+12313999	saint-denis	saint-denis		46.49831	3.90094	P	PPL	FR		27				0				
+12315445	saint-denis	saint-denis		48.45688	-1.47919	P	PPL	FR		53				0				
+12321796	saint-denis	saint-denis		46.45386	3.7042	P	PPL	FR		84				0				
+12335068	san diego	san diego		10.58429	-84.54128	P	PPL	CR		01				0				
+12401810	san diego	san diego		9.9614	-83.6971	P	PPL	CR		02				0				
+12421709	berlin	berlin		8.84991	-72.89958	P	PPL	CO		21				0				
+12439986	madrid	madrid		20.96917	-89.60361	P	PPL	MX		31				0				
+12444047	san diego	san diego		20.82501	-89.80432	P	PPL	MX		31				0				
+12444645	san diego	san diego		20.85785	-89.74348	P	PPL	MX		31				0				
+12445622	san diego	san diego		20.65624	-89.87437	P	PPL	MX		31				0				
+12446659	san diego	san diego		20.81259	-89.50487	P	PPL	MX		31				0				
+12463113	san diego	san diego		21.17668	-88.96122	P	PPL	MX		31				0				
+12463253	san diego	san diego		21.16913	-88.67776	P	PPL	MX		31				0				
+12463288	san diego	san diego		21.19258	-88.69462	P	PPL	MX		31				0				
+12463311	san diego	san diego		21.19427	-88.72984	P	PPL	MX		31				0				
+12466085	san diego	san diego		21.88262	-82.83078	P	PPL	CU		04				0				
+12468541	san diego	san diego		21.0795	-89.37931	P	PPL	MX		31				0				
+12474633	san diego	san diego		20.76872	-88.84182	P	PPL	MX		31				0				
+12482442	berlin	berlin		-11.20963	-66.0645	P	PPL	BO		03				0				
+12486360	san diego	san diego		21.24299	-86.88062	P	PPL	MX		23				0				
+12511654	san diego	san diego		29.05927	-100.91549	P	PPL	MX		07				0				
+12517391	berlin	berlin		-11.94927	-67.45899	P	PPL	BO		06				0				
+12518470	berlin	berlin		-17.55069	-60.47476	P	PPL	BO		08				0				
+12521172	san diego	san diego		-16.26969	-62.39756	P	PPL	BO		08				0				
+12661671	san diego	san diego		27.94864	-101.1535	P	PPL	MX		07				0				
+12746623	paris	paris		59.83761	17.37893	P	PPL	SE		21				0				
+13038892	london	london		63.6815	22.71338	P	PPL	FI		15				0				
+13162686	paris	paris		17.09708	-25.04006	P	PPL	CV		21				0				
+13162848	paris	paris		17.09164	-25.04005	P	PPL	CV		21				0				
+13262609	chula vista	chula vista		31.31889	-110.95283	P	PPL	MX		26				0				
+13263419	san diego	san diego		29.12167	-110.98422	P	PPL	MX		26				0				
+13263858	chula vista	chula vista		27.03083	-108.92909	P	PPL	MX		26				0				
+13263890	paris	paris		27.48444	-109.95918	P	PPL	MX		26				0				
+13296258	san diego	san diego		25.68052	-100.23465	P	PPL	MX		19				0				
+13297252	chula vista	chula vista		25.67689	-100.20903	P	PPL	MX		19				0				
+13309692	chula vista	chula vista		24.75374	-107.68775	P	PPL	MX		25				0				
+13310242	chula vista	chula vista		26.7023	-108.32528	P	PPL	MX		25				0				
+13317439	san diego	san diego		25.9836	-98.08297	P	PPL	MX		28				0				
+13352382	san diego	san diego		16.19692	-92.19831	P	PPL	MX		05				0				
+13376998	san diego	san diego		29.31813	-100.96581	P	PPL	MX		07				0				
+13381212	madrid	madrid		23.12408	-106.06323	P	PPL	MX		25				0				
+13382907	san diego	san diego		25.53647	-103.33778	P	PPL	MX		07				0				
+13400065	seattle	seattle		20.71951	-103.37311	P	PPL	MX		14				0				
+13412074	gava	gava		41.2219	72.80167	P	PPL	KG		03				0				
+13412686	barcelona	barcelona		1.63572	-75.72454	P	PPL	CO		08				0				
+13414883	san diego	san diego		28.0552	-100.5422	P	PPL	MX		07				0				
+13417541	madrid	madrid		25.77644	-103.40891	P	PPL	MX		10				0				
+13418503	san diego	san diego		20.18146	-97.45383	P	PPL	MX		21				0				
+13418700	san diego	san diego		21.49713	-99.48732	P	PPL	MX		24				0				
+13421719	san diego	san diego		17.29232	-97.67246	P	PPL	MX		20				0				
+13422789	berlin	berlin		17.40965	-92.34467	P	PPL	MX		05				0				
+13423296	berlin	berlin		16.07223	-92.16545	P	PPL	MX		05				0				
+13424464	madrid	madrid		25.76845	-103.41404	P	PPL	MX		10				0				
+13425335	san diego	san diego		19.11107	-98.14759	P	PPL	MX		21				0				
+13425606	san diego	san diego		28.40078	-107.51818	P	PPL	MX		06				0				
+13431638	san diego	san diego		18.95848	-97.7588	P	PPL	MX		21				0				
+13431653	san diego	san diego		18.64226	-98.52737	P	PPL	MX		21				0				
+13432361	san diego	san diego		22.4526	-99.13935	P	PPL	MX		28				0				
+13438503	san diego	san diego		16.14025	-91.93207	P	PPL	MX		05				0				
+13451634	san diego	san diego		19.33518	-88.29482	P	PPL	MX		23				0				
+13454432	san diego	san diego		27.99795	-100.53418	P	PPL	MX		07				0				
+13484765	san diego	san diego		20.42928	-103.41087	P	PPL	MX		14				0				
+13489200	san diego	san diego		19.31524	-104.81735	P	PPL	MX		14				0				
+13574360	san diego	san diego		25.96052	-98.00856	P	PPL	MX		28				0				
+13574515	san diego	san diego		23.32832	-99.14797	P	PPL	MX		28				0				
+13579822	san diego	san diego		19.64671	-100.8889	P	PPL	MX		16				0				
+13620592	chula vista	chula vista		25.49305	-100.65179	P	PPL	MX		07				0				
+13621064	milan	milan		25.67461	-102.93553	P	PPL	MX		07				0				
+13662169	paris	paris		20.94757	-100.67911	P	PPL	MX		11				0				
+13663256	san diego	san diego		20.95062	-101.3148	P	PPL	MX		11				0				
+13675140	san diego	san diego		27.55748	-100.11114	P	PPL	MX		19				0				
+13676868	san diego	san diego		23.42268	-100.16663	P	PPL	MX		19				0				
+13690316	san diego	san diego		27.57407	-105.05715	P	PPL	MX		06				0				
+13694910	san diego	san diego		19.66355	-89.45563	P	PPL	MX		04				0				
+13706431	barcelona	barcelona		4.42685	-75.71864	P	PPL	CO		23				0				

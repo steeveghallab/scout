@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
+from discovery.places import profile_cities, update_places  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
 
@@ -432,7 +433,10 @@ def main() -> None:
 
     try:
         profile = get_profile(config, args.profile)
-    except ValueError as e:
+        if not args.worker:
+            update_places(config["reuse_saved"]["places_days"], config["waits"]["website_seconds"])
+        profile_cities(profile)   # a city that is unknown or names several places stops the run
+    except (ValueError, RuntimeError) as e:
         print(f"ERROR: {e}")
         sys.exit(1)
 

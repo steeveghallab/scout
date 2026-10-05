@@ -30,8 +30,9 @@ profiles:
       - fr
       - es
     locations:                 # On-site cities, and "Remote" to get remote jobs
-      - Barcelona              # On-site
+      - Barcelona, Spain       # On-site
       - Remote                 # Fully remote — any country, no restriction
+    nearby_km: 30              # On-site and hybrid jobs within this distance of a city are kept
     salary_min_employee: 50000      # EUR/year. Not used yet: no job is dropped or marked for salary
     salary_min_independent: 70000   # EUR/year (freelance/contract). Not used yet
     salary_currency: EUR
@@ -72,40 +73,9 @@ profiles:
     languages:
       - es
     locations:
-      - Barcelona
+      - Barcelona, Spain
       - Remote
-    nearby_locations:          # Barcelona and nearby cities: on-site and hybrid jobs here are kept; hybrid elsewhere dropped
-      - Barcelona
-      - Hospitalet
-      - Badalona
-      - Santa Coloma de Gramenet
-      - Sant Adrià de Besòs
-      - Montgat
-      - Tiana
-      - Cornellà
-      - Esplugues
-      - Sant Just Desvern
-      - Sant Joan Despí
-      - Sant Feliu de Llobregat
-      - El Prat de Llobregat
-      - Sant Boi
-      - Viladecans
-      - Gavà
-      - Castelldefels
-      - Molins de Rei
-      - Martorell
-      - Sant Cugat
-      - Cerdanyola
-      - Ripollet
-      - Montcada
-      - Barberà del Vallès
-      - Badia del Vallès
-      - Sabadell
-      - Terrassa
-      - Rubí
-      - Mollet del Vallès
-      - Granollers
-      - Mataró
+    nearby_km: 30
     viewer_language: es        # her HTML viewer's page texts in Spanish
     companies: false           # no company list (French startup lists — not useful for her search)
     salary_min_employee: 0
@@ -133,20 +103,18 @@ profiles:
       - fr
       - es
     locations:
-      - Barcelona
+      - Barcelona, Spain
       - Remote
-    nearby_locations:          # Barcelona and 3 nearby towns, for live tests that need nearby places
-      - Barcelona
-      - Sabadell
-      - Terrassa
-      - Mataró
+    nearby_km: 30
     salary_min_employee: 50000
     salary_min_independent: 70000
     salary_currency: EUR
 
 # Optional per-profile keys:
-#   nearby_locations: []   places near your cities: on-site and hybrid jobs there are kept; hybrid elsewhere dropped.
-#                          Absent or empty = hybrid kept anywhere.
+#   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
+#                          ones dropped; a place that cannot be found is kept. A city is written "City, Country"
+#                          (Barcelona, Spain), or "City, State or region, Country" when the country has several
+#                          (San Diego, California, United States); else the run stops.
 #   viewer_language: en    language of the HTML viewer's own texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile

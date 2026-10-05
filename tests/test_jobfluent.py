@@ -52,8 +52,8 @@ def ids(records):
 
 def test_reads_each_profile_city_and_the_remote_list(tmp_path, monkeypatch):
     calls = site(monkeypatch)
-    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"], "nearby_locations": ["Sabadell", "Terrassa"]})
-    assert lists(calls) == ["/jobs-barcelona", "/jobs-remote"]   # nearby towns show the Barcelona list
+    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    assert lists(calls) == ["/jobs-barcelona", "/jobs-remote"]
     assert ids(recs) == {"barcelona-1", "barcelona-2", "remote-1", "remote-2"}
 
 

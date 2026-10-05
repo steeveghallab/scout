@@ -2,9 +2,9 @@
 office) or None (nothing said).
 
 Full remote → `remote: True`. Hybrid → `remote: False`, tag "hybrid", "(hybrid)" after the location,
-still kept by the plugins that use it (see `keep_hybrid`; a profile's `nearby_locations` limits
-where). The bare word "remote" also means remote
-support, remote sensing, etc., so only phrases about how the job is done count.
+still kept by the plugins that use it within the profile's `nearby_km` (see `keep_hybrid`). The bare
+word "remote" also means remote support, remote sensing, etc., so only phrases about how the job is
+done count.
 Used by jobup_ch, jobs_ch, indeed_es, indeed_fr.
 """
 
@@ -58,11 +58,6 @@ def _fold(text: str | None) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
 
 
-def nearby_places(profile: dict | None) -> list[str]:
-    """The profile's `nearby_locations` (e.g. Barcelona and the cities around it), blanks left out."""
-    return [p.strip() for p in ((profile or {}).get("nearby_locations") or []) if p and p.strip()]
-
-
 def wants_remote(profile: dict | None) -> bool:
     """True when the profile's `locations` include "Remote" (case ignored)."""
     return any(str(loc).strip().lower() == "remote" for loc in ((profile or {}).get("locations") or []))
@@ -76,9 +71,9 @@ def names_place(location: str | None, places: list[str]) -> bool:
 
 
 def keep_hybrid(normalized: dict, profile: dict | None = None) -> bool:
-    """True for a hybrid job kept by the plugin's `_matches_profile` although it is not remote:
-    anywhere, or — when the profile has `nearby_locations` — only if its location names one of them."""
+    """True for a hybrid job kept by the plugin's `_matches_profile` although it is not remote: within
+    the profile's `nearby_km` of one of its cities, or a place that cannot be found."""
+    from discovery.places import within_reach
     if "hybrid" not in (normalized.get("tags") or []):
         return False
-    places = nearby_places(profile)
-    return not places or names_place(normalized.get("location"), places)
+    return within_reach(normalized.get("location"), profile) is not False

@@ -68,10 +68,10 @@ def test_detect_language_too_little_text(source):
 
 
 @pytest.mark.parametrize("locations, location, expected", [
-    (["Barcelona", "Remote"], "Anywhere", True),        # the profile takes remote jobs
-    (["Barcelona", "remote"], "Anywhere", True),        # case ignored
-    (["Barcelona"], "Anywhere", False),                 # no "Remote": remote jobs dropped
-    (["Barcelona"], "Barcelona or Remote", True),       # still in one of the profile's cities
+    (["Barcelona, Spain", "Remote"], "Anywhere", True),        # the profile takes remote jobs
+    (["Barcelona, Spain", "remote"], "Anywhere", True),        # case ignored
+    (["Barcelona, Spain"], "Anywhere", False),                 # no "Remote": remote jobs dropped
+    (["Barcelona, Spain"], "Barcelona or Remote", True),       # still in one of the profile's cities
 ])
 def test_remote_needs_profile_remote(source, locations, location, expected):
     assert source._matches_profile({"remote": True, "location": location}, {"locations": locations}) is expected
@@ -81,18 +81,18 @@ def test_remote_needs_profile_remote_in_a_plugin_filter():
     """A plugin filter that also keeps hybrid jobs drops a remote job too when the profile has no "Remote"."""
     from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     job = {"remote": True, "location": "Madrid", "tags": ["remote"]}
-    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona"]}) is False
-    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona", "Remote"]}) is True
+    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False
+    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain", "Remote"]}) is True
 
 
 def test_matches_profile_location_match(source):
     normalized = {"remote": False, "location": "Barcelona, Spain"}
-    assert source._matches_profile(normalized, {"locations": ["Barcelona"]}) is True
+    assert source._matches_profile(normalized, {"locations": ["Barcelona, Spain"]}) is True
 
 
 def test_matches_profile_no_match_dropped(source):
     normalized = {"remote": False, "location": "Berlin, Germany"}
-    assert source._matches_profile(normalized, {"locations": ["Barcelona"]}) is False
+    assert source._matches_profile(normalized, {"locations": ["Barcelona, Spain"]}) is False
 
 
 def test_matches_profile_no_locations_configured(source):
@@ -101,10 +101,10 @@ def test_matches_profile_no_locations_configured(source):
 
 
 @pytest.mark.parametrize("location, expected", [
-    ("Rubí, CT, ES", True),            # on-site in a nearby city (accents ignored)
+    ("Rubí, CT, ES", True),            # on-site in a nearby city
     ("Sant Boi de Llobregat, CT, ES", True),
     ("Madrid, MD, ES", False),
 ])
-def test_matches_profile_nearby_locations(source, location, expected):
-    profile = {"locations": ["Barcelona", "Remote"], "nearby_locations": ["Rubi", "Sant Boi"]}
+def test_matches_profile_nearby_km(source, location, expected):
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
     assert source._matches_profile({"remote": False, "location": location}, profile) is expected

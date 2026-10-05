@@ -9,7 +9,8 @@ from pathlib import Path
 
 from discovery.dates import page_description, page_posted_date
 from discovery.language import detect_language
-from discovery.work_mode import names_place, nearby_places, wants_remote
+from discovery.places import city_name, profile_cities, within_reach
+from discovery.work_mode import names_place, wants_remote
 
 
 def profile_slug(name: str) -> str:
@@ -471,13 +472,17 @@ class BaseSource(ABC):
         return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Keep filter: keep if remote=True and the profile's `locations` include "Remote", OR location
-        matches a profile `locations` entry OR names one of its `nearby_locations` (on-site or hybrid,
-        e.g. Sabadell for a Barcelona search)."""
+        """Keep filter: keep if remote=True and the profile's `locations` include "Remote"; else keep
+        a job within the profile's `nearby_km` of one of its cities (on-site or hybrid, e.g. Sabadell
+        for Barcelona) or whose place cannot be found. A remote job the profile does not want is kept
+        only when its location names one of the profile's cities ("Barcelona or Remote")."""
         if normalized.get("remote") and wants_remote(profile):
             return True
-        location = (normalized.get("location") or "").lower()
-        for loc in profile.get("locations", []):
-            if loc.lower() in location or location in loc.lower():
-                return True
-        return names_place(location, nearby_places(profile))
+        location = normalized.get("location") or ""
+        near = within_reach(location, profile)
+        if near is not None:
+            return near
+        cities = [city_name(c) for c in profile.get("locations") or [] if c.strip().lower() != "remote"]
+        if normalized.get("remote"):
+            return names_place(location, cities)
+        return bool(profile_cities(profile))

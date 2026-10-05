@@ -290,7 +290,12 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped |  |  |
+| F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped | Done |  |
+|  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) |  | F5 |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) |  | F5 |
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads |  |  |
@@ -610,7 +615,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| F1 | F1 | linkedin, glassdoor, google_jobs + other JobSpy boards: `linkedin.py` (own scraper) brings 0 jobs; no Google Jobs source; `glassdoor.py` is a plain scraper |  | S3 |
+| F1 | F1 | linkedin, glassdoor, google_jobs + other JobSpy boards: `linkedin.py` (own scraper) always reads one page of "product manager" remote jobs (60), whatever the profile; no Google Jobs source; `glassdoor.py` is a plain scraper |  | S3 |
 | S5.1 | P327 | linkedin: Does not say when it stops at the page limit |  | S5, F1 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |

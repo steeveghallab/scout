@@ -25,6 +25,7 @@ first_run:
 reuse_saved:
   job_results_hours: 24               # A source's saved job results are reused for this long
   company_lists_days: 7               # A saved company list is reused for this long
+  places_days: 30                     # The GeoNames world place data (cache/places/) is downloaded again after this long
 
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 

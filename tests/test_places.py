@@ -1,0 +1,103 @@
+import os
+import time
+
+import pytest
+
+from discovery import places
+from discovery.places import city_name, distance_km, profile_cities
+from discovery.work_mode import keep_hybrid
+
+SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
+PARIS = {"locations": ["Paris, France"], "nearby_km": 30}
+SAN_DIEGO = {"locations": ["San Diego, California, United States"], "nearby_km": 30}
+
+
+@pytest.mark.parametrize("profile, location, remote, expected", [
+    (SG, "Sabadell, Catalonia, Spain", False, True),          # 18 km
+    (SG, "Terrassa, Catalonia, Spain", False, True),          # 23 km
+    (SG, "Mataró", False, True),                              # 29 km
+    (SG, "Sant Cugat del Vallès, Catalonia, Spain", False, True),
+    (SG, "Vilanova i la Geltrú, Catalonia, Spain", False, False),   # 41 km
+    (SG, "Girona, Catalonia, Spain", False, False),
+    (SG, "Madrid, Community of Madrid, Spain", False, False),  # Madrid is also a region: the city inside it
+    (SG, "Madrid", False, False),
+    (SG, "Zürich, Switzerland", False, False),
+    (SG, "Seattle, WA", True, True),                          # remote: never checked for distance
+    (SG, "Catalonia, Spain", False, True),                    # a region: not found, kept
+    (SG, "Spain", False, True),                               # a country only: kept
+    (SG, "Greater Barcelona Metropolitan Area", False, True),  # an area name: not found, kept
+    (PARIS, "Saint-Denis, Île-de-France, France", False, True),   # the one 9 km away
+    (PARIS, "Saint-Denis-sur-Sarthon", False, False),             # 181 km
+    (PARIS, "France", False, True),
+    (PARIS, "Anywhere", True, False),                         # remote, the profile has no "Remote"
+    (SAN_DIEGO, "Chula Vista, CA", False, True),              # CA = California here
+    (SAN_DIEGO, "Seattle, WA", False, False),
+])
+def test_nearby_km(source, profile, location, remote, expected):
+    assert source._matches_profile({"remote": remote, "location": location}, profile) is expected
+
+
+def test_nearby_km_closest_of_same_name():
+    assert distance_km("Saint-Denis", profile_cities(PARIS)) < 15
+
+
+def test_nearby_km_setting():
+    job = {"remote": False, "location": "Vilanova i la Geltrú"}
+    from discovery.sources.passive.tecnoempleo import TecnoempleoSource
+    assert TecnoempleoSource({})._matches_profile(job, {**SG, "nearby_km": 50}) is True
+    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False  # 30 by default
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Barcelona, CT, ES (hybrid)", True),
+    ("Cornellà de Llobregat, CT, ES (hybrid)", True),
+    ("Madrid, MD, ES (hybrid)", False),
+    ("Zürich, Switzerland (hybrid)", False),
+])
+def test_nearby_km_hybrid(location, expected):
+    assert keep_hybrid({"tags": ["hybrid"], "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("city", [
+    "Barcelona, Spain", "Paris, France", "Munich, Germany", "München, Germany", "Zürich, Switzerland",
+    "San Diego, California, United States", "San Diego, CA, US", "San Diego, California, USA",
+    "London, United Kingdom",                 # London and the City of London, 2 km apart: one place
+    "Milan, Lombardy, Italy",
+])
+def test_nearby_km_profile_city(city):
+    assert len(profile_cities({"locations": [city]})) == 1
+
+
+@pytest.mark.parametrize("city", [
+    "Barcelona",                              # Spain, Venezuela…
+    "San Diego, United States",               # California and Texas
+    "Milan, Italy",                           # Milan and 3 hamlets named Milan
+    "Nowhereville, Spain",
+    "Barcelona, Atlantis",
+])
+def test_nearby_km_profile_city_must_be_one_place(city):
+    with pytest.raises(ValueError, match="State or region"):
+        profile_cities({"locations": [city]})
+
+
+def test_city_name():
+    assert city_name("Barcelona, Spain") == "Barcelona"
+    assert city_name("Madrid") == "Madrid"
+
+
+def test_nearby_km_place_data_refresh(tmp_path, monkeypatch):
+    """Fresh data is not downloaded again; a failed refresh keeps the older data; no data at all stops."""
+    import requests
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError("offline")))
+    db = tmp_path / "places.sqlite"
+    monkeypatch.setattr(places, "PLACES_DB", db)
+    with pytest.raises(RuntimeError, match="no place data"):
+        places.update_places(refresh_days=30, timeout=5)
+    db.write_bytes(b"")
+    places.update_places(refresh_days=30, timeout=5)
+    assert calls == [("https://download.geonames.org/export/dump/allCountries.zip",)]   # fresh: only the first try
+    old = time.time() - 31 * 86400
+    os.utime(db, (old, old))
+    places.update_places(refresh_days=30, timeout=5)                 # older than 30 days: tried, kept
+    assert len(calls) == 2 and db.exists()

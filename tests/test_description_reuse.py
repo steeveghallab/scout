@@ -88,7 +88,7 @@ class Listing(Dummy):
 
 def test_dropped_jobs_never_load_a_detail_page():
     s = Listing({})
-    jobs = s.run({"locations": ["Barcelona", "Remote"]})
+    jobs = s.run({"locations": ["Barcelona, Spain", "Remote"]})
     assert [j["url"] for j in jobs] == ["https://a/kept", "https://a/remote"]
     assert s.requests == ["https://a/kept", "https://a/remote"]  # nothing for the Tokyo job
     assert all(j["description"].startswith("fetched") for j in jobs)

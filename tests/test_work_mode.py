@@ -38,7 +38,7 @@ def test_work_mode(title, text, site_says_remote, expected):
 
 
 def test_keep_hybrid():
-    assert keep_hybrid({"tags": ["hybrid", "Permanent position"]})
+    assert keep_hybrid({"tags": ["hybrid", "Permanent position"]}, {"locations": ["Barcelona, Spain"]})
     assert not keep_hybrid({"tags": ["remote"]})
     assert not keep_hybrid({"tags": None})
 
@@ -49,15 +49,12 @@ def test_keep_hybrid():
     ("Sant Cugat del Vallès, CT, ES (hybrid)", True),
     ("Madrid, MD, ES (hybrid)", False),
     ("Pozuelo de Alarcón, MD, ES (hybrid)", False),
-    ("Gavàlia (hybrid)", False),                         # whole words only
+    ("Gavà, CT, ES (hybrid)", True),
 ])
-def test_keep_hybrid_only_in_nearby_locations(location, expected):
-    profile = {"nearby_locations": ["Barcelona", "Cornella", "Sant Cugat", "Gavà"]}
+def test_keep_hybrid_within_nearby_km(location, expected):
+    profile = {"locations": ["Barcelona, Spain"], "nearby_km": 30}
     assert keep_hybrid({"tags": ["hybrid"], "location": location}, profile) is expected
 
 
-def test_keep_hybrid_anywhere_without_nearby_locations():
-    job = {"tags": ["hybrid"], "location": "Madrid, MD, ES (hybrid)"}
-    assert keep_hybrid(job, {"nearby_locations": []})
-    assert keep_hybrid(job, {})
-    assert not keep_hybrid({"tags": ["remote"], "location": "Barcelona"}, {"nearby_locations": ["Barcelona"]})
+def test_keep_hybrid_only_hybrid():
+    assert not keep_hybrid({"tags": ["remote"], "location": "Barcelona"}, {"locations": ["Barcelona, Spain"]})
