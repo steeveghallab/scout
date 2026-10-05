@@ -29,6 +29,17 @@ from discovery.work_mode import keep_hybrid, work_mode  # noqa: E402
     ("x", "Hybrid cloud engineer on AWS", False, None),
     ("x", "Organisation du travail hybride", False, "hybrid"),
     ("x", "Télétravail : 2j/semaine", False, "hybrid"),
+    ("x", "Hybrides Arbeitsmodell (Telearbeit/Präsenz)", False, "hybrid"),
+    ("x", "Ofrecemos trabajo en remoto.", False, "hybrid"),
+    # an ad that names hybrid work is hybrid even when it also names a remote week or a remote option
+    ("x", "Hybrid working model (2-3 days working from home per week).\n4 weeks of Flex Work per year, "
+          "allowing you to work fully remotely for one full week at a time.", False, "hybrid"),
+    ("x", "Modelo de trabajo híbrido adaptado a las necesidades del equipo, con posibilidad de modalidad "
+          "100% remoto según la ubicación.", False, "hybrid"),
+    # a full-remote phrase ends at a word end: "fully remotely" is not "fully remote"
+    ("x", "You can work fully remotely for one full week.", False, None),
+    ("x", "Modalidad: 100% remoto", False, "remote"),
+    ("x", "Modelo de trabajo 100% remoto", False, "remote"),
     # nothing in the ad: the site's flag decides
     ("x", "", True, "remote"),
     ("x", "", False, None),
