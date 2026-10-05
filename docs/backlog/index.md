@@ -306,6 +306,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
 |  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
+|  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Open |  |
 
 ## Phase 2 — colombiana: plugin-only fixes
 
