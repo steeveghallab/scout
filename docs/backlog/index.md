@@ -212,7 +212,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
 | S4.B4 | P102 | indeed_fr: Does not use the profile's last-run date |  | S5 |
 | S4.B5 | P256 | usajobs: Does not use the profile's last-run date |  | S5 |
-| S4.B6 | P166 | linkedin: Does not use the profile's last-run date |  | S5 |
+| S4.B6 | P166 | linkedin: Does not use the profile's last-run date | Replaced by P333 | S5 |
 | S4.B7 | P069 | glassdoor: Does not use the profile's last-run date |  | S5 |
 
 </details>
