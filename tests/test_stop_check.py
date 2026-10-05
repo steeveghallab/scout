@@ -1,8 +1,11 @@
 """scripts/stop_check.py — when a file differs from main, Claude cannot stop while a test fails, unless the failure
-message names an open backlog item whose line names the test; when nothing differs from main, pytest is not run."""
+message names an open backlog item whose line names the test; when nothing differs from main, pytest is not run;
+when Claude is already continuing because of the hook (stop_hook_active), Claude may stop."""
 
 import importlib.util
+import io
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -94,3 +97,12 @@ def test_stop_hook_runs_pytest(repo, monkeypatch, case):
         assert reason is None
     else:
         assert blocked_with in (reason or "")
+
+
+def test_stop_hook_blocks_once(repo, monkeypatch):
+    uncommitted(repo)
+    monkeypatch.setattr(sc, "failing_tests", lambda folder, report: {"tests.test_a.test_x": "assert 1 == 2"})
+    assert "tests.test_a.test_x" in (sc.check() or "")
+    assert sc.check(stop_hook_active=True) is None
+    monkeypatch.setattr(sys, "stdin", io.StringIO('{"stop_hook_active": true}'))
+    assert sc.main() == 0

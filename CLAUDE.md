@@ -9,7 +9,9 @@ Personal Python tool for the user's job search, run once a day.
 3. Build only what was asked. Own ideas are proposed separately and marked as such.
 4. Before the user chooses between options, name what each one stops doing.
 5. No assumptions. Anything unclear is asked, not guessed.
-6. Errors are shown and discussed, never auto-fixed.
+6. Errors are shown and discussed, never auto-fixed. Exception: on a ticket's branch, Claude fixes a
+   failing test without asking when the fix stays within the agreed plan and changes no expected
+   result, then shows the failure and the fix.
 7. Stage files by name. If the database dump refuses because both laptops changed it, the user
    chooses; Claude never runs `--force`.
 8. Documentation is written only when the code is not enough. Each piece of information is written
