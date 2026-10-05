@@ -541,7 +541,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none |  |  |
+|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
 |  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
 |  | P145 | kairosds: Does not respect the site's rate limit |  | S8 |
@@ -600,6 +600,9 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
+|  | P336 | arbeitnow: Does not respect the site's rate limit |  | S8 |
+|  | P337 | careerjet: Does not respect the site's rate limit |  | S8 |
+|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 
 ## Checks to run
 

@@ -158,7 +158,7 @@ class InfoJobsApiSource(BaseSource):
                 try:
                     wait = int(resp.headers.get("Retry-After", ""))
                 except ValueError:
-                    wait = self._RETRY_WAIT_SECONDS
+                    wait = self.retry_wait_seconds()
                 print(f"  WARN [infojobs_api] 429 — waiting {wait}s, retrying once")
                 time.sleep(wait)
         return None
@@ -361,7 +361,7 @@ class InfoJobsApiSource(BaseSource):
                     self._throttled_in_a_row = 0
                 else:
                     self._throttled_in_a_row += 1
-                    if self._throttled_in_a_row >= self._MAX_THROTTLED:
+                    if self._throttled_in_a_row >= self.max_throttled():
                         self._details_paused = True
                         print("  WARN [infojobs_api] 429 on detail calls — no more this run; the jobs are saved "
                               "without a description and get one on a later run")

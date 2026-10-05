@@ -124,7 +124,8 @@ def throttled_source(monkeypatch, statuses):
         def normalize(self, raw):
             return {}
 
-    s = Plain({})
+    s = Plain({"waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
+               "limits": {"detail_429s_in_a_row": 3}})
     s.calls = calls
     return s
 

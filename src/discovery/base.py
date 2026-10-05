@@ -6,6 +6,7 @@ import time
 from abc import ABC, abstractmethod
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 from discovery.dates import page_description, page_posted_date
 from discovery.language import detect_language
@@ -23,8 +24,6 @@ class BaseSource(ABC):
     SOURCE_TIER: str = "best_effort"
     MIN_EXPECTED_RESULTS: int = 1
     NEEDS_BROWSER: bool = False
-    # Sites that throttle detail requests set a pause (seconds) before each one.
-    DETAIL_DELAY_SECONDS: float = 0
     # True for a source whose publication date is only on the job page: the page is loaded on every
     # run (no reuse of the saved description), so the latest date is always read.
     DATE_FROM_DETAIL: bool = False
@@ -33,8 +32,6 @@ class BaseSource(ABC):
     # True when the job page's JSON-LD holds the full ad and its visible text is cut or cluttered:
     # the JSON-LD description is taken first.
     DESCRIPTION_FROM_JSONLD: bool = False
-    _RETRY_WAIT_SECONDS = 10   # wait after a 429 that gives no Retry-After
-    _MAX_THROTTLED = 3         # 429s in a row (after the retry) before detail pages are skipped
 
     def __init__(self, config: dict):
         self.config = config
@@ -56,6 +53,7 @@ class BaseSource(ABC):
         self._detail_loaded = 0
         self._throttled_in_a_row = 0
         self._details_paused = False
+        self._last_request: dict[str, float] = {}  # site → time.monotonic() of this source's last request to it
         self._detail_reused = 0
         self._cache_announced = False  # the "served from cache" line is printed once per source
         # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
@@ -177,6 +175,43 @@ class BaseSource(ABC):
             )
             results.append(normalized)
         return results
+
+    # ── rate limit ────────────────────────────────────────────────────────────
+
+    def _site(self, url: str) -> str:
+        """The `rate_limits` key that covers the url's host (the domain or one of its subdomains),
+        else the host itself."""
+        host = (urlparse(url).hostname or "").lower()
+        for site in self.config.get("rate_limits") or {}:
+            if host == site or host.endswith("." + site):
+                return site
+        return host
+
+    def site_wait_seconds(self, url: str) -> float:
+        """Seconds between two requests to the url's site: its `rate_limits` entry, else
+        `waits.pause_between_requests_seconds` (config/settings.yaml)."""
+        listed = self.config.get("rate_limits") or {}
+        site = self._site(url)
+        return listed[site] if site in listed else self.config["waits"]["pause_between_requests_seconds"]
+
+    def wait_for_site(self, url: str) -> None:
+        """Call right before each request to a site (R11): sleeps until site_wait_seconds() have passed
+        since this source's last request to the same site."""
+        site = self._site(url)
+        last = self._last_request.get(site)
+        if last is not None:
+            left = self.site_wait_seconds(url) - (time.monotonic() - last)
+            if left > 0:
+                time.sleep(left)
+        self._last_request[site] = time.monotonic()
+
+    def retry_wait_seconds(self) -> float:
+        """Wait after a 429 that gives no Retry-After (`waits.after_429_seconds`)."""
+        return self.config["waits"]["after_429_seconds"]
+
+    def max_throttled(self) -> int:
+        """429s in a row (after the retry) before detail pages are skipped (`limits.detail_429s_in_a_row`)."""
+        return self.config["limits"]["detail_429s_in_a_row"]
 
     # ── source name resolution ────────────────────────────────────────────────
 
@@ -329,23 +364,23 @@ class BaseSource(ABC):
             import requests
             from bs4 import BeautifulSoup
 
-            if self.DETAIL_DELAY_SECONDS:
-                time.sleep(self.DETAIL_DELAY_SECONDS)
+            self.wait_for_site(url)
             headers = {"User-Agent": "scout-job-tool/1.0"}
             resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
             if resp.status_code == 429:
                 try:
                     wait = int(resp.headers.get("Retry-After", ""))
                 except ValueError:
-                    wait = self._RETRY_WAIT_SECONDS
+                    wait = self.retry_wait_seconds()
                 print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
                 time.sleep(wait)
+                self.wait_for_site(url)
                 resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
                 if resp.status_code == 429:
                     self._throttled_in_a_row += 1
-                    if self._throttled_in_a_row >= self._MAX_THROTTLED:
+                    if self._throttled_in_a_row >= self.max_throttled():
                         self._details_paused = True
-                        print(f"  WARN [{self._src_name()}] {self._MAX_THROTTLED} throttled detail pages in a "
+                        print(f"  WARN [{self._src_name()}] {self.max_throttled()} throttled detail pages in a "
                               f"row — no more detail pages this run; the jobs are saved without a "
                               f"description and get one on a later run")
                     return None

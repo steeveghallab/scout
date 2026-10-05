@@ -18,7 +18,7 @@ with no shared helper yet is a backlog line.
 | Language | `detect_language` (`language.py`), applied by `BaseSource.run` |
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
-| Rate limit | One list of site rate limits (site → seconds between requests) in one place, and a shared wait helper: backlog S8. Until then: `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
+| Rate limit | `wait_for_site` before each request, `site_wait_seconds`; after a 429: `retry_wait_seconds`, `max_throttled` (`base.py`); seconds per site: `rate_limits`, else `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
 | Page limit reached | `mark_page_limit_reached` (`base.py`) |
 | Keywords and places of the profile | No shared helper |
 

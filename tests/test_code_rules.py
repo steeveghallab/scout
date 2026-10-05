@@ -98,10 +98,7 @@ NOT_RUN_BY_HAND = {
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
     "src/discovery/base.py": {
-        "DETAIL_DELAY_SECONDS = 0": "S8",
         "MIN_EXPECTED_RESULTS = 1": "S15",
-        "_MAX_THROTTLED = 3": "S8",
-        "_RETRY_WAIT_SECONDS = 10": "S8",
         "fallback cache_dir = 'cache/passive'": "S12",
         "fallback first_run.days_back = 30": "S12",
         "fallback limits.max_pages_per_source = 20": "S12",
@@ -158,10 +155,7 @@ KNOWN_HARDCODED = {
         "_search_credentials(timeout_ms=30000)": "S9",
     },
     "src/discovery/sources/passive/findwork.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
-    "src/discovery/sources/passive/fourday_week.py": {
-        "DETAIL_DELAY_SECONDS = 1.0": "S8",
-        "MIN_EXPECTED_RESULTS = 20": "S15",
-    },
+    "src/discovery/sources/passive/fourday_week.py": {"MIN_EXPECTED_RESULTS = 20": "S15"},
     "src/discovery/sources/passive/france_travail.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
     "src/discovery/sources/passive/glassdoor.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
@@ -232,11 +226,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/usajobs.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 25": "S13"},
     "src/discovery/sources/passive/wellfound.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
     "src/discovery/sources/passive/weworkremotely.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
-    "src/discovery/sources/passive/workable.py": {
-        "MIN_EXPECTED_RESULTS = 1": "S15",
-        "_RETRY_WAIT_SECONDS = 10": "S8",
-        "sleep(2)": "S8",
-    },
+    "src/discovery/sources/passive/workable.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/working_nomads.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14"},
     "scripts/run_jobs.py": {
@@ -250,7 +240,7 @@ KNOWN_HARDCODED = {
 }
 
 # Shared code (architecture.md): plugins with their own copy of a shared helper today, per need, each with
-# what the copy does. Remove a plugin once fixed. Rate limit has no shared helper yet (backlog S8).
+# what the copy does. Remove a plugin once fixed.
 KNOWN_OWN_COPIES = {
     "dates": {
         "arbeitnow.py": "Unix time converted itself (fromtimestamp, local time)",
@@ -313,6 +303,19 @@ KNOWN_OWN_COPIES = {
     },
     "date to ask from": {
         "infojobs_api.py": "reads self.since_date and picks InfoJobs' window itself (_since_window)",
+    },
+    "rate limit": {
+        "ageelink.py": "own time.sleep between pages",
+        "arbeitnow.py": "own time.sleep between pages and after a 429",
+        "careerjet.py": "own time.sleep between pages",
+        "dailyremote.py": "own time.sleep between pages",
+        "hellowork.py": "own time.sleep between pages and after a block",
+        "infojobs_api.py": "own time.sleep between pages and after a 429",
+        "jobfluent.py": "own time.sleep between requests",
+        "linkedin.py": "own time.sleep between searches",
+        "remote_es_list.py": "own time.sleep between pages",
+        "tecnoempleo.py": "own time.sleep between pages",
+        "workable.py": "own time.sleep after a timeout and after a 429",
     },
     "keep filter": {},
     "language": {},
@@ -800,7 +803,8 @@ def _own_copies(source):
     dates: strptime, parsedate_to_datetime, fromtimestamp, a count back from today or now, a function named
     with date, age, posted or published; work mode: "remote" (or another work-mode word) in a text, a regex
     or a word list finding one; job pages: its own _fetch_description(_uncached); browser: Playwright or
-    Selenium; salary: a function named with salary; date to ask from: self.since_date; keep filter: a
+    Selenium; salary: a function named with salary; date to ask from: self.since_date; rate limit: a sleep
+    call (wait_for_site is the shared wait); keep filter: a
     _matches_profile that skips super()._matches_profile; language: a language library or a function named
     detect...lang(uage); cache: a file read or written."""
     tree = ast.parse(source)
@@ -830,6 +834,8 @@ def _own_copies(source):
         elif isinstance(node, ast.Call):
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name == "sleep":
+                found["rate limit"].append(f"{node.lineno}: {ast.unparse(node)}")
             if name in _DATE_CALLS:
                 found["dates"].append(f"{node.lineno}: {ast.unparse(func)}")
             if (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "re"
@@ -859,6 +865,11 @@ def test_uses_shared_helpers():
         fixed += [f"{name} ({need})" for name in sorted(set(known) - has)]
     assert not new, "own copy of a shared helper (architecture.md \"Shared code every plugin uses\"):\n" + "\n".join(new)
     assert not fixed, f"no longer has its own copy, remove from KNOWN_OWN_COPIES: {fixed}"
+
+
+def test_a_plugin_own_wait_is_found():
+    assert _own_copies("import time\ntime.sleep(3)\n")["rate limit"] == ["2: time.sleep(3)"]
+    assert _own_copies("self.wait_for_site(url)\n")["rate limit"] == []
 
 
 def _run_line(source, name):

@@ -25,7 +25,6 @@ NEEDS_BROWSER = False
 _SEARCH_URL = "https://jobs.workable.com/api/v1/jobs"
 _API_URL = "https://apply.workable.com/api/v3/accounts/{token}/jobs"
 _HEADERS = {"User-Agent": "scout-job-tool/1.0", "Accept": "application/json"}
-_RETRY_WAIT_SECONDS = 10
 
 DEFAULT_TOKENS: dict[str, str] = {
     "skyscanner": "Skyscanner",
@@ -60,11 +59,11 @@ class WorkableSource(BaseSource):
             except requests.Timeout:
                 if attempt == 2:
                     raise
-                time.sleep(2)
+                time.sleep(self.site_wait_seconds(_SEARCH_URL))
                 continue
             if attempt == 1 and (resp.status_code == 429 or resp.status_code >= 500):
                 retry_after = resp.headers.get("Retry-After", "")
-                time.sleep(int(retry_after) if retry_after.isdigit() else _RETRY_WAIT_SECONDS)
+                time.sleep(int(retry_after) if retry_after.isdigit() else self.retry_wait_seconds())
                 continue
             resp.raise_for_status()
             return resp.json()

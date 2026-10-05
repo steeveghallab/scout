@@ -43,7 +43,6 @@ def _location_str(locations: list) -> str:
 
 
 class FourDayWeekSource(BaseSource):
-    DETAIL_DELAY_SECONDS = 1.0  # 4dayweek.io answers 429 to fast detail requests
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

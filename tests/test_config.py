@@ -79,9 +79,13 @@ def test_old_config_yaml_is_refused(tmp_path):
         config.load_config(str(tmp_path))
 
 
+# Settings whose keys are data, not setting names (site → seconds): the code reads the whole map.
+_DATA_MAPS = {("rate_limits",)}
+
+
 def _leaves(data: dict, path=()):
     for key, value in data.items():
-        if isinstance(value, dict):
+        if isinstance(value, dict) and path + (key,) not in _DATA_MAPS:
             yield from _leaves(value, path + (key,))
         else:
             yield path + (key,)
