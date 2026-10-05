@@ -15,6 +15,9 @@ Personal Python tool for the user's job search, run once a day.
 8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
+9. Each ticket is fixed on a branch named after its ID (`D30`) and merged into `main` when Done.
+   Each commit is for one ticket, and its message starts with the ID (`D30: …`). For a change with no
+   ticket, Claude says so before starting.
 
 ## Where things are
 

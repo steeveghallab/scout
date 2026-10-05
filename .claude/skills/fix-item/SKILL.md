@@ -26,7 +26,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
-3. If the line names a unit test, write it as `testing.md` 1 says.
+3. From `main`: `git switch -c $ARGUMENTS`. If the line names a unit test, write it as `testing.md` 1 says.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change.
 6. Test. `Done` = the tests the line names pass: the unit test, and the live test run again, its
@@ -38,5 +38,6 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
-   commit message: the same facts, no history; commit only when the user asks.
+   commit message: the same facts, no history; commit only when the user asks, then
+   `git switch main` and `git merge --ff-only $ARGUMENTS`.
 9. End the report, and each message after it, with: next: `/clear`.
