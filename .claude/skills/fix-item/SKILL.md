@@ -24,16 +24,19 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
 1. If a line in **Depends on** is not `Done`, stop and tell the user.
 2. Present in plain words:
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
-     **Test live**, **Unit test**: the line's cells, explained.
+     **Test live**, **Unit test**: the line's cells, explained. When the change touches a `.py` file
+     of `src/` or `scripts/` and **Unit test** is `—`: the unit test to write.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
-3. From `main`: `git switch -c $ARGUMENTS`. If the line names a unit test, write it as `testing.md` 1 says.
+3. From `main`: `git switch -c $ARGUMENTS`. When the change touches a `.py` file of `src/` or
+   `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change.
-6. Test. `Done` = the tests the line names pass: the unit test, and the live test run again, its
-   "after" matching Expected behavior.
+6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
+   its "after" matching Expected behavior.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
-7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (or `—`) and
+7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
+   `.py` file of `src/` or `scripts/` changed) and
    **Status** to `Done`; in its index line, **Status** to `Done`; run
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
