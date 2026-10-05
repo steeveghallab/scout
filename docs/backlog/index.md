@@ -516,12 +516,12 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P113 | job_room_swiss (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P110 | job_room_swiss (6 fixes): Filters the contract type itself |  |  |
-|  | P163 | linkedin (6 fixes): Does not use the profile's keywords |  |  |
-|  | P164 | linkedin (6 fixes): Does not use the profile's places |  |  |
-|  | P165 | linkedin (6 fixes): Does not read every page of the profile's searches |  |  |
+|  | P163 | linkedin (6 fixes): Does not use the profile's keywords | Replaced by P333 |  |
+|  | P164 | linkedin (6 fixes): Does not use the profile's places | Replaced by P333 |  |
+|  | P165 | linkedin (6 fixes): Does not read every page of the profile's searches | Replaced by P333 |  |
 |  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile |  |  |
+|  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
 |  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
 |  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
 |  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
@@ -572,6 +572,8 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 |  | P169 | linkedin: Does not respect the site's rate limit |  | S8 |
+|  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
+|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found |  | P333, P169, S16 |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
 |  | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
 |  | P190 | personio: Does not respect the site's rate limit |  | S8 |
@@ -617,7 +619,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
-|  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile |  |  |
+|  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
 | S5.1 | P327 | linkedin: Does not say when it stops at the page limit |  | S5, P333 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
