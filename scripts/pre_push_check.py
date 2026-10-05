@@ -93,9 +93,10 @@ def rows_of_test_profiles(local_sha: str) -> list[str]:
     return found
 
 
-def failing_tests(folder: Path) -> dict[str, str]:
-    """Each failing test of `pytest tests/ -q` run in folder, on folder's own src/, with its failure message."""
-    report = folder / "pytest_report.xml"
+def failing_tests(folder: Path, report: Path | None = None) -> dict[str, str]:
+    """Each failing test of `pytest tests/ -q` run in folder, on folder's own src/, with its failure message.
+    pytest's report is written to report (default: folder/pytest_report.xml)."""
+    report = report or folder / "pytest_report.xml"
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(folder / "src"), os.environ.get("PYTHONPATH")]))}
     result = subprocess.run([sys.executable, "-m", "pytest", "tests/", "-q", f"--junitxml={report}"], cwd=folder,
                             env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
