@@ -1,0 +1,116 @@
+"""scripts/pre_push_check.py — a push is refused, with the reason, when the remote branch has commits this
+laptop lacks, a pulled dump was not restored, a pushed commit holds config/secrets.yaml or _test profile data,
+or a test fails without naming an open backlog item; otherwise it goes through."""
+
+import importlib.util
+import subprocess
+from pathlib import Path
+
+import pytest
+
+spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts" / "pre_push_check.py")
+ppc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ppc)
+
+INDEX = "<!-- t -->\n|  | P1 | p: open item | Open |  |\n|  | P2 | p: done item | Done |  |\n"
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def commit(cwd, path, text):
+    (cwd / path).parent.mkdir(parents=True, exist_ok=True)
+    (cwd / path).write_text(text, encoding="utf-8")
+    git(cwd, "add", "-f", path)
+    git(cwd, "commit", "-q", "-m", f"add {path}")
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """A clone up to date with its remote (a local bare repo), as the current folder; no test fails and the
+    database is in sync unless a case says otherwise."""
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@t.t")
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", "remote.git")
+    work = tmp_path / "work"
+    work.mkdir()
+    git(work, "init", "-q", "-b", "main")
+    commit(work, "docs/backlog/index.md", INDEX)
+    git(work, "remote", "add", "origin", str(tmp_path / "remote.git"))
+    git(work, "push", "-q", "origin", "main")
+    monkeypatch.chdir(work)
+    monkeypatch.setattr(ppc, "failing_tests", lambda folder: {})
+    monkeypatch.setattr(ppc.db, "sync_status", lambda: "in_sync")
+    return work
+
+
+def clean(work, monkeypatch):
+    commit(work, "a.txt", "a")
+
+
+def new_branch(work, monkeypatch):
+    git(work, "checkout", "-q", "-b", "feature")
+    commit(work, "a.txt", "a")
+    return "refs/heads/feature"
+
+
+def behind(work, monkeypatch):
+    git(work.parent, "clone", "-q", str(work.parent / "remote.git"), "other")
+    commit(work.parent / "other", "b.txt", "b")
+    git(work.parent / "other", "push", "-q", "origin", "main")
+    commit(work, "a.txt", "a")
+
+
+def dump_not_restored(work, monkeypatch):
+    monkeypatch.setattr(ppc.db, "sync_status", lambda: "remote_newer")
+    commit(work, "a.txt", "a")
+
+
+def secrets(work, monkeypatch):
+    commit(work, "config/secrets.yaml", "k: v")
+
+
+def files_of_a_test_profile(work, monkeypatch):
+    commit(work, "data/raw_jobs/SG_test/jobs.json", "[]")
+
+
+def rows_of_a_test_profile(work, monkeypatch):
+    commit(work, "data/scout_dump.sql", "CREATE TABLE jobs (id TEXT, profile TEXT);\n"
+                                        "INSERT INTO jobs VALUES('1','SG');\nINSERT INTO jobs VALUES('2','SG_test');\n")
+
+
+def failing(message):
+    def make(work, monkeypatch):
+        monkeypatch.setattr(ppc, "failing_tests", lambda folder: {"tests.test_a.test_x": message})
+        commit(work, "a.txt", "a")
+    return make
+
+
+# Each case: what it does to the clone (returns the remote branch when not main), and a text the refusal
+# holds (None: the push goes through).
+CASES = {
+    "clean": (clean, None),
+    "new branch": (new_branch, None),
+    "behind the remote": (behind, "git pull, then python scripts/db_restore.py"),
+    "dump not restored": (dump_not_restored, "python scripts/db_restore.py"),
+    "secrets": (secrets, "config/secrets.yaml"),
+    "_test profile files": (files_of_a_test_profile, "data/raw_jobs/SG_test/jobs.json"),
+    "_test profile rows in the dump": (rows_of_a_test_profile, "jobs: SG_test"),
+    "failing test naming no item": (failing("assert 1 == 2"), "tests.test_a.test_x"),
+    "failing test naming an open item": (failing("a.py (P1): product"), None),
+    "failing test naming a done item": (failing("a.py (P2): product"), "tests.test_a.test_x"),
+}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_pre_push_check(repo, monkeypatch, case):
+    make, refused_with = CASES[case]
+    branch = make(repo, monkeypatch) or "refs/heads/main"
+    reason, commits = ppc.check("origin", branch, git(repo, "rev-parse", "HEAD"))
+    if refused_with is None:
+        assert reason is None
+        assert commits == [git(repo, "rev-parse", "HEAD")]
+    else:
+        assert refused_with in (reason or "")

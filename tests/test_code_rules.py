@@ -91,6 +91,7 @@ RESULT_CAP_EXCEPTIONS = {
 # Scripts no one runs by hand, so their docstring has no run line, each with what runs them instead.
 NOT_RUN_BY_HAND = {
     "block_secrets.py": "the body of the pre-commit hook git runs when config/secrets.yaml is staged",
+    "pre_push_check.py": "the body of the pre-push hook git runs before every push",
 }
 
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket

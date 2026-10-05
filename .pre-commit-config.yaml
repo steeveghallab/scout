@@ -1,6 +1,7 @@
 # Local hooks only — no external repos needed, all are project-owned Python scripts
 # with zero extra dependencies (stdlib only). Install once per clone/laptop:
 #   pip install pre-commit && pre-commit install
+default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: local
     hooks:
@@ -10,6 +11,7 @@ repos:
         language: system
         files: '^config/(secrets\.yaml|config\.yaml(\.old)?)$'
         pass_filenames: false
+        stages: [pre-commit]
 
       # Dump data/scout.db before every commit. If the dump changes, the commit stops once:
       # run `git add data/scout_dump.sql` and commit again. Refuses (blocks the commit) if the
@@ -20,3 +22,14 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
+
+      # Before every push, on every branch: what it refuses is in the docstring of scripts/pre_push_check.py.
+      - id: pre-push-check
+        name: Check the push (up to date, database restored, no secrets or _test data, tests)
+        entry: python scripts/pre_push_check.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        verbose: true
+        stages: [pre-push]

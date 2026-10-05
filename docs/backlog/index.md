@@ -102,20 +102,14 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |---|---|---|---|---|
 |  | D29 | `tests/test_generate_viewer.py`, `tests/test_run_parallel.py`: 3 tests fail: `test_a_profiles_viewer_holds_only_that_profiles_jobs`, `test_a_profile_without_jobs_gives_no_file_and_says_what_to_run`, `test_fast_slow_and_crashing_sources` | Done |  |
 
-## Phase 2 — Claude never reads personal files
+## Phase 2 — Nothing broken reaches main
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D2 | `.claude/settings.json`: `docs/personal/` can be read or searched | Open |  |
-
-## Phase 3 — Nothing broken reaches main
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | D28 | `.pre-commit-config.yaml`, `scripts/pre_push_check.py`: The pre-commit hooks check only secrets (`block-secrets`) and the database dump (`db-dump`); tests, pull and pushed files are not checked; the repo has no GitHub checks | Open | D29 |
+|  | D28 | `.pre-commit-config.yaml`, `scripts/pre_push_check.py`: The pre-commit hooks check only secrets (`block-secrets`) and the database dump (`db-dump`); tests, pull and pushed files are not checked; the repo has no GitHub checks | Done | D29 |
 |  | D30 | `scripts/pre_push_check.py`: Nothing checks it | Needs answer | D28 |
 
-## Phase 4 — Claude checked while it works
+## Phase 3 — Claude checked while it works
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -124,19 +118,19 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D33 | `.claude/settings.json`: Nothing stops `--force`, `--no-verify` or `--force-with-lease` | Open | D31 |
 |  | D34 | `.claude/settings.json`: `config/secrets.yaml`, `docs/*.html` and `viewer/scout_viewer*.html` can be edited | Open | D31 |
 
-## Phase 5 — Backlog viewer
+## Phase 4 — Backlog viewer
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 
-## Phase 6 — Code checks
+## Phase 5 — Code checks
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 
-## Phase 7 — /fix-item skill
+## Phase 6 — /fix-item skill
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
