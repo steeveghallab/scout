@@ -316,9 +316,9 @@ def _load_plugin(source_name: str) -> tuple | None:
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
                result_path: Path) -> None:
     """Inside a source's own process: run that one source and write its outcome to `result_path`
-    (jobs, fetch_completed, spend_events, adzuna_from_cache, error). Writes nothing else."""
-    result = {"jobs": None, "error": None, "fetch_completed": False, "spend_events": [],
-              "adzuna_from_cache": False}
+    (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, error). Writes nothing else."""
+    result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
+              "spend_events": [], "adzuna_from_cache": False}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -351,6 +351,7 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             except Exception as e:
                 result["error"] = str(e) or type(e).__name__
             result["fetch_completed"] = bool(getattr(source, "fetch_completed", False))
+            result["page_limit_reached"] = bool(getattr(source, "page_limit_reached", False))
             result["spend_events"] = list(getattr(source, "spend_events", []) or [])
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
@@ -363,6 +364,11 @@ def _read_result(path: Path) -> dict | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return None
+
+
+def _status_note(result: dict) -> str:
+    """The run-status note of a source that returned jobs: "page limit reached" when it stopped there."""
+    return "page limit reached" if result.get("page_limit_reached") else ""
 
 
 def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str) -> None:
@@ -549,10 +555,12 @@ def main() -> None:
         jobs = result.get("jobs") or []
         count = len(jobs)
         status = "OK" if count else "SUSPECT"
+        note = _status_note(result)
+        suffix = f" — {note}" if note else ""
         if count == 0:
-            print(f"  SUSPECT {task.name}: 0 records returned  ({seconds:.0f}s)")
+            print(f"  SUSPECT {task.name}: 0 records returned  ({seconds:.0f}s){suffix}")
         else:
-            print(f"  OK {task.name}: {count} jobs  ({seconds:.0f}s)")
+            print(f"  OK {task.name}: {count} jobs  ({seconds:.0f}s){suffix}")
         sources_run += 1
 
         new_jobs: list[dict] = []
@@ -578,7 +586,7 @@ def main() -> None:
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs.
         final_count, _ = write_today(out_path, new_jobs)
-        _record_status(status_path, task.name, status, count, seconds, "")
+        _record_status(status_path, task.name, status, count, seconds, note)
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:

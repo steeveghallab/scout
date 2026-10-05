@@ -19,7 +19,7 @@ with no shared helper yet is a backlog line.
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
 | Rate limit | One list of site rate limits (site → seconds between requests) in one place, and a shared wait helper: backlog S8. Until then: `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
-| Every page (page loop) | Backlog S5 |
+| Page limit reached | `mark_page_limit_reached` (`base.py`) |
 | Keywords and places of the profile | No shared helper |
 
 ## No hardcoded values

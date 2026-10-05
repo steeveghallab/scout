@@ -172,7 +172,7 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |---|---|---|---|---|
 |  | S10 | shared (no plugin), `config/`: One personal file, `config/config.yaml`, holds profiles, keys and technical settings; 4 of its 5 technical settings (`timeouts.*`, `cache.*`) are read by nothing; each laptop has its own copy | Done |  |
 |  | S7 | shared (no plugin): The timeouts in config.yaml (`timeouts.api_seconds`) are read by nothing; the code reads another key name | Done | S10 |
-|  | S5 | shared (no plugin): Plugins stop at the page limit without saying so |  |  |
+|  | S5 | shared (no plugin): Plugins stop at the page limit without saying so | Done |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run |  |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (54)
@@ -611,6 +611,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | F1 | F1 | linkedin, glassdoor, google_jobs + other JobSpy boards: `linkedin.py` (own scraper) brings 0 jobs; no Google Jobs source; `glassdoor.py` is a plain scraper |  | S3 |
+| S5.1 | P327 | linkedin: Does not say when it stops at the page limit |  | S5, F1 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |

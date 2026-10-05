@@ -65,6 +65,8 @@ class BaseSource(ABC):
         self.profile_name = None
         # A source sets this True only when its fetch finished, so run_jobs.py may move the last-run day.
         self.fetch_completed = False
+        # Set by mark_page_limit_reached(): the fetch stopped at limits.max_pages_per_source.
+        self.page_limit_reached = False
         # Money spent by this run, one dict per paid call (see infojobs_api.py); run_jobs.py stores them.
         self.spend_events: list[dict] = []
 
@@ -108,6 +110,13 @@ class BaseSource(ABC):
     def mark_fetch_complete(self) -> None:
         """Call only after every page was read: run_jobs.py then moves the last-run day to today."""
         self.fetch_completed = True
+
+    def mark_page_limit_reached(self) -> None:
+        """Call when the fetch stopped at limits.max_pages_per_source: the run status then says
+        "page limit reached"."""
+        self.page_limit_reached = True
+        print(f"  WARN [{self._src_name()}]: stopped at the page limit "
+              f"(limits.max_pages_per_source={self.max_pages}); more jobs may exist")
 
     def days_since(self) -> int:
         """Days to ask a site for, counted back from today, that reach the start of fetch_since()'s
