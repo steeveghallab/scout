@@ -5,6 +5,7 @@ every branch. It refuses the push, with the reason, when:
 - this laptop's database is behind data/scout_dump.sql, or both changed (the check of scripts/db_dump.py)
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
   data/raw_companies/*_test/, or the pushed data/scout_dump.sql holds rows of a profile ending in _test
+- a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
 - `pytest tests/ -q`, run on a checkout of the pushed commit, has a failure whose message names no
   open item of docs/backlog/index.md
 Otherwise it lists the commits being pushed.
@@ -28,6 +29,7 @@ from db_dump import REFUSE  # noqa: E402
 
 SECRETS = "config/secrets.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
+CODE = re.compile(r"(src|scripts)/.+\.py")
 DUMP = "data/scout_dump.sql"
 INDEX = "docs/backlog/index.md"
 NOT_IN_SYNC = {**REFUSE, "remote_newer": (
@@ -64,6 +66,18 @@ def changed_files(commits: list[str]) -> list[tuple[str, str]]:
     return [(sha, path) for sha in commits
             for path in git("diff-tree", "-r", "-z", "--root", "--no-commit-id", "--name-only", "--diff-filter=d",
                             sha).split("\0") if path]
+
+
+def code_without_test(commits: list[str]) -> list[str]:
+    """'<commit> <path>' for each .py file of src/ or scripts/ a commit adds, changes or deletes while it changes
+    nothing in tests/."""
+    found = []
+    for sha in commits:
+        paths = [path for path in git("diff-tree", "-r", "-z", "--root", "--no-commit-id", "--name-only",
+                                      sha).split("\0") if path]
+        if not any(path.startswith("tests/") for path in paths):
+            found += [f"{sha[:7]} {path}" for path in paths if CODE.fullmatch(path)]
+    return found
 
 
 def rows_of_test_profiles(local_sha: str) -> list[str]:
@@ -136,6 +150,10 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
         rows = rows_of_test_profiles(local_sha)
         if rows:
             return f"The pushed {DUMP} holds rows of a _test profile:\n  " + "\n  ".join(rows), commits
+    untested = code_without_test(commits)
+    if untested:
+        return ("Every code change needs its unit test. Each of these pushed commits changes code in src/ or "
+                "scripts/ and changes nothing in tests/:\n  " + "\n  ".join(untested)), commits
     failing = tests_not_excused(local_sha)
     if failing:
         return ("Failing tests whose message names no open item of docs/backlog/index.md:\n"

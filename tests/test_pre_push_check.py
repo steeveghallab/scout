@@ -1,6 +1,7 @@
 """scripts/pre_push_check.py — a push is refused, with the reason, when the remote branch has commits this
 laptop lacks, a pulled dump was not restored, a pushed commit holds config/secrets.yaml or _test profile data,
-or a test fails without naming an open backlog item; otherwise it goes through."""
+a pushed commit changes a .py file of src/ or scripts/ and nothing in tests/, or a test fails without naming an
+open backlog item; otherwise it goes through."""
 
 import importlib.util
 import subprocess
@@ -114,3 +115,44 @@ def test_pre_push_check(repo, monkeypatch, case):
         assert commits == [git(repo, "rev-parse", "HEAD")]
     else:
         assert refused_with in (reason or "")
+
+
+def commit_files(cwd, files=(), deleted=()):
+    """One commit that writes each path of files and deletes each path of deleted."""
+    for path in files:
+        (cwd / path).parent.mkdir(parents=True, exist_ok=True)
+        (cwd / path).write_text("x = 1\n", encoding="utf-8")
+        git(cwd, "add", "-f", path)
+    for path in deleted:
+        git(cwd, "rm", "-q", path)
+    git(cwd, "commit", "-q", "-m", "change")
+    return git(cwd, "rev-parse", "--short=7", "HEAD")
+
+
+def pushed_code_and_test(work):
+    commit_files(work, ["src/a.py", "tests/test_a.py"])
+    git(work, "push", "-q", "origin", "main")
+
+
+# Each case: the commits it pushes (returns the refusal's '<commit> <path>' lines, [] when the push goes through).
+TEST_CHANGE_CASES = {
+    "code without a test change": lambda work: [f"{commit_files(work, ['src/a.py'])} src/a.py"],
+    "script without a test change": lambda work: [f"{commit_files(work, ['scripts/s.py'])} scripts/s.py"],
+    "code with a test change": lambda work: commit_files(work, ["src/a.py", "tests/test_a.py"]) and [],
+    "test in a later commit": lambda work: [f"{commit_files(work, ['src/a.py'])} src/a.py",
+                                            commit_files(work, ["tests/test_a.py"])][:1],
+    "non-Python file": lambda work: commit_files(work, ["src/discovery/.gitkeep"]) and [],
+    "deleted code without a test change": lambda work: pushed_code_and_test(work) or [
+        f"{commit_files(work, deleted=['src/a.py'])} src/a.py"],
+}
+
+
+@pytest.mark.parametrize("case", TEST_CHANGE_CASES)
+def test_push_needs_test_change(repo, case):
+    named = TEST_CHANGE_CASES[case](repo)
+    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    if named:
+        assert "changes nothing in tests/" in (reason or "")
+        assert all(line in reason for line in named)
+    else:
+        assert reason is None

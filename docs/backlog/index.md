@@ -107,7 +107,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D28 | `.pre-commit-config.yaml`, `scripts/pre_push_check.py`: The pre-commit hooks check only secrets (`block-secrets`) and the database dump (`db-dump`); tests, pull and pushed files are not checked; the repo has no GitHub checks | Done | D29 |
-|  | D30 | `scripts/pre_push_check.py`: Nothing checks it | Needs answer | D28 |
+|  | D30 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`: Nothing checks it | Done | D28 |
 
 ## Phase 3 — Claude checked while it works
 
