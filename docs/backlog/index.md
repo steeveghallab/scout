@@ -622,10 +622,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 |  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
-|  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
-|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335 |
-|  | P340 | linkedin: One keyword takes about 7 to 9 minutes |  |  |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
 |  | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
 |  | P190 | personio: Does not respect the site's rate limit |  | S8 |
@@ -680,3 +677,13 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
 | F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  |  |
+
+## Phase 6 — improvements (at the end)
+
+Works today with these limits; fixed after everything else.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
+|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335 |
+|  | P340 | linkedin: One keyword takes about 7 to 9 minutes |  |  |
