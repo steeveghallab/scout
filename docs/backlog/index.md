@@ -297,7 +297,56 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
-|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) |  | F5 |
+|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
+
+#### S3 subtasks — R9 remote country restriction, one per plugin (34)
+
+Each plugin's remote jobs that S3 drops are compared with their live page: is the location where the person must live, or only the company's office? LinkedIn first, then by jobs dropped in SG's master file.
+
+<details>
+<summary><b>Location of a remote job</b> (34)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S3.1 | P341 | linkedin: Not checked whether the location of a remote job means where the person must live | Done | S3 |
+| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+
+</details>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); 15 s in `manfred.py` `fetch`; `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT`; 25 s in the `fetch` of `collective_work.py`, `wellfound.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`; 30 s in `dynamite_jobs.py` `_search_credentials` | Open | S10 |

@@ -4,7 +4,7 @@ import time
 import pytest
 
 from discovery import places
-from discovery.places import city_name, distance_km, profile_cities
+from discovery.places import city_name, distance_km, profile_cities, residence
 from discovery.work_mode import keep_hybrid
 
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
@@ -56,6 +56,39 @@ def test_nearby_km_setting():
 ])
 def test_nearby_km_hybrid(location, expected):
     assert keep_hybrid({"tags": ["hybrid"], "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("title, location, expected", [
+    ("Product Manager", "Remote – US only", False),
+    ("Product Manager", "Remote (Canada)", False),
+    ("Product Manager", "Remote: CA, US", False),
+    ("Product Manager", "Remote: United States (San Francisco)", False),
+    ("Product Manager", "United States", False),
+    ("Product Manager (Remote, US)", "", False),             # the title names the country
+    ("Product Manager", "Remote – EU", True),
+    ("Product Manager", "Remote: Europe", True),
+    ("Product Manager", "Remote-EMEA", True),
+    ("Product Manager", "Remote: Latin America, Europe, CA, US", True),
+    ("Product Manager", "Anywhere in the World", True),
+    ("Product Manager", "Spain", True),
+    ("Product Manager", "Remote", True),                     # no country: kept
+    ("Product Manager", "", True),
+    ("Product Manager", "London", True),                     # a city only: kept
+    ("Product Manager", "Charlotte, NC", True),              # a city and its state: kept
+    ("Product Manager", "San Francisco, CA", True),
+    ("AI/ML Engineer (GenAI)", "100% remoto", True),         # codes in a title are the job's words
+    ("Technical Recruiter (gn)", "Berlin", True),
+    ("Enterprise Account Manager - Benelux", "Barcelona", True),   # the job is in the profile's city
+    ("Head of Demand Generation (Remote, United Kingdom)", "Remote", False),
+])
+def test_remote_country_reach(source, title, location, expected):
+    assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
+
+
+def test_remote_country_reach_printed():
+    assert residence(SG) == ("lives in Barcelona, Spain; remote jobs kept when open to "
+                             "Spain, EU, Europe, EMEA, Schengen, EEA, Iberia or worldwide")
+    assert residence({"locations": ["Remote"]}) == "no city; remote jobs kept from every country"
 
 
 @pytest.mark.parametrize("city", [

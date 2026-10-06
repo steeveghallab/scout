@@ -8,11 +8,16 @@ that share the name. A profile city must then name one place with people or an a
 else the run stops and asks for the region or country ("San Diego, California, United States"), never
 guesses. A job's place shared by several places is the one closest to the profile's cities. A job's
 place that is a country, a region or an unknown name ("Greater Munich Metropolitan Area") is not found.
+
+The profile's country is its first city's. A remote job is open to it when its location or title names
+that country, a region containing it (`_REGIONS`) or the whole world; it is limited to other countries
+when it names only others ("Remote – US only"); a city, or nothing, says nothing.
 """
 
 import io
 import math
 import os
+import re
 import sqlite3
 import time
 import unicodedata
@@ -28,6 +33,42 @@ _DUMP_URL = "https://download.geonames.org/export/dump/"
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
 _SAME_PLACE_KM = 5
+
+_EU = set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split())
+_EUROPE = _EU | set("GB IS LI NO CH AL AD BA BY FO GI GG IM JE XK MK MD MC ME RS SM UA VA RU AX".split())
+_MIDDLE_EAST = set("AE BH EG IR IQ IL JO KW LB OM PS QA SA SY TR YE".split())
+_AFRICA = set("DZ AO BJ BW BF BI CV CM CF TD KM CD CG CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR "
+              "MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH".split())
+_LATAM = set("AR BO BR CL CO CR CU DO EC SV GT HN MX NI PA PY PE PR UY VE".split())
+_APAC = set("AU NZ CN JP KR IN ID MY PH SG TH VN HK TW PK BD LK NP KH LA MM MN BN FJ PG".split())
+# Regions a remote job can be open to: name shown → countries; the folded names that mean it.
+_REGIONS = {
+    "EU": (_EU, ["eu", "european union"]),
+    "Europe": (_EUROPE, ["europe", "european"]),
+    "EMEA": (_EUROPE | _MIDDLE_EAST | _AFRICA, ["emea"]),
+    "Schengen": (_EU - {"CY", "IE"} | {"IS", "LI", "NO", "CH"}, ["schengen", "schengen area"]),
+    "EEA": (_EU | {"IS", "LI", "NO"}, ["eea"]),
+    "UK and Ireland": ({"GB", "IE"}, ["uk&i", "uki", "uk and ireland"]),
+    "DACH": ({"DE", "AT", "CH"}, ["dach"]),
+    "Nordics": ({"DK", "FI", "IS", "NO", "SE"}, ["nordics", "nordic", "scandinavia"]),
+    "Benelux": ({"BE", "NL", "LU"}, ["benelux"]),
+    "Iberia": ({"ES", "PT"}, ["iberia", "iberian peninsula"]),
+    "Middle East": (_MIDDLE_EAST, ["middle east"]),
+    "MENA": (_MIDDLE_EAST | {"DZ", "LY", "MA", "TN"}, ["mena"]),
+    "Africa": (_AFRICA, ["africa"]),
+    "North America": ({"US", "CA", "MX"}, ["north america"]),
+    "LATAM": (_LATAM, ["latam", "latin america", "south america", "central america"]),
+    "Americas": ({"US", "CA"} | _LATAM, ["americas", "the americas"]),
+    "APAC": (_APAC, ["apac", "asia pacific", "asia-pacific", "asia", "oceania"]),
+}
+_WORLD = {"worldwide", "world", "global", "globally", "anywhere", "international", "earth"}
+# Names a job writes for a country that GeoNames does not list.
+_COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "US", "u.s": "US", "u.s.a.": "US", "america": "US",
+                    "england": "GB", "scotland": "GB", "wales": "GB", "great britain": "GB", "britain": "GB"}
+# A location is cut into parts at these marks; the words below are taken out of each part.
+_PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
+_FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|within"
+                     r"|in|the|hq|candidates?|residents?|must be)\b")
 
 
 def _fold(text: str | None) -> str:
@@ -181,7 +222,8 @@ def _cities(profile: dict | None) -> list[str]:
 
 
 @lru_cache(maxsize=32)
-def _resolve(locations: tuple[str, ...]) -> tuple[tuple[float, float], ...]:
+def _resolve(locations: tuple[str, ...]) -> tuple[tuple[float, float, str], ...]:
+    """(latitude, longitude, country code) of each city."""
     points = []
     for loc in locations:
         place, *rest = [p.strip() for p in loc.split(",")]
@@ -200,14 +242,85 @@ def _resolve(locations: tuple[str, ...]) -> tuple[tuple[float, float], ...]:
             raise ValueError(f'profile city "{loc}" {why}: write it as "City, Country", or '
                              f'"City, State or region, Country" (e.g. "San Diego, California, United States") '
                              f'in config/profiles.yaml')
-        points.append(found[0][:2])
+        points.append(found[0][:3])
     return tuple(points)
 
 
 def profile_cities(profile: dict | None) -> list[tuple[float, float]]:
     """(latitude, longitude) of each of the profile's cities ("Remote" left out). Raises ValueError
     when a city is unknown or names several places."""
-    return list(_resolve(tuple(_cities(profile))))
+    return [p[:2] for p in _resolve(tuple(_cities(profile)))]
+
+
+def profile_country(profile: dict | None) -> str | None:
+    """Country code of the profile's first city (Barcelona, Spain → "ES"); None with no city."""
+    points = _resolve(tuple(_cities(profile)[:1]))
+    return points[0][2] if points else None
+
+
+def _regions_of(country: str) -> list[str]:
+    return [name for name, (countries, _) in _REGIONS.items() if country in countries]
+
+
+def residence(profile: dict | None) -> str:
+    """What the run prints about where the person lives and the remote jobs that reach them."""
+    country = profile_country(profile)
+    if not country:
+        return "no city; remote jobs kept from every country"
+    city = _cities(profile)[0]
+    reach = [city.rsplit(",", 1)[-1].strip(), *_regions_of(country)]
+    return f"lives in {city}; remote jobs kept when open to {', '.join(reach)} or worldwide"
+
+
+def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
+    """Countries a location or title names ("Remote: CA, US" → {"CA", "US"}); None when it names the
+    whole world. Each part is read whole: "Sales Manager Germany" names nothing. A two-letter code next
+    to a place name that is not a country or a region is a state ("Charlotte, NC"), not a country. In a
+    title, codes are the job's words ("AI/ML Engineer", "(gn)"): only US, USA and UK count."""
+    named, codes, other_name = set(), set(), False
+    for part in _PART_SPLIT.split(_fold(text)):
+        part = " ".join(_FILLER.sub(" ", part).split())
+        if not part:
+            continue
+        if part in _WORLD:
+            return None
+        if part in _COUNTRY_ALIASES:
+            named.add(_COUNTRY_ALIASES[part])
+            continue
+        region = [countries for countries, names in _REGIONS.values() if part in names]
+        if region:
+            named |= region[0]
+            continue
+        if in_title and len(part) <= 3:
+            continue
+        found = {r[0] for r in _db().execute("SELECT cc FROM country WHERE name = ?", (part,))}
+        if len(part) == 2:
+            codes |= found
+        else:
+            named |= found
+            other_name = other_name or not found
+    return named if other_name else named | codes
+
+
+def remote_open_to(job: dict, profile: dict | None) -> bool | None:
+    """For a remote job: True when its location or title names the profile's country, a region containing
+    it or the whole world, or its place is within reach of the profile's cities; False when it names only
+    other countries or regions ("Remote – US only");
+    None when it names no country (a city, nothing) or the profile has no city."""
+    country = profile_country(profile)
+    if not country:
+        return None
+    if within_reach(job.get("location"), profile):
+        return True
+    named = set()
+    for text, in_title in ((job.get("location"), False), (job.get("title"), True)):
+        found = _countries_named(text or "", in_title)
+        if found is None:
+            return True
+        named |= found
+    if not named:
+        return None
+    return country in named
 
 
 def _km(a: tuple[float, float], b: tuple[float, float]) -> float:

@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
-from discovery.places import profile_cities, update_places  # noqa: E402
+from discovery.places import profile_cities, residence, update_places  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
 
@@ -441,6 +441,8 @@ def main() -> None:
         sys.exit(1)
 
     profile_name = profile["_name"]
+    if not args.worker:
+        print(f"Profile {profile_name}: {residence(profile)}")
 
     # Point cache at absolute path so plugins resolve it correctly wherever cwd is
     config["cache_dir"] = str(CACHE_DIR)
