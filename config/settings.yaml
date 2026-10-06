@@ -11,6 +11,7 @@ waits:
 
 rate_limits:                          # Seconds between two requests to the same site (a domain covers its subdomains)
   4dayweek.io: 1                      # answers 429 to faster job-page requests
+  linkedin.com: 3                     # no published limit; JobSpy's shortest wait between search pages
 
 # ── LIMITS ──────────────────────────────────────────────────────────────────
 

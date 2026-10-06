@@ -6,6 +6,8 @@ each) until LinkedIn has no more, up to `limits.max_pages_per_source` pages.
 Jobs of the last `linkedin.days_back` days (P334). No remote search: the guest search ignores
 `f_WT` and the visitor page has no Remote filter (P335); a remote job is found when it is listed
 under one of the cities, and remote comes from `work_mode()` on its description.
+Each search and each job page waits for LinkedIn as `rate_limits` says (wait_for_site), counted from
+the end of the previous search; within a search JobSpy waits 3–7 s between pages on its own.
 JobSpy only logs an error (429, block) and returns what it has: the plugin catches the log line,
 prints it and stops, and the fetch is neither cached nor marked complete.
 """
@@ -28,6 +30,7 @@ _PAGE_SIZE = 10                      # jobs LinkedIn's guest search answers per 
 _RADIUS_MILES = (0, 5, 10, 25, 50)   # the radius choices of LinkedIn's search page
 _KM_PER_MILE = 1.609344
 _JOBSPY_LOGGER = "JobSpy:LinkedIn"
+_SEARCH_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"   # JobSpy's search
 
 
 class _Errors(logging.Handler):
@@ -61,18 +64,15 @@ class LinkedInSource(BaseSource):
 
         radius = _radius(profile.get("nearby_km") or DEFAULT_NEARBY_KM)
         hours = (self.config.get("linkedin") or {})["days_back"] * 24
-        delay = self.config["waits"]["pause_between_requests_seconds"]
 
         errors = _Errors()
         logger = logging.getLogger(_JOBSPY_LOGGER)
         logger.addHandler(errors)
-        raw_list, seen, searches = [], set(), 0
+        raw_list, seen = [], set()
         try:
             for keyword in keywords:
                 for city in cities:
-                    if searches:
-                        time.sleep(delay)
-                    searches += 1
+                    self.wait_for_site(_SEARCH_URL)
                     try:
                         df = scrape_jobs(
                             site_name=["linkedin"],
@@ -85,9 +85,11 @@ class LinkedInSource(BaseSource):
                             verbose=0,
                         )
                     except Exception as e:
+                        self._search_ended()
                         print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {city} — JobSpy error {e}; "
                               f"{len(raw_list)} jobs kept, fetch not complete")
                         return raw_list
+                    self._search_ended()
                     for r in df.to_dict("records"):
                         rec = _sanitize(r)
                         if rec.get("id") in seen:
@@ -104,6 +106,11 @@ class LinkedInSource(BaseSource):
         self._save_cache(raw_list)
         self.mark_fetch_complete()
         return raw_list
+
+    def _search_ended(self) -> None:
+        """JobSpy's last page request is the site's last request: the next search and the first job
+        page wait from now."""
+        self._last_request[self._site(_SEARCH_URL)] = time.monotonic()
 
     def normalize(self, raw: dict) -> dict:
         job_id = str(raw.get("id") or "").removeprefix("li-")

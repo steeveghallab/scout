@@ -572,7 +572,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P152 | landing_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
-|  | P169 | linkedin: Does not respect the site's rate limit |  | S8 |
+|  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found |  | P333, P169, S16 |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |

@@ -312,7 +312,6 @@ KNOWN_OWN_COPIES = {
         "hellowork.py": "own time.sleep between pages and after a block",
         "infojobs_api.py": "own time.sleep between pages and after a 429",
         "jobfluent.py": "own time.sleep between requests",
-        "linkedin.py": "own time.sleep between searches",
         "remote_es_list.py": "own time.sleep between pages",
         "tecnoempleo.py": "own time.sleep between pages",
         "workable.py": "own time.sleep after a timeout and after a 429",

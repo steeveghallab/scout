@@ -120,3 +120,37 @@ def test_normalize_keeps_the_job_id_and_url_of_earlier_runs(tmp_path):
     assert job["url"] == "https://www.linkedin.com/jobs/view/4475534780/"
     assert job["remote"] is True              # from work_mode() on the description
     assert job["date_posted"] == "2026-10-05"
+
+
+def test_waits_between_searches_as_the_rate_limit_list_says(tmp_path, monkeypatch):
+    """R11: each search and the first job page come rate_limits' seconds after the previous search ended
+    (JobSpy's own page requests are not seen by wait_for_site)."""
+    import requests
+
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(li.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(li.time, "sleep", lambda s: clock.update(now=clock["now"] + s))
+    started, asked = [], []
+
+    def scrape_jobs(**kw):
+        started.append(clock["now"])
+        clock["now"] += 10                    # JobSpy reads its pages for 10 s
+        return page(len(started) * 10, 1)
+
+    class Page:
+        status_code, headers = 200, {"Content-Type": "text/html; charset=utf-8"}
+        text = "<html><main>" + "job text " * 20 + "</main></html>"
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+    monkeypatch.setattr(requests, "get", lambda url, **k: asked.append(clock["now"]) or Page())
+    src = LinkedInSource({"cache_dir": str(tmp_path), "rate_limits": {"linkedin.com": 3},
+                          "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},
+                          "limits": {"max_pages_per_source": 20, "detail_429s_in_a_row": 3},
+                          "linkedin": {"days_back": 1}})
+    recs = src.fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
+    src.normalize(recs[0])
+    assert started == [1000, 1013]            # 2nd search: 3 s after the 1st ended
+    assert asked == [1026]                    # 1st job page: 3 s after the last search ended
