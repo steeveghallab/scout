@@ -569,7 +569,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P163 | linkedin (6 fixes): Does not use the profile's keywords | Replaced by P333 |  |
 |  | P164 | linkedin (6 fixes): Does not use the profile's places | Replaced by P333 |  |
 |  | P165 | linkedin (6 fixes): Does not read every page of the profile's searches | Replaced by P333 |  |
-|  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code | Done |  |
 |  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
 |  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
