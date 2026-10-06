@@ -296,7 +296,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
-|  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) |  | F5 |
+|  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) |  | F5 |
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
