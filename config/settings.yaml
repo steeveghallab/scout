@@ -11,7 +11,7 @@ waits:
 
 rate_limits:                          # Seconds between two requests to the same site (a domain covers its subdomains)
   4dayweek.io: 1                      # answers 429 to faster job-page requests
-  linkedin.com: 3                     # no published limit; JobSpy's shortest wait between search pages
+  linkedin.com: 1                     # no published limit; 149 requests at 1 s: no 429
 
 # ── LIMITS ──────────────────────────────────────────────────────────────────
 
@@ -49,7 +49,7 @@ careerjet:
 
 linkedin:
   days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests
-  remote_search_pages: 5              # P335: "<keyword> remote" in the profile's country; matches loosely (~200 jobs/day/keyword), each job's page is loaded, more pages exceed limits.stop_source_after_seconds
+  search_pages: 5                     # pages (10 jobs) per search, city and remote; matches loosely (~200 jobs/day/keyword), each job's page is loaded, more pages exceed limits.stop_source_after_seconds
 
 teamtailor:
   companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)

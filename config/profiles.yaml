@@ -14,16 +14,10 @@ profiles:
       - "Product Operations"
       - "Delivery Manager"
       - "Delivery Operations"
-      - "Delivery Excellence"
       - "Scrum Master"
-      - "Senior Scrum Master"
       - "Agile Coach"
       - "Agile Project Manager"
-      - "Process Improvement"
-      - "Continuous Improvement"
-      - "Jira"
       - "SAFe"
-      - "RTE"
       - "Release Train Engineer"
     languages:                 # Language codes to search in
       - en

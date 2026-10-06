@@ -686,4 +686,4 @@ Works today with these limits; fixed after everything else.
 |---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335 |
-|  | P340 | linkedin: One keyword takes about 7 to 9 minutes |  |  |
+|  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |

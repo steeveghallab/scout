@@ -13,7 +13,7 @@ with no shared helper yet is a backlog line.
 | Work mode (remote, hybrid) | `work_mode()` (`work_mode.py`) |
 | Dates of a job | `relative_date`, `date_value`, `page_posted_date` (`dates.py`) |
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |
-| Job pages (description, date) | `_fetch_description` (`base.py`), set by `DATE_FROM_DETAIL`, `DETAIL_DATE_FIELDS`, `DESCRIPTION_FROM_JSONLD` |
+| Job pages (description, date) | `_fetch_description` (`base.py`), set by `DATE_FROM_DETAIL`, `DETAIL_DATE_FIELDS`, `DESCRIPTION_FROM_JSONLD`; page loaded from another address than the job's url: `_detail_page_url` |
 | Salary | `_parse_salary_range` (`base.py`) |
 | Language | `detect_language` (`language.py`), applied by `BaseSource.run` |
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |

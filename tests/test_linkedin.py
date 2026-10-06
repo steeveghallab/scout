@@ -15,10 +15,10 @@ PROFILE = {"keywords": ["Product Ops", "Agile Coach"], "locations": ["Barcelona,
 CITY_ONLY = {**PROFILE, "locations": ["Barcelona, Spain"]}
 
 
-def make(tmp_path, max_pages=20):
+def make(tmp_path, search_pages=5):
     return LinkedInSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                           "limits": {"max_pages_per_source": max_pages},
-                           "linkedin": {"days_back": 1, "remote_search_pages": 5}})
+                           "limits": {"max_pages_per_source": 20},
+                           "linkedin": {"days_back": 1, "search_pages": search_pages}})
 
 
 def page(start, n=10):
@@ -57,9 +57,17 @@ def test_radius_is_one_of_linkedins_choices(tmp_path, monkeypatch):
     assert [c["distance"] for c in calls] == [5, 25, 50]
 
 
-def test_jobspy_reads_every_page_up_to_the_page_limit(tmp_path, monkeypatch):
+def test_every_search_reads_linkedin_search_pages(tmp_path, monkeypatch):
+    """P340: the city search and the remote search both read linkedin.search_pages pages (the guest
+    search matches loosely: 20 pages per keyword do not fit limits.stop_source_after_seconds)."""
     calls = fake_jobspy(monkeypatch, lambda kw: page(0))
-    src = make(tmp_path, max_pages=7)
+    src = make(tmp_path, search_pages=7)
+    src._fetch_description = lambda url, selector=None: ""
+    src.fetch({**PROFILE, "keywords": ["a"]})
+    assert [c["results_wanted"] for c in calls] == [70, 70]          # city and remote: 7 pages of 10
+
+    calls = fake_jobspy(monkeypatch, lambda kw: page(0))
+    src = make(tmp_path / "city", search_pages=7)
     recs = src.fetch({**CITY_ONLY, "keywords": ["a"]})
     assert [(c["results_wanted"], c.get("offset")) for c in calls] == [(70, None)]   # 7 pages of 10, JobSpy pages
     assert len(recs) == 10
@@ -68,21 +76,21 @@ def test_jobspy_reads_every_page_up_to_the_page_limit(tmp_path, monkeypatch):
 
 def test_says_when_a_search_stops_at_the_page_limit(tmp_path, monkeypatch, capsys):
     """P327: JobSpy returning as many jobs as results_wanted means the search stopped at its pages
-    (city search: limits.max_pages_per_source; remote search: linkedin.remote_search_pages)."""
+    (linkedin.search_pages)."""
     fake_jobspy(monkeypatch, lambda kw: page(0, kw["results_wanted"]))
-    src = make(tmp_path / "full", max_pages=2)
+    src = make(tmp_path / "full", search_pages=2)
     src.fetch({**CITY_ONLY, "keywords": ["a"]})
     assert src.page_limit_reached
     assert "page limit" in capsys.readouterr().out
 
     fake_jobspy(monkeypatch, lambda kw: page(0, 50) if kw["search_term"].endswith(" remote") else page(0, 3))
-    src = make(tmp_path / "remote", max_pages=2)
+    src = make(tmp_path / "remote", search_pages=5)
     src._fetch_description = lambda url, selector=None: ""
     src.fetch({**PROFILE, "keywords": ["a"]})
     assert src.page_limit_reached                                    # remote search: 5 pages of 10
 
     fake_jobspy(monkeypatch, lambda kw: page(0, kw["results_wanted"] - 1))
-    src = make(tmp_path / "short", max_pages=2)
+    src = make(tmp_path / "short", search_pages=2)
     src._fetch_description = lambda url, selector=None: ""
     src.fetch({**PROFILE, "keywords": ["a"]})
     assert not src.page_limit_reached
@@ -174,7 +182,7 @@ def test_waits_between_searches_as_the_rate_limit_list_says(tmp_path, monkeypatc
     src = LinkedInSource({"cache_dir": str(tmp_path), "rate_limits": {"linkedin.com": 3},
                           "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},
                           "limits": {"max_pages_per_source": 20, "detail_429s_in_a_row": 3},
-                          "linkedin": {"days_back": 1}})
+                          "linkedin": {"days_back": 1, "search_pages": 5}})
     recs = src.fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
     src.normalize(recs[0])
     assert started == [1000, 1013]            # 2nd search: 3 s after the 1st ended
@@ -195,7 +203,7 @@ def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
 
 def test_remote_search_in_the_profile_country(tmp_path, monkeypatch):
     """P335: the guest search ignores the remote filter, so a profile with Remote gets one more search
-    per keyword, "<keyword> remote" in its country, linkedin.remote_search_pages pages (the search matches
+    per keyword, "<keyword> remote" in its country, linkedin.search_pages pages (the search matches
     loosely); that search's job pages are loaded in fetch(), so
     the keep filter sees a "Madrid" job whose ad says "100% remoto" as remote."""
     def answer(kw):
@@ -210,8 +218,8 @@ def test_remote_search_in_the_profile_country(tmp_path, monkeypatch):
     src._fetch_description = lambda url, selector=None: loaded.append(url) or "Trabajo 100% remoto desde España."
     recs = src.fetch(PROFILE)
     assert [(c["search_term"], c["location"], c["distance"], c["hours_old"], c["results_wanted"]) for c in calls] == [
-        ("Product Ops", "Barcelona, Spain", 25, 24, 200), ("Product Ops remote", "Spain", None, 24, 50),
-        ("Agile Coach", "Barcelona, Spain", 25, 24, 200), ("Agile Coach remote", "Spain", None, 24, 50)]
+        ("Product Ops", "Barcelona, Spain", 25, 24, 50), ("Product Ops remote", "Spain", None, 24, 50),
+        ("Agile Coach", "Barcelona, Spain", 25, 24, 50), ("Agile Coach remote", "Spain", None, 24, 50)]
     assert loaded == ["https://www.linkedin.com/jobs/view/77/"]     # only the remote search's job, once
     src._defer_details = True                                        # run()'s first pass: no job pages
     job = src.normalize(next(r for r in recs if r["id"] == "li-77"))
@@ -221,3 +229,41 @@ def test_remote_search_in_the_profile_country(tmp_path, monkeypatch):
     calls.clear()
     make(tmp_path / "city").fetch(CITY_ONLY)
     assert [c["location"] for c in calls] == ["Barcelona, Spain", "Barcelona, Spain"]   # no Remote: no remote search
+
+
+def test_jobspy_waits_between_search_pages_as_rate_limits_says(tmp_path, monkeypatch):
+    """P340: JobSpy waits delay + up to band_delay seconds between search pages (3-7 s); the plugin sets
+    them to rate_limits' seconds for linkedin.com."""
+    import jobspy.linkedin as jl
+
+    seen = []
+    fake_jobspy(monkeypatch, lambda kw: seen.append((jl.LinkedIn.delay, jl.LinkedIn.band_delay)) or pd.DataFrame())
+    monkeypatch.setattr(jl.LinkedIn, "delay", 3)
+    monkeypatch.setattr(jl.LinkedIn, "band_delay", 4)
+    LinkedInSource({"cache_dir": str(tmp_path), "rate_limits": {"linkedin.com": 1},
+                    "waits": {"pause_between_requests_seconds": 2}, "limits": {"max_pages_per_source": 20},
+                    "linkedin": {"days_back": 1, "search_pages": 5}}).fetch(CITY_ONLY)
+    assert seen == [(1, 0), (1, 0)]
+
+
+def test_job_page_comes_from_the_light_address(tmp_path, monkeypatch):
+    """P340: the description is read from LinkedIn's light job address (jobs-guest/jobs/api/jobPosting/<id>,
+    1/5 the size of /jobs/view/<id>/); the job's url stays /jobs/view/<id>/."""
+    import requests
+
+    asked = []
+
+    class Page:
+        status_code, headers = 200, {"Content-Type": "text/html; charset=utf-8"}
+        text = ('<html><section class="description"><div class="show-more-less-html__markup">'
+                + "Trabajo 100% remoto. " * 5 + '</div><button>Show more</button></section></html>')
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(requests, "get", lambda url, **k: asked.append(url) or Page())
+    job = make(tmp_path).normalize({"id": "li-77", "title": "Product Owner", "company": "C", "location": "Madrid"})
+    assert asked == ["https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/77"]
+    assert job["url"] == "https://www.linkedin.com/jobs/view/77/"
+    assert job["description"].startswith("Trabajo 100% remoto.")
+    assert "Show more" not in job["description"]

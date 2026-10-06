@@ -357,6 +357,11 @@ class BaseSource(ABC):
             print(f"  [{self._src_name()}] detail pages: {self._detail_loaded} loaded, "
                   f"{self._detail_reused} reused from earlier runs")
 
+    def _detail_page_url(self, url: str) -> str:
+        """The address a job's page is loaded from: the job's url, unless the site serves the same
+        page lighter elsewhere (the job keeps its url)."""
+        return url
+
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
         if self._details_paused:
             return None  # the site keeps answering 429: no more detail pages this run
@@ -364,9 +369,10 @@ class BaseSource(ABC):
             import requests
             from bs4 import BeautifulSoup
 
-            self.wait_for_site(url)
+            page_url = self._detail_page_url(url)
+            self.wait_for_site(page_url)
             headers = {"User-Agent": "scout-job-tool/1.0"}
-            resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
+            resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
             if resp.status_code == 429:
                 try:
                     wait = int(resp.headers.get("Retry-After", ""))
@@ -374,8 +380,8 @@ class BaseSource(ABC):
                     wait = self.retry_wait_seconds()
                 print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
                 time.sleep(wait)
-                self.wait_for_site(url)
-                resp = requests.get(url, headers=headers, timeout=self.timeout_scraper)
+                self.wait_for_site(page_url)
+                resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
                 if resp.status_code == 429:
                     self._throttled_in_a_row += 1
                     if self._throttled_in_a_row >= self.max_throttled():

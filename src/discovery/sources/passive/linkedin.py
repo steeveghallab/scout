@@ -4,16 +4,17 @@ One search per profile keyword and per profile city, with the smallest of Linked
 (0, 5, 10, 25, 50 miles) that covers the profile's `nearby_km`. When the profile's locations include
 `Remote`, one more search per keyword: "<keyword> remote" in the profile's country (the last part of
 its first city), because the guest search ignores `f_WT`, `sortBy`, quotes and AND, and the visitor
-page has no Remote filter. It matches loosely (200 jobs a day in Spain for one keyword, remote ones
-spread over every page), so it reads `linkedin.remote_search_pages` pages only.
-The job pages of that search are loaded in `fetch()` and saved in `raw_data["detail"]`: the keep
-filter needs the ad to see that a job listed in another city is remote.
-JobSpy reads every page (10 jobs each) until LinkedIn has no more, up to
-`limits.max_pages_per_source` pages for a city search. A search that returns all its pages' jobs (city or
-remote) marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
-Remote comes from `work_mode()` on the description.
+page has no Remote filter. The job pages of that search are loaded in `fetch()` and saved in
+`raw_data["detail"]`: the keep filter needs the ad to see that a job listed in another city is remote.
+The guest search matches loosely (200 jobs a day in Spain for one keyword, remote ones spread over
+every page) and each job's page is loaded, so every search reads `linkedin.search_pages` pages
+(10 jobs each) only, or fewer when LinkedIn has no more. A search that returns all its pages' jobs
+marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
+Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
+(`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
 Each search and each job page waits for LinkedIn as `rate_limits` says (wait_for_site), counted from
-the end of the previous search; within a search JobSpy waits 3–7 s between pages on its own.
+the end of the previous search; within a search JobSpy waits as long between pages (its `delay`,
+`band_delay` set by the plugin).
 JobSpy only logs an error (429, block) and returns what it has: the plugin catches the log line,
 prints it and stops, and the fetch is neither cached nor marked complete.
 """
@@ -38,6 +39,8 @@ _RADIUS_MILES = (0, 5, 10, 25, 50)   # the radius choices of LinkedIn's search p
 _KM_PER_MILE = 1.609344
 _JOBSPY_LOGGER = "JobSpy:LinkedIn"
 _SEARCH_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"   # JobSpy's search
+_JOB_PAGE = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{}"   # the job's description only
+_DESCRIPTION = "div.show-more-less-html__markup"
 
 
 class _Errors(logging.Handler):
@@ -59,6 +62,10 @@ class LinkedInSource(BaseSource):
             return cached
 
         from jobspy import scrape_jobs
+        from jobspy.linkedin import LinkedIn
+
+        # JobSpy waits delay + up to band_delay seconds between search pages: the site's wait instead
+        LinkedIn.delay, LinkedIn.band_delay = self.site_wait_seconds(_SEARCH_URL), 0
 
         keywords = profile.get("keywords") or []
         if not keywords:
@@ -72,11 +79,12 @@ class LinkedInSource(BaseSource):
         radius = _radius(profile.get("nearby_km") or DEFAULT_NEARBY_KM)
         country = cities[0].rsplit(",", 1)[-1].strip()
         settings = self.config.get("linkedin") or {}
-        searches = []   # (search term, place, radius, pages); no radius: the remote search in the country
+        pages = settings["search_pages"]
+        searches = []   # (search term, place, radius); no radius: the remote search in the country
         for keyword in keywords:
-            searches += [(keyword, city, radius, self.max_pages) for city in cities]
+            searches += [(keyword, city, radius) for city in cities]
             if wants_remote(profile):
-                searches.append((f"{keyword} remote", country, None, settings["remote_search_pages"]))
+                searches.append((f"{keyword} remote", country, None))
         hours = settings["days_back"] * 24
 
         errors = _Errors()
@@ -84,7 +92,7 @@ class LinkedInSource(BaseSource):
         logger.addHandler(errors)
         raw_list, seen = [], set()
         try:
-            for keyword, place, distance, pages in searches:
+            for keyword, place, distance in searches:
                 self.wait_for_site(_SEARCH_URL)
                 try:
                     df = scrape_jobs(
@@ -119,7 +127,7 @@ class LinkedInSource(BaseSource):
                     return raw_list
                 if distance is None:   # the remote search: its jobs can be listed anywhere in the country
                     for rec in new:
-                        rec["detail"] = {"description": self._fetch_description(_job_url(rec))}
+                        rec["detail"] = {"description": self._fetch_description(_job_url(rec), _DESCRIPTION)}
                 raw_list += new
         finally:
             logger.removeHandler(errors)
@@ -133,12 +141,16 @@ class LinkedInSource(BaseSource):
         page wait from now."""
         self._last_request[self._site(_SEARCH_URL)] = time.monotonic()
 
+    def _detail_page_url(self, url: str) -> str:
+        """The light job address of a /jobs/view/<id>/ url."""
+        return _JOB_PAGE.format(url.rstrip("/").rsplit("/", 1)[-1])
+
     def normalize(self, raw: dict) -> dict:
         job_id = str(raw.get("id") or "").removeprefix("li-")
         title = raw.get("title") or ""
         location = raw.get("location") or ""
         url = _job_url(raw)
-        description = (raw.get("detail") or {}).get("description") or self._fetch_description(url)
+        description = (raw.get("detail") or {}).get("description") or self._fetch_description(url, _DESCRIPTION)
         mode = work_mode(title, description or "")
         if mode == "hybrid" and location:
             location += " (hybrid)"
