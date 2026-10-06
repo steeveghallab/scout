@@ -66,6 +66,29 @@ def test_jobspy_reads_every_page_up_to_the_page_limit(tmp_path, monkeypatch):
     assert src.fetch_completed
 
 
+def test_says_when_a_search_stops_at_the_page_limit(tmp_path, monkeypatch, capsys):
+    """P327: JobSpy returning as many jobs as results_wanted means the search stopped at its pages
+    (city search: limits.max_pages_per_source; remote search: linkedin.remote_search_pages)."""
+    fake_jobspy(monkeypatch, lambda kw: page(0, kw["results_wanted"]))
+    src = make(tmp_path / "full", max_pages=2)
+    src.fetch({**CITY_ONLY, "keywords": ["a"]})
+    assert src.page_limit_reached
+    assert "page limit" in capsys.readouterr().out
+
+    fake_jobspy(monkeypatch, lambda kw: page(0, 50) if kw["search_term"].endswith(" remote") else page(0, 3))
+    src = make(tmp_path / "remote", max_pages=2)
+    src._fetch_description = lambda url, selector=None: ""
+    src.fetch({**PROFILE, "keywords": ["a"]})
+    assert src.page_limit_reached                                    # remote search: 5 pages of 10
+
+    fake_jobspy(monkeypatch, lambda kw: page(0, kw["results_wanted"] - 1))
+    src = make(tmp_path / "short", max_pages=2)
+    src._fetch_description = lambda url, selector=None: ""
+    src.fetch({**PROFILE, "keywords": ["a"]})
+    assert not src.page_limit_reached
+    assert src.fetch_completed
+
+
 def test_jobspy_reads_the_date_and_every_location_of_a_real_page(tmp_path, monkeypatch):
     """A saved LinkedIn search page (last 24 hours: every date is marked `listdate--new`; one job is
     listed as "Greater Barcelona Metropolitan Area"), read by the installed JobSpy."""

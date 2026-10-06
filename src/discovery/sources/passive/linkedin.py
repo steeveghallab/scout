@@ -9,7 +9,8 @@ spread over every page), so it reads `linkedin.remote_search_pages` pages only.
 The job pages of that search are loaded in `fetch()` and saved in `raw_data["detail"]`: the keep
 filter needs the ad to see that a job listed in another city is remote.
 JobSpy reads every page (10 jobs each) until LinkedIn has no more, up to
-`limits.max_pages_per_source` pages for a city search. Jobs of the last `linkedin.days_back` days (P334).
+`limits.max_pages_per_source` pages for a city search. A search that returns all its pages' jobs (city or
+remote) marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
 Remote comes from `work_mode()` on the description.
 Each search and each job page waits for LinkedIn as `rate_limits` says (wait_for_site), counted from
 the end of the previous search; within a search JobSpy waits 3–7 s between pages on its own.
@@ -102,6 +103,8 @@ class LinkedInSource(BaseSource):
                           f"{len(raw_list)} jobs kept, fetch not complete")
                     return raw_list
                 self._search_ended()
+                if len(df) >= pages * _PAGE_SIZE and not self.page_limit_reached:
+                    self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
                 new = []
                 for r in df.to_dict("records"):
                     rec = _sanitize(r)

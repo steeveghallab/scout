@@ -626,7 +626,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 |---|---|---|---|---|
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
 |  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
-| S5.1 | P327 | linkedin: Does not say when it stops at the page limit |  | S5, P333 |
+| S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
