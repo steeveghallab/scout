@@ -12,11 +12,13 @@ import discovery.sources.passive.linkedin as li  # noqa: E402
 from discovery.sources.passive.linkedin import LinkedInSource  # noqa: E402
 
 PROFILE = {"keywords": ["Product Ops", "Agile Coach"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
+CITY_ONLY = {**PROFILE, "locations": ["Barcelona, Spain"]}
 
 
 def make(tmp_path, max_pages=20):
     return LinkedInSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                           "limits": {"max_pages_per_source": max_pages}, "linkedin": {"days_back": 1}})
+                           "limits": {"max_pages_per_source": max_pages},
+                           "linkedin": {"days_back": 1, "remote_search_pages": 5}})
 
 
 def page(start, n=10):
@@ -38,7 +40,7 @@ def fake_jobspy(monkeypatch, answer):
 
 def test_one_search_per_keyword_and_city(tmp_path, monkeypatch):
     calls = fake_jobspy(monkeypatch, lambda kw: pd.DataFrame())
-    make(tmp_path).fetch(PROFILE)
+    make(tmp_path).fetch(CITY_ONLY)
     assert [(c["search_term"], c["location"]) for c in calls] == [("Product Ops", "Barcelona, Spain"),
                                                                     ("Agile Coach", "Barcelona, Spain")]
     for c in calls:
@@ -51,14 +53,14 @@ def test_one_search_per_keyword_and_city(tmp_path, monkeypatch):
 def test_radius_is_one_of_linkedins_choices(tmp_path, monkeypatch):
     calls = fake_jobspy(monkeypatch, lambda kw: pd.DataFrame())
     for km in (5, 30, 100):
-        make(tmp_path).fetch({**PROFILE, "keywords": ["a"], "nearby_km": km})
+        make(tmp_path).fetch({**CITY_ONLY, "keywords": ["a"], "nearby_km": km})
     assert [c["distance"] for c in calls] == [5, 25, 50]
 
 
 def test_jobspy_reads_every_page_up_to_the_page_limit(tmp_path, monkeypatch):
     calls = fake_jobspy(monkeypatch, lambda kw: page(0))
     src = make(tmp_path, max_pages=7)
-    recs = src.fetch({**PROFILE, "keywords": ["a"]})
+    recs = src.fetch({**CITY_ONLY, "keywords": ["a"]})
     assert [(c["results_wanted"], c.get("offset")) for c in calls] == [(70, None)]   # 7 pages of 10, JobSpy pages
     assert len(recs) == 10
     assert src.fetch_completed
@@ -166,3 +168,33 @@ def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
     assert seen == ["2026-10-05T00:00:00"]
     assert job["date_posted"] == "2026-10-05"
     assert not hasattr(li, "_iso_day")
+
+
+def test_remote_search_in_the_profile_country(tmp_path, monkeypatch):
+    """P335: the guest search ignores the remote filter, so a profile with Remote gets one more search
+    per keyword, "<keyword> remote" in its country, linkedin.remote_search_pages pages (the search matches
+    loosely); that search's job pages are loaded in fetch(), so
+    the keep filter sees a "Madrid" job whose ad says "100% remoto" as remote."""
+    def answer(kw):
+        if kw["search_term"].endswith(" remote"):
+            return pd.DataFrame([{"id": "li-77", "title": "Product Owner", "company": "C",
+                                  "location": "Madrid, Community of Madrid, Spain"}])
+        return page(0, 1)
+
+    calls = fake_jobspy(monkeypatch, answer)
+    src = make(tmp_path)
+    loaded = []
+    src._fetch_description = lambda url, selector=None: loaded.append(url) or "Trabajo 100% remoto desde España."
+    recs = src.fetch(PROFILE)
+    assert [(c["search_term"], c["location"], c["distance"], c["hours_old"], c["results_wanted"]) for c in calls] == [
+        ("Product Ops", "Barcelona, Spain", 25, 24, 200), ("Product Ops remote", "Spain", None, 24, 50),
+        ("Agile Coach", "Barcelona, Spain", 25, 24, 200), ("Agile Coach remote", "Spain", None, 24, 50)]
+    assert loaded == ["https://www.linkedin.com/jobs/view/77/"]     # only the remote search's job, once
+    src._defer_details = True                                        # run()'s first pass: no job pages
+    job = src.normalize(next(r for r in recs if r["id"] == "li-77"))
+    assert job["remote"] is True
+    assert src._matches_profile(job, PROFILE)
+
+    calls.clear()
+    make(tmp_path / "city").fetch(CITY_ONLY)
+    assert [c["location"] for c in calls] == ["Barcelona, Spain", "Barcelona, Spain"]   # no Remote: no remote search

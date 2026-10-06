@@ -574,7 +574,9 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 |  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
-|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found |  | P333, P169, S16 |
+|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
+|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335 |
+|  | P340 | linkedin: One keyword takes about 7 to 9 minutes |  |  |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
 |  | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
 |  | P190 | personio: Does not respect the site's rate limit |  | S8 |

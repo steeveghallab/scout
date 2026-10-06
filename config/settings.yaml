@@ -49,6 +49,7 @@ careerjet:
 
 linkedin:
   days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests
+  remote_search_pages: 5              # P335: "<keyword> remote" in the profile's country; matches loosely (~200 jobs/day/keyword), each job's page is loaded, more pages exceed limits.stop_source_after_seconds
 
 teamtailor:
   companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)
