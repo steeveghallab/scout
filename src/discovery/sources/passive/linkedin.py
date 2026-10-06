@@ -18,6 +18,7 @@ import time
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.places import DEFAULT_NEARBY_KM
 from discovery.work_mode import work_mode
 
@@ -135,7 +136,7 @@ class LinkedInSource(BaseSource):
             "salary_max": raw.get("max_amount"),
             "salary_currency": raw.get("currency") or None,
             "posting_language": self._detect_language(title),
-            "date_posted": _iso_day(raw.get("date_posted")),
+            "date_posted": date_value(raw.get("date_posted")),
             "date_found": date.today().isoformat(),
             "tags": [mode] if mode else [],
             "description": description,
@@ -163,8 +164,3 @@ def _sanitize(record: dict) -> dict:
             v = v.isoformat()
         out[k] = v
     return out
-
-
-def _iso_day(value) -> str | None:
-    """"2026-10-05" from the ISO text JobSpy's date became."""
-    return value[:10] if isinstance(value, str) and len(value) >= 10 else None

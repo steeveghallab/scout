@@ -154,3 +154,15 @@ def test_waits_between_searches_as_the_rate_limit_list_says(tmp_path, monkeypatc
     src.normalize(recs[0])
     assert started == [1000, 1013]            # 2nd search: 3 s after the 1st ended
     assert asked == [1026]                    # 1st job page: 3 s after the last search ended
+
+
+def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
+    """P170: date_posted is dates.date_value of JobSpy's date, not the plugin's own copy."""
+    seen = []
+    monkeypatch.setattr(li, "date_value", lambda v: seen.append(v) or "2026-10-05")
+    src = make(tmp_path)
+    src._fetch_description = lambda url, selector=None: ""
+    job = src.normalize({"id": "li-1", "title": "T", "date_posted": "2026-10-05T00:00:00"})
+    assert seen == ["2026-10-05T00:00:00"]
+    assert job["date_posted"] == "2026-10-05"
+    assert not hasattr(li, "_iso_day")
