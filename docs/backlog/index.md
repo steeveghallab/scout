@@ -676,7 +676,8 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
-| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  |  |
+| F7 | F7 | every plugin, `scripts/`: No list of sources |  |  |
+| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
 
 ## Phase 6 — improvements (at the end)
 
@@ -685,5 +686,22 @@ Works today with these limits; fixed after everything else.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
-|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335 |
+|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left |  |  |
+
+#### S18 subtasks — R12 time limit per search, one per plugin (1)
+
+Each plugin with several searches runs them through S18's helper. LinkedIn first; the others added once each plugin's searches are checked.
+
+<details>
+<summary><b>Time limit per search</b> (1)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S18.1 | P375 | linkedin: Its searches run under the 900 s source limit |  | S18 |
+
+</details>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
