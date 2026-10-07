@@ -774,3 +774,4 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |---|---|---|---|---|
 |  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
+|  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
