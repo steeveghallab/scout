@@ -13,6 +13,10 @@ Test live, Unit test. A change with no line gets one first.
 After any code change, `pytest tests/` (no network) has no failure other than one that names its
 open backlog item.
 
+Every test, unit or live, is as short as its case allows: the smallest limits that show the case
+(seconds, pages, keywords, data) and no waiting before or between runs. A test that cannot run now
+is reported as it is; it is waited for only when the user asks.
+
 1. **Unit test first.** Every change to a `.py` file of `src/` or `scripts/` comes with the line's pytest test,
    in the same commit; it fails before the change and passes after.
 2. **One source at a time.** Change one plugin, test it live, then the next.
