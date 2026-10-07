@@ -1,3 +1,4 @@
+import json
 import logging
 import sys
 from pathlib import Path
@@ -353,3 +354,45 @@ def test_job_page_comes_from_the_light_address(tmp_path, monkeypatch):
     assert job["url"] == "https://www.linkedin.com/jobs/view/77/"
     assert job["description"].startswith("Trabajo 100% remoto.")
     assert "Show more" not in job["description"]
+
+
+def test_each_search_keeps_its_jobs(tmp_path, monkeypatch):
+    """S19.1 (R10): the jobs of each search that ends are written to the partial file, so a fetch killed
+    during a later search keeps them."""
+    def answer(kw):
+        if kw["search_term"] == "Agile Coach":
+            raise SystemExit("killed")            # a killed process stops here: nothing after it runs
+        return page(0, 2)
+
+    fake_jobspy(monkeypatch, answer)
+    src = make(tmp_path)
+    src.partial_path = tmp_path / "linkedin.partial.json"
+    src._fetch_description = lambda url, selector=None: "The ad."
+    src._matches_profile = lambda job, profile: True
+    try:
+        src.run(CITY_ONLY)
+    except SystemExit:
+        pass
+    partial = json.loads(src.partial_path.read_text(encoding="utf-8"))
+    assert [j["external_id"] for j in partial["jobs"]] == ["0", "1"]
+    assert all(j["dedup_hash"] for j in partial["jobs"])
+    assert partial["running"] == "'Agile Coach' in Barcelona, Spain"
+
+
+def test_a_429_lists_the_search_and_the_ones_not_run(tmp_path, monkeypatch, capsys):
+    """S19.1 (R10): a 429 still stops LinkedIn (it blocks after a few requests); the search that got it is
+    listed with the error, each search after it as not run."""
+    def answer(kw):
+        logging.getLogger("JobSpy:LinkedIn").error("429 Response - Blocked by LinkedIn for too many requests")
+        return page(0, 3)
+
+    fake_jobspy(monkeypatch, answer)
+    src = make(tmp_path)
+    recs = src.fetch(PROFILE)
+    assert len(recs) == 3
+    assert [s["search"] for s in src.searches_not_fetched] == [
+        "'Product Ops' in Barcelona, Spain", "'Product Ops remote' in Spain",
+        "'Agile Coach' in Barcelona, Spain", "'Agile Coach remote' in Spain"]
+    assert src.searches_not_fetched[0]["reason"].startswith("error: 429")
+    assert all(s["reason"].startswith("not run") for s in src.searches_not_fetched[1:])
+    assert not src.fetch_completed

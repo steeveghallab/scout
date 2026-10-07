@@ -711,7 +711,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S19.1 | P376 | linkedin: A killed or crashed fetch loses every LinkedIn job |  | S19 |
+| S19.1 | P376 | linkedin: A killed or crashed fetch loses every LinkedIn job | Done | S19 |
 
 </details>
 
