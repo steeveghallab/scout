@@ -803,7 +803,7 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 |  | V1.5 | Search count: searches per profile and day, and their length, not known | Done |  |
 |  | V1.6 | Convex account: none | Done |  |
 |  | V1.7 | Vercel account: none | Done |  |
-|  | V1.8 | `config/secrets*.yaml`: no place for the Convex keys | Open | V1.6 |
+|  | V1.8 | `config/secrets*.yaml`: no place for the Convex keys | Done | V1.6 |
 
 ## Phase 1 — Data model
 
