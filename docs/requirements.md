@@ -159,3 +159,41 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 - Every external record keeps its full raw data in `raw_data`, never trimmed.
 
 ---
+
+## 6. Web version
+
+**Access**
+
+1. Scout has one URL. Each person logs in with their own login and sees only their own profile.
+2. One admin login sees every profile and switches between them.
+3. Only the admin adds a person and their profile. The admin can delete all data of one profile.
+4. API keys, emails and other people's data never reach the site or the browser.
+
+**Data**
+
+5. Convex is the only database. There is no `scout.db`, dump, restore or sync between laptops.
+6. Everything in `scout.db` is moved, with the same job count before and after.
+7. Sections 1–5 still apply.
+8. Companies (`data/raw_companies/`) stay on the laptop and are not on the site.
+
+**Site**
+
+9. It shows what the HTML viewer shows today.
+10. A person sets a job's stage on the site. It's saved at once, with the same stages as
+    `set_job_stage.py`.
+11. A person exports their own jobs to Excel.
+12. It works on a phone.
+13. A "last run" panel, admin only, shows each profile's last run and each source's result
+    (`OK` / `ERR` / `SUSPECT`).
+
+**Fetch**
+
+14. Vercel runs each profile's fetch once a day, with no laptop.
+
+**Cost**
+
+15. Free plans only. No payment method is added to Convex or Vercel. When a limit gets close, Scout
+    stops and says so.
+16. Keys are kept in the Convex and Vercel settings, never in git.
+
+---

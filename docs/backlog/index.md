@@ -775,3 +775,65 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
+
+<!-- backlog-vercel -->
+# Backlog — web version (Convex database, Vercel site and fetch)
+
+Same fields as backlog `backlog`; **Files** = the files changed or created; **Requirement** names
+its `§6.<n>` of `docs/requirements.md`. Status `To define` = the phase line is not yet split into
+items; its session writes them as `V<n>.<m>` under it. Build one item: `/build-item <ID>`.
+Order: the position of the line in this file, phase 0 first.
+
+## Phase 0 — Setup
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V1 | Setup: no account, backlog, requirements or skill for the web version; daily searches per profile not counted | To define |  |
+
+## Phase 1 — Data model
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V2 | Data model: tables only in `src/db.py` (SQLite); no person or login | To define | V1 |
+
+## Phase 2 — History migration
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V3 | History migration: history only in `data/scout.db` | To define | V2 |
+
+## Phase 3 — Laptop writes to Convex
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V4 | `scripts/daily.py`: writes to `data/scout.db`, dumps and commits it; laptops synced through git | To define | V3 |
+
+## Phase 4 — Site, read
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | To define | V3 |
+
+## Phase 5 — Site, actions
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V6 | Site, actions: stage set with `set_job_stage.py`, Excel export with `export_jobs_xlsx.py`, run result only in the terminal | To define | V4, V5 |
+
+## Phase 6 — Fetch on Vercel
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V7 | Fetch on Vercel: the fetch runs on the laptop | To define | V1, V4 |
+
+## Phase 7 — Cleanup
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V8 | Cleanup: old scripts and files still there | To define | V6, V7 |
+
+## Phase 8 — Sign-up form
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
