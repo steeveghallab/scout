@@ -134,3 +134,19 @@ def test_nearby_km_place_data_refresh(tmp_path, monkeypatch):
     os.utime(db, (old, old))
     places.update_places(refresh_days=30, timeout=5)                 # older than 30 days: tried, kept
     assert len(calls) == 2 and db.exists()
+
+
+EN_COUNTRIES = {"remote_countries": {"en": ["Belgium", "Luxembourg", "Saudi Arabia", "United Arab Emirates", "Qatar"]}}
+
+
+@pytest.mark.parametrize("languages, location, expected", [
+    (["en", "es"], "Riyadh, Saudi Arabia", True),             # a country of remote_countries.en
+    (["en", "es"], "Belgium", True),
+    (["en", "es"], "Remote – US only", False),                # other countries: still dropped
+    (["es"], "Riyadh, Saudi Arabia", False),                  # the profile does not read English
+])
+def test_remote_countries_of_the_profile_languages(languages, location, expected):
+    """P339: a remote job naming a country of `remote_countries` for one of the profile's languages is kept."""
+    from discovery.sources.passive.tecnoempleo import TecnoempleoSource
+    job = {"remote": True, "title": "Product Ops", "location": location}
+    assert TecnoempleoSource(EN_COUNTRIES)._matches_profile(job, {**SG, "languages": languages}) is expected

@@ -717,5 +717,5 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P339 | linkedin: Remote jobs listed in other countries are never searched |  | P335, S18.1 |
+|  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |

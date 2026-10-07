@@ -3,12 +3,14 @@
 One search per profile keyword and per profile city, with the smallest of LinkedIn's radius choices
 (0, 5, 10, 25, 50 miles) that covers the profile's `nearby_km`. When the profile's locations include
 `Remote`, one more search per keyword: "<keyword> remote" in the profile's country (the last part of
-its first city), because the guest search ignores `f_WT`, `sortBy`, quotes and AND, and the visitor
-page has no Remote filter. The job pages of that search are loaded in `fetch()` and saved in
-`raw_data["detail"]`: the keep filter needs the ad to see that a job listed in another city is remote.
+its first city), then in each of the profile's `remote_countries` (places.py), because the guest search
+ignores `f_WT`, `sortBy`, quotes and AND, and the visitor page has no Remote filter. Every city search
+runs first, then the remote searches, country by country. The job pages of a remote search are loaded
+in `fetch()` and saved in `raw_data["detail"]`: the keep filter needs the ad to see that a job listed
+in another city is remote.
 The guest search matches loosely (200 jobs a day in Spain for one keyword, remote ones spread over
-every page) and each job's page is loaded, so every search reads `linkedin.search_pages` pages
-(10 jobs each) only, or fewer when LinkedIn has no more. A search that returns all its pages' jobs
+every page), so a city search reads `linkedin.search_pages` pages (10 jobs each) only and a remote
+search, whose job pages are all loaded, `linkedin.remote_search_pages`, or fewer when LinkedIn has no more. A search that returns all its pages' jobs
 marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
 Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
 (`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
@@ -30,7 +32,7 @@ from datetime import date
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
-from discovery.places import DEFAULT_NEARBY_KM
+from discovery.places import DEFAULT_NEARBY_KM, remote_countries
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "linkedin"
@@ -91,17 +93,18 @@ class LinkedInSource(BaseSource):
         radius = _radius(profile.get("nearby_km") or DEFAULT_NEARBY_KM)
         country = cities[0].rsplit(",", 1)[-1].strip()
         settings = self.config.get("linkedin") or {}
-        pages = settings["search_pages"]
-        searches = []   # (search term, place, radius); no radius: the remote search in the country
-        for keyword in keywords:
-            searches += [(keyword, city, radius) for city in cities]
-            if wants_remote(profile):
-                searches.append((f"{keyword} remote", country, None))
+        city_pages, remote_pages = settings["search_pages"], settings["remote_search_pages"]
+        # (search term, place, radius); no radius: a remote search in a country
+        searches = [(keyword, city, radius) for city in cities for keyword in keywords]
+        if wants_remote(profile):
+            searches += [(f"{keyword} remote", place, None)
+                         for place in [country, *remote_countries(profile, self.config)] for keyword in keywords]
         hours = settings["days_back"] * 24
 
         def search(keyword, place, distance):
             """One search: (its new jobs, the error that stops the fetch, else None)."""
             self.wait_for_site(_SEARCH_URL)
+            pages = remote_pages if distance is None else city_pages
             try:
                 df = scrape_jobs(
                     site_name=["linkedin"],
@@ -130,7 +133,7 @@ class LinkedInSource(BaseSource):
                 print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — {errors.lines[0]}; "
                       f"{len(raw_list) + len(new)} jobs kept, fetch not complete")
                 return list(new.values()), errors.lines[0]
-            if distance is None:   # the remote search: its jobs can be listed anywhere in the country
+            if distance is None:   # a remote search: its jobs can be listed anywhere in the country
                 for rec in new.values():
                     rec["detail"] = {"description": self._fetch_description(_job_url(rec), _DESCRIPTION)}
             return list(new.values()), None

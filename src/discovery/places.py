@@ -10,8 +10,9 @@ guesses. A job's place shared by several places is the one closest to the profil
 place that is a country, a region or an unknown name ("Greater Munich Metropolitan Area") is not found.
 
 The profile's country is its first city's. A remote job is open to it when its location or title names
-that country, a region containing it (`_REGIONS`) or the whole world; it is limited to other countries
-when it names only others ("Remote – US only"); a city, or nothing, says nothing.
+that country, a region containing it (`_REGIONS`), one of the profile's `remote_countries` or the whole
+world; it is limited to other countries when it names only others ("Remote – US only"); a city, or
+nothing, says nothing.
 """
 
 import io
@@ -272,6 +273,13 @@ def residence(profile: dict | None) -> str:
     return f"lives in {city}; remote jobs kept when open to {', '.join(reach)} or worldwide"
 
 
+def remote_countries(profile: dict | None, settings: dict) -> list[str]:
+    """The other countries whose remote jobs the profile takes: settings.yaml `remote_countries` of each
+    of the profile's languages."""
+    listed = settings.get("remote_countries") or {}
+    return [c for lang in (profile or {}).get("languages") or [] for c in listed.get(lang) or []]
+
+
 def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     """Countries a location or title names ("Remote: CA, US" → {"CA", "US"}); None when it names the
     whole world. Each part is read whole: "Sales Manager Germany" names nothing. A two-letter code next
@@ -302,10 +310,10 @@ def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     return named if other_name else named | codes
 
 
-def remote_open_to(job: dict, profile: dict | None) -> bool | None:
-    """For a remote job: True when its location or title names the profile's country, a region containing
-    it or the whole world, or its place is within reach of the profile's cities; False when it names only
-    other countries or regions ("Remote – US only");
+def remote_open_to(job: dict, profile: dict | None, also: list[str] = ()) -> bool | None:
+    """For a remote job: True when its location or title names the profile's country, one of the countries
+    `also` (remote_countries), a region containing one of them or the whole world, or its place is within
+    reach of the profile's cities; False when it names only other countries or regions ("Remote – US only");
     None when it names no country (a city, nothing) or the profile has no city."""
     country = profile_country(profile)
     if not country:
@@ -320,7 +328,7 @@ def remote_open_to(job: dict, profile: dict | None) -> bool | None:
         named |= found
     if not named:
         return None
-    return country in named
+    return bool(named & ({country} | _named(list(also))[0]))
 
 
 def _km(a: tuple[float, float], b: tuple[float, float]) -> float:

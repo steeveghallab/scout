@@ -34,6 +34,11 @@ reuse_saved:
   company_lists_days: 7               # A saved company list is reused for this long
   places_days: 30                     # The GeoNames world place data (cache/places/) is downloaded again after this long
 
+# ── REMOTE JOBS IN OTHER COUNTRIES ──────────────────────────────────────────
+
+remote_countries:                     # Language: other countries whose remote jobs a profile reading it takes (kept by every source, searched by linkedin)
+  en: [Belgium, Luxembourg, Saudi Arabia, United Arab Emirates, Qatar]
+
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:
@@ -50,7 +55,8 @@ careerjet:
 
 linkedin:
   days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests
-  search_pages: 5                     # pages (10 jobs) per search, city and remote; matches loosely (~200 jobs/day/keyword), each job's page is loaded, more pages exceed limits.stop_source_after_seconds
+  search_pages: 5                     # pages (10 jobs) per city search; matches loosely (~200 jobs/day/keyword), more pages exceed limits.stop_source_after_seconds
+  remote_search_pages: 1              # pages (10 jobs) per remote search (profile's country and remote_countries); each job's page is loaded, LinkedIn answers 429 after about 100 requests
 
 teamtailor:
   companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)

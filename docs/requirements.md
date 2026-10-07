@@ -28,6 +28,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
   guessed. Only a profile with no city (remote only) states its country.
 - **Regions** containing that country (Spain → EU, Europe, EMEA, Schengen) come from one general
   table in the code, the same for every profile.
+- **Other countries** whose remote jobs a profile takes come from its languages: `remote_countries`
+  in `config/settings.yaml`, the same for every profile.
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
   freelance, internship), job title, seniority, hybrid or on-site work (no profile setting to
   refuse them).
@@ -44,7 +46,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, the profile's locations do not include `Remote` | Dropped |
 | On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities | Kept |
 | On-site or hybrid farther away | Dropped |
-| Remote, open to the profile's country or a region containing it ("EU only", "EMEA") | Kept |
+| Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
 | Remote, restriction unknown | Kept |
 | Posting language in the profile's languages | Kept |
