@@ -799,7 +799,7 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 |  | V1.1 | Requirements §6 and backlog: none for the web version | Done |  |
 |  | V1.2 | `CLAUDE.md`: names neither §6 nor the backlog `backlog-vercel` | Not needed: the rows for `docs/requirements.md` and `docs/backlog/` already lead to §6 and `backlog-vercel`; `/build-item` reads them | V1.1 |
 |  | V1.3 | `build-item` skill: no skill reads a `V` line | Done | V1.1 |
-|  | V1.4 | `make_backlog_html.py`: shows `/fix-item` on the `V` cards | Open | V1.3 |
+|  | V1.4 | `make_backlog_html.py`: shows `/fix-item` on the `V` cards | Done | V1.3 |
 |  | V1.5 | Search count: searches per profile and day, and their length, not known | Open |  |
 |  | V1.6 | Convex account: none | Open |  |
 |  | V1.7 | Vercel account: none | Open |  |

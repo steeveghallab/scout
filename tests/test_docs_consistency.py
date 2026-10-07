@@ -226,6 +226,22 @@ def test_build_item_reads_vercel_backlog():
     assert "make_backlog_html.py backlog-vercel" in skill, "the skill does not rebuild backlog-vercel's page"
 
 
+def test_viewer_command_per_backlog(tmp_path):
+    """Each card of backlog backlog-vercel's page copies `/build-item <ID>`; the other backlogs' cards
+    copy `/fix-item <ID>`."""
+    docs, scripts = tmp_path / "docs", tmp_path / "scripts"
+    scripts.mkdir()
+    shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
+    (scripts / "make_backlog_html.py").write_text(
+        (ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    for name in _sections():
+        subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), name], check=True, capture_output=True)
+        rows = json.loads(re.search(r"const ROWS=(.*);\n", (docs / f"{name}.html").read_text(encoding="utf-8")).group(1))
+        skill = "/build-item " if name == "backlog-vercel" else "/fix-item "
+        for r in (r for row in rows for r in [row, *row["subs"]]):
+            assert r["cmd"] == skill + r["id"], f"{name}.html: {r['id']} copies {r['cmd']}"
+
+
 def test_live_test_profile():
     """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
     assert "Profile `SG_test` for every live test" in (

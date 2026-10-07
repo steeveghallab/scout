@@ -4,6 +4,7 @@ the section of index.md after the line `<!-- <name> -->`, each item's row read f
 The # shown is the position of the line in index.md, counted here: no order number is written down.
 A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask
 (`S4.A1`, inside a <details> group of index.md) shown under its parent line.
+Each card copies `/build-item <ID>` on backlog backlog-vercel's page, `/fix-item <ID>` on the others.
 
 Usage:
     python scripts/make_backlog_html.py [name]   # then open docs/<name>.html in a browser
@@ -18,6 +19,7 @@ DOCS = Path(__file__).parent.parent / "docs"
 SPLIT = DOCS / "backlog"
 NAME = sys.argv[1] if len(sys.argv) > 1 else "backlog"
 TITLE = "Scout — " + NAME
+SKILL = "/build-item " if NAME == "backlog-vercel" else "/fix-item "
 SECTION, inside = [], False
 for line in (SPLIT / "index.md").read_text(encoding="utf-8").splitlines():
     mark = re.fullmatch(r"<!-- (\S+) -->", line)
@@ -54,7 +56,7 @@ for line in SECTION:
         rank += 1
     n = cells[0] or str(rank)
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
-            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": "/fix-item " + iid,
+            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": SKILL + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "state": state or "Open", "subs": []}
     parent = re.match(r"(S\d+)\.", n)
     if parent:
