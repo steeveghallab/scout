@@ -41,6 +41,6 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
-   commit message: the same facts, no history; commit only when the user asks, then
-   `git switch main` and `git merge --ff-only $ARGUMENTS`.
+   commit message: the same facts, no history. The user's OK means: commit the files by name,
+   `git switch main`, `git merge --ff-only $ARGUMENTS`, `git push`.
 9. End the report, and each message after it, with: next: `/clear`.

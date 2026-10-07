@@ -1,0 +1,61 @@
+---
+name: build-item
+description: Build one new feature or improvement from backlog backlog-vercel (docs/backlog/), by its Issue ID (e.g. V1.3, V5).
+disable-model-invocation: true
+---
+
+Build backlog item $ARGUMENTS. Only this item: do not build anything else, even if you see it.
+
+## Read only this
+
+1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
+   the ID). It is below `<!-- backlog-vercel -->`; if not, stop and tell the user to use `/fix-item`.
+   For a subtask `V<n>.<m>` also its phase line `V<n>` (same grep) and the group lines above the
+   subtask's table in `docs/backlog/index.md`.
+2. The item's line: `docs/backlog/$ARGUMENTS.md`.
+3. The index line of each item in its **Depends on** cell (same grep, one per ID).
+4. The file(s) the line names, completely (those that exist).
+5. The item(s) of section 6 of `docs/requirements.md` its Requirement cell names; R1–R13 only when it
+   names them.
+6. `docs/architecture.md`, only when **Files** names a file of `src/` or `scripts/`.
+7. `.claude/rules/testing.md`.
+
+## Steps
+
+1. If a line in **Depends on** is not `Done`, stop and tell the user.
+2. If **Status**, or a cell needed to work (**Files**, **Proposed fix**, **Test live**, **Unit test**),
+   says `To define`: stop, name the cells and propose their content. After the user's yes, write it
+   in `docs/backlog/$ARGUMENTS.md` and its index line, then continue.
+3. Present in plain words, then wait for the user's yes:
+   - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
+     **Test live**, **Unit test**: the line's cells, explained.
+   - **Side effects:** anything else that changes or can break.
+   - **What it stops doing.**
+   - **Cost:** each free-plan limit the change uses (Convex, Vercel), read now from the official
+     limits page.
+4. If the line turns out too big or wrong: stop, say why, and propose its split as new `V<n>.<m>`
+   lines. Never grow the item.
+5. If **Files** is `— (done by the user)`: no code. Read the official docs now (current year), then
+   give the user numbered steps, one action each; wait for each step; then check **Expected
+   behavior** with the user. Never create an account, add a payment method, or use a key or quota
+   for the user. Go to step 10.
+6. From `main`: `git switch -c $ARGUMENTS`. Write the test first:
+   - A `.py` file of `src/` or `scripts/`: as `testing.md` says.
+   - A TypeScript file (Convex, site): the test the line names. When `testing.md` has no rule for
+     it: stop, ask the user how to test it, and propose that rule as a new backlog line (not in this
+     item).
+7. If the line names a live test, run it, only on profile `SG_test` and a Convex deployment that is
+   not production, and keep the result: this is "before".
+8. Make the change. A new key goes in `config/secrets.yaml` and its empty field in
+   `config/secrets.example.yaml`; Convex and Vercel keys in their own settings; never committed.
+9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
+   **Expected behavior**; then check production got no test write.
+   When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
+   Not proven = not done: leave the item open.
+10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)
+    and **Status** to `Done`; in its index line, **Status** to `Done`; run
+    `python scripts/make_backlog_html.py backlog-vercel`.
+11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
+    explained in one sentence. Propose the commit message, starting with the ID. The user's OK
+    means: commit the files by name, `git switch main`, `git merge --ff-only $ARGUMENTS`, `git push`.
+12. End the report, and each message after it, with: next: `/clear`.

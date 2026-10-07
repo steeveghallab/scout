@@ -202,6 +202,30 @@ def test_fix_item_reads_all_backlogs():
                 raise AssertionError(f"{doc.relative_to(ROOT)}:{n} rebuilds only docs/backlog.html: {line}")
 
 
+def test_build_item_reads_vercel_backlog():
+    """/build-item finds, for every item of backlog backlog-vercel, its index line (below
+    `<!-- backlog-vercel -->`) and its item file, and rebuilds that backlog's page."""
+    skill = (ROOT / ".claude" / "skills" / "build-item" / "SKILL.md").read_text(encoding="utf-8")
+    greps = re.findall(r"`(grep [^`]*)`", skill)
+    index = next((g for g in greps if "$ARGUMENTS" in g and g.startswith("grep -n")
+                  and g.endswith("docs/backlog/index.md")), None)
+    assert index, "no grep -n of docs/backlog/index.md with $ARGUMENTS in the skill"
+    assert "`docs/backlog/$ARGUMENTS.md`" in skill, "the skill does not read the item file"
+    lines = (ROOT / "docs" / "backlog" / "index.md").read_text(encoding="utf-8").splitlines()
+    marks = [n for n, line in enumerate(lines, 1) if re.fullmatch(r"<!-- \S+ -->", line)]
+    start = lines.index("<!-- backlog-vercel -->") + 1
+    end = next((n for n in marks if n > start), len(lines) + 1)
+    ids = [cells[1] for cells in map(_index_cells, _sections()["backlog-vercel"]) if cells]
+    assert ids, "no lines in backlog backlog-vercel"
+    for issue in ids:
+        found = re.search(rf"^docs/backlog/index\.md:(\d+):\|[^|]*\| {re.escape(issue)} \|",
+                          _grep(index.replace("$ARGUMENTS", issue)), re.M)
+        assert found, f"/build-item {issue} does not find its index line"
+        assert start < int(found.group(1)) < end, f"/build-item {issue} finds a line outside backlog-vercel"
+        assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
+    assert "make_backlog_html.py backlog-vercel" in skill, "the skill does not rebuild backlog-vercel's page"
+
+
 def test_live_test_profile():
     """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
     assert "Profile `SG_test` for every live test" in (
