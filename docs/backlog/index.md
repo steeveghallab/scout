@@ -687,7 +687,7 @@ Works today with these limits; fixed after everything else.
 |---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Done |  |
-|  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all |  | S18, P375 |
+|  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
 
 #### S18 subtasks — R12 time limit per search, one per plugin (1)
 
@@ -699,6 +699,19 @@ Each plugin with several searches runs them through S18's helper. LinkedIn first
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
+
+</details>
+
+#### S19 subtasks — R10 jobs of ended searches kept, one per plugin (1)
+
+Each plugin that runs its searches through S18's helper passes the jobs of each search, so a killed or crashed fetch keeps them. LinkedIn first; the others added with their S18 subtask.
+
+<details>
+<summary><b>Jobs of ended searches kept</b> (1)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S19.1 | P376 | linkedin: A killed or crashed fetch loses every LinkedIn job |  | S19 |
 
 </details>
 

@@ -10,7 +10,9 @@ Playwright can launch Chromium; if it can't, they are listed as skipped (no brow
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A process still running after limits.stop_source_after_seconds is killed with its whole
 process tree (browser included). Only this main process writes today's file, the run-status file
-and the database.
+and the database. A source killed, crashed or ended in error keeps the jobs of its ended searches (its
+partial file, base.py run_search) and is reported PARTIAL; each search not fetched is printed at the
+end of the run.
 
 Usage:
     python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]
@@ -164,15 +166,20 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
         print(f"  WARN [{source_name}]: last-run date / spend not saved ({e})")
 
 
-def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict], int]:
+def merge_with_today(existing: list[dict], new: list[dict], replace: bool = True) -> tuple[list[dict], int]:
     """Combine today's already-saved jobs with this run's jobs.
 
     A source's earlier jobs are replaced only if that source returned jobs this run for the same
     profile; other profiles' jobs, sources that didn't run, failed, or returned nothing keep what
-    they collected earlier today. Duplicates (same dedup_hash, even across profiles) are dropped,
-    keeping the first. Returns (jobs, kept_count)."""
-    refreshed = {(j.get("source"), j.get("profile")) for j in new}
-    kept_jobs = [j for j in existing if (j.get("source"), j.get("profile")) not in refreshed]
+    they collected earlier today. A partial fetch (`replace` False) replaces none: its jobs are added,
+    a job it found again takes its new version. Duplicates (same dedup_hash, even across profiles) are
+    dropped, keeping the first. Returns (jobs, kept_count)."""
+    if replace:
+        refreshed = {(j.get("source"), j.get("profile")) for j in new}
+        kept_jobs = [j for j in existing if (j.get("source"), j.get("profile")) not in refreshed]
+    else:
+        found_again = {j.get("dedup_hash") for j in new if j.get("dedup_hash")}
+        kept_jobs = [j for j in existing if j.get("dedup_hash") not in found_again]
     combined: list[dict] = []
     seen: set[str] = set()
     for job in kept_jobs + new:
@@ -182,7 +189,8 @@ def merge_with_today(existing: list[dict], new: list[dict]) -> tuple[list[dict],
         if h:
             seen.add(h)
         combined.append(job)
-    kept = sum(1 for j in combined if (j.get("source"), j.get("profile")) not in refreshed)
+    kept_ids = {id(j) for j in kept_jobs}
+    kept = sum(1 for j in combined if id(j) in kept_ids)
     return combined, kept
 
 
@@ -197,10 +205,10 @@ def _read_today(path: Path) -> list[dict]:
         raise ValueError(f"today's file {path.name} is unreadable ({e}) — not overwriting it.")
 
 
-def write_today(path: Path, new_jobs: list[dict]) -> tuple[int, int]:
+def write_today(path: Path, new_jobs: list[dict], replace: bool = True) -> tuple[int, int]:
     """Merge one source's jobs into today's file and save it (temp file, then swap, so a crash
-    never leaves it half-written). Returns (jobs in the file, kept from other sources)."""
-    merged, kept = merge_with_today(_read_today(path), new_jobs)
+    never leaves it half-written); `replace` as merge_with_today. Returns (jobs in the file, kept)."""
+    merged, kept = merge_with_today(_read_today(path), new_jobs, replace)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     # On Windows the swap fails while a source process is reading the file: wait and try again.
@@ -317,9 +325,11 @@ def _load_plugin(source_name: str) -> tuple | None:
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
                result_path: Path) -> None:
     """Inside a source's own process: run that one source and write its outcome to `result_path`
-    (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, error). Writes nothing else."""
+    (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
+    error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
-              "spend_events": [], "adzuna_from_cache": False}
+              "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": []}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -330,6 +340,7 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             result["error"] = f"failed to instantiate -- {e}"
         else:
             source.profile_name = profile["_name"]   # cache files are per profile
+            source.partial_path = partial_path(result_path)
             if refresh:
                 try:
                     cache_path = source._cache_path()
@@ -354,6 +365,7 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             result["fetch_completed"] = bool(getattr(source, "fetch_completed", False))
             result["page_limit_reached"] = bool(getattr(source, "page_limit_reached", False))
             result["spend_events"] = list(getattr(source, "spend_events", []) or [])
+            result["searches_not_fetched"] = list(getattr(source, "searches_not_fetched", []) or [])
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
     tmp.replace(result_path)
@@ -367,19 +379,71 @@ def _read_result(path: Path) -> dict | None:
         return None
 
 
+def partial_path(result_path: Path) -> Path:
+    """The file a source's process writes the jobs of each ended search to while it runs."""
+    return result_path.with_suffix(".partial.json")
+
+
+def source_outcome(result_path: Path, timed_out: bool, max_seconds: float, returncode) -> dict:
+    """What one source's process left: status (OK, SUSPECT, PARTIAL, TIMEOUT, ERR), jobs,
+    searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
+    result's fetch_completed, spend_events, adzuna_from_cache. A source that ended with a search not
+    fetched is PARTIAL; one killed, crashed or ended in error is PARTIAL with the jobs of its ended
+    searches (its partial file) when it has some, else TIMEOUT or ERR."""
+    result = None if timed_out else _read_result(result_path)
+    outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
+               "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False}
+    if result is not None and not result.get("error"):
+        jobs = result.get("jobs") or []
+        searches = result.get("searches_not_fetched") or []
+        outcome.update(jobs=jobs, searches_not_fetched=searches, note=_status_note(result),
+                       fetch_completed=bool(result.get("fetch_completed")),
+                       adzuna_from_cache=bool(result.get("adzuna_from_cache")),
+                       status="PARTIAL" if searches else "OK" if jobs else "SUSPECT")
+        return outcome
+    partial = _read_result(partial_path(result_path)) or {}
+    searches = list((result or {}).get("searches_not_fetched") or partial.get("searches_not_fetched") or [])
+    if timed_out:
+        stop = f"source killed after {max_seconds}s (limits.stop_source_after_seconds)"
+        outcome["note"] = f"limit {max_seconds}s"
+    elif result is None:
+        stop = f"the source's process stopped without a result (exit code {returncode})"
+        outcome["error"] = outcome["note"] = stop
+    else:
+        stop = outcome["error"] = outcome["note"] = result["error"]
+    if partial.get("running"):
+        searches.append({"search": partial["running"],
+                         "reason": f"{stop} during this search; later searches not run"})
+    jobs = partial.get("jobs") or []
+    outcome.update(jobs=jobs, searches_not_fetched=searches,
+                   status="PARTIAL" if jobs else "TIMEOUT" if timed_out else "ERR")
+    return outcome
+
+
+def print_searches_not_fetched(items: list[tuple[str, dict]]) -> None:
+    """The end-of-run list of each search not fetched: source, search, reason."""
+    if not items:
+        return
+    print("Searches not fetched (fetch not complete; the next run fetches the same days again):")
+    for source, search in items:
+        print(f"  {source}  {search['search']}  {search['reason']}")
+
+
 def _status_note(result: dict) -> str:
     """The run-status note of a source that returned jobs: "page limit reached" when it stopped there."""
     return "page limit reached" if result.get("page_limit_reached") else ""
 
 
-def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str) -> None:
-    """Write one source's result (status, jobs kept, seconds, time, note) into the run-status
-    file, so afterwards every source that ran is on record — even with 0 jobs."""
+def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str,
+                   searches_not_fetched: list[dict] | None = None) -> None:
+    """Write one source's result (status, jobs kept, seconds, time, note, searches not fetched) into
+    the run-status file, so afterwards every source that ran is on record — even with 0 jobs."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         data[source] = {"status": status, "jobs": jobs, "seconds": round(seconds, 1),
-                        "finished_at": datetime.now().isoformat(timespec="seconds"), "note": note}
+                        "finished_at": datetime.now().isoformat(timespec="seconds"), "note": note,
+                        "searches_not_fetched": searches_not_fetched or []}
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as e:
         print(f"  WARN: could not write the run-status file ({e})")
@@ -492,6 +556,7 @@ def main() -> None:
     skipped_no_browser: list[str] = []
     sources_failed = 0
     sources_timed_out: list[str] = []
+    not_fetched: list[tuple[str, dict]] = []   # (source, search not fetched)
     seen_hashes: set[str] = set()
     duplicates = 0
     fetched_new = 0
@@ -540,34 +605,33 @@ def main() -> None:
         for line in log.splitlines():
             print(line)
 
+        outcome = source_outcome(task.result_path, timed_out, max_seconds, task.proc.returncode)
+        status, jobs, note = outcome["status"], outcome["jobs"], outcome["note"]
+        searches = outcome["searches_not_fetched"]
+        not_fetched.extend((task.name, s) for s in searches)
         if timed_out:
             print(f"  TIMEOUT {task.name}: no result after {seconds:.0f}s (limit {max_seconds}s) "
                   f"— stopped, with every process it started")
             sources_failed += 1
             sources_timed_out.append(task.name)
-            _record_status(status_path, task.name, "TIMEOUT", 0, seconds, f"limit {max_seconds}s")
-            return
-        result = _read_result(task.result_path)
-        if result is None:
-            error = f"the source's process stopped without a result (exit code {task.proc.returncode})"
-        else:
-            error = result.get("error")
-        if error:
-            print(f"  ERR {task.name}: {error}  ({seconds:.0f}s)")
+        elif outcome["error"]:
+            print(f"  ERR {task.name}: {outcome['error']}  ({seconds:.0f}s)")
             sources_failed += 1
-            _record_status(status_path, task.name, "ERR", 0, seconds, error)
+        else:
+            sources_run += 1
+        if status in ("TIMEOUT", "ERR"):
+            _record_status(status_path, task.name, status, 0, seconds, note, searches)
             return
 
-        jobs = result.get("jobs") or []
         count = len(jobs)
-        status = "OK" if count else "SUSPECT"
-        note = _status_note(result)
         suffix = f" — {note}" if note else ""
-        if count == 0:
+        if status == "PARTIAL":
+            print(f"  PARTIAL {task.name}: {count} jobs from the searches that ended, {len(searches)} "
+                  f"not fetched (listed at the end), fetch not complete  ({seconds:.0f}s){suffix}")
+        elif count == 0:
             print(f"  SUSPECT {task.name}: 0 records returned  ({seconds:.0f}s){suffix}")
         else:
             print(f"  OK {task.name}: {count} jobs  ({seconds:.0f}s){suffix}")
-        sources_run += 1
 
         new_jobs: list[dict] = []
         for job in jobs:
@@ -583,16 +647,17 @@ def main() -> None:
         fetched_new += len(new_jobs)
 
         _record_run_outcome(profile_name, task.name, SimpleNamespace(
-            fetch_completed=result.get("fetch_completed"), spend_events=result.get("spend_events")))
+            fetch_completed=outcome["fetch_completed"], spend_events=outcome["spend_events"]))
 
         # Counted even when 0 jobs are kept — the API calls still happened.
-        if task.name == "adzuna" and not result.get("adzuna_from_cache"):
+        if task.name == "adzuna" and not timed_out and not outcome["error"] and not outcome["adzuna_from_cache"]:
             _record_adzuna_quota(config, profile)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
-        # a single-source run or a source that returns nothing never wipes earlier jobs.
-        final_count, _ = write_today(out_path, new_jobs)
-        _record_status(status_path, task.name, status, count, seconds, note)
+        # a single-source run or a source that returns nothing never wipes earlier jobs; a partial
+        # fetch adds its jobs to the source's earlier ones.
+        final_count, _ = write_today(out_path, new_jobs, replace=status != "PARTIAL")
+        _record_status(status_path, task.name, status, count, seconds, note, searches)
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:
@@ -614,6 +679,7 @@ def main() -> None:
     print(f"Sources at a time:  {max_concurrent:>6}")
     print(f"Total time:         {(time.monotonic() - run_started) / 60:>6.1f} min")
     print("-" * 45)
+    print_searches_not_fetched(not_fetched)
 
 
 if __name__ == "__main__":

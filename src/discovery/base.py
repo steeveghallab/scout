@@ -74,8 +74,15 @@ class BaseSource(ABC):
         # Money spent by this run, one dict per paid call (see infojobs_api.py); run_jobs.py stores them.
         self.spend_events: list[dict] = []
         self._search_deadline: float | None = None  # time.monotonic() the running search must end by
-        # Set by run_search(): a search was stopped at its time limit, so the fetch is neither complete nor cached.
+        # Set by search_not_fetched(): a search was not fetched, so the fetch is neither complete nor cached.
         self.search_stopped = False
+        # Each search not fetched, {"search", "reason"}: its time limit, an error, or the plugin's own reason.
+        self.searches_not_fetched: list[dict] = []
+        # Set by run_jobs.py: the file run_search() writes the jobs of each ended search to, so a source
+        # killed or crashed keeps them. None = not written.
+        self.partial_path: Path | None = None
+        self._partial_jobs: list[dict] = []
+        self._profile: dict | None = None  # set by run(): the jobs of each ended search are kept-filtered
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -116,25 +123,60 @@ class BaseSource(ABC):
 
     def mark_fetch_complete(self) -> None:
         """Call only after every page was read: run_jobs.py then moves the last-run day to today.
-        Does nothing when a search was stopped at its time limit."""
+        Does nothing when a search was not fetched (search_not_fetched)."""
         self.fetch_completed = not self.search_stopped
 
-    def run_search(self, what: str, search):
+    def run_search(self, what: str, search, jobs_of=None):
         """Run one search (one keyword in one place; a plugin with one request only is one search):
         returns what `search()` returns. A search still running after `limits.stop_search_after_seconds`
-        stops at its next request (wait_for_site), is printed with `what` ("'Jira' in Barcelona") and
-        returns None; the next search runs, and the fetch is neither complete nor cached."""
+        stops at its next request (wait_for_site); a search that raises an error stops there. Either is
+        printed with `what` ("'Jira' in Barcelona"), listed in searches_not_fetched and returns None; the
+        next search runs, and the fetch is neither complete nor cached.
+        `jobs_of(result)`: the raw records of `search()`'s result. With it, the jobs of each search that
+        ends go through run()'s steps and are written to partial_path, with the searches not fetched and
+        the search running, so a source killed or crashed keeps them."""
         limit = self.config["limits"]["stop_search_after_seconds"]
+        self._write_partial(running=what)
         self._search_deadline = time.monotonic() + limit
         try:
-            return search()
+            found = search()
         except SearchTimedOut:
-            self.search_stopped = True
             print(f"  WARN [{self._src_name()}]: search {what} stopped after {limit}s "
                   f"(limits.stop_search_after_seconds), its jobs dropped; next search, fetch not complete")
+            self.search_not_fetched(what, f"stopped: time limit {limit}s (limits.stop_search_after_seconds)")
+            return None
+        except Exception as e:
+            reason = f"error: {str(e) or type(e).__name__}"
+            print(f"  WARN [{self._src_name()}]: search {what} failed, {reason}; its jobs dropped; "
+                  f"next search, fetch not complete")
+            self.search_not_fetched(what, reason)
             return None
         finally:
             self._search_deadline = None
+        if jobs_of is not None and self.partial_path is not None:
+            for raw in jobs_of(found) or []:
+                job = self._prepare(raw, self._profile)
+                if job is not None:
+                    self._partial_jobs.append(job)
+        self._write_partial()
+        return found
+
+    def search_not_fetched(self, what: str, reason: str) -> None:
+        """List a search as not fetched, with its reason: run_jobs.py prints it at the end of the run and
+        reports the source PARTIAL; the fetch is neither complete nor cached."""
+        self.search_stopped = True
+        self.searches_not_fetched.append({"search": what, "reason": reason})
+        self._write_partial()
+
+    def _write_partial(self, running: str | None = None) -> None:
+        """Write partial_path whole (temp file, then swap): the jobs of the ended searches, the searches
+        not fetched, and the search `running` now."""
+        if self.partial_path is None:
+            return
+        tmp = self.partial_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"jobs": self._partial_jobs, "searches_not_fetched": self.searches_not_fetched,
+                                   "running": running}, ensure_ascii=False, default=str), encoding="utf-8")
+        tmp.replace(self.partial_path)
 
     def mark_page_limit_reached(self) -> None:
         """Call when the fetch stopped at limits.max_pages_per_source: the run status then says
@@ -157,50 +199,53 @@ class BaseSource(ABC):
 
     def run(self, profile: dict) -> list[dict]:
         """Fetch → normalize → keep-filter → dedup-hash. Returns ready-to-write records."""
+        self._profile = profile
         raw_records = self.fetch(profile)
-        results = []
-        for raw in raw_records:
-            # First pass without detail pages: the keep filter only needs remote + location, and a
-            # job that is dropped never needs its description (one request saved per dropped job).
-            self._defer_details = True
-            try:
-                normalized = self.normalize(raw)
-            finally:
-                self._defer_details = False
-            if not normalized.get("title"):
-                continue
-            if not self._matches_profile(normalized, profile):
-                continue
-            normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
-            if not normalized.get("date_posted"):
-                # The list gave no date: the job page's own (loaded just now), else the one saved earlier.
-                url = normalized.get("url") or ""
-                normalized["date_posted"] = (self._detail_dates.get(url)
-                                             or (self._known_job(url) or {}).get("date_posted") or None)
-            # The site itself says the ad was put online again (e.g. created in May, online again in
-            # September); consolidate_jobs.py adds the same tag when a saved job's date moves forward.
-            if (normalized.get("url") or "") in self._republished:
-                normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
-            # Language from the ad's own words (title + full description); the plugin's value only
-            # when there is too little text to tell.
-            lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
-            if lang:
-                normalized["posting_language"] = lang
-            if normalized.get("tags"):
-                seen_tags = set()
-                deduped = []
-                for t in normalized["tags"]:
-                    key_t = t.strip().lower() if isinstance(t, str) else t
-                    if key_t and key_t not in seen_tags:
-                        seen_tags.add(key_t)
-                        deduped.append(t)
-                normalized["tags"] = deduped
-            key = normalized.get("company_domain") or self._norm(normalized.get("company_name", ""))
-            normalized["dedup_hash"] = self.compute_dedup_hash(
-                normalized["title"], key, normalized.get("external_id", "")
-            )
-            results.append(normalized)
-        return results
+        return [job for job in (self._prepare(raw, profile) for raw in raw_records) if job is not None]
+
+    def _prepare(self, raw: dict, profile: dict) -> dict | None:
+        """One raw record → a ready-to-write job (normalize, keep filter, job page, language, tags, dedup
+        hash); None when it is dropped."""
+        # First pass without detail pages: the keep filter only needs remote + location, and a
+        # job that is dropped never needs its description (one request saved per dropped job).
+        self._defer_details = True
+        try:
+            normalized = self.normalize(raw)
+        finally:
+            self._defer_details = False
+        if not normalized.get("title"):
+            return None
+        if not self._matches_profile(normalized, profile):
+            return None
+        normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
+        if not normalized.get("date_posted"):
+            # The list gave no date: the job page's own (loaded just now), else the one saved earlier.
+            url = normalized.get("url") or ""
+            normalized["date_posted"] = (self._detail_dates.get(url)
+                                         or (self._known_job(url) or {}).get("date_posted") or None)
+        # The site itself says the ad was put online again (e.g. created in May, online again in
+        # September); consolidate_jobs.py adds the same tag when a saved job's date moves forward.
+        if (normalized.get("url") or "") in self._republished:
+            normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
+        # Language from the ad's own words (title + full description); the plugin's value only
+        # when there is too little text to tell.
+        lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
+        if lang:
+            normalized["posting_language"] = lang
+        if normalized.get("tags"):
+            seen_tags = set()
+            deduped = []
+            for t in normalized["tags"]:
+                key_t = t.strip().lower() if isinstance(t, str) else t
+                if key_t and key_t not in seen_tags:
+                    seen_tags.add(key_t)
+                    deduped.append(t)
+            normalized["tags"] = deduped
+        key = normalized.get("company_domain") or self._norm(normalized.get("company_name", ""))
+        normalized["dedup_hash"] = self.compute_dedup_hash(
+            normalized["title"], key, normalized.get("external_id", "")
+        )
+        return normalized
 
     # ── rate limit ────────────────────────────────────────────────────────────
 
