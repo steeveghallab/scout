@@ -19,6 +19,11 @@ def profile_slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name)).strip("_") or "profile"
 
 
+class SearchTimedOut(BaseException):
+    """Raised by wait_for_site() once the search run by run_search() is over its time limit. Not an
+    Exception, so a plugin's own `except Exception` does not swallow it."""
+
+
 class BaseSource(ABC):
     SOURCE_NAME: str = ""
     SOURCE_TIER: str = "best_effort"
@@ -68,6 +73,9 @@ class BaseSource(ABC):
         self.page_limit_reached = False
         # Money spent by this run, one dict per paid call (see infojobs_api.py); run_jobs.py stores them.
         self.spend_events: list[dict] = []
+        self._search_deadline: float | None = None  # time.monotonic() the running search must end by
+        # Set by run_search(): a search was stopped at its time limit, so the fetch is neither complete nor cached.
+        self.search_stopped = False
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -107,8 +115,26 @@ class BaseSource(ABC):
         return since
 
     def mark_fetch_complete(self) -> None:
-        """Call only after every page was read: run_jobs.py then moves the last-run day to today."""
-        self.fetch_completed = True
+        """Call only after every page was read: run_jobs.py then moves the last-run day to today.
+        Does nothing when a search was stopped at its time limit."""
+        self.fetch_completed = not self.search_stopped
+
+    def run_search(self, what: str, search):
+        """Run one search (one keyword in one place; a plugin with one request only is one search):
+        returns what `search()` returns. A search still running after `limits.stop_search_after_seconds`
+        stops at its next request (wait_for_site), is printed with `what` ("'Jira' in Barcelona") and
+        returns None; the next search runs, and the fetch is neither complete nor cached."""
+        limit = self.config["limits"]["stop_search_after_seconds"]
+        self._search_deadline = time.monotonic() + limit
+        try:
+            return search()
+        except SearchTimedOut:
+            self.search_stopped = True
+            print(f"  WARN [{self._src_name()}]: search {what} stopped after {limit}s "
+                  f"(limits.stop_search_after_seconds), its jobs dropped; next search, fetch not complete")
+            return None
+        finally:
+            self._search_deadline = None
 
     def mark_page_limit_reached(self) -> None:
         """Call when the fetch stopped at limits.max_pages_per_source: the run status then says
@@ -196,7 +222,10 @@ class BaseSource(ABC):
 
     def wait_for_site(self, url: str) -> None:
         """Call right before each request to a site (R11): sleeps until site_wait_seconds() have passed
-        since this source's last request to the same site."""
+        since this source's last request to the same site. Inside run_search(), raises SearchTimedOut
+        once the search is over its time limit."""
+        if self._search_deadline is not None and time.monotonic() > self._search_deadline:
+            raise SearchTimedOut()
         site = self._site(url)
         last = self._last_request.get(site)
         if last is not None:
@@ -260,7 +289,7 @@ class BaseSource(ABC):
         return records
 
     def _save_cache(self, records: list[dict]) -> None:
-        if not records:
+        if not records or self.search_stopped:
             return
         with self._cache_path().open("w", encoding="utf-8") as f:
             json.dump(records, f, ensure_ascii=False, default=str)

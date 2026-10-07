@@ -17,6 +17,7 @@ rate_limits:                          # Seconds between two requests to the same
 
 limits:
   stop_source_after_seconds: 900      # run_jobs.py stops a source after this long and reports TIMEOUT
+  stop_search_after_seconds: 300      # A search (one keyword in one place) still running after this long stops at its next request; the next search runs (base.py run_search)
   max_pages_per_source: 20            # Safety ceiling per source; sources stop earlier on an empty page
   sources_at_once: 3                  # Sources run_jobs.py runs together (one browser source at a time); 1 = one by one
   detail_429s_in_a_row: 3             # Job pages stop for the run after this many 429s in a row (after the retry)
