@@ -788,7 +788,7 @@ Order: the position of the line in this file, phase 0 first.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V1 | Setup: no account, backlog, requirements or skill for the web version; daily searches per profile not counted | Open |  |
+|  | V1 | Setup: no account, backlog, requirements or skill for the web version; daily searches per profile not counted | Done |  |
 
 ### V1 subtasks — phase 0, one thing each
 
@@ -809,7 +809,19 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V2 | Data model: tables only in `src/db.py` (SQLite); no person or login | To define | V1 |
+|  | V2 | Data model: tables only in `src/db.py` (SQLite); no person or login | Open | V1 |
+
+### V2 subtasks — phase 1, one thing each
+
+V2 is `Done` when V2.1–V2.5 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V2.1 | Convex in the repo: no `package.json` or `convex/` folder | Open | V1.8 |
+|  | V2.2 | `testing.md`: no rule for TypeScript (Convex) | Open | V2.1 |
+|  | V2.3 | Job tables: only in `src/db.py` | Open | V2.2 |
+|  | V2.4 | People and profiles: no table | Open | V2.3 |
+|  | V2.5 | Login: none | To define | V2.4 |
 
 ## Phase 2 — History migration
 
