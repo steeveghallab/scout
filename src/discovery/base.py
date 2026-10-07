@@ -10,7 +10,8 @@ from urllib.parse import urlparse
 
 from discovery.dates import page_description, page_posted_date
 from discovery.language import detect_language
-from discovery.places import city_name, profile_cities, remote_countries, remote_open_to, within_reach
+from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_open_to,
+                              within_reach)
 from discovery.work_mode import names_place, wants_remote
 
 
@@ -590,8 +591,9 @@ class BaseSource(ABC):
         """Keep filter: keep if remote=True, the profile's `locations` include "Remote" and the job is
         not limited to other countries than the profile's and its `remote_countries` ("Remote – US only"); else keep a job within
         the profile's `nearby_km` of one of its cities (on-site or hybrid, e.g. Sabadell for Barcelona)
-        or whose place cannot be found. Any other remote job is kept only when its location names one of
-        the profile's cities ("Barcelona or Remote")."""
+        or whose place cannot be found, unless its location names only other countries than the profile's
+        ("United Arab Emirates"). Any other remote job is kept only when its location names one of the
+        profile's cities ("Barcelona or Remote")."""
         if normalized.get("remote") and wants_remote(profile) and remote_open_to(normalized, profile, remote_countries(profile, self.config)) is not False:
             return True
         location = normalized.get("location") or ""
@@ -601,4 +603,4 @@ class BaseSource(ABC):
         cities = [city_name(c) for c in profile.get("locations") or [] if c.strip().lower() != "remote"]
         if normalized.get("remote"):
             return names_place(location, cities)
-        return bool(profile_cities(profile))
+        return bool(profile_cities(profile)) and not outside_country(location, profile)

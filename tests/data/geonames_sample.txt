@@ -1,6 +1,7 @@
 13924	milan	milan		39.3433	44.4327	P	PPL	IR		01				0				
 17850	milan	milan		37.92596	46.11465	P	PPL	IR		33				0				
 48621	gava	gava		26.0296	58.30068	P	PPL	IR		11				0				
+108410	riyadh	riyadh		24.68773	46.72185	P	PPLC	SA		10				4205961				
 123979	milan	milan		36.01793	49.21008	P	PPL	IR		36				0				
 133873	gava	gava		25.90722	58.43861	P	PPL	IR		11				0				
 159918	gava	gava		-4.46667	37.91667	P	PPL	TZ		06				0				
@@ -86,6 +87,8 @@
 2743611	zurich	zurich		53.11134	5.39437	P	PPL	NL		02				145				
 2787465	saint-denis	saint-denis		50.53567	4.78278	P	PPL	BE		WAL				1354				
 2787466	saint-denis	saint-denis		50.4905	4.02048	P	PPL	BE		WAL				1601				
+2800481	charleroi	charleroi		50.41136	4.44448	P	PPL	BE		WAL				200132				
+2803138	antwerpen	antwerpen	antwerp	51.22047	4.40026	P	PPL	BE		VLG				529247				
 2843541	rubi	rubi		47.43382	10.28723	P	PPL	DE		02				0				
 2867711	munchen	munchen		51.60698	13.31243	P	PPL	DE		11				0				
 2867713	munchen	munchen		48.69668	13.46314	P	PPL	DE		02				0				

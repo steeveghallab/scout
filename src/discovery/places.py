@@ -6,8 +6,9 @@ A location is read as "Place, Region, Country": the first part is the place, the
 its state or region ("CA", "Catalonia") and its country ("Spain", "ES", "ESP"); they narrow the places
 that share the name. A profile city must then name one place with people or an administrative seat,
 else the run stops and asks for the region or country ("San Diego, California, United States"), never
-guesses. A job's place shared by several places is the one closest to the profile's cities. A job's
-place that is a country, a region or an unknown name ("Greater Munich Metropolitan Area") is not found.
+guesses. A job's place shared by several places is the one closest to the profile's cities. An area
+name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that is a
+country, a region or an unknown name is not found.
 
 The profile's country is its first city's. A remote job is open to it when its location or title names
 that country, a region containing it (`_REGIONS`), one of the profile's `remote_countries` or the whole
@@ -68,6 +69,7 @@ _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "
                     "england": "GB", "scotland": "GB", "wales": "GB", "great britain": "GB", "britain": "GB"}
 # A location is cut into parts at these marks; the words below are taken out of each part.
 _PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
+_AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|within"
                      r"|in|the|hq|candidates?|residents?|must be)\b")
 
@@ -331,6 +333,14 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = ()) -> boo
     return bool(named & ({country} | _named(list(also))[0]))
 
 
+def outside_country(location: str | None, profile: dict | None) -> bool:
+    """True when the location names countries or regions ("United Arab Emirates", "Brussels Region,
+    Belgium"), none of them the profile's country."""
+    country = profile_country(profile)
+    named = _countries_named(location or "")
+    return bool(country and named and country not in named)
+
+
 def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
@@ -339,11 +349,17 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
     """Distance from the job's place to the nearest of the cities; None when the place is not found
-    (a country, a region, an unknown name) or there is no city. "(hybrid)" and the like are ignored."""
+    (a country, a region, an unknown name) or there is no city. "(hybrid)" and the like are ignored; an
+    area name not found is read as its place ("Greater Barcelona Metropolitan Area" → Barcelona)."""
     text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
     if not cities or not text:
         return None
     found = _candidates(text)
+    if not found:
+        place, *rest = text.split(",")
+        area = _AREA.sub("", place.strip())
+        if area and area != place.strip():
+            found = _candidates(",".join([area, *rest]))
     if not found:
         return None
     return min(_km(p, c) for p in found for c in cities)

@@ -25,7 +25,7 @@ SAN_DIEGO = {"locations": ["San Diego, California, United States"], "nearby_km":
     (SG, "Seattle, WA", True, True),                          # remote: never checked for distance
     (SG, "Catalonia, Spain", False, True),                    # a region: not found, kept
     (SG, "Spain", False, True),                               # a country only: kept
-    (SG, "Greater Barcelona Metropolitan Area", False, True),  # an area name: not found, kept
+    (SG, "Greater Barcelona Metropolitan Area", False, True),  # an area name: read as Barcelona
     (PARIS, "Saint-Denis, Île-de-France, France", False, True),   # the one 9 km away
     (PARIS, "Saint-Denis-sur-Sarthon", False, False),             # 181 km
     (PARIS, "France", False, True),
@@ -35,6 +35,22 @@ SAN_DIEGO = {"locations": ["San Diego, California, United States"], "nearby_km":
 ])
 def test_nearby_km(source, profile, location, remote, expected):
     assert source._matches_profile({"remote": remote, "location": location}, profile) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("United Arab Emirates", False),                  # another country only
+    ("Brussels Region, Belgium (hybrid)", False),
+    ("Riyadh Region", False),                         # an area around a far place
+    ("Antwerp Metropolitan Area", False),
+    ("Charleroi Metropolitan Area (hybrid)", False),
+    ("Greater Madrid Area", False),
+    ("Spain", True),                                  # the profile's country, a region of it
+    ("Catalonia, Spain", True),
+    ("Greater Barcelona Metropolitan Area", True),    # an area around a place within nearby_km
+    ("Barcelona Metropolitan Area (hybrid)", True),
+])
+def test_onsite_job_under_another_country_or_far_area_is_dropped(source, location, expected):
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
 
 
 def test_nearby_km_closest_of_same_name():

@@ -106,9 +106,10 @@ profiles:
 
 # Optional per-profile keys:
 #   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
-#                          ones dropped; a place that cannot be found is kept. A city is written "City, Country"
-#                          (Barcelona, Spain), or "City, State or region, Country" when the country has several
-#                          (San Diego, California, United States); else the run stops.
+#                          ones dropped; a place that cannot be found is kept unless it names only other countries
+#                          than yours. A city is written "City, Country" (Barcelona, Spain), or "City, State or
+#                          region, Country" when the country has several (San Diego, California, United States);
+#                          else the run stops.
 #   viewer_language: en    language of the HTML viewer's own texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile
