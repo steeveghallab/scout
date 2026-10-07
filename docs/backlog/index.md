@@ -689,16 +689,70 @@ Works today with these limits; fixed after everything else.
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Done |  |
 |  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
 
-#### S18 subtasks — R12 time limit per search, one per plugin (1)
+#### S18 subtasks — R12 time limit per search, one per plugin (55)
 
-Each plugin with several searches runs them through S18's helper. LinkedIn first; the others added once each plugin's searches are checked.
+Each plugin runs its searches through S18's helper; then the source limit is removed (S18.55).
 
 <details>
-<summary><b>Time limit per search</b> (1)</summary>
+<summary><b>Time limit per search</b> (55)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
+| S18.2 | P377 | adzuna: Its searches run under the 900 s source limit |  | S18 |
+| S18.3 | P378 | ageelink: Its searches run under the 900 s source limit |  | S18 |
+| S18.4 | P379 | apec_fr: Its searches run under the 900 s source limit |  | S18 |
+| S18.5 | P380 | arbeitnow: Its searches run under the 900 s source limit |  | S18 |
+| S18.6 | P381 | ashby: Its searches run under the 900 s source limit |  | S18 |
+| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit |  | S18 |
+| S18.8 | P383 | collective_work: Its searches run under the 900 s source limit |  | S18 |
+| S18.9 | P384 | dailyremote: Its searches run under the 900 s source limit |  | S18 |
+| S18.10 | P385 | dynamite_jobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.11 | P386 | findwork: Its searches run under the 900 s source limit |  | S18 |
+| S18.12 | P387 | fourday_week: Its searches run under the 900 s source limit |  | S18 |
+| S18.13 | P388 | france_travail: Its searches run under the 900 s source limit |  | S18 |
+| S18.14 | P389 | germantechjobs_de: Its searches run under the 900 s source limit |  | S18 |
+| S18.15 | P390 | glassdoor: Its searches run under the 900 s source limit |  | S18 |
+| S18.16 | P391 | greenhouse: Its searches run under the 900 s source limit |  | S18 |
+| S18.17 | P392 | hellowork: Its searches run under the 900 s source limit |  | S18 |
+| S18.18 | P393 | himalayas: Its searches run under the 900 s source limit |  | S18 |
+| S18.19 | P394 | indeed_es: Its searches run under the 900 s source limit |  | S18 |
+| S18.20 | P395 | indeed_fr: Its searches run under the 900 s source limit |  | S18 |
+| S18.21 | P396 | infojobs_api: Its searches run under the 900 s source limit |  | S18 |
+| S18.22 | P397 | job_room_swiss: Its searches run under the 900 s source limit |  | S18 |
+| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit |  | S18 |
+| S18.24 | P399 | jobgether: Its searches run under the 900 s source limit |  | S18 |
+| S18.25 | P400 | jobicy: Its searches run under the 900 s source limit |  | S18 |
+| S18.26 | P401 | jobs_ch: Its searches run under the 900 s source limit |  | S18 |
+| S18.27 | P402 | jobspresso: Its searches run under the 900 s source limit |  | S18 |
+| S18.28 | P403 | jobup_ch: Its searches run under the 900 s source limit |  | S18 |
+| S18.29 | P404 | kairosds: Its searches run under the 900 s source limit |  | S18 |
+| S18.30 | P405 | landing_jobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.31 | P406 | lennys_jobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.32 | P407 | lever: Its searches run under the 900 s source limit |  | S18 |
+| S18.33 | P408 | manfred: Its searches run under the 900 s source limit |  | S18 |
+| S18.34 | P409 | nodesk: Its searches run under the 900 s source limit |  | S18 |
+| S18.35 | P410 | pagepersonnel_fr: Its searches run under the 900 s source limit |  | S18 |
+| S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit |  | S18 |
+| S18.37 | P412 | personio: Its searches run under the 900 s source limit |  | S18 |
+| S18.38 | P413 | recruitee: Its searches run under the 900 s source limit |  | S18 |
+| S18.39 | P414 | reed: Its searches run under the 900 s source limit |  | S18 |
+| S18.40 | P415 | remote_es_list: Its searches run under the 900 s source limit |  | S18 |
+| S18.41 | P416 | remotefr: Its searches run under the 900 s source limit |  | S18 |
+| S18.42 | P417 | remoteok: Its searches run under the 900 s source limit |  | S18 |
+| S18.43 | P418 | remotive: Its searches run under the 900 s source limit |  | S18 |
+| S18.44 | P419 | smartrecruiters: Its searches run under the 900 s source limit |  | S18 |
+| S18.45 | P420 | swissdevjobs_ch: Its searches run under the 900 s source limit |  | S18 |
+| S18.46 | P421 | talent_com_fr: Its searches run under the 900 s source limit |  | S18 |
+| S18.47 | P422 | teamtailor: Its searches run under the 900 s source limit |  | S18 |
+| S18.48 | P423 | tecnoempleo: Its searches run under the 900 s source limit |  | S18 |
+| S18.49 | P424 | themuse: Its searches run under the 900 s source limit |  | S18 |
+| S18.50 | P425 | usajobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.51 | P426 | wellfound: Its searches run under the 900 s source limit |  | S18 |
+| S18.52 | P427 | weworkremotely: Its searches run under the 900 s source limit |  | S18 |
+| S18.53 | P428 | workable: Its searches run under the 900 s source limit |  | S18 |
+| S18.54 | P429 | working_nomads: Its searches run under the 900 s source limit |  | S18 |
+| S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s |  | S18.2–S18.54 |
 
 </details>
 
