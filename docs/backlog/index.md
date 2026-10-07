@@ -801,7 +801,7 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 |  | V1.3 | `build-item` skill: no skill reads a `V` line | Done | V1.1 |
 |  | V1.4 | `make_backlog_html.py`: shows `/fix-item` on the `V` cards | Done | V1.3 |
 |  | V1.5 | Search count: searches per profile and day, and their length, not known | Done |  |
-|  | V1.6 | Convex account: none | Open |  |
+|  | V1.6 | Convex account: none | Done |  |
 |  | V1.7 | Vercel account: none | Open |  |
 |  | V1.8 | `config/secrets*.yaml`: no place for the Convex keys | Open | V1.6 |
 
