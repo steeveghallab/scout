@@ -687,6 +687,7 @@ Works today with these limits; fixed after everything else.
 |---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left |  |  |
+|  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all |  | S18, P375 |
 
 #### S18 subtasks — R12 time limit per search, one per plugin (1)
 
