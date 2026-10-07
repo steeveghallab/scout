@@ -788,7 +788,22 @@ Order: the position of the line in this file, phase 0 first.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V1 | Setup: no account, backlog, requirements or skill for the web version; daily searches per profile not counted | To define |  |
+|  | V1 | Setup: no account, backlog, requirements or skill for the web version; daily searches per profile not counted | Open |  |
+
+### V1 subtasks — phase 0, one thing each
+
+V1 is `Done` when V1.1–V1.8 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V1.1 | Requirements §6 and backlog: none for the web version | Done |  |
+|  | V1.2 | `CLAUDE.md`: names neither §6 nor the backlog `backlog-vercel` | Open | V1.1 |
+|  | V1.3 | `build-item` skill: no skill reads a `V` line | Open | V1.1 |
+|  | V1.4 | `make_backlog_html.py`: shows `/fix-item` on the `V` cards | Open | V1.3 |
+|  | V1.5 | Search count: searches per profile and day, and their length, not known | Open |  |
+|  | V1.6 | Convex account: none | Open |  |
+|  | V1.7 | Vercel account: none | Open |  |
+|  | V1.8 | `config/secrets*.yaml`: no place for the Convex keys | Open | V1.6 |
 
 ## Phase 1 — Data model
 
