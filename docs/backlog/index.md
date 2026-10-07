@@ -698,7 +698,7 @@ Each plugin with several searches runs them through S18's helper. LinkedIn first
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S18.1 | P375 | linkedin: Its searches run under the 900 s source limit |  | S18 |
+| S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
 
 </details>
 

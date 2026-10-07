@@ -12,9 +12,11 @@ every page) and each job's page is loaded, so every search reads `linkedin.searc
 marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
 Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
 (`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
-Each search and each job page waits for LinkedIn as `rate_limits` says (wait_for_site), counted from
-the end of the previous search; within a search JobSpy waits as long between pages (its `delay`,
-`band_delay` set by the plugin).
+Each search, each of JobSpy's search pages and each job page waits for LinkedIn as `rate_limits` says
+(wait_for_site): JobSpy's own wait between search pages (its `time.sleep`) is the plugin's wait_for_site.
+Each search (one `scrape_jobs` call and, for the remote search, its job pages) runs under
+`limits.stop_search_after_seconds` (run_search): a search over it stops at its next search or job page,
+its jobs are dropped and the next search runs.
 JobSpy only logs an error (429, block) and returns what it has: the plugin catches the log line,
 prints it and stops, and the fetch is neither cached nor marked complete.
 """
@@ -54,6 +56,17 @@ class _Errors(logging.Handler):
         self.lines.append(record.getMessage())
 
 
+class _SiteWait:
+    """Stands in for the `time` module of JobSpy's LinkedIn scraper, whose only use is the wait between
+    search pages: that wait is the source's wait_for_site, so a search over its time limit stops there."""
+
+    def __init__(self, source: "LinkedInSource"):
+        self.source = source
+
+    def sleep(self, seconds: float) -> None:
+        self.source.wait_for_site(_SEARCH_URL)
+
+
 class LinkedInSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -61,11 +74,8 @@ class LinkedInSource(BaseSource):
         if cached is not None:
             return cached
 
+        import jobspy.linkedin as jobspy_linkedin
         from jobspy import scrape_jobs
-        from jobspy.linkedin import LinkedIn
-
-        # JobSpy waits delay + up to band_delay seconds between search pages: the site's wait instead
-        LinkedIn.delay, LinkedIn.band_delay = self.site_wait_seconds(_SEARCH_URL), 0
 
         keywords = profile.get("keywords") or []
         if not keywords:
@@ -87,49 +97,59 @@ class LinkedInSource(BaseSource):
                 searches.append((f"{keyword} remote", country, None))
         hours = settings["days_back"] * 24
 
+        def search(keyword, place, distance):
+            """One search: (its new jobs, True when an error stopped the fetch)."""
+            self.wait_for_site(_SEARCH_URL)
+            try:
+                df = scrape_jobs(
+                    site_name=["linkedin"],
+                    search_term=keyword,
+                    location=place,
+                    distance=distance,
+                    hours_old=hours,
+                    # JobSpy reads every page until LinkedIn has no more, up to this many jobs
+                    results_wanted=pages * _PAGE_SIZE,
+                    verbose=0,
+                )
+            except Exception as e:
+                print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — JobSpy error {e}; "
+                      f"{len(raw_list)} jobs kept, fetch not complete")
+                return [], True
+            finally:
+                self._search_ended()
+            if len(df) >= pages * _PAGE_SIZE and not self.page_limit_reached:
+                self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
+            new = {}
+            for r in df.to_dict("records"):
+                rec = _sanitize(r)
+                if rec.get("id") not in seen:
+                    new.setdefault(rec.get("id"), rec)
+            if errors.lines:
+                print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — {errors.lines[0]}; "
+                      f"{len(raw_list) + len(new)} jobs kept, fetch not complete")
+                return list(new.values()), True
+            if distance is None:   # the remote search: its jobs can be listed anywhere in the country
+                for rec in new.values():
+                    rec["detail"] = {"description": self._fetch_description(_job_url(rec), _DESCRIPTION)}
+            return list(new.values()), False
+
         errors = _Errors()
         logger = logging.getLogger(_JOBSPY_LOGGER)
         logger.addHandler(errors)
+        jobspy_time, jobspy_linkedin.time = jobspy_linkedin.time, _SiteWait(self)
         raw_list, seen = [], set()
         try:
             for keyword, place, distance in searches:
-                self.wait_for_site(_SEARCH_URL)
-                try:
-                    df = scrape_jobs(
-                        site_name=["linkedin"],
-                        search_term=keyword,
-                        location=place,
-                        distance=distance,
-                        hours_old=hours,
-                        # JobSpy reads every page until LinkedIn has no more, up to this many jobs
-                        results_wanted=pages * _PAGE_SIZE,
-                        verbose=0,
-                    )
-                except Exception as e:
-                    self._search_ended()
-                    print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — JobSpy error {e}; "
-                          f"{len(raw_list)} jobs kept, fetch not complete")
-                    return raw_list
-                self._search_ended()
-                if len(df) >= pages * _PAGE_SIZE and not self.page_limit_reached:
-                    self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
-                new = []
-                for r in df.to_dict("records"):
-                    rec = _sanitize(r)
-                    if rec.get("id") in seen:
-                        continue
-                    seen.add(rec.get("id"))
-                    new.append(rec)
-                if errors.lines:
-                    raw_list += new
-                    print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — {errors.lines[0]}; "
-                          f"{len(raw_list)} jobs kept, fetch not complete")
-                    return raw_list
-                if distance is None:   # the remote search: its jobs can be listed anywhere in the country
-                    for rec in new:
-                        rec["detail"] = {"description": self._fetch_description(_job_url(rec), _DESCRIPTION)}
+                found = self.run_search(f"'{keyword}' in {place}", lambda: search(keyword, place, distance))
+                if found is None:   # stopped at its time limit: its jobs are dropped
+                    continue
+                new, error = found
                 raw_list += new
+                seen.update(rec.get("id") for rec in new)
+                if error:
+                    return raw_list
         finally:
+            jobspy_linkedin.time = jobspy_time
             logger.removeHandler(errors)
 
         self._save_cache(raw_list)
