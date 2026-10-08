@@ -813,7 +813,7 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 
 ### V2 subtasks — phase 1, one thing each
 
-V2 is `Done` when V2.1–V2.6 are `Done`.
+V2 is `Done` when V2.1–V2.7 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -822,6 +822,7 @@ V2 is `Done` when V2.1–V2.6 are `Done`.
 |  | V2.3 | Job tables: only in `src/db.py` | Done | V2.2 |
 |  | V2.4 | Profiles: no table | Done | V2.3 |
 |  | V2.6 | Convex AI files: `guidelines.md` out of date | Done | V2.1 |
+|  | V2.7 | Convex AI files: `guidelines.md` "modified locally" (CRLF line endings) | Open | V2.6 |
 |  | V2.5 | Login and people: none | To define | V2.4 |
 
 ## Phase 2 — History migration
