@@ -838,7 +838,7 @@ V3 is `Done` when V3.1–V3.4 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V3.1 | Export: `data/scout.db` in no form Convex imports | Done | V2 |
-|  | V3.2 | Count in Convex: no job count per profile | Open | V2 |
+|  | V3.2 | Count in Convex: no job count per profile | Done | V2 |
 |  | V3.3 | Import: JSONL files not loaded, counts not compared | Open | V3.1, V3.2 |
 |  | V3.4 | Live run on dev: real history never loaded | Open | V3.3 |
 
