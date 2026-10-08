@@ -829,7 +829,18 @@ V2 is `Done` when V2.1–V2.7 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V3 | History migration: history only in `data/scout.db` | To define | V2 |
+|  | V3 | History migration: history only in `data/scout.db` | Open | V2 |
+
+### V3 subtasks — phase 2, one thing each
+
+V3 is `Done` when V3.1–V3.4 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V3.1 | Export: `data/scout.db` in no form Convex imports | Open | V2 |
+|  | V3.2 | Count in Convex: no job count per profile | Open | V2 |
+|  | V3.3 | Import: JSONL files not loaded, counts not compared | Open | V3.1, V3.2 |
+|  | V3.4 | Live run on dev: real history never loaded | Open | V3.3 |
 
 ## Phase 3 — Laptop writes to Convex
 
