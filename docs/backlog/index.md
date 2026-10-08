@@ -821,7 +821,7 @@ V2 is `Done` when V2.1–V2.6 are `Done`.
 |  | V2.2 | `testing.md`: no rule for TypeScript (Convex) | Done | V2.1 |
 |  | V2.3 | Job tables: only in `src/db.py` | Done | V2.2 |
 |  | V2.4 | Profiles: no table | Done | V2.3 |
-|  | V2.6 | Convex AI files: `guidelines.md` out of date | Open | V2.1 |
+|  | V2.6 | Convex AI files: `guidelines.md` out of date | Done | V2.1 |
 |  | V2.5 | Login and people: none | To define | V2.4 |
 
 ## Phase 2 — History migration
