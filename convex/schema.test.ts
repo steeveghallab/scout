@@ -66,3 +66,15 @@ test("a job with an unknown stage is refused", async () => {
     t.run((ctx) => ctx.db.insert("jobs", { ...job, stage: "Hired" as "Saved" })),
   ).rejects.toThrow();
 });
+
+test("a profile is stored and found by its name", async () => {
+  const t = convexTest(schema, modules);
+  const profile = await t.run(async (ctx) => {
+    await ctx.db.insert("profiles", { name: "SG_test" });
+    return await ctx.db
+      .query("profiles")
+      .withIndex("by_name", (q) => q.eq("name", "SG_test"))
+      .unique();
+  });
+  expect(profile).toMatchObject({ name: "SG_test" });
+});

@@ -76,4 +76,9 @@ export default defineSchema({
     cycle_end: v.optional(v.string()),
     recorded_at: v.string(),
   }),
+
+  // A profile's name is the text jobs.profile holds; its search settings stay in config/profiles.yaml.
+  profiles: defineTable({
+    name: v.string(),
+  }).index("by_name", ["name"]),
 });

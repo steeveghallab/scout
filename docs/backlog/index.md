@@ -820,8 +820,8 @@ V2 is `Done` when V2.1–V2.5 are `Done`.
 |  | V2.1 | Convex in the repo: no `package.json` or `convex/` folder | Done | V1.8 |
 |  | V2.2 | `testing.md`: no rule for TypeScript (Convex) | Done | V2.1 |
 |  | V2.3 | Job tables: only in `src/db.py` | Done | V2.2 |
-|  | V2.4 | People and profiles: no table | Open | V2.3 |
-|  | V2.5 | Login: none | To define | V2.4 |
+|  | V2.4 | Profiles: no table | Done | V2.3 |
+|  | V2.5 | Login and people: none | To define | V2.4 |
 
 ## Phase 2 — History migration
 
