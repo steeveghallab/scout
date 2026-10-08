@@ -809,7 +809,7 @@ V1 is `Done` when V1.1–V1.8 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V2 | Data model: tables only in `src/db.py` (SQLite); no person or login | Open | V1 |
+|  | V2 | Data model: tables only in `src/db.py` (SQLite); no person or login | Done | V1 |
 
 ### V2 subtasks — phase 1, one thing each
 
@@ -823,7 +823,7 @@ V2 is `Done` when V2.1–V2.7 are `Done`.
 |  | V2.4 | Profiles: no table | Done | V2.3 |
 |  | V2.6 | Convex AI files: `guidelines.md` out of date | Done | V2.1 |
 |  | V2.7 | Convex AI files: `guidelines.md` "modified locally" (CRLF line endings) | Done | V2.6 |
-|  | V2.5 | Login and people: none | To define | V2.4 |
+|  | V2.5 | Login and people: none | Done | V2.4 |
 
 ## Phase 2 — History migration
 

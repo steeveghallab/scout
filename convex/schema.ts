@@ -1,3 +1,4 @@
+import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -81,4 +82,14 @@ export default defineSchema({
   profiles: defineTable({
     name: v.string(),
   }).index("by_name", ["name"]),
+
+  // Convex Auth's tables: users, accounts, sessions.
+  ...authTables,
+
+  // A person who logs in: their users row, role and profile.
+  people: defineTable({
+    userId: v.id("users"),
+    role: v.union(v.literal("admin"), v.literal("person")),
+    profile: v.id("profiles"),
+  }).index("by_userId", ["userId"]),
 });

@@ -5,6 +5,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@auth/core": "^0.41.3",
+    "@convex-dev/auth": "^0.0.96",
     "convex": "^1.46.0"
   },
   "devDependencies": {
