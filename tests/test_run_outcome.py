@@ -16,8 +16,19 @@ class FakeSource:
         self.spend_events = list(events)
 
 
+class NoConvex:
+    """A Convex that cannot be reached: run state is read from and written to data/scout.db only."""
+
+    def query(self, name, args):
+        raise RuntimeError("no Convex in unit tests")
+
+    def mutation(self, name, args):
+        raise RuntimeError("no Convex in unit tests")
+
+
 def use_temp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(rj, "_convex_client", NoConvex())
 
 
 def test_a_completed_fetch_moves_the_last_run_day_per_profile(tmp_path, monkeypatch):
@@ -57,6 +68,7 @@ def test_spend_is_stored_per_profile_and_reported(tmp_path, monkeypatch, capsys)
 
 def test_a_database_failure_never_stops_the_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(db, "DB_PATH", tmp_path)   # a folder, not a database file: opening it fails
+    monkeypatch.setattr(rj, "_convex_client", NoConvex())
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(True))
     assert rj._last_complete_date("ADMIN", "infojobs_api") is None
     assert "WARN" in capsys.readouterr().out

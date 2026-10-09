@@ -10,7 +10,8 @@ Playwright can launch Chromium; if it can't, they are listed as skipped (no brow
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A process still running after limits.stop_source_after_seconds is killed with its whole
 process tree (browser included). Only this main process writes today's file, the run-status file
-and the database. A source killed, crashed or ended in error keeps the jobs of its ended searches (its
+and the run state (last complete date, Adzuna calls, spend: Convex dev deployment and data/scout.db;
+the last complete date is read from Convex, from data/scout.db when Convex cannot be read). A source killed, crashed or ended in error keeps the jobs of its ended searches (its
 partial file, base.py run_search) and is reported PARTIAL; each search not fetched is printed at the
 end of the run.
 
@@ -40,6 +41,7 @@ from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
 from discovery.places import profile_cities, residence, update_places  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
+from convex_db import dev_client  # noqa: E402
 import db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -102,6 +104,14 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
         db.record_api_call(conn, "adzuna", period_type, period_key, calls,
                            quota_limit=ADZUNA_LIMITS[period_type])
     conn.close()
+    try:
+        client = _convex()
+        for period_type, period_key in periods.items():
+            client.mutation("runState:recordApiCall", {"source": "adzuna", "period_type": period_type,
+                                                       "period_key": period_key, "calls": calls,
+                                                       "quota_limit": ADZUNA_LIMITS[period_type]})
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [adzuna]: API calls not saved in Convex ({e})")
 
 
 def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) -> str:
@@ -133,37 +143,67 @@ def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None) ->
     return [(m, c) for m, c in all_plugins if name_of(m, c) in set(listed)]
 
 
+_convex_client = None
+
+
+def _convex():
+    """The Convex dev client, made once per run. Raises SystemExit when its settings are empty."""
+    global _convex_client
+    if _convex_client is None:
+        _convex_client = dev_client()
+    return _convex_client
+
+
 def _last_complete_date(profile_name: str, source_name: str):
-    """Last complete fetch day of this source for this profile (a `date`), or None."""
+    """Last complete fetch day of this source for this profile (a `date`), or None: from Convex, or
+    from data/scout.db when Convex cannot be read."""
+    try:  # the databases are helpers here: never stop a run for them
+        day = _convex().query("runState:getLastCompleteDate", {"profile": profile_name, "source": source_name})
+        return date.fromisoformat(day) if day else None
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source_name}]: last-run date not read from Convex ({e}); read from data/scout.db")
     try:
         conn = db.get_connection()
         day = db.get_last_complete_date(conn, profile_name, source_name)
         conn.close()
         return date.fromisoformat(day) if day else None
-    except Exception as e:  # the database is a helper here: never stop a run for it
+    except Exception as e:
         print(f"  WARN [{source_name}]: last-run date not read ({e})")
         return None
 
 
 def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
     """After a source ran: move its last-run day to today if its fetch completed, and store the
-    money it spent. Both are skipped (with a warning) if the database cannot be written."""
+    money it spent, in data/scout.db and in Convex. A database that cannot be written is skipped
+    with a warning."""
     events = list(getattr(source, "spend_events", []) or [])
     completed = bool(getattr(source, "fetch_completed", False))
     if not events and not completed:
         return
+    today = date.today().isoformat()
+    spends = [{"profile": profile_name, "service": ev["service"], "run_date": today, "jobs": ev.get("jobs"),
+               "cost_usd": ev["cost_usd"], "cost_kind": ev["cost_kind"],
+               "account_month_usd": ev.get("account_month_usd"),
+               "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end")}
+              for ev in events]
     try:
         conn = db.get_connection()
-        today = date.today().isoformat()
         if completed:
             db.set_last_complete_date(conn, profile_name, source_name, today)
-        for ev in events:
-            db.record_spend(conn, profile_name, ev["service"], today, ev.get("jobs"), ev["cost_usd"],
-                            ev["cost_kind"], ev.get("account_month_usd"), ev.get("account_limit_usd"),
-                            ev.get("cycle_end"))
+        for spend in spends:
+            db.record_spend(conn, **spend)
         conn.close()
     except Exception as e:
-        print(f"  WARN [{source_name}]: last-run date / spend not saved ({e})")
+        print(f"  WARN [{source_name}]: last-run date / spend not saved in data/scout.db ({e})")
+    try:
+        client = _convex()
+        if completed:
+            client.mutation("runState:setLastCompleteDate",
+                            {"profile": profile_name, "source": source_name, "day": today})
+        for spend in spends:
+            client.mutation("runState:recordSpend", {k: v for k, v in spend.items() if v is not None})
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source_name}]: last-run date / spend not saved in Convex ({e})")
 
 
 def merge_with_today(existing: list[dict], new: list[dict], replace: bool = True) -> tuple[list[dict], int]:
