@@ -39,6 +39,11 @@ reuse_saved:
 remote_countries:                     # Language: other countries whose remote jobs a profile reading it takes (kept by every source, searched by linkedin)
   en: [Belgium, Luxembourg, Saudi Arabia, United Arab Emirates, Qatar]
 
+# ── CONVEX ──────────────────────────────────────────────────────────────────
+
+convex:
+  batch_size: 100                     # Jobs per jobs:upsert call; one mutation writes at most 16,000 documents and 16 MiB, and runs at most 1 s
+
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:
