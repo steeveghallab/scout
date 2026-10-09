@@ -7,3 +7,4 @@ feedparser==6.0.14
 python-certifi-win32==1.6.1  # syncs Windows CA store into certifi — required on corporate-proxy machines
 python-jobspy==1.2.0
 pandas==3.0.5
+convex==0.8.1

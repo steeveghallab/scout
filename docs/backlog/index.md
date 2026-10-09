@@ -854,7 +854,7 @@ V4 is `Done` when V4.1–V4.7 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V4.1 | Python → Convex: no script can call a Convex function | Open | V3 |
+|  | V4.1 | Python → Convex: no script can call a Convex function | Done | V3 |
 |  | V4.2 | Jobs in Convex: no function adds or refreshes jobs | Open | V3 |
 |  | V4.3 | Run state in Convex: no read or write of `source_runs`, `api_quota_usage`, `spend_log` | Open | V3 |
 |  | V4.4 | Send jobs: today's jobs go only to `data/scout.db` | Open | V4.1, V4.2 |
