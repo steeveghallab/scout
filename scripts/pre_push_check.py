@@ -2,7 +2,6 @@
 scripts/pre_push_check.py — body of the pre-push hook (.pre-commit-config.yaml), run before every push, on
 every branch. It refuses the push, with the reason, when:
 - the branch on the remote has commits this laptop doesn't have      -> git pull, then scripts/db_restore.py
-- this laptop's database is behind data/scout_dump.sql, or both changed (the check of scripts/db_dump.py)
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
   data/raw_companies/*_test/, or the pushed data/scout_dump.sql holds rows of a profile ending in _test
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
@@ -20,21 +19,11 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import db  # noqa: E402
-from db_dump import REFUSE  # noqa: E402
-
 SECRETS = "config/secrets.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
 DUMP = "data/scout_dump.sql"
 INDEX = "docs/backlog/index.md"
-NOT_IN_SYNC = {**REFUSE, "remote_newer": (
-    "The dump pulled from the other laptop was not restored into this laptop's database.\n"
-    "Run: python scripts/db_restore.py   — then push again.")}
 
 
 def git(*args: str) -> str:
@@ -137,9 +126,6 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
     if is_behind(head, local_sha):
         return (f"{branch} on {remote} has commits this laptop doesn't have.\n"
                 "Run: git pull, then python scripts/db_restore.py   — then push again."), []
-    status = db.sync_status()
-    if status in NOT_IN_SYNC:
-        return NOT_IN_SYNC[status], []
     commits = pushed_commits(remote, head, local_sha)
     changed = changed_files(commits)
     forbidden = [f"{sha[:7]} {path}" for sha, path in changed if path == SECRETS or TEST_PROFILE_FILES.match(path)]

@@ -1,13 +1,18 @@
 """scripts/pre_push_check.py — a push is refused, with the reason, when the remote branch has commits this
-laptop lacks, a pulled dump was not restored, a pushed commit holds config/secrets.yaml or _test profile data,
+laptop lacks, a pushed commit holds config/secrets.yaml or _test profile data,
 a pushed commit changes a .py file of src/ or scripts/ and nothing in tests/, or a test fails without naming an
-open backlog item; otherwise it goes through."""
+open backlog item; otherwise it goes through, even with the database and the dump out of sync."""
 
 import importlib.util
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import db  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts" / "pre_push_check.py")
 ppc = importlib.util.module_from_spec(spec)
@@ -29,8 +34,8 @@ def commit(cwd, path, text):
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    """A clone up to date with its remote (a local bare repo), as the current folder; no test fails and the
-    database is in sync unless a case says otherwise."""
+    """A clone up to date with its remote (a local bare repo), as the current folder; no test fails unless a
+    case says otherwise."""
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "t")
         monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@t.t")
@@ -43,7 +48,6 @@ def repo(tmp_path, monkeypatch):
     git(work, "push", "-q", "origin", "main")
     monkeypatch.chdir(work)
     monkeypatch.setattr(ppc, "failing_tests", lambda folder: {})
-    monkeypatch.setattr(ppc.db, "sync_status", lambda: "in_sync")
     return work
 
 
@@ -64,9 +68,11 @@ def behind(work, monkeypatch):
     commit(work, "a.txt", "a")
 
 
-def dump_not_restored(work, monkeypatch):
-    monkeypatch.setattr(ppc.db, "sync_status", lambda: "remote_newer")
-    commit(work, "a.txt", "a")
+def out_of_sync(status):
+    def make(work, monkeypatch):
+        monkeypatch.setattr(db, "sync_status", lambda: status)
+        commit(work, "a.txt", "a")
+    return make
 
 
 def secrets(work, monkeypatch):
@@ -95,7 +101,8 @@ CASES = {
     "clean": (clean, None),
     "new branch": (new_branch, None),
     "behind the remote": (behind, "git pull, then python scripts/db_restore.py"),
-    "dump not restored": (dump_not_restored, "python scripts/db_restore.py"),
+    "dump not restored": (out_of_sync("remote_newer"), None),
+    "database and dump both changed": (out_of_sync("conflict"), None),
     "secrets": (secrets, "config/secrets.yaml"),
     "_test profile files": (files_of_a_test_profile, "data/raw_jobs/SG_test/jobs.json"),
     "_test profile rows in the dump": (rows_of_a_test_profile, "jobs: SG_test"),
