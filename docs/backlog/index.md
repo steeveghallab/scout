@@ -829,7 +829,7 @@ V2 is `Done` when V2.1–V2.7 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V3 | History migration: history only in `data/scout.db` | Open | V2 |
+|  | V3 | History migration: history only in `data/scout.db` | Done | V2 |
 
 ### V3 subtasks — phase 2, one thing each
 
