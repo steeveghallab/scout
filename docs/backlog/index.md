@@ -846,7 +846,21 @@ V3 is `Done` when V3.1–V3.4 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V4 | `scripts/daily.py`: writes to `data/scout.db`, dumps and commits it; laptops synced through git | To define | V3 |
+|  | V4 | `scripts/daily.py`: writes to `data/scout.db`, dumps and commits it; laptops synced through git | Open | V3 |
+
+### V4 subtasks — phase 3, one thing each
+
+V4 is `Done` when V4.1–V4.7 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V4.1 | Python → Convex: no script can call a Convex function | Open | V3 |
+|  | V4.2 | Jobs in Convex: no function adds or refreshes jobs | Open | V3 |
+|  | V4.3 | Run state in Convex: no read or write of `source_runs`, `api_quota_usage`, `spend_log` | Open | V3 |
+|  | V4.4 | Send jobs: today's jobs go only to `data/scout.db` | Open | V4.1, V4.2 |
+|  | V4.5 | `run_jobs.py`: last complete date, Adzuna calls and spend only in `data/scout.db` | Open | V4.1, V4.3 |
+|  | V4.6 | `daily.py` and `pre_push_check.py`: sync check, dump and data commit still run | Open | V4.4, V4.5 |
+|  | V4.7 | Live run on dev: a daily run never wrote to Convex | Open | V4.6 |
 
 ## Phase 4 — Site, read
 
