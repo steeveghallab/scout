@@ -13,6 +13,7 @@ import type * as http from "../http.js";
 import type * as jobs from "../jobs.js";
 import type * as migration from "../migration.js";
 import type * as people from "../people.js";
+import type * as runState from "../runState.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   migration: typeof migration;
   people: typeof people;
+  runState: typeof runState;
 }>;
 
 /**
