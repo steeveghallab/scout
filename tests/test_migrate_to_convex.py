@@ -1,6 +1,7 @@
 """scripts/migrate_to_convex.py — one JSONL file per table for Convex: a NULL is a missing field, remote 0/1 is
 false/true, the SQLite id is dropped, a line separator inside a text stays on its line; a row in pipeline_history
-stops the export."""
+stops the export. Each file is imported with --replace, then each profile's and table's count is compared with Convex's;
+CONVEX_DEPLOY_KEY set stops it before any import."""
 
 import importlib.util
 import json
@@ -43,3 +44,50 @@ def test_pipeline_history_stops(tmp_path):
     with pytest.raises(SystemExit, match="pipeline_history"):
         mc.export(tmp_path / "scout.db", tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def fake_convex(monkeypatch, remote):
+    """Replace the Convex CLI: record each call, answer migration:counts with `remote`."""
+    calls = []
+
+    def npx(args, capture=False):
+        calls.append(args)
+        return json.dumps(remote) if args[0] == "run" else ""
+
+    monkeypatch.setattr(mc, "npx", npx)
+    monkeypatch.delenv("CONVEX_DEPLOY_KEY", raising=False)
+    return calls
+
+
+def test_counts_ok(tmp_path, monkeypatch, capsys):
+    make_db(tmp_path / "scout.db").close()
+    calls = fake_convex(monkeypatch, {"jobs": {"no profile": 1}, "pipeline_history": 0, "api_quota_usage": 0,
+                                      "source_runs": 0, "spend_log": 0})
+    assert mc.migrate(tmp_path / "scout.db") == 0
+    imports = [c for c in calls if c[0] == "import"]
+    assert [c[:5] for c in imports] == [["import", "--table", t, "--replace", "-y"] for t in mc.TABLES]
+    assert [Path(c[5]).name for c in imports] == [f"{t}.jsonl" for t in mc.TABLES]
+    assert calls[-1] == ["run", "migration:counts"]
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.endswith(("OK", "MISMATCH"))]
+    assert len(lines) == 5 and all(line.endswith("OK") for line in lines)
+
+
+def test_counts_mismatch(tmp_path, monkeypatch, capsys):
+    make_db(tmp_path / "scout.db").close()
+    fake_convex(monkeypatch, {"jobs": {"no profile": 2, "SG": 1}, "pipeline_history": 0, "api_quota_usage": 0,
+                              "source_runs": 0})
+    mc.migrate(tmp_path / "scout.db")
+    out = capsys.readouterr().out
+    assert "jobs no profile: scout.db 1, Convex 2  MISMATCH" in out
+    assert "jobs SG: scout.db -, Convex 1  MISMATCH" in out
+    assert "spend_log: scout.db 0, Convex -  MISMATCH" in out
+    assert "source_runs: scout.db 0, Convex 0  OK" in out
+
+
+def test_deploy_key_stops(tmp_path, monkeypatch):
+    make_db(tmp_path / "scout.db").close()
+    calls = fake_convex(monkeypatch, {})
+    monkeypatch.setenv("CONVEX_DEPLOY_KEY", "prod:x")
+    with pytest.raises(SystemExit, match="CONVEX_DEPLOY_KEY"):
+        mc.migrate(tmp_path / "scout.db")
+    assert calls == []
