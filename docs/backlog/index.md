@@ -849,7 +849,7 @@ V3 is `Done` when V3.1–V3.4 are `Done`.
 
 ### V4 subtasks — phase 3, one thing each
 
-V4 is `Done` when V4.1–V4.8 are `Done`.
+V4 is `Done` when V4.1–V4.9 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -859,8 +859,32 @@ V4 is `Done` when V4.1–V4.8 are `Done`.
 |  | V4.4 | Send jobs: today's jobs go only to `data/scout.db` | Done | V4.1, V4.2 |
 |  | V4.5 | `run_jobs.py`: last complete date, Adzuna calls and spend only in `data/scout.db` | Done | V4.1, V4.3 |
 |  | V4.6 | `daily.py` and `pre_push_check.py`: sync check, dump and data commit still run | Done | V4.4, V4.5 |
-|  | V4.8 | `SG_test`: nothing limits a source to 5 jobs | Open |  |
-|  | V4.7 | Live run on dev: a daily run never wrote to Convex | Open | V4.6, V4.8 |
+|  | V4.8 | `SG_test`: nothing stops a source at 5 jobs | Done |  |
+|  | V4.9 | `himalayas`, `remotive`, `weworkremotely`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V4.7 | Live run on dev: a daily run never wrote to Convex | Open | V4.6, V4.8, V4.9 |
+
+## Phase 3b — Test stop in every source
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V10 | 44 in-scope sources fetch every page on `SG_test`; nothing records which sources were tested | Open | V4.8 |
+
+### V10 subtasks — phase 3b, one thing each
+
+V10 is `Done` when V10.1–V10.10 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.3 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`, `wellfound`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.6 | `jobfluent`, `jobgether`, `jobicy`, `jobspresso`, `jobs_ch`, `jobup_ch`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.7 | `kairosds`, `landing_jobs`, `manfred`, `nodesk`, `pagepersonnel_fr`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.8 | `paradigma_digital`, `reed`, `remote_es_list`, `remotefr`, `remoteok`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.9 | `talent_com_fr`, `tecnoempleo`, `themuse`, `usajobs`, `working_nomads`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.10 | Test rotation: sources tested only when set by hand; nothing counts which were tested | To define | V4.9 |
 
 ## Phase 4 — Site, read
 

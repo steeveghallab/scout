@@ -103,6 +103,7 @@ profiles:
     salary_min_employee: 50000
     salary_min_independent: 70000
     salary_currency: EUR
+    max_jobs_per_source: 5     # live tests stay short
 
 # Optional per-profile keys:
 #   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
@@ -115,3 +116,4 @@ profiles:
 #   apify_max_items: 60    jobs per Apify run for this profile
 #   sources: []            the only sources this profile runs. Absent or empty = every source.
 #   companies: true        false = daily.py skips the company list for this profile
+#   max_jobs_per_source: 5 a source stops fetching at this many kept jobs. Absent = no cap

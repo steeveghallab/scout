@@ -84,6 +84,7 @@ class BaseSource(ABC):
         self.partial_path: Path | None = None
         self._partial_jobs: list[dict] = []
         self._profile: dict | None = None  # set by run(): the jobs of each ended search are kept-filtered
+        self._max_jobs_announced = False  # the "stopped at max_jobs_per_source" line is printed once
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -126,6 +127,29 @@ class BaseSource(ABC):
         """Call only after every page was read: run_jobs.py then moves the last-run day to today.
         Does nothing when a search was not fetched (search_not_fetched)."""
         self.fetch_completed = not self.search_stopped
+
+    def enough_jobs(self, records) -> bool:
+        """Call after each list page with the raw records fetched so far; stop fetching when True (the
+        fetch is complete). True once the profile's `max_jobs_per_source` of them pass the keep filter,
+        checked with no job page opened. Always False for a profile without the key."""
+        cap = (self._profile or {}).get("max_jobs_per_source")
+        if not cap:
+            return False
+        kept = 0
+        for raw in records:
+            self._defer_details = True
+            try:
+                normalized = self.normalize(raw)
+            finally:
+                self._defer_details = False
+            if normalized.get("title") and self._matches_profile(normalized, self._profile):
+                kept += 1
+        if kept < cap:
+            return False
+        if not self._max_jobs_announced:
+            print(f"  [{self._src_name()}] stopped at {cap} jobs (max_jobs_per_source)")
+        self._max_jobs_announced = True
+        return True
 
     def run_search(self, what: str, search, jobs_of=None):
         """Run one search (one keyword in one place; a plugin with one request only is one search):
@@ -199,10 +223,19 @@ class BaseSource(ABC):
         return min(fitting) if fitting else None
 
     def run(self, profile: dict) -> list[dict]:
-        """Fetch → normalize → keep-filter → dedup-hash. Returns ready-to-write records."""
+        """Fetch → normalize → keep-filter → dedup-hash. Returns ready-to-write records: at most the
+        profile's `max_jobs_per_source`, with no job page opened after the last one."""
         self._profile = profile
         raw_records = self.fetch(profile)
-        return [job for job in (self._prepare(raw, profile) for raw in raw_records) if job is not None]
+        cap = profile.get("max_jobs_per_source")
+        jobs = []
+        for raw in raw_records:
+            if cap and len(jobs) >= cap:
+                break
+            job = self._prepare(raw, profile)
+            if job is not None:
+                jobs.append(job)
+        return jobs
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, language, tags, dedup
