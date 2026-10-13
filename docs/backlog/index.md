@@ -459,7 +459,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P125 | jobicy (4 fixes): Does not use the profile's keywords | Done |  |
 |  | P126 | jobicy (4 fixes): Caps the results of the profile's searches | Done |  |
 |  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile |  |  |
+|  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile | Done |  |
 |  | P131 | jobs_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
