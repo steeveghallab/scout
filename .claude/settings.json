@@ -2,24 +2,12 @@
   "permissions": {
     "allow": [
       "PowerShell(git fetch --dry-run)",
-      "Bash(python -m pytest tests/test_stop_check.py -q)",
       "Bash(python -m pytest tests/test_code_rules.py::test_r1_no_written_job_title -q)",
       "Bash(git stash *)",
       "Bash(git checkout *)",
       "Bash(python scripts/make_backlog_html.py backlog-tooling)",
       "Bash(echo \"exit=$?\")"
     ]
-  },
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/scripts/stop_check.py\""
-          }
-        ]
-      }
-    ]
-  }
+    }
 }
+

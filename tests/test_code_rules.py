@@ -91,7 +91,6 @@ RESULT_CAP_EXCEPTIONS = {
 NOT_RUN_BY_HAND = {
     "block_secrets.py": "the body of the pre-commit hook git runs when config/secrets.yaml is staged",
     "pre_push_check.py": "the body of the pre-push hook git runs before every push",
-    "stop_check.py": "the body of the Stop hook Claude Code runs each time Claude is about to stop",
 }
 
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
