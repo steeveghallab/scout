@@ -48,6 +48,8 @@ class WeworkremotelySource(BaseSource):
             feed = feedparser.parse(resp.content)
             for entry in feed.entries:
                 records.append(dict(entry))
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

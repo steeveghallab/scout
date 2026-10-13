@@ -25,7 +25,10 @@ class HimalayasSource(BaseSource):
         headers = {"User-Agent": "scout-job-tool/1.0"}
         keywords = profile.get("keywords") or []
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             for page in range(self.max_pages):
                 resp = requests.get(
                     _API_URL,
@@ -41,7 +44,8 @@ class HimalayasSource(BaseSource):
                 new = [r for r in batch if r.get("guid") not in seen_ids]
                 seen_ids.update(r["guid"] for r in new if r.get("guid"))
                 records.extend(new)
-                if len(batch) < 100:
+                enough = self.enough_jobs(records)
+                if enough or len(batch) < 100:
                     break
 
         self._save_cache(records)

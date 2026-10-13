@@ -32,6 +32,8 @@ class RemotiveSource(BaseSource):
             )
             resp.raise_for_status()
             records.extend(resp.json().get("jobs", []))
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records
