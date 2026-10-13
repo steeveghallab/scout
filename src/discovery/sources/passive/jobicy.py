@@ -21,14 +21,21 @@ class JobicySource(BaseSource):
             return cached
 
         headers = {"User-Agent": "scout-job-tool/1.0"}
-        resp = requests.get(
-            _API_URL,
-            params={"count": 50, "tag": "product manager scrum agile"},
-            headers=headers,
-            timeout=self.timeout_api,
-        )
-        resp.raise_for_status()
-        records = resp.json().get("jobs", [])
+        records = []
+        seen_ids = set()
+        for keyword in profile.get("keywords", []):
+            resp = requests.get(
+                _API_URL,
+                params={"count": 50, "tag": keyword},
+                headers=headers,
+                timeout=self.timeout_api,
+            )
+            resp.raise_for_status()
+            for rec in resp.json().get("jobs", []):
+                if rec.get("id") in seen_ids:
+                    continue
+                seen_ids.add(rec.get("id"))
+                records.append(rec)
 
         self._save_cache(records)
         return records

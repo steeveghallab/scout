@@ -456,7 +456,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P051 | fourday_week (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P050 | fourday_week (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P125 | jobicy (4 fixes): Does not use the profile's keywords |  |  |
+|  | P125 | jobicy (4 fixes): Does not use the profile's keywords | Done |  |
 |  | P126 | jobicy (4 fixes): Caps the results of the profile's searches |  |  |
 |  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile |  |  |

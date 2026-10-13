@@ -67,7 +67,6 @@ JOB_TITLE_FIXES = {
     "hellowork.py": "P079",
     "indeed_fr.py": "P099",
     "job_room_swiss.py": "P109",
-    "jobicy.py": "P125",
     "pagepersonnel_fr.py": "P178",
     "reed.py": "P194",
     "remotive.py": "P213",
