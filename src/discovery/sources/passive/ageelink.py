@@ -44,9 +44,12 @@ class AgeelinkSource(BaseSource):
         if cached is not None:
             return cached
 
-        # The listing is paginated, 6 jobs per page; an empty `keywords` returns every job.
+        # The listing is paginated, 6 jobs per page; an empty `keywords` returns every job. A list
+        # page's job pages are read before the next list page: the title is only on the job page.
         # Stop on a page with no new job, so a site that repeats a page cannot loop forever.
+        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         urls: list[str] = []
+        records = []
         for page in range(1, self.max_pages + 1):
             soup = BeautifulSoup(self._get(f"{_LIST_URL}?keywords=&page={page}"), "lxml")
             page_urls = [a["href"] for a in soup.find_all("a", href=True) if _JOB_HREF.match(a["href"])]
@@ -54,12 +57,11 @@ class AgeelinkSource(BaseSource):
             if not new:
                 break
             urls.extend(new)
-
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
-        records = []
-        for url in urls:
-            time.sleep(delay)
-            records.append({"url": url, "ref": _JOB_HREF.match(url).group(1), "html": self._get(url)})
+            for url in new:
+                time.sleep(delay)
+                records.append({"url": url, "ref": _JOB_HREF.match(url).group(1), "html": self._get(url)})
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

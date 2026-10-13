@@ -1,18 +1,19 @@
-"""V4.9, V10.1, V10.2, V10.3: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
 import pytest
 
-from discovery.sources.passive import (ashby, greenhouse, himalayas, lever, personio, recruitee, remotive,
-                                       smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
+from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, greenhouse,
+                                       himalayas, lever, personio, recruitee, remotive, smartrecruiters, teamtailor,
+                                       wellfound, weworkremotely, workable)
 
 
 class _Response:
     status_code = 200
 
-    def __init__(self, data=None, content=b""):
-        self._data, self.content = data, content
+    def __init__(self, data=None, content=b"", text=""):
+        self._data, self.content, self.text = data, content, text
 
     def raise_for_status(self):
         pass
@@ -72,6 +73,39 @@ def _wellfound_page(n):
     return f'<script id="__NEXT_DATA__">{json.dumps({"props": {"pageProps": {"apolloState": {"data": data}}}})}</script>'
 
 
+def _ageelink_page(n):
+    links = "".join(f'<a href="https://www.ageelink.com/offres-emploi/job/{n}-{i}/job">x</a>' for i in range(3))
+    return _Response(text=f"<html><body>{links}</body></html>")
+
+
+def _ageelink_job(url):
+    ref = url.split("/job/")[1].split("/")[0]
+    return _Response(text=f'<html><head><meta property="og:title" content="keep {ref} - Ageelink"></head>'
+                          f'<body><article>CDI Remote Paris Le Poste</article></body></html>')
+
+
+def _apec_fr_page(n):
+    return _Response({"resultats": [{"numeroOffre": f"{n}.{i}", "intitule": f"keep {n}.{i}"} for i in range(3)],
+                      "totalCount": 1000})
+
+
+def _arbeitnow_page(n):
+    return _Response({"data": [{"slug": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)],
+                      "links": {"next": "next"}})
+
+
+def _dailyremote_page(n):
+    cards = "".join(f'<article class="lst-card" data-id="{n}{i}"><h2 class="lst-card__title">'
+                    f'<a href="/remote-job/keep-{n}-{i}">keep {n}.{i}</a></h2></article>' for i in range(3))
+    return _Response(text=f"<html><body>{cards}</body></html>")
+
+
+def _dynamite_jobs_page(n):
+    hits = [{"objectID": f"{n}.{i}", "title": f"keep {n}.{i}", "status": "published", "description": "x" * 20}
+            for i in range(3)]
+    return _Response({"results": [{"hits": hits, "nbHits": 9, "nbPages": 3}]})
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -92,6 +126,22 @@ SOURCES = {
     "workable": (workable, workable.WorkableSource, "DEFAULT_TOKENS", {}, _workable_page),
     # a browser source: 1 listing of 3 pages
     "wellfound": (wellfound, wellfound.WellfoundSource, None, None, _wellfound_page),
+    # each list page, then its job pages
+    "ageelink": (ageelink, ageelink.AgeelinkSource, None, None, _ageelink_page),
+    # 1 keyword, 1 home-working option of 3 pages
+    "apec_fr": (apec_fr, apec_fr.ApecFrSource, "_TELEWORK", {20765: "télétravail partiel"}, _apec_fr_page),
+    "arbeitnow": (arbeitnow, arbeitnow.ArbeitnowSource, None, None, _arbeitnow_page),
+    "dailyremote": (dailyremote, dailyremote.DailyremoteSource, None, None, _dailyremote_page),
+    # 1 search of 3 pages; the browser step that reads the search key is faked
+    "dynamite_jobs": (dynamite_jobs, dynamite_jobs.DynamiteJobsSource, "_SPLITS", [["locationSlugs:US"]],
+                      _dynamite_jobs_page),
+}
+
+# A job page the source opens: answered, not counted as a list page.
+JOB_PAGES = {
+    "smartrecruiters": (lambda url: not url.endswith("/postings"), lambda url: _Response({})),
+    "ageelink": (lambda url: "/job/" in url, _ageelink_job),
+    "dailyremote": (lambda url: "/remote-job/" in url, lambda url: _Response()),
 }
 
 
@@ -99,24 +149,28 @@ def run(name, profile, monkeypatch, tmp_path):
     module, cls, pages_attr, pages, page = SOURCES[name]
     requests_made = []
 
-    def fake_get(url, params=None, **kwargs):
-        if "smartrecruiters" in url and not url.endswith("/postings"):  # a job detail, not a list page
-            return _Response({})
+    def fake_request(url, params=None, **kwargs):
+        if name in JOB_PAGES and JOB_PAGES[name][0](url):
+            return JOB_PAGES[name][1](url)
         requests_made.append(url)
         return page(len(requests_made))
 
-    if getattr(module, "NEEDS_BROWSER", False):
-        monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: fake_get(url))
+    if hasattr(module, "fetch_rendered"):
+        monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: fake_request(url))
     else:
-        monkeypatch.setattr(module.requests, "get", fake_get)
+        monkeypatch.setattr(module.requests, "get", fake_request)
+        monkeypatch.setattr(module.requests, "post", fake_request)
+    if hasattr(module, "_search_credentials"):
+        monkeypatch.setattr(module, "_search_credentials", lambda: ("app", "key"))
     if pages_attr:
         monkeypatch.setattr(module, pages_attr, pages)
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
-    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3}})
+    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
+                  "waits": {"pause_between_requests_seconds": 0}})
     return requests_made, source.run(profile)
 
 
-# himalayas, workable, wellfound: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable, wellfound, apec_fr: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

@@ -114,6 +114,8 @@ class DailyremoteSource(BaseSource):
                     "date_text": date_text,
                 })
 
+            if self.enough_jobs(records):
+                break
             if page < self.max_pages:
                 time.sleep(scraper_delay)
 

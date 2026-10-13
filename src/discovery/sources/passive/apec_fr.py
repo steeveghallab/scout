@@ -49,9 +49,13 @@ class ApecFrSource(BaseSource):
             return cached
 
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        records, seen, complete = [], set(), True
+        records, seen, complete, enough = [], set(), True, False
         for kw in keywords:
+            if enough:
+                break
             for code, label in _TELEWORK.items():
+                if enough:
+                    break
                 for page in range(self.max_pages):
                     body = {"motsCles": kw, "typesTeletravail": [code], "activeFiltre": True,
                             "pagination": {"range": _PAGE_SIZE, "startIndex": page * _PAGE_SIZE},
@@ -71,7 +75,8 @@ class ApecFrSource(BaseSource):
                         if num and num not in seen:
                             seen.add(num)
                             records.append({**offer, "_telework": label})
-                    if not offers or (page + 1) * _PAGE_SIZE >= (data.get("totalCount") or 0):
+                    enough = self.enough_jobs(records)
+                    if enough or not offers or (page + 1) * _PAGE_SIZE >= (data.get("totalCount") or 0):
                         break
 
         if complete and records:

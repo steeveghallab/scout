@@ -89,8 +89,10 @@ class DynamiteJobsSource(BaseSource):
         url = f"https://{app_id.lower()}-dsn.algolia.net/1/indexes/*/queries"
         headers = {"X-Algolia-Application-Id": app_id, "X-Algolia-API-Key": api_key,
                    "Content-Type": "application/json"}
-        records, seen = [], set()
+        records, seen, enough = [], set(), False
         for split in _SPLITS:
+            if enough:
+                break
             for page in range(self.max_pages):
                 body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split}]}
@@ -110,7 +112,8 @@ class DynamiteJobsSource(BaseSource):
                     text = h.get("description") or h.get("descriptionHTML") or ""
                     if h.get("status") == "published" and len(text.strip()) >= _MIN_DESCRIPTION:
                         records.append(h)
-                if not hits or page + 1 >= result.get("nbPages", 0):
+                enough = self.enough_jobs(records)
+                if enough or not hits or page + 1 >= result.get("nbPages", 0):
                     break
 
         self._save_cache(records)

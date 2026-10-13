@@ -774,6 +774,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
+|  | P431 | apec_fr: APEC answers every search with a captcha |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
@@ -878,7 +879,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.3 | `wellfound`: fetches every page whatever `max_jobs_per_source` | Open | V4.8 |
-|  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8, P431 |
 |  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.6 | `jobfluent`, `jobgether`, `jobicy`, `jobspresso`, `jobs_ch`, `jobup_ch`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.7 | `kairosds`, `landing_jobs`, `manfred`, `nodesk`, `pagepersonnel_fr`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |

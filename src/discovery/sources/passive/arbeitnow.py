@@ -49,7 +49,7 @@ class ArbeitnowSource(BaseSource):
             seen_slugs.update(r.get("slug") for r in new)
             records.extend(new)
             # No new job = the site repeats a page; stop instead of looping to the ceiling
-            if not new or not data.get("links", {}).get("next"):
+            if not new or not data.get("links", {}).get("next") or self.enough_jobs(records):
                 break
             time.sleep(delay)
 
