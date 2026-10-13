@@ -1,11 +1,14 @@
-"""V4.9: himalayas, remotive and weworkremotely stop at the profile's `max_jobs_per_source` kept jobs.
-Fake site of 3 pages, 3 kept jobs each; no network."""
+"""V4.9, V10.1: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network."""
 import pytest
 
-from discovery.sources.passive import himalayas, remotive, weworkremotely
+from discovery.sources.passive import (ashby, greenhouse, himalayas, lever, personio, remotive,
+                                       weworkremotely)
 
 
 class _Response:
+    status_code = 200
+
     def __init__(self, data=None, content=b""):
         self._data, self.content = data, content
 
@@ -32,16 +35,36 @@ def _weworkremotely_page(n):
     return _Response(content=f'<?xml version="1.0"?><rss version="2.0"><channel>{items}</channel></rss>'.encode())
 
 
+def _ashby_greenhouse_page(n):
+    return _Response({"jobs": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)]})
+
+
+def _lever_page(n):
+    return _Response([{"id": f"{n}.{i}", "text": f"keep {n}.{i}"} for i in range(3)])
+
+
+def _personio_page(n):
+    positions = "".join(f"<position><id>{n}.{i}</id><name>keep {n}.{i}</name></position>" for i in range(3))
+    return _Response(content=f'<?xml version="1.0"?><workzag-jobs>{positions}</workzag-jobs>'.encode())
+
+
+URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
+COMPANIES = {"a": "A", "b": "B", "c": "C"}
+
 SOURCES = {
     # module, source class, its page list to fake (3 values), the fake page of request n
-    "himalayas": (himalayas, himalayas.HimalayasSource, None, _himalayas_page),
-    "remotive": (remotive, remotive.RemotiveSource, "_CATEGORIES", _remotive_page),
-    "weworkremotely": (weworkremotely, weworkremotely.WeworkremotelySource, "_FEEDS", _weworkremotely_page),
+    "himalayas": (himalayas, himalayas.HimalayasSource, None, None, _himalayas_page),
+    "remotive": (remotive, remotive.RemotiveSource, "_CATEGORIES", URLS, _remotive_page),
+    "weworkremotely": (weworkremotely, weworkremotely.WeworkremotelySource, "_FEEDS", URLS, _weworkremotely_page),
+    "ashby": (ashby, ashby.AshbySource, "DEFAULT_TOKENS", COMPANIES, _ashby_greenhouse_page),
+    "greenhouse": (greenhouse, greenhouse.GreenhouseSource, "DEFAULT_TOKENS", COMPANIES, _ashby_greenhouse_page),
+    "lever": (lever, lever.LeverSource, "DEFAULT_TOKENS", COMPANIES, _lever_page),
+    "personio": (personio, personio.PersonioSource, "DEFAULT_TOKENS", COMPANIES, _personio_page),
 }
 
 
 def run(name, profile, monkeypatch, tmp_path):
-    module, cls, pages_attr, page = SOURCES[name]
+    module, cls, pages_attr, pages, page = SOURCES[name]
     requests_made = []
 
     def fake_get(url, params=None, **kwargs):
@@ -50,13 +73,13 @@ def run(name, profile, monkeypatch, tmp_path):
 
     monkeypatch.setattr(module.requests, "get", fake_get)
     if pages_attr:
-        monkeypatch.setattr(module, pages_attr, ["https://site.com/1", "https://site.com/2", "https://site.com/3"])
+        monkeypatch.setattr(module, pages_attr, pages)
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
     source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3}})
     return requests_made, source.run(profile)
 
 
-# himalayas: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds.
+# himalayas: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

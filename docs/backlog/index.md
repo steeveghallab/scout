@@ -875,7 +875,7 @@ V10 is `Done` when V10.1–V10.10 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.3 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`, `wellfound`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |

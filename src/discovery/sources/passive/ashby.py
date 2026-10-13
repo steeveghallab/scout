@@ -59,6 +59,8 @@ class AshbySource(BaseSource):
                     records.append(job)
             except Exception as exc:
                 print(f"  WARN [ashby/{token}]: {exc}")
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

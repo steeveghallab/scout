@@ -77,6 +77,8 @@ class PersonioSource(BaseSource):
                     print(f"  WARN [personio/{token}]: {exc}")
             if not fetched:
                 print(f"  WARN [personio/{token}]: no valid endpoint found")
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records
