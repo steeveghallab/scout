@@ -64,7 +64,6 @@ KEYWORD_CUT_EXCEPTIONS = {
 # Remove a plugin once fixed; these are real failures, so test_r1_no_written_job_title fails until the map is empty.
 JOB_TITLE_FIXES = {
     "dailyremote.py": "P032",
-    "glassdoor.py": "P066",
     "hellowork.py": "P079",
     "indeed_fr.py": "P099",
     "job_room_swiss.py": "P109",

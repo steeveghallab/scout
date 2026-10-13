@@ -577,7 +577,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P066 | glassdoor (7 fixes): Does not use the profile's keywords |  |  |
+|  | P066 | glassdoor (7 fixes): Does not use the profile's keywords | Done |  |
 |  | P067 | glassdoor (7 fixes): Does not use the profile's places |  |  |
 |  | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
 |  | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

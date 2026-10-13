@@ -6,6 +6,7 @@ to wait for — plain HTTP works; no browser required.
 
 import re
 from datetime import date
+from urllib.parse import quote
 
 import requests
 from bs4 import BeautifulSoup
@@ -18,9 +19,10 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.glassdoor.com"
+# The site reads the keyword from the path: its words joined by "-", KO0,N = its length.
 # remoteWorkType=1 = remote filter; &p=N for pagination
 _SEARCH_URL = (
-    "https://www.glassdoor.com/Job/product-manager-jobs-SRCH_KO0,15.htm"
+    "https://www.glassdoor.com/Job/{slug}-jobs-SRCH_KO0,{length}.htm"
     "?remoteWorkType=1&p={page}"
 )
 _HEADERS = {
@@ -54,32 +56,34 @@ class GlassdoorSource(BaseSource):
         session.headers.update(_HEADERS)
         session.cookies.update(_COOKIES)
 
-        for page_num in range(1, self.max_pages + 1):
-            url = _SEARCH_URL.format(page=page_num)
-            try:
-                resp = session.get(url, timeout=self.timeout_scraper)
-                resp.raise_for_status()
-            except Exception as e:
-                print(f"  WARN [{SOURCE_NAME}]: fetch error page {page_num} — {e}")
-                break
+        for keyword in profile.get("keywords", []):
+            slug = quote(keyword.strip().lower().replace(" ", "-"))
+            for page_num in range(1, self.max_pages + 1):
+                url = _SEARCH_URL.format(slug=slug, length=len(keyword.strip()), page=page_num)
+                try:
+                    resp = session.get(url, timeout=self.timeout_scraper)
+                    resp.raise_for_status()
+                except Exception as e:
+                    print(f"  WARN [{SOURCE_NAME}]: fetch error '{keyword}' page {page_num} — {e}")
+                    break
 
-            soup = BeautifulSoup(resp.text, "lxml")
-            cards = soup.find_all("li", attrs={"data-jobid": True})
-            if not cards:
-                break
+                soup = BeautifulSoup(resp.text, "lxml")
+                cards = soup.find_all("li", attrs={"data-jobid": True})
+                if not cards:
+                    break
 
-            page_count = 0
-            for card in cards:
-                rec = _parse_card(card)
-                jl_id = rec.get("job_id", "")
-                if not jl_id or jl_id in seen_ids:
-                    continue
-                seen_ids.add(jl_id)
-                records.append(rec)
-                page_count += 1
+                page_count = 0
+                for card in cards:
+                    rec = _parse_card(card)
+                    jl_id = rec.get("job_id", "")
+                    if not jl_id or jl_id in seen_ids:
+                        continue
+                    seen_ids.add(jl_id)
+                    records.append(rec)
+                    page_count += 1
 
-            if page_count == 0:
-                break
+                if page_count == 0:
+                    break
 
         self._save_cache(records)
         return records
