@@ -1,9 +1,11 @@
-"""V4.9, V10.1, V10.2: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
-Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network."""
+"""V4.9, V10.1, V10.2, V10.3: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
+import json
+
 import pytest
 
 from discovery.sources.passive import (ashby, greenhouse, himalayas, lever, personio, recruitee, remotive,
-                                       smartrecruiters, teamtailor, weworkremotely, workable)
+                                       smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
 
 
 class _Response:
@@ -65,6 +67,11 @@ def _workable_page(n):
                       "nextPageToken": f"t{n}"})
 
 
+def _wellfound_page(n):
+    data = {f"JobListingSearchResult:{n}{i}": {"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)}
+    return f'<script id="__NEXT_DATA__">{json.dumps({"props": {"pageProps": {"apolloState": {"data": data}}}})}</script>'
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -83,6 +90,8 @@ SOURCES = {
     "teamtailor": (teamtailor, teamtailor.TeamtailorSource, "DEFAULT_SLUGS", list(COMPANIES), _teamtailor_page),
     # 1 search of 3 pages, no company board
     "workable": (workable, workable.WorkableSource, "DEFAULT_TOKENS", {}, _workable_page),
+    # a browser source: 1 listing of 3 pages
+    "wellfound": (wellfound, wellfound.WellfoundSource, None, None, _wellfound_page),
 }
 
 
@@ -96,7 +105,10 @@ def run(name, profile, monkeypatch, tmp_path):
         requests_made.append(url)
         return page(len(requests_made))
 
-    monkeypatch.setattr(module.requests, "get", fake_get)
+    if getattr(module, "NEEDS_BROWSER", False):
+        monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: fake_get(url))
+    else:
+        monkeypatch.setattr(module.requests, "get", fake_get)
     if pages_attr:
         monkeypatch.setattr(module, pages_attr, pages)
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
@@ -104,7 +116,7 @@ def run(name, profile, monkeypatch, tmp_path):
     return requests_made, source.run(profile)
 
 
-# himalayas, workable: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable, wellfound: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

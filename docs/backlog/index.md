@@ -871,13 +871,13 @@ V4 is `Done` when V4.1–V4.9 are `Done`.
 
 ### V10 subtasks — phase 3b, one thing each
 
-V10 is `Done` when V10.1–V10.10 are `Done`.
+V10 is `Done` when V10.1–V10.11 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
-|  | V10.3 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`, `wellfound`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.3 | `wellfound`: fetches every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.6 | `jobfluent`, `jobgether`, `jobicy`, `jobspresso`, `jobs_ch`, `jobup_ch`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
@@ -885,6 +885,7 @@ V10 is `Done` when V10.1–V10.10 are `Done`.
 |  | V10.8 | `paradigma_digital`, `reed`, `remote_es_list`, `remotefr`, `remoteok`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.9 | `talent_com_fr`, `tecnoempleo`, `themuse`, `usajobs`, `working_nomads`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.10 | Test rotation: sources tested only when set by hand; nothing counts which were tested | To define | V4.9 |
+|  | V10.11 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`: one list page; no live check on `SG_test` | Open | V4.8 |
 
 ## Phase 4 — Site, read
 

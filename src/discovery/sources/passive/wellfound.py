@@ -73,6 +73,8 @@ class WellfoundSource(BaseSource):
                     break
                 seen_ids.update(j["id"] for j in new)
                 records.extend(new)
+                if self.enough_jobs(records):
+                    break
             else:
                 print(f"  WARN [{SOURCE_NAME}]: stopped at the page ceiling "
                       f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
