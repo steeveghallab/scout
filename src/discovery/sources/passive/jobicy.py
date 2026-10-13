@@ -1,4 +1,4 @@
-"""Jobicy — E1 free JSON API, no auth. Max 50 results per call."""
+"""Jobicy — E1 free JSON API, no auth. Up to 200 results per page, next page by `nextCursor`."""
 
 import requests
 from datetime import date
@@ -11,6 +11,7 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://jobicy.com/api/v2/remote-jobs"
+_PAGE_SIZE = 200  # the API's maximum `count`
 
 
 class JobicySource(BaseSource):
@@ -24,18 +25,24 @@ class JobicySource(BaseSource):
         records = []
         seen_ids = set()
         for keyword in profile.get("keywords", []):
-            resp = requests.get(
-                _API_URL,
-                params={"count": 50, "tag": keyword},
-                headers=headers,
-                timeout=self.timeout_api,
-            )
-            resp.raise_for_status()
-            for rec in resp.json().get("jobs", []):
-                if rec.get("id") in seen_ids:
-                    continue
-                seen_ids.add(rec.get("id"))
-                records.append(rec)
+            cursor = None
+            for _ in range(self.max_pages):
+                params = {"count": _PAGE_SIZE, "tag": keyword}
+                if cursor:
+                    params["cursor"] = cursor
+                resp = requests.get(_API_URL, params=params, headers=headers, timeout=self.timeout_api)
+                resp.raise_for_status()
+                data = resp.json()
+                for rec in data.get("jobs", []):
+                    if rec.get("id") in seen_ids:
+                        continue
+                    seen_ids.add(rec.get("id"))
+                    records.append(rec)
+                cursor = data.get("nextCursor")
+                if not cursor:
+                    break
+            else:
+                self.mark_page_limit_reached()
 
         self._save_cache(records)
         return records

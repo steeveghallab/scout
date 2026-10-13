@@ -180,7 +180,7 @@ KNOWN_HARDCODED = {
         "fallback waits.pause_between_requests_seconds = 2": "S12",
     },
     "src/discovery/sources/passive/jobgether.py": {"MIN_EXPECTED_RESULTS = 20": "S15"},
-    "src/discovery/sources/passive/jobicy.py": {"'count': 50": "S13", "MIN_EXPECTED_RESULTS = 5": "S15"},
+    "src/discovery/sources/passive/jobicy.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "_PAGE_SIZE = 200": "S13"},
     "src/discovery/sources/passive/jobs_ch.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/jobspresso.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/jobup_ch.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
