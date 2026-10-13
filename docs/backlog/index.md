@@ -776,6 +776,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
 |  | P431 | apec_fr: APEC answers every search with a captcha |  |  |
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
+|  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
