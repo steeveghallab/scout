@@ -45,7 +45,8 @@ class WorkableSource(BaseSource):
             return cached
 
         records, complete = self._fetch_search(profile)
-        records += self._fetch_company_boards()
+        if not self.enough_jobs(records):
+            records += self._fetch_company_boards(records)
 
         if complete:
             self._save_cache(records)
@@ -93,6 +94,8 @@ class WorkableSource(BaseSource):
                         seen.add(j.get("id"))
                         j["_via"] = "search"
                     records.extend(new)
+                    if self.enough_jobs(records):
+                        return records, complete
                     token = data.get("nextPageToken")
                     if not new or not token:
                         break
@@ -102,7 +105,8 @@ class WorkableSource(BaseSource):
                           f"{data.get('totalSize')} jobs listed")
         return records, complete
 
-    def _fetch_company_boards(self) -> list[dict]:
+    def _fetch_company_boards(self, found: list[dict]) -> list[dict]:
+        """`found`: the search's records, counted with the boards' for `max_jobs_per_source`."""
         records = []
         for token, company_name in self._tokens().items():
             try:
@@ -121,6 +125,8 @@ class WorkableSource(BaseSource):
                     records.append(job)
             except Exception as exc:
                 print(f"  WARN [workable/{token}]: {exc}")
+            if self.enough_jobs(found + records):
+                break
         return records
 
     def normalize(self, raw: dict) -> dict:

@@ -73,6 +73,8 @@ class TeamtailorSource(BaseSource):
 
             except Exception as exc:
                 print(f"  WARN [teamtailor/{slug}]: {exc}")
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

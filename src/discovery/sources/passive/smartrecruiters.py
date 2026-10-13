@@ -51,6 +51,8 @@ class SmartRecruitersSource(BaseSource):
                     records.append(job)
             except Exception as exc:
                 print(f"  WARN [smartrecruiters/{token}]: {exc}")
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

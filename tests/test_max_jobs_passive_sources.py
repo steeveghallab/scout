@@ -1,9 +1,9 @@
-"""V4.9, V10.1: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network."""
 import pytest
 
-from discovery.sources.passive import (ashby, greenhouse, himalayas, lever, personio, remotive,
-                                       weworkremotely)
+from discovery.sources.passive import (ashby, greenhouse, himalayas, lever, personio, recruitee, remotive,
+                                       smartrecruiters, teamtailor, weworkremotely, workable)
 
 
 class _Response:
@@ -48,6 +48,23 @@ def _personio_page(n):
     return _Response(content=f'<?xml version="1.0"?><workzag-jobs>{positions}</workzag-jobs>'.encode())
 
 
+def _recruitee_page(n):
+    return _Response({"offers": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)]})
+
+
+def _smartrecruiters_page(n):
+    return _Response({"content": [{"id": f"{n}.{i}", "name": f"keep {n}.{i}"} for i in range(3)]})
+
+
+def _teamtailor_page(n):
+    return _Response({"items": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)]})
+
+
+def _workable_page(n):
+    return _Response({"jobs": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)],
+                      "nextPageToken": f"t{n}"})
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -60,6 +77,12 @@ SOURCES = {
     "greenhouse": (greenhouse, greenhouse.GreenhouseSource, "DEFAULT_TOKENS", COMPANIES, _ashby_greenhouse_page),
     "lever": (lever, lever.LeverSource, "DEFAULT_TOKENS", COMPANIES, _lever_page),
     "personio": (personio, personio.PersonioSource, "DEFAULT_TOKENS", COMPANIES, _personio_page),
+    "recruitee": (recruitee, recruitee.RecruiteeSource, "DEFAULT_TOKENS", COMPANIES, _recruitee_page),
+    "smartrecruiters": (smartrecruiters, smartrecruiters.SmartRecruitersSource, "DEFAULT_TOKENS", COMPANIES,
+                        _smartrecruiters_page),
+    "teamtailor": (teamtailor, teamtailor.TeamtailorSource, "DEFAULT_SLUGS", list(COMPANIES), _teamtailor_page),
+    # 1 search of 3 pages, no company board
+    "workable": (workable, workable.WorkableSource, "DEFAULT_TOKENS", {}, _workable_page),
 }
 
 
@@ -68,6 +91,8 @@ def run(name, profile, monkeypatch, tmp_path):
     requests_made = []
 
     def fake_get(url, params=None, **kwargs):
+        if "smartrecruiters" in url and not url.endswith("/postings"):  # a job detail, not a list page
+            return _Response({})
         requests_made.append(url)
         return page(len(requests_made))
 
@@ -79,7 +104,7 @@ def run(name, profile, monkeypatch, tmp_path):
     return requests_made, source.run(profile)
 
 
-# himalayas: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 
