@@ -52,7 +52,10 @@ class JobRoomSwissSource(BaseSource):
         keywords = (profile.get("keywords") or [])[:5] or ["product manager"]
         by_id: dict[str, dict] = {}
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             for page in range(self.max_pages):
                 payload = {
                     "workloadPercentageMin": 10,
@@ -86,7 +89,8 @@ class JobRoomSwissSource(BaseSource):
                     job_id = (item.get("jobAdvertisement") or {}).get("id")
                     if job_id:
                         by_id[job_id] = item
-                if len(items) < _PAGE_SIZE:
+                enough = self.enough_jobs(list(by_id.values()))
+                if enough or len(items) < _PAGE_SIZE:
                     break
 
         records = list(by_id.values())

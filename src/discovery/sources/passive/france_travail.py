@@ -107,6 +107,9 @@ class FranceTravailSource(BaseSource):
                     "contract_type": contract_el.get_text(strip=True) if contract_el else "",
                 })
 
+            if self.enough_jobs(records):
+                break
+
         self._save_cache(records)
         return records
 

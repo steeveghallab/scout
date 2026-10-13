@@ -882,7 +882,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.3 | `wellfound`: fetches every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8, P431 |
-|  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
+|  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.6 | `jobfluent`, `jobgether`, `jobicy`, `jobspresso`, `jobs_ch`, `jobup_ch`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.7 | `kairosds`, `landing_jobs`, `manfred`, `nodesk`, `pagepersonnel_fr`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.8 | `paradigma_digital`, `reed`, `remote_es_list`, `remotefr`, `remoteok`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |

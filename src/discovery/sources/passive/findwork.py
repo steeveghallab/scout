@@ -69,7 +69,10 @@ class FindworkSource(BaseSource):
         seen_ids: set[str] = set()
         complete = True
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             for page in range(1, self.max_pages + 1):
                 try:
                     resp = requests.get(
@@ -149,8 +152,9 @@ class FindworkSource(BaseSource):
                         "date_posted": _parse_relative_date(date_text),
                     })
 
+                enough = self.enough_jobs(records)
                 # If fewer cards than expected, no more pages
-                if len(card_divs) < 10:
+                if enough or len(card_divs) < 10:
                     break
 
         if complete:

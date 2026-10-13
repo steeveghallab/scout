@@ -1,12 +1,13 @@
-"""V4.9, V10.1, V10.2, V10.3, V10.4: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
 import pytest
 
-from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, greenhouse,
-                                       himalayas, lever, personio, recruitee, remotive, smartrecruiters, teamtailor,
-                                       wellfound, weworkremotely, workable)
+from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
+                                       france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
+                                       lever, personio, recruitee, remotive, smartrecruiters, teamtailor, wellfound,
+                                       weworkremotely, workable)
 
 
 class _Response:
@@ -106,6 +107,38 @@ def _dynamite_jobs_page(n):
     return _Response({"results": [{"hits": hits, "nbHits": 9, "nbPages": 3}]})
 
 
+def _findwork_page(n):
+    """A full page (10 cards, so the plugin asks for the next one), 3 of them kept."""
+    cards = "".join(f'<div id="job-{n}x{i}"><a href="/abc{n}x{i}/job-{n}-{i}-at-acme">'
+                    f'<h4>{'keep' if i < 3 else 'drop'} {n}.{i}, <span class="text-danger">Acme</span></h4></a></div>'
+                    for i in range(10))
+    return _Response(text=f"<html><body>{cards}</body></html>")
+
+
+def _france_travail_page(n):
+    cards = "".join(f'<li class="result" data-id-offre="{n}.{i}"><h2><span class="media-heading-title">'
+                    f'keep {n}.{i}</span></h2></li>' for i in range(3))
+    return _Response(text=f"<html><body><ul>{cards}</ul></body></html>")
+
+
+def _glassdoor_page(n):
+    cards = "".join(f'<li data-jobid="{n}{i}"><a data-test="job-title" href="/job-listing/x?jl={n}{i}">'
+                    f'keep {n}.{i}</a></li>' for i in range(3))
+    return _Response(text=f"<html><body><ul>{cards}</ul></body></html>")
+
+
+def _hellowork_page(n):
+    links = "".join(f'<a href="/fr-fr/emplois/{n}{i}.html" aria-label="Voir offre de keep {n}.{i} à Paris, chez Acme">'
+                    f'x</a>' for i in range(3))
+    return _Response(text=f"<html><body>{links}</body></html>")
+
+
+def _job_room_swiss_page(n):
+    """A full page (50 jobs, so the plugin asks for the next one), 3 of them kept."""
+    return _Response([{"jobAdvertisement": {"id": f"{n}.{i}", "jobContent": {"jobDescriptions": [
+        {"title": f"{'keep' if i < 3 else 'drop'} {n}.{i}"}]}}} for i in range(50)])
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -135,13 +168,26 @@ SOURCES = {
     # 1 search of 3 pages; the browser step that reads the search key is faked
     "dynamite_jobs": (dynamite_jobs, dynamite_jobs.DynamiteJobsSource, "_SPLITS", [["locationSlugs:US"]],
                       _dynamite_jobs_page),
+    "findwork": (findwork, findwork.FindworkSource, None, None, _findwork_page),
+    # 1 request per keyword: 3 keywords (KEYWORDS)
+    "france_travail": (france_travail, france_travail.FranceTravailSource, None, None, _france_travail_page),
+    "glassdoor": (glassdoor, glassdoor.GlassdoorSource, None, None, _glassdoor_page),
+    "hellowork": (hellowork, hellowork.HelloWorkSource, None, None, _hellowork_page),
+    "job_room_swiss": (job_room_swiss, job_room_swiss.JobRoomSwissSource, None, None, _job_room_swiss_page),
 }
+
+# A source with one request per keyword: 3 keywords stand for its 3 pages.
+KEYWORDS = {"france_travail": ["Product Ops", "Agile Coach", "Scrum Master"]}
 
 # A job page the source opens: answered, not counted as a list page.
 JOB_PAGES = {
     "smartrecruiters": (lambda url: not url.endswith("/postings"), lambda url: _Response({})),
     "ageelink": (lambda url: "/job/" in url, _ageelink_job),
     "dailyremote": (lambda url: "/remote-job/" in url, lambda url: _Response()),
+    "findwork": (lambda url: "-at-" in url, lambda url: _Response()),
+    "france_travail": (lambda url: "/detail/" in url, lambda url: _Response()),
+    "glassdoor": (lambda url: "/job-listing/" in url, lambda url: _Response()),
+    "hellowork": (lambda url: "/emplois/" in url, lambda url: _Response()),
 }
 
 
@@ -160,6 +206,7 @@ def run(name, profile, monkeypatch, tmp_path):
     else:
         monkeypatch.setattr(module.requests, "get", fake_request)
         monkeypatch.setattr(module.requests, "post", fake_request)
+        monkeypatch.setattr(module.requests.Session, "get", lambda self, url, **kwargs: fake_request(url, **kwargs))
     if hasattr(module, "_search_credentials"):
         monkeypatch.setattr(module, "_search_credentials", lambda: ("app", "key"))
     if pages_attr:
@@ -167,10 +214,10 @@ def run(name, profile, monkeypatch, tmp_path):
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
     source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
                   "waits": {"pause_between_requests_seconds": 0}})
-    return requests_made, source.run(profile)
+    return requests_made, source.run({**profile, "keywords": KEYWORDS.get(name, profile["keywords"])})
 
 
-# himalayas, workable, wellfound, apec_fr: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

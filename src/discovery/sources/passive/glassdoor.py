@@ -56,7 +56,10 @@ class GlassdoorSource(BaseSource):
         session.headers.update(_HEADERS)
         session.cookies.update(_COOKIES)
 
+        enough = False
         for keyword in profile.get("keywords", []):
+            if enough:
+                break
             slug = quote(keyword.strip().lower().replace(" ", "-"))
             for page_num in range(1, self.max_pages + 1):
                 url = _SEARCH_URL.format(slug=slug, length=len(keyword.strip()), page=page_num)
@@ -82,7 +85,8 @@ class GlassdoorSource(BaseSource):
                     records.append(rec)
                     page_count += 1
 
-                if page_count == 0:
+                enough = self.enough_jobs(records)
+                if page_count == 0 or enough:
                     break
 
         self._save_cache(records)

@@ -108,7 +108,7 @@ class HelloWorkSource(BaseSource):
                     "title_attr": a.get("title", ""),
                 })
 
-            if new_this_page == 0:
+            if new_this_page == 0 or self.enough_jobs(records):
                 break
             if page < self.max_pages:
                 time.sleep(scraper_delay)
