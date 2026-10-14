@@ -1,0 +1,408 @@
+# Scout — each source: its countries, market, posting languages, limits and wait (committed to git).
+# One entry per plugin of src/discovery/sources/passive/, named as its SOURCE_NAME.
+#
+# countries     ISO country codes of the jobs it lists; [] = international
+# market        1 = domestic only: its remote jobs are for people living in its countries
+#               2 = domestic plus remote jobs open to people in other countries
+#               3 = international
+# languages     ISO language codes of its postings; [] = any
+# limits
+#   published     what the site's own pages say: a rate limit, a paid quota, a cap set by the site;
+#                 or value "not published" with `checked`: the pages read
+#   seen_in_runs  what our runs saw: a 429, a block, an error
+# wait_seconds  seconds between two requests of the source to the same host;
+#               absent = waits.pause_between_requests_seconds (config/settings.yaml)
+#
+# Each fact is `unknown`, or `value` + `proof`: a list of `quote` (the exact sentence) and where it is:
+# `url` (the site's page), `backlog` (docs/backlog/<ID>.md) or `commit` (git show <commit>).
+# A fact with no proof is unknown. Check the quotes: python scripts/check_source_facts.py
+
+sources:
+  adzuna:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  ageelink:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  apec_fr:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  arbeitnow:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  ashby:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  careerjet:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  collective_work:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  dailyremote:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  dynamite_jobs:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  findwork:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  fourday_week:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs:
+        value: answers 429 to faster job-page requests
+        proof:
+          - commit: 67c058f
+            quote: "4dayweek.io answers `429 Too Many Requests`"
+    wait_seconds: 1
+  france_travail:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  germantechjobs_de:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  glassdoor:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  greenhouse:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  hellowork:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  himalayas:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  indeed_es:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  indeed_fr:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  infojobs_api:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  job_room_swiss:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobfluent:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobgether:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobicy:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobs_ch:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobspresso:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  jobup_ch:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  kairosds:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  landing_jobs:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  lennys_jobs:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  lever:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  linkedin:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs:
+        value: "149 requests at 1 s: no 429"
+        proof:
+          - backlog: P340
+            quote: "1 s: 149 requests, no 429"
+    wait_seconds: 1
+  manfred:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  nodesk:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  pagepersonnel_fr:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  paradigma_digital:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  personio:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  recruitee:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  reed:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  remote_es_list:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  remotefr:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  remoteok:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  remotive:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  smartrecruiters:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  swissdevjobs_ch:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  talent_com_fr:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  teamtailor:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  tecnoempleo:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  themuse:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  usajobs:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  wellfound:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  weworkremotely:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  workable:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown
+  working_nomads:
+    countries: unknown
+    market: unknown
+    languages: unknown
+    limits:
+      published: unknown
+      seen_in_runs: unknown

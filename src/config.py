@@ -6,7 +6,7 @@ import yaml
 _PROJECT_ROOT = Path(__file__).parent.parent
 _CONFIG_DIR = _PROJECT_ROOT / "config"
 # Read in this order; a later file adds its keys into the earlier ones.
-CONFIG_FILES = ("settings.yaml", "profiles.yaml", "secrets.yaml")
+CONFIG_FILES = ("settings.yaml", "sources.yaml", "profiles.yaml", "secrets.yaml")
 
 
 def _merge(base: dict, extra: dict) -> dict:
@@ -21,7 +21,7 @@ def _merge(base: dict, extra: dict) -> dict:
 
 
 def load_config(folder: str | None = None) -> dict:
-    """settings.yaml + profiles.yaml + secrets.yaml from `config/`, as one dict."""
+    """settings.yaml + sources.yaml + profiles.yaml + secrets.yaml from `config/`, as one dict."""
     d = Path(folder) if folder else _CONFIG_DIR
     if (d / "config.yaml").exists():
         raise FileNotFoundError(
@@ -38,6 +38,14 @@ def load_config(folder: str | None = None) -> dict:
         with p.open(encoding="utf-8") as f:
             config = _merge(config, yaml.safe_load(f) or {})
     return config
+
+
+def source_facts(entry: dict) -> dict:
+    """A source's facts in config/sources.yaml, by name: countries, market, languages and its limits
+    (published, seen_in_runs). Each is `unknown` or {value, proof}."""
+    limits = entry.get("limits") or {}
+    return {"countries": entry.get("countries"), "market": entry.get("market"), "languages": entry.get("languages"),
+            "published": limits.get("published"), "seen_in_runs": limits.get("seen_in_runs")}
 
 
 def get_profile(config: dict, profile_name: str | None = None) -> dict:

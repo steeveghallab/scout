@@ -12,7 +12,7 @@ PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
 SCRIPTS = ROOT / "scripts"
 
 # The committed config files: src/config.py reads settings.yaml + profiles.yaml + secrets.yaml, whose template this is.
-CONFIG_FILES = ("settings.yaml", "profiles.yaml", "secrets.example.yaml")
+CONFIG_FILES = ("settings.yaml", "sources.yaml", "profiles.yaml", "secrets.example.yaml")
 
 # Config keys the code reads that none of CONFIG_FILES has today, each with what it is. Remove a key once added to a file.
 KNOWN_MISSING_KEYS = {

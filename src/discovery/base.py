@@ -284,24 +284,18 @@ class BaseSource(ABC):
     # ── rate limit ────────────────────────────────────────────────────────────
 
     def _site(self, url: str) -> str:
-        """The `rate_limits` key that covers the url's host (the domain or one of its subdomains),
-        else the host itself."""
-        host = (urlparse(url).hostname or "").lower()
-        for site in self.config.get("rate_limits") or {}:
-            if host == site or host.endswith("." + site):
-                return site
-        return host
+        """The url's host: waits are counted per host."""
+        return (urlparse(url).hostname or "").lower()
 
     def site_wait_seconds(self, url: str) -> float:
-        """Seconds between two requests to the url's site: its `rate_limits` entry, else
-        `waits.pause_between_requests_seconds` (config/settings.yaml)."""
-        listed = self.config.get("rate_limits") or {}
-        site = self._site(url)
-        return listed[site] if site in listed else self.config["waits"]["pause_between_requests_seconds"]
+        """Seconds between two requests of this source to the url's host: the source's `wait_seconds`
+        (config/sources.yaml), else `waits.pause_between_requests_seconds` (config/settings.yaml)."""
+        own = ((self.config.get("sources") or {}).get(self._src_name()) or {}).get("wait_seconds")
+        return own if own is not None else self.config["waits"]["pause_between_requests_seconds"]
 
     def wait_for_site(self, url: str) -> None:
         """Call right before each request to a site (R11): sleeps until site_wait_seconds() have passed
-        since this source's last request to the same site. Inside run_search(), raises SearchTimedOut
+        since this source's last request to the same host. Inside run_search(), raises SearchTimedOut
         once the search is over its time limit."""
         if self._search_deadline is not None and time.monotonic() > self._search_deadline:
             raise SearchTimedOut()

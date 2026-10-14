@@ -50,7 +50,7 @@ class Clock:
 
 
 def test_search_over_its_time_limit_is_stopped(monkeypatch, tmp_path, capsys):
-    config = {"cache_dir": str(tmp_path), "rate_limits": {}, "waits": {"pause_between_requests_seconds": 0},
+    config = {"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
               "limits": {"stop_search_after_seconds": 300}}
     source = Searches(config, Clock(monkeypatch))
 

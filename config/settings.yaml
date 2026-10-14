@@ -6,12 +6,8 @@
 waits:
   api_seconds: 10                     # Wait for a site's API to answer
   website_seconds: 15                 # Wait for a website page to answer
-  pause_between_requests_seconds: 2   # Pause between two requests to a site not in rate_limits
+  pause_between_requests_seconds: 2   # Pause between two requests to a host, for a source with no wait_seconds (config/sources.yaml)
   after_429_seconds: 10               # Wait after a 429 that gives no Retry-After
-
-rate_limits:                          # Seconds between two requests to the same site (a domain covers its subdomains)
-  4dayweek.io: 1                      # answers 429 to faster job-page requests
-  linkedin.com: 1                     # no published limit; 149 requests at 1 s: no 429
 
 # ── LIMITS ──────────────────────────────────────────────────────────────────
 

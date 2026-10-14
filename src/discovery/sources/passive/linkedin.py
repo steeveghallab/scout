@@ -14,7 +14,7 @@ search, whose job pages are all loaded, `linkedin.remote_search_pages`, or fewer
 marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
 Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
 (`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
-Each search, each of JobSpy's search pages and each job page waits for LinkedIn as `rate_limits` says
+Each search, each of JobSpy's search pages and each job page waits for LinkedIn as its `wait_seconds` says
 (wait_for_site): JobSpy's own wait between search pages (its `time.sleep`) is the plugin's wait_for_site.
 Each search (one `scrape_jobs` call and, for the remote search, its job pages) runs under
 `limits.stop_search_after_seconds` (run_search): a search over it stops at its next search or job page,

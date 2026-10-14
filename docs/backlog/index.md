@@ -684,7 +684,7 @@ F7 is `Done` when F7.1–F7.12 are `Done`. Each subtask is proven by its own tes
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Open |  |
+|  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Done |  |
 |  | F7.2 | `linkedin`, `indeed_es`, `indeed_fr`, `jobs_ch`, `jobup_ch`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.3 | `adzuna`, `ageelink`, `apec_fr`, `arbeitnow`, `ashby`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Open | F7.1 |

@@ -1,4 +1,4 @@
-"""Profiles; settings, profiles and secrets in three files; every setting is read by the code (S10)."""
+"""Profiles; settings, sources, profiles and secrets in four files; every setting is read by the code (S10)."""
 
 import os
 import re
@@ -53,6 +53,7 @@ def write(folder: Path, name: str, data: dict) -> None:
 
 def three_files(folder: Path) -> None:
     write(folder, "settings.yaml", {"waits": {"api_seconds": 10}, "adzuna": {"countries": ["es"]}})
+    write(folder, "sources.yaml", {"sources": {"adzuna": {"wait_seconds": 1}}})
     write(folder, "profiles.yaml", {"profiles": {"SG": {"keywords": ["Jira"]}}})
     write(folder, "secrets.yaml", {"profiles": {"SG": {"sender_email": "a@b.c"}}, "adzuna": {"app_id": "x"}})
 
@@ -61,6 +62,7 @@ def test_load_config_merges_the_three_files(tmp_path):
     three_files(tmp_path)
     cfg = config.load_config(str(tmp_path))
     assert cfg["waits"] == {"api_seconds": 10}
+    assert cfg["sources"] == {"adzuna": {"wait_seconds": 1}}
     assert cfg["adzuna"] == {"countries": ["es"], "app_id": "x"}
     assert cfg["profiles"]["SG"] == {"keywords": ["Jira"], "sender_email": "a@b.c"}
 
@@ -79,13 +81,9 @@ def test_old_config_yaml_is_refused(tmp_path):
         config.load_config(str(tmp_path))
 
 
-# Settings whose keys are data, not setting names (site → seconds): the code reads the whole map.
-_DATA_MAPS = {("rate_limits",)}
-
-
 def _leaves(data: dict, path=()):
     for key, value in data.items():
-        if isinstance(value, dict) and path + (key,) not in _DATA_MAPS:
+        if isinstance(value, dict):
             yield from _leaves(value, path + (key,))
         else:
             yield path + (key,)
