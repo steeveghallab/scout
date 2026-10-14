@@ -797,6 +797,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
+|  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
