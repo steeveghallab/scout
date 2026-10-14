@@ -83,8 +83,10 @@ class JobupChSource(BaseSource):
             return cached
 
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        records, seen, complete = [], set(), True
+        records, seen, complete, enough = [], set(), True, False
         for kw in keywords:
+            if enough:
+                break
             for page in range(1, self.max_pages + 1):
                 url = self.API_URL + "?" + urlencode({"query": kw, "page": page}, quote_via=quote)
                 try:
@@ -101,7 +103,8 @@ class JobupChSource(BaseSource):
                     d["_url"] = self.JOB_URL.format(id=d["id"])
                     d["_detail"] = self._detail(d["_url"])
                     records.append(d)
-                if not new or page >= data.get("numPages", 0):
+                enough = self.enough_jobs(records)
+                if enough or not new or page >= data.get("numPages", 0):
                     break
             else:
                 print(f"  WARN [{self.SOURCE_NAME} {kw!r}]: stopped at the page ceiling "

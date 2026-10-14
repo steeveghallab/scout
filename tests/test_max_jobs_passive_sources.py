@@ -1,4 +1,4 @@
-"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
@@ -6,8 +6,8 @@ import pytest
 
 from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
-                                       lever, personio, recruitee, remotive, smartrecruiters, teamtailor, wellfound,
-                                       weworkremotely, workable)
+                                       jobfluent, jobicy, jobs_ch, jobup_ch, lever, personio, recruitee, remotive,
+                                       smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
 
 
 class _Response:
@@ -139,6 +139,22 @@ def _job_room_swiss_page(n):
         {"title": f"{'keep' if i < 3 else 'drop'} {n}.{i}"}]}}} for i in range(50)])
 
 
+def _jobfluent_page(n):
+    cards = "".join(f'<div><h3 class="offer-title"><a href="/jobs/keep-{n}-{i}-barcelona-abc{n}{i}0">'
+                    f'keep {n}.{i} at Acme</a></h3></div>' for i in range(3))
+    return _Response(text=f"<html><body><h1>Startup jobs in Barcelona</h1>{cards}</body></html>")
+
+
+def _jobicy_page(n):
+    return _Response({"jobs": [{"id": f"{n}.{i}", "jobTitle": f"keep {n}.{i}"} for i in range(3)],
+                      "nextCursor": f"c{n}"})
+
+
+def _jobup_ch_page(n):
+    return _Response({"documents": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)],
+                      "numPages": 3})
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -174,10 +190,17 @@ SOURCES = {
     "glassdoor": (glassdoor, glassdoor.GlassdoorSource, None, None, _glassdoor_page),
     "hellowork": (hellowork, hellowork.HelloWorkSource, None, None, _hellowork_page),
     "job_room_swiss": (job_room_swiss, job_room_swiss.JobRoomSwissSource, None, None, _job_room_swiss_page),
+    # 1 list (Barcelona) of 3 pages
+    "jobfluent": (jobfluent, jobfluent.JobfluentSource, None, None, _jobfluent_page),
+    "jobicy": (jobicy, jobicy.JobicySource, None, None, _jobicy_page),
+    "jobup_ch": (jobup_ch, jobup_ch.JobupChSource, None, None, _jobup_ch_page),
+    # jobs_ch is jobup_ch's class: jobup_ch's requests are faked
+    "jobs_ch": (jobup_ch, jobs_ch.JobsChSource, None, None, _jobup_ch_page),
 }
 
-# A source with one request per keyword: 3 keywords stand for its 3 pages.
-KEYWORDS = {"france_travail": ["Product Ops", "Agile Coach", "Scrum Master"]}
+# A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
+PROFILE_OF = {"france_travail": {"keywords": ["Product Ops", "Agile Coach", "Scrum Master"]},
+              "jobfluent": {"locations": ["Barcelona"]}}
 
 # A job page the source opens: answered, not counted as a list page.
 JOB_PAGES = {
@@ -188,6 +211,9 @@ JOB_PAGES = {
     "france_travail": (lambda url: "/detail/" in url, lambda url: _Response()),
     "glassdoor": (lambda url: "/job-listing/" in url, lambda url: _Response()),
     "hellowork": (lambda url: "/emplois/" in url, lambda url: _Response()),
+    "jobfluent": (lambda url: "/jobs/" in url, lambda url: _Response()),
+    "jobup_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
+    "jobs_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
 }
 
 
@@ -214,10 +240,10 @@ def run(name, profile, monkeypatch, tmp_path):
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
     source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
                   "waits": {"pause_between_requests_seconds": 0}})
-    return requests_made, source.run({**profile, "keywords": KEYWORDS.get(name, profile["keywords"])})
+    return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 
-# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

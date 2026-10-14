@@ -140,7 +140,10 @@ class JobfluentSource(BaseSource):
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
         requested = False
+        enough = False
         for place in _list_places(profile):
+            if enough:
+                break
             in_list: set[str] = set()
             for page in range(1, self.max_pages + 1):
                 if requested:
@@ -171,6 +174,9 @@ class JobfluentSource(BaseSource):
                         r["lists"] = [place]
                         by_id[r["external_id"]] = r
                         records.append(r)
+                enough = self.enough_jobs(records)
+                if enough:
+                    break
             else:
                 print(f"  WARN [jobfluent] {place}: stopped at the page ceiling "
                       f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")

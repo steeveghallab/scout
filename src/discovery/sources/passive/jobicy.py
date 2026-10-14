@@ -24,7 +24,10 @@ class JobicySource(BaseSource):
         headers = {"User-Agent": "scout-job-tool/1.0"}
         records = []
         seen_ids = set()
+        enough = False
         for keyword in profile.get("keywords", []):
+            if enough:
+                break
             cursor = None
             for _ in range(self.max_pages):
                 params = {"count": _PAGE_SIZE, "tag": keyword}
@@ -39,7 +42,8 @@ class JobicySource(BaseSource):
                     seen_ids.add(rec.get("id"))
                     records.append(rec)
                 cursor = data.get("nextCursor")
-                if not cursor:
+                enough = self.enough_jobs(records)
+                if enough or not cursor:
                     break
             else:
                 self.mark_page_limit_reached()
