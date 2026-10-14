@@ -678,6 +678,25 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
 | F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
 
+### F7 subtasks — features, one thing each
+
+F7 is `Done` when F7.1–F7.12 are `Done`. Each subtask is proven by its own tests and its commit: no other ticket checks it.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Open |  |
+|  | F7.2 | `linkedin`, `indeed_es`, `indeed_fr`, `jobs_ch`, `jobup_ch`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.3 | `adzuna`, `ageelink`, `apec_fr`, `arbeitnow`, `ashby`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.5 | `fourday_week`, `france_travail`, `germantechjobs_de`, `glassdoor`, `greenhouse`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.8 | `lennys_jobs`, `lever`, `manfred`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.9 | `paradigma_digital`, `personio`, `recruitee`, `reed`, `remote_es_list`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.10 | `remotefr`, `remoteok`, `remotive`, `smartrecruiters`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.11 | `talent_com_fr`, `teamtailor`, `tecnoempleo`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.12 | `wellfound`, `weworkremotely`, `workable`, `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
+
 ## Phase 6 — improvements (at the end)
 
 Works today with these limits; fixed after everything else.
