@@ -1,4 +1,4 @@
-"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7, V10.8: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7, V10.8, V10.9: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
@@ -9,7 +9,8 @@ from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dail
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
                                        jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever, manfred,
                                        pagepersonnel_fr, paradigma_digital, personio, recruitee, reed, remote_es_list,
-                                       remotive, smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
+                                       remotive, smartrecruiters, talent_com_fr, teamtailor, tecnoempleo, themuse,
+                                       usajobs, wellfound, weworkremotely, workable)
 
 
 class _Response:
@@ -236,6 +237,27 @@ def _remote_es_list_page(n):
     return _Response({"html": cards, "hasMore": True})
 
 
+def _talent_com_fr_page(n):
+    cards = "".join(f'<div data-job-id="{n}{i}"><span class="JobCard_title">keep {n}.{i}</span>'
+                    f'<a href="/view?id={n}{i}">x</a></div>' for i in range(3))
+    return _Response(content=f"<html><body>{cards}</body></html>".encode())
+
+
+def _tecnoempleo_page(n):
+    cards = "".join(f'<div><h3><a href="https://www.tecnoempleo.com/keep/rf-{n}{i}">keep {n}.{i}</a></h3></div>'
+                    for i in range(3))
+    return _Response(text=f"<html><body>{cards}</body></html>")
+
+
+def _themuse_page(n):
+    return _Response({"results": [{"id": f"{n}.{i}", "name": f"keep {n}.{i}"} for i in range(3)], "page_count": 100})
+
+
+def _usajobs_page(n):
+    return _Response({"Jobs": [{"DocumentID": f"{n}.{i}", "Title": f"keep {n}.{i}"} for i in range(3)],
+                      "Pager": {"HasNextPage": True}})
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -285,11 +307,17 @@ SOURCES = {
                          _pagepersonnel_fr_page),
     "reed": (reed, reed.ReedSource, None, None, _reed_page),
     "remote_es_list": (remote_es_list, remote_es_list.RemoteEsListSource, None, None, _remote_es_list_page),
+    # 1 list page per keyword: 3 keywords (KEYWORDS)
+    "talent_com_fr": (talent_com_fr, talent_com_fr.TalentComFrSource, None, None, _talent_com_fr_page),
+    "tecnoempleo": (tecnoempleo, tecnoempleo.TecnoempleoSource, None, None, _tecnoempleo_page),
+    # 1 category of 3 pages
+    "themuse": (themuse, themuse.TheMuseSource, "_CATEGORIES", ["Product Management"], _themuse_page),
+    "usajobs": (usajobs, usajobs.UsaJobsSource, None, None, _usajobs_page),
 }
 
 # A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
-PROFILE_OF = {"france_travail": {"keywords": ["Product Ops", "Agile Coach", "Scrum Master"]},
-              "jobfluent": {"locations": ["Barcelona"]}}
+KEYWORDS = {"keywords": ["Product Ops", "Agile Coach", "Scrum Master"]}
+PROFILE_OF = {"france_travail": KEYWORDS, "talent_com_fr": KEYWORDS, "jobfluent": {"locations": ["Barcelona"]}}
 
 # A job page the source opens: answered, not counted as a list page.
 JOB_PAGES = {
@@ -306,6 +334,8 @@ JOB_PAGES = {
     "pagepersonnel_fr": (lambda url: "/ref/" in url, lambda url: _Response()),
     "reed": (lambda url: "/jobs/keep/" in url, lambda url: _Response()),
     "remote_es_list": (lambda url: "/api/jobs" not in url, lambda url: _Response()),
+    "talent_com_fr": (lambda url: "/view?id=" in url, lambda url: _Response()),
+    "tecnoempleo": (lambda url: "/rf-" in url, lambda url: _Response()),
 }
 
 
@@ -343,7 +373,8 @@ def run(name, profile, monkeypatch, tmp_path):
 
 
 # himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch, reed,
-# remote_es_list: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# remote_es_list, tecnoempleo, usajobs: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds;
+# an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 

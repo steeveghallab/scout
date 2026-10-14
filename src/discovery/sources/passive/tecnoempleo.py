@@ -58,7 +58,10 @@ class TecnoempleoSource(BaseSource):
         seen_ids: set[str] = set()
         first_request = True
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             for page in range(1, self.max_pages + 1):
                 params = {"te": keyword}
                 if page > 1:
@@ -145,6 +148,10 @@ class TecnoempleoSource(BaseSource):
                         "salary_text": salary_text,
                         "keyword": keyword,
                     })
+
+                enough = self.enough_jobs(records)
+                if enough:
+                    break
 
         self._save_cache(records)
         return records

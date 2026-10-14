@@ -91,6 +91,8 @@ class TalentComFrSource(BaseSource):
                     "date_updated": time_el.get("datetime", "") if time_el else "",
                     "_detail": self._detail(url),
                 })
+            if self.enough_jobs(records):
+                break
 
         if complete and records:
             self._save_cache(records)

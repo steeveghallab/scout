@@ -68,7 +68,7 @@ class UsaJobsSource(BaseSource):
             records.extend(new)
 
             pager = data.get("Pager", {})
-            if not pager.get("HasNextPage", False):
+            if not pager.get("HasNextPage", False) or self.enough_jobs(records):
                 break
 
         self._save_cache(records)

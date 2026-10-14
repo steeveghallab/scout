@@ -37,7 +37,10 @@ class TheMuseSource(BaseSource):
 
         records: list[dict] = []
 
+        enough = False
         for category in _CATEGORIES:
+            if enough:
+                break
             for page in range(1, self.max_pages + 1):
                 params: dict = {
                     "category": category,
@@ -59,7 +62,8 @@ class TheMuseSource(BaseSource):
                         break
                     records.extend(batch)
                     # The Muse reports page_count
-                    if page >= data.get("page_count", 1):
+                    enough = self.enough_jobs(records)
+                    if page >= data.get("page_count", 1) or enough:
                         break
                 except requests.RequestException as exc:
                     print(f"  WARN [themuse/{category} p{page}]: {exc}")
