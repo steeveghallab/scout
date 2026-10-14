@@ -24,10 +24,14 @@ paths:
 
 ## Live tests
 
-5. **Test profile.** Profile `SG_test` for every live test, keywords that return results, cache in a
-   temporary folder. A test that needs other data (keywords, places, languages, settings) sets it in
-   `SG_test` as its line says. `SG_test` keeps at most 5 jobs per source (`max_jobs_per_source`): a
-   source passes with 1 to 5 jobs; 0 jobs is a failure (checked as rule 10 says, its item stays open).
+5. **Test profile.**
+   - Every live test runs on the profile `SG_test`, with keywords that return results.
+   - Every live test runs with `--refresh`, so the site is always asked again. Exception: a test of
+     the cache itself runs without it.
+   - A test that needs other keywords, places, languages or settings changes them in `SG_test`.
+   - A test fetches at most 5 jobs per source (`max_jobs_per_source: 5` in `SG_test`). When 5 jobs
+     are not enough to prove the fix, the test removes that line and fetches as many jobs as needed.
+   - 0 jobs is a failure (checked as rule 10 says, its item stays open).
 6. **One source at a time.** Change one plugin, test it live, then the next.
 7. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
    check the real database got no test write.

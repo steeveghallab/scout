@@ -112,8 +112,13 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R6 — No cap on results
 
-- `limit`, `count`, `results_wanted`, `maxItems`, `per_page` are the site's maximum per request, with
-  pagination on top — never a total cap. Exception: Adzuna and InfoJobs/Apify (section 4).
+- No source is capped. `limit`, `count`, `results_wanted`, `maxItems`, `per_page` are the site's
+  maximum per request, with pagination on top — never a total cap.
+- Exception: a source with a limit (rate limit, paid quota, a cap set by the site) is capped only as
+  its limit requires. Each source's limits are written in `config/sources.yaml`.
+- A test profile's `max_jobs_per_source` stops each source once that many jobs are kept; a test that
+  needs more runs without it (`.claude/rules/testing.md` rule 5). A profile without the key gets
+  every result.
 
 ### R7 — Dates from the last run
 
@@ -139,7 +144,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   never `OK` with fewer jobs. A partial fetch is reported.
   `except Exception: return []` without a printed reason fails. A source error never stops the run.
 - Cache first: the cache is checked before fetching. Only an `OK` response with ≥ 1 record is
-  cached; a partial fetch is not cached as complete.
+  cached; a partial fetch is not cached as complete. Exception: a test run does not use the cache,
+  unless it tests the cache (`.claude/rules/testing.md` rule 5).
 - The run reports, per source, what was searched and whether everything was fetched.
 
 ### R11 — Rate limit
