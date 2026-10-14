@@ -117,7 +117,10 @@ class PagepersonnelFrSource(BaseSource):
                 )
                 page = context.new_page()
 
+                enough = False
                 for profession in _PROFESSIONS:
+                    if enough:
+                        break
                     for page_num in range(self.max_pages):
                         if page_num == 0:
                             url = f"{_BASE_URL}/jobs/{profession}/france"
@@ -149,7 +152,8 @@ class PagepersonnelFrSource(BaseSource):
                             records.append(parsed)
                             page_new += 1
 
-                        if page_new == 0:
+                        enough = self.enough_jobs(records)
+                        if page_new == 0 or enough:
                             break
 
                 browser.close()

@@ -41,7 +41,7 @@ class LandingJobsSource(BaseSource):
             if not batch:
                 break
             records.extend(batch)
-            if len(batch) < 100:
+            if len(batch) < 100 or self.enough_jobs(records):
                 break
 
         self._save_cache(records)

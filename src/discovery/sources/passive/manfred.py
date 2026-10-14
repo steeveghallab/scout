@@ -24,6 +24,7 @@ _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0",
     "Accept": "application/json",
 }
+_LANGS = ["ES", "EN"]
 
 
 class ManfredSource(BaseSource):
@@ -34,7 +35,7 @@ class ManfredSource(BaseSource):
             return cached
 
         records = []
-        for lang in ["ES", "EN"]:
+        for lang in _LANGS:
             url = f"{_API_URL}?lang={lang}&onlyActive=true&currency=%E2%82%AC"
             try:
                 req = urllib.request.Request(url, headers=_HEADERS)
@@ -45,6 +46,8 @@ class ManfredSource(BaseSource):
                 for offer in data:
                     offer["_lang"] = lang
                     records.append(offer)
+                if self.enough_jobs(records):
+                    break
             except urllib.error.HTTPError as e:
                 print(f"  WARN [{SOURCE_NAME}] lang={lang}: HTTP {e.code}")
             except Exception as e:

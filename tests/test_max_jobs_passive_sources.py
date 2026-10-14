@@ -1,13 +1,15 @@
-"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
 import pytest
+import requests
 
 from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
-                                       jobfluent, jobicy, jobs_ch, jobup_ch, lever, personio, recruitee, remotive,
-                                       smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
+                                       jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever, manfred,
+                                       pagepersonnel_fr, personio, recruitee, remotive, smartrecruiters, teamtailor,
+                                       wellfound, weworkremotely, workable)
 
 
 class _Response:
@@ -155,6 +157,73 @@ def _jobup_ch_page(n):
                       "numPages": 3})
 
 
+def _landing_jobs_page(n):
+    """A full page (100 jobs, so the plugin asks for the next one), 3 of them kept."""
+    return _Response([{"id": f"{n}.{i}", "title": f"{'keep' if i < 3 else 'drop'} {n}.{i}"} for i in range(100)])
+
+
+class _Urlopen:
+    def __init__(self, data):
+        self._data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def read(self):
+        return json.dumps(self._data).encode()
+
+
+def _manfred_page(n):
+    return _Urlopen([{"id": f"{n}.{i}", "position": f"keep {n}.{i}"} for i in range(3)])
+
+
+def _pagepersonnel_fr_page(n):
+    tiles = "".join(f'<div class="job-tile"><div class="view-job"><a class="view-job" href="/job-detail/x/ref/jn-{n}-{i}">'
+                    f'</a></div><div class="job-title"><a>keep {n}.{i}</a></div></div>' for i in range(3))
+    return _Response(text=f"<html><body>{tiles}</body></html>")
+
+
+class _Browser:
+    """Playwright faked: each goto is a list page; content() is the page of the last goto."""
+
+    def __init__(self, goto):
+        self._goto, self._html = goto, ""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    @property
+    def chromium(self):
+        return self
+
+    def launch(self, **kwargs):
+        return self
+
+    def new_context(self, **kwargs):
+        return self
+
+    def new_page(self):
+        return self
+
+    def goto(self, url, **kwargs):
+        self._html = self._goto(url).text
+
+    def wait_for_timeout(self, ms):
+        pass
+
+    def content(self):
+        return self._html
+
+    def close(self):
+        pass
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -196,6 +265,12 @@ SOURCES = {
     "jobup_ch": (jobup_ch, jobup_ch.JobupChSource, None, None, _jobup_ch_page),
     # jobs_ch is jobup_ch's class: jobup_ch's requests are faked
     "jobs_ch": (jobup_ch, jobs_ch.JobsChSource, None, None, _jobup_ch_page),
+    "landing_jobs": (landing_jobs, landing_jobs.LandingJobsSource, None, None, _landing_jobs_page),
+    # 3 languages stand for its 3 pages
+    "manfred": (manfred, manfred.ManfredSource, "_LANGS", ["ES", "EN", "PT"], _manfred_page),
+    # a browser source: 1 profession of 3 pages
+    "pagepersonnel_fr": (pagepersonnel_fr, pagepersonnel_fr.PagepersonnelFrSource, "_PROFESSIONS", ["chef-de-produit"],
+                         _pagepersonnel_fr_page),
 }
 
 # A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
@@ -214,6 +289,7 @@ JOB_PAGES = {
     "jobfluent": (lambda url: "/jobs/" in url, lambda url: _Response()),
     "jobup_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
     "jobs_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
+    "pagepersonnel_fr": (lambda url: "/ref/" in url, lambda url: _Response()),
 }
 
 
@@ -229,10 +305,17 @@ def run(name, profile, monkeypatch, tmp_path):
 
     if hasattr(module, "fetch_rendered"):
         monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: fake_request(url))
+    elif name == "manfred":
+        monkeypatch.setattr(module.urllib.request, "urlopen", lambda req, **kwargs: fake_request(req.full_url))
+    elif name == "pagepersonnel_fr":
+        import playwright.sync_api
+        monkeypatch.setattr(playwright.sync_api, "sync_playwright", lambda: _Browser(fake_request))
     else:
-        monkeypatch.setattr(module.requests, "get", fake_request)
-        monkeypatch.setattr(module.requests, "post", fake_request)
-        monkeypatch.setattr(module.requests.Session, "get", lambda self, url, **kwargs: fake_request(url, **kwargs))
+        monkeypatch.setattr(requests, "get", fake_request)
+        monkeypatch.setattr(requests, "post", fake_request)
+        monkeypatch.setattr(requests.Session, "get", lambda self, url, **kwargs: fake_request(url, **kwargs))
+    if name == "pagepersonnel_fr":
+        monkeypatch.setattr(requests, "get", fake_request)   # its job pages
     if hasattr(module, "_search_credentials"):
         monkeypatch.setattr(module, "_search_credentials", lambda: ("app", "key"))
     if pages_attr:
