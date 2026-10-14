@@ -675,7 +675,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
-| F7 | F7 | every plugin, `scripts/`: No list of sources |  |  |
+| F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
 | F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
 
 ## Phase 6 — improvements (at the end)
