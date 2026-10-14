@@ -60,7 +60,10 @@ class ReedSource(BaseSource):
         records: list[dict] = []
         seen_ids: set[str] = set()
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             slug = _keyword_to_slug(keyword)
             for page in range(1, self.max_pages + 1):
                 try:
@@ -93,7 +96,8 @@ class ReedSource(BaseSource):
                             seen_ids.add(job_id)
                             records.append(j)
                     total = search.get("count", 0)
-                    if page * _PAGE_SIZE >= total:
+                    enough = self.enough_jobs(records)
+                    if page * _PAGE_SIZE >= total or enough:
                         break
                 except (requests.RequestException, json.JSONDecodeError, KeyError) as exc:
                     print(f"  WARN [reed/{slug} p{page}]: {exc}")

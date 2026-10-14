@@ -88,6 +88,8 @@ class ParadigmaDigitalSource(BaseSource):
                 "description": detail.get("description"),
                 "date_posted": detail.get("date_posted"),
             })
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

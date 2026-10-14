@@ -1,4 +1,4 @@
-"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
+"""V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7, V10.8: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
 import json
 
@@ -8,8 +8,8 @@ import requests
 from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
                                        jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever, manfred,
-                                       pagepersonnel_fr, personio, recruitee, remotive, smartrecruiters, teamtailor,
-                                       wellfound, weworkremotely, workable)
+                                       pagepersonnel_fr, paradigma_digital, personio, recruitee, reed, remote_es_list,
+                                       remotive, smartrecruiters, teamtailor, wellfound, weworkremotely, workable)
 
 
 class _Response:
@@ -224,6 +224,18 @@ class _Browser:
         pass
 
 
+def _reed_page(n):
+    jobs = [{"jobDetail": {"jobId": f"{n}{i}", "jobTitle": f"keep {n}.{i}"}, "url": f"/jobs/keep/{n}{i}"} for i in range(3)]
+    data = {"props": {"pageProps": {"searchResults": {"jobs": jobs, "count": 1000}}}}
+    return _Response(text=f'<script id="__NEXT_DATA__">{json.dumps(data)}</script>')
+
+
+def _remote_es_list_page(n):
+    cards = "".join(f'<article class="job-row" data-href="/keep-{n}{i}"><h3>keep {n}.{i}</h3></article>'
+                    for i in range(3))
+    return _Response({"html": cards, "hasMore": True})
+
+
 URLS = ["https://site.com/1", "https://site.com/2", "https://site.com/3"]
 COMPANIES = {"a": "A", "b": "B", "c": "C"}
 
@@ -271,6 +283,8 @@ SOURCES = {
     # a browser source: 1 profession of 3 pages
     "pagepersonnel_fr": (pagepersonnel_fr, pagepersonnel_fr.PagepersonnelFrSource, "_PROFESSIONS", ["chef-de-produit"],
                          _pagepersonnel_fr_page),
+    "reed": (reed, reed.ReedSource, None, None, _reed_page),
+    "remote_es_list": (remote_es_list, remote_es_list.RemoteEsListSource, None, None, _remote_es_list_page),
 }
 
 # A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
@@ -290,6 +304,8 @@ JOB_PAGES = {
     "jobup_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
     "jobs_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
     "pagepersonnel_fr": (lambda url: "/ref/" in url, lambda url: _Response()),
+    "reed": (lambda url: "/jobs/keep/" in url, lambda url: _Response()),
+    "remote_es_list": (lambda url: "/api/jobs" not in url, lambda url: _Response()),
 }
 
 
@@ -326,7 +342,8 @@ def run(name, profile, monkeypatch, tmp_path):
     return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 
-# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
+# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch, reed,
+# remote_es_list: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds; an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 
 
@@ -341,4 +358,43 @@ def test_a_source_stops_after_the_page_that_reaches_max_jobs_per_source(name, mo
 def test_without_the_key_a_source_reads_every_page(name, monkeypatch, tmp_path):
     requests_made, jobs = run(name, PROFILE, monkeypatch, tmp_path)
     assert len(requests_made) == 3
+    assert len(jobs) == 9
+
+
+def _paradigma_digital_job(url):
+    ld = json.dumps({"@type": "JobPosting", "title": "x", "description": "x"})
+    return _Response(content=f'<html><head><title>keep {url} - Paradigma</title>'
+                             f'<script type="application/ld+json">{ld}</script></head></html>'.encode())
+
+
+def run_paradigma_digital(profile, monkeypatch, tmp_path):
+    """paradigma_digital: no list pages to stop; each job is its own detail page, opened in fetch()."""
+    sitemap = "".join(f"<loc>https://www.paradigmadigital.com/empleo/ofertas/job-{i}/</loc>" for i in range(9))
+    details_opened = []
+
+    def fake_get(url, **kwargs):
+        if url == paradigma_digital._SITEMAP_URL:
+            return _Response(text=sitemap)
+        if url == paradigma_digital._JOBS_URL:
+            return _Response(content=b"<html></html>")
+        details_opened.append(url)
+        return _paradigma_digital_job(url)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    cls = paradigma_digital.ParadigmaDigitalSource
+    monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
+    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
+                  "waits": {"pause_between_requests_seconds": 0}})
+    return details_opened, source.run(profile)
+
+
+def test_paradigma_digital_stops_after_the_detail_page_that_reaches_max_jobs_per_source(monkeypatch, tmp_path):
+    details_opened, jobs = run_paradigma_digital({**PROFILE, "max_jobs_per_source": 5}, monkeypatch, tmp_path)
+    assert len(details_opened) == 5
+    assert len(jobs) == 5
+
+
+def test_without_the_key_paradigma_digital_opens_every_detail_page(monkeypatch, tmp_path):
+    details_opened, jobs = run_paradigma_digital(PROFILE, monkeypatch, tmp_path)
+    assert len(details_opened) == 9
     assert len(jobs) == 9

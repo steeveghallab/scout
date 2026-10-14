@@ -104,7 +104,10 @@ class RemoteEsListSource(BaseSource):
         records = []
         seen_ids: set[str] = set()
 
+        enough = False
         for keyword in keywords:
+            if enough:
+                break
             for page in range(1, self.max_pages + 1):
                 try:
                     resp = requests.get(
@@ -133,7 +136,8 @@ class RemoteEsListSource(BaseSource):
                         seen_ids.add(record["external_id"])
                         records.append(record)
 
-                if not data.get("hasMore", False):
+                enough = self.enough_jobs(records)
+                if not data.get("hasMore", False) or enough:
                     break
 
                 time.sleep(scraper_delay)
