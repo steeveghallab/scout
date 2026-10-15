@@ -45,5 +45,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
    commit message: the same facts, no history. The user's OK means: commit the files by name in the
    worktree; in the main folder, `git merge --ff-only $ARGUMENTS`, `git push`,
-   `git worktree remove .claude/worktrees/$ARGUMENTS`, `git branch -d $ARGUMENTS`.
+   `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
+   branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays:
+   never `-D`.
 9. End the report, and each message after it, with: next: `/clear`.

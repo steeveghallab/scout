@@ -62,5 +62,6 @@ Build backlog item $ARGUMENTS. Only this item: do not build anything else, even 
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK
     means: commit the files by name in the worktree; in the main folder,
     `git merge --ff-only $ARGUMENTS`, `git push`, `git worktree remove .claude/worktrees/$ARGUMENTS`,
-    `git branch -d $ARGUMENTS`.
+    `git worktree prune`, then `git branch -d` each branch `git branch --merged main` lists, except
+    `main`. A branch another worktree uses stays: never `-D`.
 12. End the report, and each message after it, with: next: `/clear`.
