@@ -20,6 +20,15 @@ Build backlog item $ARGUMENTS. Only this item: do not build anything else, even 
 6. `docs/architecture.md`, only when **Files** names a file of `src/` or `scripts/`.
 7. `.claude/rules/testing.md`.
 
+## What it is about
+
+Every message that presents the item (steps 2, 3 and 4) starts with this section:
+- Written for someone who doesn't know the code.
+- Says what things are in everyday words ("job websites", not "sources").
+- Short bullets, one idea each.
+- No IDs, file names, code words or project terms.
+- Says what goes wrong today, why it matters, and what is different after.
+
 ## Steps
 
 1. If a line in **Depends on** is not `Done`, stop and tell the user.
