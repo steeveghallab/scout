@@ -568,18 +568,54 @@ sources:
           - https://www.jobfluent.com/legal
       seen_in_runs: unknown
   jobgether:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://jobgether.com/remote-jobs
+          quote: "Explore 200,000+ verified remote opportunities across 100+ countries."
+    market:
+      value: 3
+      proof:
+        - url: https://jobgether.com/terms-of-use
+          quote: "Jobgether operates a global career platform for remote and hybrid work."
+    languages:
+      value: []
+      proof:
+        - url: https://jobgether.com/remote-jobs
+          quote: "Explore 200,000+ verified remote opportunities across 100+ countries."
+        - url: https://jobgether.com/offer/6ad0735b49c73d7b99814391-analista-de-desenvolvimento-de-negocios-junior-business-development
+          quote: "Planejar e realizar prospecção ativa por LinkedIn, e-mail, WhatsApp e outros canais"
     limits:
-      published: unknown
+      published:
+        value: crawl delay 2 s
+        proof:
+          - url: https://jobgether.com/robots.txt
+            quote: "Crawl-delay: 2"
       seen_in_runs: unknown
   jobicy:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://jobicy.com/
+          quote: "Remote work is at the core of Jobicy, and the platform provides remote and work-from-anywhere job opportunities for professionals worldwide."
+    market:
+      value: 3
+      proof:
+        - url: https://jobicy.com/
+          quote: "Jobicy is a global remote job board and career intelligence platform"
+    languages:
+      value: [en]
+      proof:
+        - url: https://jobicy.com/
+          quote: 'lang="en-US"'
     limits:
-      published: unknown
+      published:
+        value: a new pass at most once per hour; listings of the last 7 days only
+        proof:
+          - url: https://jobicy.com/jobs-rss-feed
+            quote: "Start a new automated pass no more than once per hour; follow its cursor pages sequentially to complete that pass."
+          - url: https://jobicy.com/jobs-rss-feed
+            quote: "The public and Commercial Jobs APIs return matching listings published in the last 7 days."
       seen_in_runs: unknown
   jobs_ch:
     countries:
@@ -610,12 +646,29 @@ sources:
           - https://job-search-api.jobs.ch/robots.txt
       seen_in_runs: unknown
   jobspresso:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://jobspresso.co/faq/
+          quote: "At Jobspresso, we believe you can do good work from anywhere in the world."
+    market:
+      value: 3
+      proof:
+        - url: https://jobspresso.co/faq/
+          quote: "A remote career, on the other hand, offers you the flexibility to work from anywhere in the world."
+    languages:
+      value: [en]
+      proof:
+        - url: https://jobspresso.co/
+          quote: 'lang="en-US"'
     limits:
-      published: unknown
+      published:
+        value: crawl delay 3 s
+        proof:
+          - url: https://jobspresso.co/robots.txt
+            quote: "Crawl-delay: 3"
       seen_in_runs: unknown
+    wait_seconds: 3
   jobup_ch:
     countries:
       value: [CH]
@@ -641,18 +694,58 @@ sources:
           - https://job-search-api.jobup.ch/robots.txt
       seen_in_runs: unknown
   kairosds:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [ES, MX, PE]
+      proof:
+        - url: https://jobs.kairosds.com/
+          quote: 'data-content="España<small>Madrid, España</small>"'
+        - url: https://jobs.kairosds.com/
+          quote: 'data-content="México<small>Mexico City, México</small>"'
+        - url: https://jobs.kairosds.com/
+          quote: 'data-content="Perú<small>Lima, Perú</small>"'
+    market:
+      value: 1
+      proof:
+        - url: https://jobs.kairosds.com/
+          quote: "Seguro médico con Cigna, Sanitas o Adeslas: nos preocupamos de tu salud física y mental."
+    languages:
+      value: [es, en]
+      proof:
+        - url: https://jobs.kairosds.com/
+          quote: 'lang="es"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://jobs.kairosds.com/
+          - https://jobs.kairosds.com/robots.txt
+          - https://www.kairosds.com/legal
       seen_in_runs: unknown
   landing_jobs:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://landing.jobs/jobs
+          quote: "Discover tech jobs, software developer roles, and engineering positions across Europe."
+    market:
+      value: 3
+      proof:
+        - url: https://landing.jobs/about
+          quote: "connects companies directly to over 250K tech professionals worldwide"
+        - url: https://landing.jobs/
+          quote: "Relocate, stay in the same country, work internationally, or not. Your rules."
+    languages:
+      value: [en]
+      proof:
+        - url: https://landing.jobs/
+          quote: 'lang="en-US"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://landing.jobs/
+          - https://landing.jobs/about
+          - https://landing.jobs/robots.txt
       seen_in_runs: unknown
   lennys_jobs:
     countries: unknown

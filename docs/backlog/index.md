@@ -690,7 +690,7 @@ F7 is `Done` when F7.1–F7.12 are `Done`. Each subtask is proven by its own tes
 |  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.5 | `fourday_week`, `france_travail`, `germantechjobs_de`, `glassdoor`, `greenhouse`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.8 | `lennys_jobs`, `lever`, `manfred`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.9 | `paradigma_digital`, `personio`, `recruitee`, `reed`, `remote_es_list`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.10 | `remotefr`, `remoteok`, `remotive`, `smartrecruiters`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
