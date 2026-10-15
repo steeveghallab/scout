@@ -143,18 +143,60 @@ sources:
       published: unknown
       seen_in_runs: unknown
   indeed_es:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "For opportunities in another country:"
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "Choose a country site."
+        - url: https://www.indeed.com/worldwide
+          quote: 'data-country-code="es" href="https://es.indeed.com?hl=es&co=es&countrySelector=1"'
+    market:
+      value: 1
+      proof:
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "For opportunities in another country:"
+    languages:
+      value: [es, ca, en]
+      proof:
+        - url: https://es.indeed.com/
+          quote: '<html dir="ltr" lang="es">'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://es.indeed.com/about
+          - https://es.indeed.com/legal
+          - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   indeed_fr:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [FR]
+      proof:
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "For opportunities in another country:"
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "Choose a country site."
+        - url: https://www.indeed.com/worldwide
+          quote: 'data-country-code="fr" href="https://fr.indeed.com?hl=fr&co=fr&countrySelector=1"'
+    market:
+      value: 1
+      proof:
+        - url: https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
+          quote: "For opportunities in another country:"
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://fr.indeed.com/
+          quote: '<html dir="ltr" lang="fr">'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://fr.indeed.com/about
+          - https://fr.indeed.com/legal
+          - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   infojobs_api:
     countries: unknown
@@ -192,11 +234,32 @@ sources:
       published: unknown
       seen_in_runs: unknown
   jobs_ch:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://www.jobs.ch/en/
+          quote: '"regions.5":"Abroad"'
+    market:
+      value: 3
+      proof:
+        - url: https://www.jobs.ch/en/
+          quote: '"regions.5":"Abroad"'
+    languages:
+      value: [de, fr, it, en]
+      proof:
+        - url: https://www.jobs.ch/en/
+          quote: '"regions.2":"German part of Switzerland"'
+        - url: https://www.jobs.ch/en/
+          quote: '"regions.3":"Western Switzerland"'
+        - url: https://www.jobs.ch/en/
+          quote: '"regions.4":"Ticino"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.jobs.ch/en/about/
+          - https://www.jobs.ch/en/terms/
+          - https://job-search-api.jobs.ch/robots.txt
       seen_in_runs: unknown
   jobspresso:
     countries: unknown
@@ -206,11 +269,28 @@ sources:
       published: unknown
       seen_in_runs: unknown
   jobup_ch:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [CH]
+      proof:
+        - url: https://www.jobup.ch/en/
+          quote: "All job offers available in French-speaking Switzerland on jobup.ch"
+    market:
+      value: 2
+      proof:
+        - url: https://www.jobup.ch/en/
+          quote: "All job offers available in French-speaking Switzerland on jobup.ch"
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://www.jobup.ch/en/
+          quote: "All job offers available in French-speaking Switzerland on jobup.ch"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.jobup.ch/en/about/
+          - https://www.jobup.ch/en/terms/
+          - https://job-search-api.jobup.ch/robots.txt
       seen_in_runs: unknown
   kairosds:
     countries: unknown
@@ -241,16 +321,39 @@ sources:
       published: unknown
       seen_in_runs: unknown
   linkedin:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://about.linkedin.com/
+          quote: "1 billion members in more than 200 countries and territories worldwide."
+    market:
+      value: 3
+      proof:
+        - url: https://about.linkedin.com/
+          quote: "1 billion members in more than 200 countries and territories worldwide."
+    languages:
+      value: []
+      proof:
+        - url: https://about.linkedin.com/
+          quote: "1 billion members in more than 200 countries and territories worldwide."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://about.linkedin.com/
+          - https://www.linkedin.com/legal/user-agreement
+          - https://www.linkedin.com/legal/crawling-terms
       seen_in_runs:
-        value: "149 requests at 1 s: no 429"
+        value: "149 requests at 1 s: no 429; 429 at the 5th search, at the 11th of 21 searches, and at the first request"
         proof:
           - backlog: P340
             quote: "1 s: 149 requests, no 429"
+          - backlog: P339
+            quote: "with 5, LinkedIn answered 429 at the 5th new search for SG_test"
+          - backlog: P430
+            quote: "the 11th of 21 searches"
+          - backlog: P435
+            quote: "the first search request (`'Product Ops'` in Barcelona, Spain) gets `LinkedIn response status code 429` from JobSpy"
     wait_seconds: 1
   manfred:
     countries: unknown
