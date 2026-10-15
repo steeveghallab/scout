@@ -104,6 +104,11 @@ profiles:
     salary_min_independent: 70000
     salary_currency: EUR
     max_jobs_per_source: 5     # live tests stay short
+    companies: false
+    sources:
+      - himalayas
+      - remotive
+      - weworkremotely
 
 # Optional per-profile keys:
 #   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
