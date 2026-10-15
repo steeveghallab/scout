@@ -265,11 +265,27 @@ sources:
           - https://findwork.dev/developers/
       seen_in_runs: unknown
   fourday_week:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://4dayweek.io/
+          quote: "The United States, Canada, and Europe have the highest concentration of 4-day week companies."
+    market:
+      value: 3
+      proof:
+        - url: https://4dayweek.io/
+          quote: "Many roles on our platform are remote or hybrid, and some are open to applicants worldwide."
+    languages:
+      value: [en]
+      proof:
+        - url: https://4dayweek.io/
+          quote: 'lang="en"'
     limits:
-      published: unknown
+      published:
+        value: 60/minute per IP on /api/v1 and /api/v2
+        proof:
+          - url: https://4dayweek.io/developers
+            quote: "60 requests per minute per IP across both /api/v1 and /api/v2. Responses over the limit return HTTP 429 with a Retry-After header."
       seen_in_runs:
         value: answers 429 to faster job-page requests
         proof:
@@ -277,32 +293,102 @@ sources:
             quote: "4dayweek.io answers `429 Too Many Requests`"
     wait_seconds: 1
   france_travail:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [FR]
+      proof:
+        - url: https://candidat.francetravail.fr/offres/recherche
+          quote: "Parcourez les 18 régions françaises"
+    market:
+      value: 1
+      proof:
+        - url: https://candidat.francetravail.fr/offres/recherche
+          quote: "Parcourez les 18 régions françaises"
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://candidat.francetravail.fr/offres/recherche
+          quote: '<html lang="fr"'
+        - url: https://candidat.francetravail.fr/offres/recherche?motsCles=Postdoctoral+Researcher+in+Immunology+and+Virology
+          quote: "You will work primarily at Institut Pasteur (Paris, 15th arrondissement)"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://candidat.francetravail.fr/offres/recherche
+          - https://www.francetravail.fr/informations/informations-legales-et-conditio/conditions-generales-dutilisatio.html
+          - https://www.francetravail.fr/informations/informations-legales-et-conditio.html
       seen_in_runs: unknown
   germantechjobs_de:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [DE]
+      proof:
+        - url: https://germantechjobs.de/en/ueber-uns
+          quote: "We want to make the job search process for Software Engineers more enjoyable by gathering all job postings in Germany and presenting them in an informative way."
+    market:
+      value: 2
+      proof:
+        - url: https://germantechjobs.de/jobs/Dly-Senior-Cloud--DevOps-Engineer-mfd
+          quote: "+ Remote (EU)"
+    languages:
+      value: [de, en]
+      proof:
+        - url: https://germantechjobs.de/api/jobsLight
+          quote: '"language":"German"'
+        - url: https://germantechjobs.de/api/jobsLight
+          quote: '"language":"English"'
+        - url: https://germantechjobs.de/jobs/Dly-Senior-Cloud--DevOps-Engineer-mfd
+          quote: "Plan and potentially execute a migration from Azure Germany to an EU-based hosting provider"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://germantechjobs.de/en/ueber-uns
+          - https://germantechjobs.de/haeufig-gestellte-fragen
+          - https://germantechjobs.de/integrations
       seen_in_runs: unknown
   glassdoor:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://www.glassdoor.com/about/press-release/glassdoor-launches-in-spain-and-italy/
+          quote: "Launched in 2008, Glassdoor now has reviews and insights for more than one million companies located in more than 190 countries."
+    market:
+      value: 3
+      proof:
+        - url: https://www.glassdoor.com/about/press-release/glassdoor-launches-in-spain-and-italy/
+          quote: "Glassdoor has always appealed to a wide global audience and with our presence now in twenty markets around the world"
+    languages:
+      value: [en, fr, de, nl, es, pt, it]
+      proof:
+        - url: https://www.glassdoor.com/about/press-release/glassdoor-launches-in-spain-and-italy/
+          quote: "Glassdoor is now available in seven languages – English, French, German, Dutch, Spanish, Portuguese and Italian."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.glassdoor.com/about/
+          - https://www.glassdoor.com/about/terms/
       seen_in_runs: unknown
   greenhouse:
-    countries: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://www.greenhouse.com/blog/structured-hiring-and-workplace-inclusivity-across-the-globe-why-greenhouse-is-expanding-in-dublin
+          quote: "Our goal was to help businesses around the world bring data, structure and fairness to their hiring process and empower them to find, attract and retain top talent."
     market: unknown
-    languages: unknown
+    languages:
+      value: [en, zh, nl, fi, fr, de, he, it, ja, ko, "no", pl, pt, ru, es, sv, tg, th]
+      proof:
+        - url: https://support.greenhouse.io/hc/en-us/articles/19165427948571-Change-a-job-post-s-language
+          quote: >-
+            Available job post languages English Chinese Dutch Finnish French German Hebrew Italian
+            Japanese Korean Norwegian Polish Portuguese Russian Spanish Swedish Tajik Thai
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://developers.greenhouse.io/job-board.html
+          - https://www.greenhouse.com/legal
       seen_in_runs: unknown
   hellowork:
     countries: unknown
