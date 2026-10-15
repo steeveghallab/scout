@@ -36,6 +36,7 @@ class RemotiveSource(BaseSource):
                 break
 
         self._save_cache(records)
+        self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:

@@ -271,7 +271,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | S4.E5 | P302 | recruitee: Never marks its fetch complete |  | S5 |
 | S4.E6 | P308 | teamtailor: Never marks its fetch complete |  | S5 |
 | S4.E7 | P297 | manfred: Never marks its fetch complete |  | S5 |
-| S4.E8 | P306 | remotive: Never marks its fetch complete |  | S5; do last (quota or cost) |
+| S4.E8 | P306 | remotive: Never marks its fetch complete | Done | S5; do last (quota or cost) |
 | S4.E9 | P292 | jobicy: Never marks its fetch complete |  | S5 |
 | S4.E10 | P305 | remoteok: Never marks its fetch complete |  | S5 |
 | S4.E11 | P307 | swissdevjobs_ch: Never marks its fetch complete |  | S5 |
