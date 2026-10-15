@@ -27,7 +27,9 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
      **Test live**, **Unit test**: the line's cells, explained. When the change touches a `.py` file
      of `src/` or `scripts/` and **Unit test** is `—`: the unit test to write.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
-3. From `main`: `git switch -c $ARGUMENTS`. When the change touches a `.py` file of `src/` or
+3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
+   `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
+   and test happens inside `.claude/worktrees/$ARGUMENTS`. When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change.
@@ -41,6 +43,7 @@ Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if y
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
-   commit message: the same facts, no history. The user's OK means: commit the files by name,
-   `git switch main`, `git merge --ff-only $ARGUMENTS`, `git push`.
+   commit message: the same facts, no history. The user's OK means: commit the files by name in the
+   worktree; in the main folder, `git merge --ff-only $ARGUMENTS`, `git push`,
+   `git worktree remove .claude/worktrees/$ARGUMENTS`, `git branch -d $ARGUMENTS`.
 9. End the report, and each message after it, with: next: `/clear`.
