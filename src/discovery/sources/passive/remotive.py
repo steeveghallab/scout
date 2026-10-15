@@ -26,7 +26,7 @@ class RemotiveSource(BaseSource):
         for category in _CATEGORIES:
             resp = requests.get(
                 _API_URL,
-                params={"category": category, "limit": 100},
+                params={"category": category},
                 headers=headers,
                 timeout=self.timeout_api,
             )

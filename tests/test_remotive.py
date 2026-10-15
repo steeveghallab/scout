@@ -33,6 +33,14 @@ def test_a_fetch_that_read_every_category_is_marked_complete(tmp_path, monkeypat
     assert src.fetch_completed is True
 
 
+def test_asks_each_category_with_no_limit(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(rm.requests, "get", lambda *a, **k: asked.append(k["params"]) or Resp(200, {"jobs": []}))
+    make(tmp_path).fetch({})
+    assert [p.get("category") for p in asked] == rm._CATEGORIES
+    assert all("limit" not in p for p in asked)
+
+
 def test_a_failed_request_leaves_the_fetch_not_complete(tmp_path, monkeypatch):
     monkeypatch.setattr(rm.requests, "get", lambda *a, **k: Resp(500))
     src = make(tmp_path)
