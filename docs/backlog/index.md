@@ -800,6 +800,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
 |  | P437 | collective_work: The card's place, work mode and day rate are lost |  |  |
+|  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
