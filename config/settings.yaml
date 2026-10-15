@@ -35,6 +35,52 @@ reuse_saved:
 remote_countries:                     # Language: other countries whose remote jobs a profile reading it takes (kept by every source, searched by linkedin)
   en: [Belgium, Luxembourg, Saudi Arabia, United Arab Emirates, Qatar]
 
+# ── TEST ROTATION ───────────────────────────────────────────────────────────
+
+test_rotation_sources:                # Sources a profile with test_rotation runs in turn (run_jobs.py); a source joins when its stop at max_jobs_per_source is Done
+  - ageelink
+  - arbeitnow
+  - ashby
+  - dailyremote
+  - dynamite_jobs
+  - findwork
+  - france_travail
+  - glassdoor
+  - greenhouse
+  - hellowork
+  - himalayas
+  - job_room_swiss
+  - jobfluent
+  - jobgether
+  - jobicy
+  - jobs_ch
+  - jobspresso
+  - jobup_ch
+  - kairosds
+  - landing_jobs
+  - lever
+  - manfred
+  - nodesk
+  - pagepersonnel_fr
+  - paradigma_digital
+  - personio
+  - recruitee
+  - reed
+  - remote_es_list
+  - remotefr
+  - remoteok
+  - remotive
+  - smartrecruiters
+  - talent_com_fr
+  - teamtailor
+  - tecnoempleo
+  - themuse
+  - usajobs
+  - wellfound
+  - weworkremotely
+  - workable
+  - working_nomads
+
 # ── CONVEX ──────────────────────────────────────────────────────────────────
 
 convex:

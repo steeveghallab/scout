@@ -52,3 +52,15 @@ test("a spend adds one row", async () => {
   expect(rows[0]).toMatchObject(spend);
   expect(rows[0].recorded_at).toMatch(PYTHON_UTC);
 });
+
+test("a test pass sets the date and adds 1 to the count", async () => {
+  const t = convexTest(schema, modules);
+  await t.mutation(internal.runState.recordTestPass, { source: "remotive", day: "2026-10-14" });
+  await t.mutation(internal.runState.recordTestPass, { source: "remotive", day: "2026-10-15" });
+  await t.mutation(internal.runState.recordTestPass, { source: "ashby", day: "2026-10-15" });
+  const rows = await t.query(internal.runState.getTestPasses, {});
+  expect(rows).toEqual([
+    { source: "ashby", last_passed: "2026-10-15", passes: 1 },
+    { source: "remotive", last_passed: "2026-10-15", passes: 2 },
+  ]);
+});

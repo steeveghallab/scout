@@ -105,10 +105,7 @@ profiles:
     salary_currency: EUR
     max_jobs_per_source: 5     # live tests stay short
     companies: false
-    sources:
-      - himalayas
-      - remotive
-      - weworkremotely
+    test_rotation: 3           # runs the 3 sources of test_rotation_sources tested longest ago
 
 # Optional per-profile keys:
 #   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
@@ -122,3 +119,5 @@ profiles:
 #   sources: []            the only sources this profile runs. Absent or empty = every source.
 #   companies: true        false = daily.py skips the company list for this profile
 #   max_jobs_per_source: 5 a source stops fetching at this many kept jobs. Absent = no cap
+#   test_rotation: 3       without --source, runs this many sources of test_rotation_sources (settings.yaml):
+#                          never passed first, then the oldest pass; a source that ends OK is saved as a pass in Convex

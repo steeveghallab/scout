@@ -15,6 +15,10 @@ the last complete date is read from Convex, from data/scout.db when Convex canno
 partial file, base.py run_search) and is reported PARTIAL; each search not fetched is printed at the
 end of the run.
 
+A profile with `test_rotation: N` and no --source runs the N sources of `test_rotation_sources`
+(config/settings.yaml) with the oldest test pass, never passed first; a listed source that ends OK
+is a pass, saved in Convex (`test_rotation`); the run prints how many passed and which never did.
+
 Usage:
     python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]
 """
@@ -204,6 +208,44 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
             client.mutation("runState:recordSpend", {k: v for k, v in spend.items() if v is not None})
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source_name}]: last-run date / spend not saved in Convex ({e})")
+
+
+def rotation_pick(listed: list[str], passes: dict[str, str], count: int) -> list[str]:
+    """The `count` sources of `listed` a test rotation runs next: never passed first, then the oldest
+    last pass, ties by name. `passes`: source → day of its last pass."""
+    return sorted(listed, key=lambda name: (name in passes, passes.get(name, ""), name))[:count]
+
+
+def _test_passes() -> dict[str, str]:
+    """Each source's day of last test pass, from Convex. Raises SystemExit when Convex cannot be read."""
+    try:
+        rows = _convex().query("runState:getTestPasses", {})
+    except (Exception, SystemExit) as e:
+        raise SystemExit(f"test rotation not read from Convex ({e})")
+    return {row["source"]: row["last_passed"] for row in rows}
+
+
+def _record_test_pass(config: dict, profile: dict, source_name: str, status: str) -> bool:
+    """On a profile with `test_rotation`, a source of `test_rotation_sources` that ended OK (≥ 1 job)
+    passed: its day and one pass more are saved in Convex. True when saved; Convex that cannot be
+    written is skipped with a warning."""
+    if (not profile.get("test_rotation") or status != "OK"
+            or source_name not in (config.get("test_rotation_sources") or [])):
+        return False
+    try:
+        _convex().mutation("runState:recordTestPass", {"source": source_name, "day": date.today().isoformat()})
+        return True
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source_name}]: test pass not saved in Convex ({e})")
+        return False
+
+
+def print_test_rotation(listed: list[str], passed: set[str]) -> None:
+    """How many listed sources have passed a test run, and the ones never passed."""
+    never = [name for name in listed if name not in passed]
+    print(f"Test rotation: passed {len(listed) - len(never)} of {len(listed)}")
+    if never:
+        print(f"  never passed: {', '.join(never)}")
 
 
 def merge_with_today(existing: list[dict], new: list[dict], replace: bool = True) -> tuple[list[dict], int]:
@@ -570,12 +612,29 @@ def main() -> None:
     print()
 
     all_plugins = load_plugins()
+    rotation = profile.get("test_rotation")
+    rotation_listed = list(config.get("test_rotation_sources") or [])
+    test_passes: dict[str, str] | None = None
+    picked = profile
+    if rotation:
+        try:
+            test_passes = _test_passes()
+        except SystemExit as e:
+            if not args.source:
+                print(f"ERROR: {e}")
+                sys.exit(1)
+            print(f"WARN: {e}; no test rotation count")
+        if not args.source:
+            picked = {**profile, "sources": rotation_pick(rotation_listed, test_passes, int(rotation))}
     try:
-        all_plugins = select_plugins(all_plugins, profile, args.source)
+        all_plugins = select_plugins(all_plugins, picked, args.source)
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
-    if profile.get("sources") and not args.source:
+    if rotation and not args.source:
+        print(f"Sources:   {len(all_plugins)} by test rotation "
+              f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
+    elif profile.get("sources") and not args.source:
         print(f"Sources:   {len(all_plugins)} listed in the profile "
               f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
 
@@ -598,6 +657,7 @@ def main() -> None:
     sources_timed_out: list[str] = []
     not_fetched: list[tuple[str, dict]] = []   # (source, search not fetched)
     seen_hashes: set[str] = set()
+    passed_now: set[str] = set()       # sources of the test rotation that passed in this run
     duplicates = 0
     fetched_new = 0
     final_count = len(_read_today(out_path))
@@ -688,6 +748,8 @@ def main() -> None:
 
         _record_run_outcome(profile_name, task.name, SimpleNamespace(
             fetch_completed=outcome["fetch_completed"], spend_events=outcome["spend_events"]))
+        if _record_test_pass(config, profile, task.name, status):
+            passed_now.add(task.name)
 
         # Counted even when 0 jobs are kept — the API calls still happened.
         if task.name == "adzuna" and not timed_out and not outcome["error"] and not outcome["adzuna_from_cache"]:
@@ -719,6 +781,8 @@ def main() -> None:
     print(f"Sources at a time:  {max_concurrent:>6}")
     print(f"Total time:         {(time.monotonic() - run_started) / 60:>6.1f} min")
     print("-" * 45)
+    if test_passes is not None:
+        print_test_rotation(rotation_listed, set(test_passes) | passed_now)
     print_searches_not_fetched(not_fetched)
 
 

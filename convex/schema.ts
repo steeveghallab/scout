@@ -65,6 +65,13 @@ export default defineSchema({
     last_updated: v.string(),
   }).index("by_profile_and_source", ["profile", "source"]),
 
+  // The test rotation of run_jobs.py: per source, the day of its last test run with a job, and how many.
+  test_rotation: defineTable({
+    source: v.string(),
+    last_passed: v.string(),
+    passes: v.number(),
+  }).index("by_source", ["source"]),
+
   spend_log: defineTable({
     profile: v.string(),
     service: v.string(),

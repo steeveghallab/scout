@@ -85,3 +85,29 @@ export const recordSpend = internalMutation({
     return null;
   },
 });
+
+// The test rotation of run_jobs.py: every source's last pass and its number of passes, by source.
+export const getTestPasses = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("test_rotation").withIndex("by_source").take(1000);
+    return rows.map((row) => ({ source: row.source, last_passed: row.last_passed, passes: row.passes }));
+  },
+});
+
+// One test run of the source returned a job: its day of last pass, and one pass more.
+export const recordTestPass = internalMutation({
+  args: { source: v.string(), day: v.string() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("test_rotation")
+      .withIndex("by_source", (q) => q.eq("source", args.source))
+      .unique();
+    if (row === null) {
+      await ctx.db.insert("test_rotation", { source: args.source, last_passed: args.day, passes: 1 });
+    } else {
+      await ctx.db.patch("test_rotation", row._id, { last_passed: args.day, passes: row.passes + 1 });
+    }
+    return null;
+  },
+});

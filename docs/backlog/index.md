@@ -909,7 +909,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V10.7 | `kairosds`, `landing_jobs`, `manfred`, `nodesk`, `pagepersonnel_fr`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.8 | `paradigma_digital`, `reed`, `remote_es_list`, `remotefr`, `remoteok`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.9 | `talent_com_fr`, `tecnoempleo`, `themuse`, `usajobs`, `working_nomads`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
-|  | V10.10 | Test rotation: sources tested only when set by hand; nothing counts which were tested | To define | V4.9 |
+|  | V10.10 | Test rotation: each test names its source; nothing records which sources returned a job | Done | V4.9 |
 |  | V10.11 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`: one list page; no live check on `SG_test` | Open | V4.8 |
 
 ## Phase 4 — Site, read
