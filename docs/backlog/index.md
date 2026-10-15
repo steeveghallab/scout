@@ -870,7 +870,7 @@ V3 is `Done` when V3.1–V3.4 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V4 | `scripts/daily.py`: writes to `data/scout.db`, dumps and commits it; laptops synced through git | Open | V3 |
+|  | V4 | `scripts/daily.py`: writes to `data/scout.db`, dumps and commits it; laptops synced through git | Done | V3 |
 
 ### V4 subtasks — phase 3, one thing each
 
@@ -886,7 +886,7 @@ V4 is `Done` when V4.1–V4.9 are `Done`.
 |  | V4.6 | `daily.py` and `pre_push_check.py`: sync check, dump and data commit still run | Done | V4.4, V4.5 |
 |  | V4.8 | `SG_test`: nothing stops a source at 5 jobs | Done |  |
 |  | V4.9 | `himalayas`, `remotive`, `weworkremotely`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
-|  | V4.7 | Live run on dev: a daily run never wrote to Convex | Open | V4.6, V4.8, V4.9 |
+|  | V4.7 | Live run on dev: a daily run never wrote to Convex | Done | V4.6, V4.8, V4.9 |
 
 ## Phase 3b — Test stop in every source
 
