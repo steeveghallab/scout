@@ -120,39 +120,149 @@ sources:
           - https://www.ashbyhq.com/terms
       seen_in_runs: unknown
   careerjet:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [AF, AL, DZ, AO, AR, AU, AT, BH, BD, BY, BE, BJ, BO, BA, BW, BR, BG, BI, CM, CA,
+              KY, CF, CL, CN, CO, CD, CR, HR, CY, CZ, DK, DO, EC, EG, SV, EE, ET, FI, FR, GF,
+              GA, DE, GH, GI, GR, GL, GP, GT, GG, HN, HK, HU, IN, ID, IE, IM, IL, IT, CI, JP,
+              JE, KZ, KE, KW, LV, LY, LI, LT, LU, MK, MG, MY, ML, MT, MQ, MU, YT, MX, MD, ME,
+              MA, MZ, NA, NL, NZ, NI, NG, "NO", OM, PK, PA, PY, PE, PH, PL, PT, PR, QA, RO, RU,
+              RE, SA, SN, RS, SG, SK, SI, ZA, KR, ES, SE, CH, TW, TZ, TH, TG, TN, TR, UG, UA,
+              AE, GB, US, UY, VE, VN, VG, ZM]
+      proof:
+        - url: https://www.careerjet.com/sites
+          quote: >-
+            Afghanistan Albania Algeria Angola Argentina Australia Austria Bahrain Bangladesh Belarus
+            Belgium Benin Bolivia Bosnia and Herzegovina Botswana Brazil Bulgaria Burundi Cameroon
+            Canada Cayman Islands Central African Republic Chile China Colombia Congo-Kinshasa Costa
+            Rica Croatia Cyprus Czech Republic Denmark Dominican Republic Ecuador Egypt El Salvador
+            Estonia Ethiopia Finland France French Guiana Gabon Germany Ghana Gibraltar Greece Greenland
+            Guadeloupe Guatemala Guernsey Honduras Hong Kong Hungary India Indonesia Ireland Isle of Man
+            Israel Italy Ivory Coast Japan Jersey Kazakhstan Kenya Kuwait Latvia Libya Liechtenstein
+            Lithuania Luxembourg Macedonia Madagascar Malaysia Mali Malta Martinique Mauritius Mayotte
+            Mexico Moldova Montenegro Morocco Mozambique Namibia Netherlands New Zealand Nicaragua
+            Nigeria Norway Oman Pakistan Panama Paraguay Peru Philippines Poland Portugal Puerto Rico
+            Qatar Romania Russia Réunion Saudi Arabia Senegal Serbia Singapore Slovakia Slovenia South
+            Africa South Korea Spain Sweden Switzerland Taiwan Tanzania Thailand Togo Tunisia Turkey
+            Uganda Ukraine United Arab Emirates United Kingdom United States of America Uruguay
+            Venezuela Vietnam Virgin Islands Zambia
+    market:
+      value: 1
+      proof:
+        - url: https://www.careerjet.com/partners/api
+          quote: "the search location; when not specified, indicates country-wide search"
+    languages:
+      value: []
+      proof:
+        - url: https://www.careerjet.com/about-us
+          quote: "Careerjet's job search engine network encompasses over 90 countries, featuring separate interfaces that are translated into 28 languages."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.careerjet.com/partners/api
+          - https://www.careerjet.com/partners/publishers
+          - https://www.careerjet.com/faqs
+          - https://www.careerjet.com/about-us
       seen_in_runs: unknown
   collective_work:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [FR]
+      proof:
+        - url: https://www.collective.work/cgu
+          quote: "Notre siège social est situé au 9 rue des Colonnes, 75002 Paris."
+    market:
+      value: 1
+      proof:
+        - url: https://www.collective.work/cgu
+          quote: "le français demeure la langue « standard » de notre société et de notre activité"
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://www.collective.work/cgu
+          quote: "le français demeure la langue « standard » de notre société et de notre activité"
+        - url: https://www.collective.work/jobs/en/telecom-service-designer-fdms
+          quote: "The telecom team consists of two parts."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.collective.work/cgu
+          - https://www.collective.work/pricing
+          - https://www.collective.work/jobs/fr
       seen_in_runs: unknown
   dailyremote:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://dailyremote.com/
+          quote: "Each job lists the countries it hires in. Filter by yours and skip the fine print that says US only."
+    market:
+      value: 3
+      proof:
+        - url: https://dailyremote.com/international-remote-jobs
+          quote: "Looking for international remote jobs open to candidates worldwide and want to work from home?"
+    languages:
+      value: [en]
+      proof:
+        - url: https://dailyremote.com/
+          quote: 'lang="en"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://dailyremote.com/
+          - https://dailyremote.com/about-us
+          - https://dailyremote.com/terms
       seen_in_runs: unknown
   dynamite_jobs:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://dynamitejobs.com/
+          quote: "hiring from anywhere in the world and letting their workers control their schedules"
+    market:
+      value: 3
+      proof:
+        - url: https://dynamitejobs.com/about-us
+          quote: "Dynamite Jobs launched in 2017 with the aim to showcase unique jobs from companies with remote-first cultures."
+    languages:
+      value: [en]
+      proof:
+        - url: https://dynamitejobs.com/
+          quote: 'lang="en"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://dynamitejobs.com/
+          - https://dynamitejobs.com/about-us
+          - https://dynamitejobs.com/terms-and-conditions
       seen_in_runs: unknown
   findwork:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://findwork.dev/
+          quote: "Berlin Startup Jobs"
+        - url: https://findwork.dev/
+          quote: "YCombinator Startups"
+    market:
+      value: 3
+      proof:
+        - url: https://findwork.dev/
+          quote: "Tired of searching for remote jobs on multiple pages? Just use findwork.dev."
+    languages:
+      value: [en]
+      proof:
+        - url: https://findwork.dev/
+          quote: 'lang="en"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://findwork.dev/
+          - https://findwork.dev/pricing
+          - https://findwork.dev/developers/
       seen_in_runs: unknown
   fourday_week:
     countries: unknown

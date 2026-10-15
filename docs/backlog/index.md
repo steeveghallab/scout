@@ -687,7 +687,7 @@ F7 is `Done` when F7.1–F7.12 are `Done`. Each subtask is proven by its own tes
 |  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Done |  |
 |  | F7.2 | `linkedin`, `indeed_es`, `indeed_fr`, `jobs_ch`, `jobup_ch`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.3 | `adzuna`, `ageelink`, `apec_fr`, `arbeitnow`, `ashby`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.5 | `fourday_week`, `france_travail`, `germantechjobs_de`, `glassdoor`, `greenhouse`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Open | F7.1 |
 |  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Open | F7.1 |
