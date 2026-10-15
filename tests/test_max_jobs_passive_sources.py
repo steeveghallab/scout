@@ -5,7 +5,7 @@ import json
 import pytest
 import requests
 
-from discovery.sources.passive import (ageelink, apec_fr, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
+from discovery.sources.passive import (ageelink, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
                                        jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever, manfred,
                                        pagepersonnel_fr, paradigma_digital, personio, recruitee, reed, remote_es_list,
@@ -86,11 +86,6 @@ def _ageelink_job(url):
     ref = url.split("/job/")[1].split("/")[0]
     return _Response(text=f'<html><head><meta property="og:title" content="keep {ref} - Ageelink"></head>'
                           f'<body><article>CDI Remote Paris Le Poste</article></body></html>')
-
-
-def _apec_fr_page(n):
-    return _Response({"resultats": [{"numeroOffre": f"{n}.{i}", "intitule": f"keep {n}.{i}"} for i in range(3)],
-                      "totalCount": 1000})
 
 
 def _arbeitnow_page(n):
@@ -280,8 +275,6 @@ SOURCES = {
     "wellfound": (wellfound, wellfound.WellfoundSource, None, None, _wellfound_page),
     # each list page, then its job pages
     "ageelink": (ageelink, ageelink.AgeelinkSource, None, None, _ageelink_page),
-    # 1 keyword, 1 home-working option of 3 pages
-    "apec_fr": (apec_fr, apec_fr.ApecFrSource, "_TELEWORK", {20765: "télétravail partiel"}, _apec_fr_page),
     "arbeitnow": (arbeitnow, arbeitnow.ArbeitnowSource, None, None, _arbeitnow_page),
     "dailyremote": (dailyremote, dailyremote.DailyremoteSource, None, None, _dailyremote_page),
     # 1 search of 3 pages; the browser step that reads the search key is faked
@@ -372,7 +365,7 @@ def run(name, profile, monkeypatch, tmp_path):
     return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 
-# himalayas, workable, wellfound, apec_fr, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch, reed,
+# himalayas, workable, wellfound, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch, reed,
 # remote_es_list, tecnoempleo, usajobs: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds;
 # an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}

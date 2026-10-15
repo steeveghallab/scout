@@ -39,6 +39,7 @@ believe the site changed** — re-probe it live first.
 | reforge_jobs.py | Jobs page removed (acquired by Miro) | No public directory |
 | product_led_alliance.py | productled.com/jobs returns 404 | Member directory is gated |
 | tietalent.py | B2B recruitment-data SaaS, no candidate job board | `/en/companies` is marketing only |
+| apec_fr.py | DataDome captcha (HTTP 403) on the search service and the search page for any request not from a person's browser | Blocked; its jobs come through `france_travail` (P053, P054) |
 | la_french_tech.py | No jobs section | Replaced by active `frenchtech120.py` |
 
 ---

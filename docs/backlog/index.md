@@ -229,7 +229,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | S4.C6 | P196 | reed: Does not use the profile's last-run date |  | S5 |
 | S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
 | S4.C8 | P232 | talent_com_fr: Does not use the profile's last-run date |  | S5 |
-| S4.C9 | P013 | apec_fr: Does not use the profile's last-run date |  | S5 |
+| S4.C9 | P013 | apec_fr: Does not use the profile's last-run date | Not needed: apec_fr deleted (P431) | S5 |
 | S4.C10 | P055 | france_travail: Does not use the profile's last-run date |  | S5 |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
 | S4.C12 | P129 | jobs_ch: Does not use the profile's last-run date |  | S5 |
@@ -439,9 +439,9 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches |  |  |
-|  | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches | Not needed: apec_fr deleted (P431) |  |
+|  | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told | Not needed: apec_fr deleted (P431) |  |
+|  | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country | Not needed: apec_fr deleted (P431) | S1/S3 |
 |  | P017 | arbeitnow (5 fixes): Does not use the profile's keywords |  |  |
 |  | P018 | arbeitnow (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P020 | arbeitnow (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
@@ -518,7 +518,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P044 | findwork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P053 | france_travail (5 fixes): Does not use the profile's keywords |  |  |
-|  | P054 | france_travail (5 fixes): Does not read every page of the profile's searches |  |  |
+|  | P054 | france_travail (5 fixes): Does not read every page of the profile's searches, nor save each job's origin |  |  |
 |  | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
@@ -598,7 +598,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
 |  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
 |  | P010 | ageelink: Does not respect the site's rate limit |  | S8 |
-|  | P016 | apec_fr: Does not respect the site's rate limit |  | S8 |
+|  | P016 | apec_fr: Does not respect the site's rate limit | Not needed: apec_fr deleted (P431) | S8 |
 |  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
 |  | P030 | collective_work: Does not respect the site's rate limit |  | S8 |
 |  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
@@ -720,7 +720,7 @@ Each plugin runs its searches through S18's helper; then the source limit is rem
 | S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
 | S18.2 | P377 | adzuna: Its searches run under the 900 s source limit |  | S18 |
 | S18.3 | P378 | ageelink: Its searches run under the 900 s source limit |  | S18 |
-| S18.4 | P379 | apec_fr: Its searches run under the 900 s source limit |  | S18 |
+| S18.4 | P379 | apec_fr: Its searches run under the 900 s source limit | Not needed: apec_fr deleted (P431) | S18 |
 | S18.5 | P380 | arbeitnow: Its searches run under the 900 s source limit |  | S18 |
 | S18.6 | P381 | ashby: Its searches run under the 900 s source limit |  | S18 |
 | S18.7 | P382 | careerjet: Its searches run under the 900 s source limit |  | S18 |
@@ -793,7 +793,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
 |  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
-|  | P431 | apec_fr: APEC answers every search with a captcha |  |  |
+|  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
@@ -903,7 +903,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V10.1 | `ashby`, `greenhouse`, `lever`, `personio`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.2 | `recruitee`, `smartrecruiters`, `teamtailor`, `workable`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.3 | `wellfound`: fetches every page whatever `max_jobs_per_source` | Open | V4.8 |
-|  | V10.4 | `ageelink`, `apec_fr`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8, P431 |
+|  | V10.4 | `ageelink`, `arbeitnow`, `dailyremote`, `dynamite_jobs`: fetch every page whatever `max_jobs_per_source` | Open | V4.8 |
 |  | V10.5 | `findwork`, `france_travail`, `glassdoor`, `hellowork`, `job_room_swiss`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.6 | `jobfluent`, `jobgether`, `jobicy`, `jobspresso`, `jobs_ch`, `jobup_ch`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |
 |  | V10.7 | `kairosds`, `landing_jobs`, `manfred`, `nodesk`, `pagepersonnel_fr`: fetch every page whatever `max_jobs_per_source` | Done | V4.8 |

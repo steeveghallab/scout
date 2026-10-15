@@ -126,7 +126,6 @@ KNOWN_HARDCODED = {
         "MIN_EXPECTED_RESULTS = 1": "S15",
         "fallback waits.pause_between_requests_seconds = 2": "S12",
     },
-    "src/discovery/sources/passive/apec_fr.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 100": "S13"},
     "src/discovery/sources/passive/arbeitnow.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
         "fallback waits.pause_between_requests_seconds = 2": "S12",

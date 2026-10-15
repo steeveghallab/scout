@@ -62,17 +62,6 @@ sources:
           - https://www.ageelink.com/offres-emploi/
           - https://www.ageelink.com/mentions-legales
       seen_in_runs: unknown
-  apec_fr:
-    countries: unknown
-    market: unknown
-    languages: unknown
-    limits:
-      published: unknown
-      seen_in_runs:
-        value: every search answered 403 with a captcha
-        proof:
-          - backlog: P431
-            quote: "APEC answers every search with a captcha"
   arbeitnow:
     countries:
       value: [DE]
