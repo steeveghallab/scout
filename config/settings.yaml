@@ -44,7 +44,7 @@ convex:
 
 adzuna:
   countries:                          # Adzuna country codes to search. Each run: keywords × countries × 2 pages calls.
-    - es                              # Limits: 25/minute, 250/day, 1,000/week, 2,500/month.
+    - es
     - gb
     - fr
     - de

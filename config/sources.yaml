@@ -19,18 +19,48 @@
 
 sources:
   adzuna:
-    countries: unknown
-    market: unknown
+    countries:
+      value: [GB, US, AT, AU, BE, BR, CA, CH, DE, ES, FR, IN, IT, MX, NL, NZ, PL, SG, ZA]
+      proof:
+        - url: https://developer.adzuna.com/swagger/spec/test2.json
+          quote: '"enum":["gb","us","at","au","be","br","ca","ch","de","es","fr","in","it","mx","nl","nz","pl","sg","za"]'
+    market:
+      value: 1
+      proof:
+        - url: https://developer.adzuna.com/swagger/spec/test2.json
+          quote: "ISO 8601 country code of the country of interest"
     languages: unknown
     limits:
-      published: unknown
+      published:
+        value: 25/minute, 250/day, 1,000/week, 2,500/month
+        proof:
+          - url: https://developer.adzuna.com/docs/terms_of_service
+            quote: "25 hits per minute 250 hits per day 1000 hits per week 2500 hits per month"
       seen_in_runs: unknown
+    wait_seconds: 2.4
   ageelink:
-    countries: unknown
+    countries:
+      value: [FR]
+      proof:
+        - url: https://ageelink.com/cabinet-recrutement-it/
+          quote: "Ageelink est le cabinet numéro 1 en France pour le recrutement des profils spécialisés en IT"
+        - url: https://www.ageelink.com/
+          quote: "Notre cabinet de recrutement digital est situé à Paris"
     market: unknown
-    languages: unknown
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://www.ageelink.com/
+          quote: 'lang="fr-FR"'
+        - url: https://www.ageelink.com/offres-emploi/job/AGCR.PMO.SEN.1124-SC/pmo-senior
+          quote: "Our client is a CRM consulting company based in Paris, France."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.ageelink.com/
+          - https://www.ageelink.com/offres-emploi/
+          - https://www.ageelink.com/mentions-legales
       seen_in_runs: unknown
   apec_fr:
     countries: unknown
@@ -38,20 +68,56 @@ sources:
     languages: unknown
     limits:
       published: unknown
-      seen_in_runs: unknown
+      seen_in_runs:
+        value: every search answered 403 with a captcha
+        proof:
+          - backlog: P431
+            quote: "APEC answers every search with a captcha"
   arbeitnow:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [DE]
+      proof:
+        - url: https://www.arbeitnow.com/terms
+          quote: "Arbeitnow is a job board launched in 2021 to help you find a job in Germany."
+    market:
+      value: 2
+      proof:
+        - url: https://www.arbeitnow.com/jobs/locations/remote
+          quote: "jobs in Germany come with an implicit or explicit requirement to live in Germany."
+        - url: https://www.arbeitnow.com/jobs/locations/remote
+          quote: "A smaller number of employers - usually international startups - hire genuinely location-independent"
+    languages:
+      value: [de, en]
+      proof:
+        - url: https://www.arbeitnow.com/
+          quote: "English Speaking Jobs"
+        - url: https://www.arbeitnow.com/jobs/locations/remote
+          quote: "The listing will say 100% remote or vollständig remote"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.arbeitnow.com/terms
+          - https://www.arbeitnow.com/blog/job-board-api
+          - https://documenter.getpostman.com/view/18545278/UVJbJdKh
       seen_in_runs: unknown
   ashby:
-    countries: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://developers.ashbyhq.com/docs/public-job-posting-api
+          quote: "if the job's location does not have a country, the country field will be empty"
+        - url: https://developers.ashbyhq.com/docs/public-job-posting-api
+          quote: "Country associated with the job's secondary location"
     market: unknown
     languages: unknown
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://developers.ashbyhq.com/docs/public-job-posting-api
+          - https://developers.ashbyhq.com/llms.txt
+          - https://www.ashbyhq.com/terms
       seen_in_runs: unknown
   careerjet:
     countries: unknown
