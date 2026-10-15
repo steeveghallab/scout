@@ -799,6 +799,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
+|  | P437 | collective_work: The card's place, work mode and day rate are lost |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
