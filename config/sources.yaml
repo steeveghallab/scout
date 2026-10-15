@@ -391,18 +391,57 @@ sources:
           - https://www.greenhouse.com/legal
       seen_in_runs: unknown
   hellowork:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://www.hellowork.com/fr-fr/emploi/recherche.html?k=&l=Espagne
+          quote: "à Espagne, chez"
+        - url: https://www.hellowork.com/fr-fr/emploi/recherche.html?k=&l=Belgique
+          quote: "à Belgique, chez"
+    market:
+      value: 3
+      proof:
+        - url: https://www.hellowork.com/fr-fr/emploi/recherche.html?k=&l=Espagne
+          quote: "à Espagne, chez"
+        - url: https://www.hellowork.com/fr-fr/emploi/recherche.html?k=&l=Belgique
+          quote: "à Belgique, chez"
+    languages:
+      value: [fr, en]
+      proof:
+        - url: https://www.hellowork.com/fr-fr/
+          quote: 'lang="fr-fr"'
+        - url: https://www.hellowork.com/fr-fr/emplois/84459624.html
+          quote: "Support the development of clear, consistent and customer-focused digital content for a leading international airline group."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.hellowork.com/fr-fr/
+          - https://www.hellowork.com/fr-fr/page/infos-legales.html
+          - https://www.hellowork-group.com/fr/legal/cgu-hellowork/
       seen_in_runs: unknown
   himalayas:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://himalayas.app/docs/how-remote-jobs-work-on-himalayas
+          quote: "Some remote jobs are restricted to specific countries or regions, usually for legal, tax, payroll, or compliance reasons."
+    market:
+      value: 3
+      proof:
+        - url: https://himalayas.app/docs/how-remote-jobs-work-on-himalayas
+          quote: "They are open to anyone, anywhere in the world."
+    languages:
+      value: [en]
+      proof:
+        - url: https://himalayas.app/
+          quote: 'lang="en"'
     limits:
-      published: unknown
+      published:
+        value: 120/minute, 25,000/day per account
+        proof:
+          - url: https://himalayas.app/docs/remote-jobs-api
+            quote: "Default limits are 120 requests per minute and 25,000 per UTC day, shared across all keys owned by an account."
       seen_in_runs: unknown
   indeed_es:
     countries:
@@ -461,25 +500,72 @@ sources:
           - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   infojobs_api:
-    countries: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://nosotros.infojobs.net/sobre-infojobs/
+          quote: "podemos decir con orgullo que somos líderes del sector del empleo en España."
     market: unknown
-    languages: unknown
+    languages:
+      value: [es]
+      proof:
+        - url: https://www.infojobs.net/
+          quote: 'lang="es"'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://developer.infojobs.net/
+          - https://developer.infojobs.net/documentation/quick-start/index.xhtml
+          - https://developer.infojobs.net/documentation/operation/offer-list-9.xhtml
       seen_in_runs: unknown
   job_room_swiss:
-    countries: unknown
+    countries:
+      value: [CH]
+      proof:
+        - url: https://www.arbeit.swiss/en
+          quote: "Unemployment Insurance and public employment service in Switzerland"
     market: unknown
-    languages: unknown
+    languages:
+      value: [de, fr, it, en]
+      proof:
+        - url: https://www.job-room.ch/job-publication
+          quote: "German French Italian English"
+        - url: https://www.job-room.ch/job-publication
+          quote: "currently it is not possible to post all job-openings in English as the Swiss Standard Classification of Occupations CH-ISCO-19 has not yet been translated into English. Please use any other available language."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.arbeit.swiss/en/legal-information
+          - https://www.job-room.ch/home/job-seeker
+          - https://www.job-room.ch/job-search
       seen_in_runs: unknown
   jobfluent:
-    countries: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://www.jobfluent.com/site-directory
+          quote: 'href="/jobs-barcelona"'
+        - url: https://www.jobfluent.com/site-directory
+          quote: 'href="/jobs-madrid"'
+        - url: https://www.jobfluent.com/site-directory
+          quote: 'href="/jobs-valencia"'
     market: unknown
-    languages: unknown
+    languages:
+      value: [en, es]
+      proof:
+        - url: https://www.jobfluent.com/jobs/backend-product-engineer-barcelona-ced717
+          quote: "Migma.ai transforms email creation from a multi-day process into an instant task."
+        - url: https://www.jobfluent.com/jobs/backend-developer-php-madrid-8fea2e
+          quote: "CHECK24 es el mayor comparador de precios de Europa"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.jobfluent.com/about
+          - https://www.jobfluent.com/terms
+          - https://www.jobfluent.com/legal
       seen_in_runs: unknown
   jobgether:
     countries: unknown
