@@ -184,7 +184,6 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P444 | remote_es_list: The salary is not saved |  |  |
-|  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told |  |  |
@@ -206,6 +205,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P144 | kairosds: Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
 |  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.33 | P408 | manfred: Its searches run under the 900 s source limit |  | S18 |
 | S18.29 | P404 | kairosds: Its searches run under the 900 s source limit |  | S18 |
