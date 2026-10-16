@@ -73,6 +73,8 @@ class IndeedEsSource(BaseSource):
                     where = place or f"all of {country}"
                     print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
                     continue
+                if len(df) >= self.max_pages * 100 and not self.page_limit_reached:
+                    self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
                 for r in df.to_dict("records"):
                     rec = _sanitize(r)
                     key = rec.get("id") or rec.get("job_url")

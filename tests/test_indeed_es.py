@@ -60,3 +60,20 @@ def test_no_country_no_search(tmp_path, monkeypatch, capsys):
     assert IndeedEsSource(config(tmp_path, [])).fetch(PROFILE) == []
     assert calls == []
     assert "WARN [indeed_es]" in capsys.readouterr().out
+
+
+def test_page_limit_reported(tmp_path, monkeypatch):
+    """P312: a search that fills every page up to limits.max_pages_per_source is reported (more jobs
+    may exist); a search Indeed ends before the limit is not."""
+    def scrape_jobs(**kw):
+        n = kw["results_wanted"] if kw["location"] is None else 3
+        return pd.DataFrame({"id": [f"{kw['location']}-{i}" for i in range(n)]})
+
+    monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+    limits = {"limits": {"max_pages_per_source": 2}}
+    city_only = IndeedEsSource({**config(tmp_path / "city"), **limits})
+    city_only.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
+    assert not city_only.page_limit_reached
+    with_remote = IndeedEsSource({**config(tmp_path / "remote"), **limits})
+    with_remote.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Remote"]})
+    assert with_remote.page_limit_reached
