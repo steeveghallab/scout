@@ -6,6 +6,9 @@ Card structure:
   - company logo alt or p.chakra-text → company name
   - h2.chakra-heading → job title
   - <a href="/jobs/fr/[slug-4charID]"> → job URL
+Card text after "Voir l'offre": pay (when given), contract, start (sometimes), place (when given),
+work mode ("Sur site", "Hybride", "Télétravail", or several joined by ", "), then the skills.
+"Télétravail" alone = remote; any "Hybride" = hybrid (tag "hybrid", "(hybrid)" after the place).
 Listings are a mix of freelance missions and CDI; no keyword filter on page.
 """
 
@@ -25,15 +28,24 @@ NEEDS_BROWSER = True
 _JOBS_URL = "https://www.collective.work/jobs/fr"
 _BASE_URL = "https://www.collective.work"
 _CARD_SEL = "div.job-line"
-_REMOTE_RE = re.compile(r"t[ée]l[ée]travail|à distance|remote", re.I)
-_CITY_RE = re.compile(r"([A-ZÀ-Ö][a-zà-ö\-]+(?:\s+[A-ZÀ-Ö][a-zà-ö\-]+)*),\s*France", re.I)
+_MODE_RE = re.compile(r"(?:Sur site|Hybride|T[ée]l[ée]travail)(?:, (?:Sur site|Hybride|T[ée]l[ée]travail))*")
+_PLACE_RE = re.compile(r"(?:\d{4,5}\s+)?([^,\d€]+,\s*[^,\d€]+)")
 
 
-def _extract_location(card_text: str) -> str:
-    m = _CITY_RE.search(card_text)
-    if m:
-        return m.group(1)
-    return "France"
+def _card_fields(card_text: str) -> tuple[str | None, str | None, str | None]:
+    """(pay, place, work mode) from the card text; None when the card does not show it."""
+    parts = card_text.split(" | ")
+    if "Voir l'offre" in parts:
+        parts = parts[parts.index("Voir l'offre") + 1:]
+    if "Expertises" in parts:
+        parts = parts[:parts.index("Expertises")]
+    mode_at = next((i for i, p in enumerate(parts) if _MODE_RE.fullmatch(p)), None)
+    if mode_at is None:
+        return None, None, None
+    place = _PLACE_RE.fullmatch(parts[mode_at - 1]) if mode_at else None
+    # Pay comes before the contract: the first field, when it holds a number and is not the place.
+    pay = parts[0] if mode_at >= 2 and parts[0] != (place and place.group(0)) and re.search(r"\d", parts[0]) else None
+    return pay, place.group(1) if place else None, parts[mode_at]
 
 
 class CollectiveWorkSource(BaseSource):
@@ -109,9 +121,15 @@ class CollectiveWorkSource(BaseSource):
         title = raw.get("_title", "")
         card_text = raw.get("_card_text", "")
 
-        # Remote detection: "Télétravail" in card text = fully remote
-        remote = bool(_REMOTE_RE.search(card_text))
-        location = "Remote" if remote else _extract_location(card_text)
+        pay, place, mode = _card_fields(card_text)
+        remote = mode is not None and "Hybride" not in mode and "Sur site" not in mode
+        tags = ["hybrid"] if mode and "Hybride" in mode else []
+        location = place or ("Remote" if remote else "France")
+        if tags:
+            location += " (hybrid)"
+        # A commission in percent is not a pay amount.
+        salary_min, salary_max, currency = (self._parse_salary_range(pay) if pay and "%" not in pay
+                                            else (None, None, None))
 
         return {
             "source": SOURCE_NAME,
@@ -122,13 +140,13 @@ class CollectiveWorkSource(BaseSource):
             "url": raw.get("_url", ""),
             "location": location,
             "remote": remote,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": currency,
             "posting_language": self._detect_language(title) or "fr",
             "date_posted": None,
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": tags,
             "description": self._fetch_description(raw.get("_url", "")),
             "apply_url": None,
             "contact_email": None,
