@@ -77,3 +77,12 @@ def test_page_limit_reported(tmp_path, monkeypatch):
     with_remote = IndeedEsSource({**config(tmp_path / "remote"), **limits})
     with_remote.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Remote"]})
     assert with_remote.page_limit_reached
+
+
+def test_docstring_no_false_remote_filter_claims():
+    """P448: Indeed's remote filter applies the keyword and hours_old (checked live, P313); the
+    docstring does not say otherwise."""
+    import discovery.sources.passive.indeed_es as plugin
+    doc = " ".join(plugin.__doc__.split())
+    assert "remote filter ignores the keyword" not in doc
+    assert "cannot combine" not in doc

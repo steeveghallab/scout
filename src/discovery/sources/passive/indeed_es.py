@@ -4,11 +4,10 @@ One search per profile keyword, written in quotes so Indeed matches the words in
 job found by several keywords is kept once). Ads written only in Catalan are not matched by the
 Spanish keywords. Per keyword: one search per profile city (Indeed answers with the city's whole
 area, nearby towns included; the radius makes no difference) and, when the profile's `locations`
-holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are (Indeed's
-own remote filter ignores the keyword). The Indeed country site is the one country of `countries` in
-config/sources.yaml. Indeed stops each search at 1,000 jobs.
-Jobs of the last 72 hours (`hours_old=72`), remote or not (JobSpy cannot combine
-`hours_old` with `is_remote` for Indeed). Work mode from the ad's own words
+holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are. The Indeed
+country site is the one country of `countries` in config/sources.yaml. Indeed stops each search at
+1,000 jobs.
+Jobs of the last 72 hours (`hours_old=72`), remote or not. Work mode from the ad's own words
 (`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
 "(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag. The keep filter
 keeps Barcelona, remote and hybrid jobs.

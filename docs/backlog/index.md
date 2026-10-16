@@ -188,6 +188,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P447 | indeed_es: Saves an older date than the job page shows |  |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched |  |  |
+|  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  |  |
