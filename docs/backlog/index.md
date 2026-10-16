@@ -172,7 +172,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P241 | tecnoempleo: Does not use the profile's keywords | To be retested |  |
+|  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
 |  | P201 | remote_es_list: Does not use the profile's keywords | To be retested |  |
 |  | P092 | indeed_es: Does not use the profile's keywords | To be retested |  |
 |  | P093 | indeed_es: Does not use the profile's places | To be retested |  |
