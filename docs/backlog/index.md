@@ -800,7 +800,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
-|  | P437 | collective_work: The card's place, work mode and day rate are lost |  |  |
+|  | P437 | collective_work: The card's place, work mode and day rate are lost | Done |  |
 |  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
