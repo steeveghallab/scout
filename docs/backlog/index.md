@@ -898,7 +898,7 @@ V4 is `Done` when V4.1–V4.9 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V10 | 44 in-scope sources fetch every page on `SG_test`; nothing records which sources were tested | Open | V4.8 |
+|  | V10 | 44 in-scope sources fetch every page on `SG_test`; nothing records which sources were tested | Done | V4.8 |
 
 ### V10 subtasks — phase 3b, one thing each
 
