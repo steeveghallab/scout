@@ -801,6 +801,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
 |  | P437 | collective_work: The card's place, work mode and day rate are lost |  |  |
 |  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
+|  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
