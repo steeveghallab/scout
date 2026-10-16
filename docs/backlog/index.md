@@ -179,7 +179,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |
 |  | P312 | indeed_es: Does not say when it stops at the page limit | Done |  |
-|  | P313 | indeed_es: Not checked | Open |  |
+|  | P313 | indeed_es: Not checked | Done |  |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
 |  | P024 | careerjet: Does not use the profile's places |  | S3 |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
