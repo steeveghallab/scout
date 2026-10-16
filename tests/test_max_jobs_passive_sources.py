@@ -359,6 +359,8 @@ def run(name, profile, monkeypatch, tmp_path):
         monkeypatch.setattr(module, "_search_credentials", lambda: ("app", "key"))
     if pages_attr:
         monkeypatch.setattr(module, pages_attr, pages)
+    if name == "remote_es_list":   # its spellings of a keyword: test_remote_es_list.py
+        monkeypatch.setattr(module, "_spellings", lambda keyword: [keyword])
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
     source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
                   "waits": {"pause_between_requests_seconds": 0}})

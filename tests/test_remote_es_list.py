@@ -40,9 +40,34 @@ def test_remote_es_list_searches_each_profile_keyword(monkeypatch, tmp_path):
         return SITE[key]
 
     monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])   # spellings: the test below
     source = remote_es_list.RemoteEsListSource({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
                                                 "waits": {"pause_between_requests_seconds": 0}})
     records = source.fetch({"_name": "SG_test", "keywords": ["administrativa", "recursos humanos"]})
 
     assert searches == [("administrativa", 1), ("administrativa", 2), ("recursos humanos", 1), ("recursos humanos", 2)]
     assert sorted(r["external_id"] for r in records) == ["11", "12", "21", "22", "99"]
+
+
+# P443: the site's search matches the exact capital letters. Job 99 is found by every spelling.
+CASE_SITE = {
+    ("project manager", 1): _page([31, 99], False), ("Project Manager", 1): _page([32, 99], False),
+    ("SAFe", 1): _page([41], False), ("safe", 1): _page([42], False), ("Safe", 1): _page([43, 99], False),
+}
+
+
+def test_remote_es_list_also_searches_lower_case_and_capitalised(monkeypatch, tmp_path):
+    searches = []
+
+    def fake_get(url, params=None, **kwargs):
+        key = (params["q"], params["page"])
+        searches.append(key)
+        return CASE_SITE[key]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = remote_es_list.RemoteEsListSource({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
+                                                "waits": {"pause_between_requests_seconds": 0}})
+    records = source.fetch({"_name": "SG_test", "keywords": ["project manager", "SAFe"]})
+
+    assert [q for q, _ in searches] == ["project manager", "Project Manager", "SAFe", "safe", "Safe"]
+    assert sorted(r["external_id"] for r in records) == ["31", "32", "41", "42", "43", "99"]

@@ -3,8 +3,9 @@
 Probe 2026-09-08: https://remote.es/api/jobs returns JSON {html, page, hasMore, total}.
 HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
 Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date).
-Search: ?q=<keyword>&page=N — one search per profile keyword, stop when hasMore=False.
-~12 articles per page. A job found by several keywords is kept once.
+Search: ?q=<keyword>&page=N — stop when hasMore=False. The search matches the exact capital letters,
+so each keyword is searched as written, in lower case and with each word capitalised.
+~12 articles per page. A job found by several searches is kept once.
 All jobs on this board are remote (chip-green present on every card).
 """
 
@@ -92,6 +93,10 @@ def _parse_articles(html: str) -> list[dict]:
     return records
 
 
+def _spellings(keyword: str) -> list[str]:
+    return list(dict.fromkeys([keyword, keyword.lower(), keyword.title()]))
+
+
 class RemoteEsListSource(BaseSource):
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -99,13 +104,13 @@ class RemoteEsListSource(BaseSource):
         if cached is not None:
             return cached
 
-        keywords = profile.get("keywords", [])
+        searches = [s for keyword in profile.get("keywords", []) for s in _spellings(keyword)]
         scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records = []
         seen_ids: set[str] = set()
 
         enough = False
-        for keyword in keywords:
+        for keyword in searches:
             if enough:
                 break
             for page in range(1, self.max_pages + 1):
