@@ -2,7 +2,8 @@
 
 One search per profile keyword, sent as the site's search box sends it (`services/jobs.js` on
 workingnomads.com, checked 2026-10-16): POST `/jobsapi/_search`, the keyword as a quoted phrase over
-title, description and company, `min_score` 2, newest first.
+title, description and company, `min_score` 2, newest first; only jobs published since fetch_since()
+(the site's `pub_date` range filter, as its own "posted" filter sends it).
 """
 
 import requests
@@ -37,6 +38,8 @@ class WorkingNomadsSource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
+        # The site's date filter reads a bare day as its start in UTC: jobs from the start of fetch_since()'s day
+        since = {"range": {"pub_date": {"gte": self.fetch_since().isoformat()}}}
         records, seen = [], set()
         enough = False
 
@@ -52,7 +55,8 @@ class WorkingNomadsSource(BaseSource):
                     "size": _PAGE_SIZE,
                     "sort": [{"premium": {"order": "desc"}}, {"pub_date": {"order": "desc"}}],
                     "query": {"bool": {"must": {"query_string": {
-                        "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}}}},
+                        "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}},
+                        "filter": [since]}},
                     "min_score": 2,
                 }
                 self.wait_for_site(_SEARCH_URL)
@@ -83,6 +87,8 @@ class WorkingNomadsSource(BaseSource):
                 break
 
         self._save_cache(records)
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:

@@ -198,7 +198,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S4.A1 | P222 | smartrecruiters: Does not use the profile's last-run date | Done | S5 |
-| S4.A2 | P276 | working_nomads: Does not use the profile's last-run date |  | S5 |
+| S4.A2 | P276 | working_nomads: Does not use the profile's last-run date | Done | S5 |
 
 </details>
 

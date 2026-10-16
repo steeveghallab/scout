@@ -1,4 +1,5 @@
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -104,3 +105,35 @@ def test_working_nomads_search_over_its_time_limit_is_stopped_and_the_next_one_r
     assert len(recs) == 150 and all(r["id"].startswith('"Product Ops"') for r in recs)
     assert src.searches_not_fetched[0]["search"] == "'Product Manager'"
     assert "search 'Product Manager' stopped after 300s" in capsys.readouterr().out
+
+
+def asked_bodies(tmp_path, monkeypatch, since_date, pages):
+    asked = []
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        asked.append(json)
+        n = json["from"] // 50
+        return Resp(pages[n] if n < len(pages) else [], total=1000)
+
+    monkeypatch.setattr(wn.requests, "post", fake_post)
+    src = make(tmp_path, max_pages=2)
+    src.since_date = since_date
+    src.fetch({"keywords": ["Product Ops"]})
+    return src, asked
+
+
+def test_working_nomads_asks_for_jobs_published_since_the_last_complete_run(tmp_path, monkeypatch):
+    """Every page asks only for jobs published since the last complete run's day; reading every page
+    marks the fetch complete."""
+    src, asked = asked_bodies(tmp_path, monkeypatch, date(2026, 9, 28), [[1, 2]])
+    assert [b["query"]["bool"]["filter"] for b in asked] == [[{"range": {"pub_date": {"gte": "2026-09-28"}}}]] * 2
+    assert src.fetch_completed
+
+
+def test_working_nomads_first_run_asks_30_days_back_and_page_limit_leaves_fetch_not_complete(tmp_path, monkeypatch):
+    """A first run asks for jobs from 30 days back; a fetch stopped at the page limit is not complete."""
+    src, asked = asked_bodies(tmp_path, monkeypatch, None, [list(range(1, 51)), list(range(51, 101))])
+    since = (date.today() - timedelta(days=30)).isoformat()
+    assert asked[0]["query"]["bool"]["filter"] == [{"range": {"pub_date": {"gte": since}}}]
+    assert src.page_limit_reached
+    assert not src.fetch_completed
