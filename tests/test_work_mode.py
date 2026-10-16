@@ -1,11 +1,6 @@
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.work_mode import keep_hybrid, work_mode  # noqa: E402
+from discovery.work_mode import keep_hybrid, work_mode
 
 
 @pytest.mark.parametrize("title, text, site_says_remote, expected", [

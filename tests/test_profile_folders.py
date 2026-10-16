@@ -5,10 +5,8 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import db  # noqa: E402
-import paths  # noqa: E402
+import db
+import paths
 
 
 def load_script(name):

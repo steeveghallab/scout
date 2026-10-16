@@ -1,10 +1,6 @@
 import json
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.base import BaseSource  # noqa: E402
+from discovery.base import BaseSource
 
 
 class Dummy(BaseSource):

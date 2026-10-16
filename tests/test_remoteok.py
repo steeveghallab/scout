@@ -1,11 +1,6 @@
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.sources.passive.remoteok import _repair  # noqa: E402
+from discovery.sources.passive.remoteok import _repair
 
 
 @pytest.mark.parametrize("sent, expected", [

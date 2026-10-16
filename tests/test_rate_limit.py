@@ -1,11 +1,6 @@
 """R11: two requests of a source to the same host are spaced as its `wait_seconds` (config/sources.yaml) says."""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.base as base  # noqa: E402
-from discovery.base import BaseSource  # noqa: E402
+import discovery.base as base
+from discovery.base import BaseSource
 
 CONFIG = {"sources": {"listed": {"wait_seconds": 5}},
           "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},

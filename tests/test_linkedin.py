@@ -1,16 +1,13 @@
 import json
 import logging
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+import jobspy
 
-import jobspy  # noqa: E402
-
-import discovery.sources.passive.linkedin as li  # noqa: E402
-from discovery.sources.passive.linkedin import LinkedInSource  # noqa: E402
+import discovery.sources.passive.linkedin as li
+from discovery.sources.passive.linkedin import LinkedInSource
 
 PROFILE = {"keywords": ["Product Ops", "Agile Coach"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 CITY_ONLY = {**PROFILE, "locations": ["Barcelona, Spain"]}

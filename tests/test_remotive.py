@@ -1,13 +1,8 @@
-import sys
-from pathlib import Path
-
 import pytest
 import requests
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.sources.passive.remotive as rm  # noqa: E402
-from discovery.sources.passive.remotive import RemotiveSource  # noqa: E402
+import discovery.sources.passive.remotive as rm
+from discovery.sources.passive.remotive import RemotiveSource
 
 
 class Resp:

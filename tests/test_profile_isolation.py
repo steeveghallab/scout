@@ -1,13 +1,10 @@
 import importlib.util
-import sys
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.base import BaseSource, profile_slug  # noqa: E402
+from discovery.base import BaseSource, profile_slug
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts" / "run_jobs.py")

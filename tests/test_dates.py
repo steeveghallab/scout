@@ -1,14 +1,9 @@
-import sys
+import json
 from datetime import date, datetime
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import json  # noqa: E402
-
-from discovery.dates import page_description, relative_date  # noqa: E402
+from discovery.dates import page_description, relative_date
 
 TODAY = date(2026, 9, 29)
 

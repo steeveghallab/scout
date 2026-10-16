@@ -1,11 +1,6 @@
 """R12: each search (one keyword in one place) finishes within limits.stop_search_after_seconds (S18)."""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.base as base  # noqa: E402
-from discovery.base import BaseSource  # noqa: E402
+import discovery.base as base
+from discovery.base import BaseSource
 
 SITE = "https://site.com/search"
 

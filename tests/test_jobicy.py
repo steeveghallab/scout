@@ -1,11 +1,6 @@
-import sys
-from pathlib import Path
-
 import requests
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.sources.passive.jobicy import JobicySource  # noqa: E402
+from discovery.sources.passive.jobicy import JobicySource
 
 
 class Resp:

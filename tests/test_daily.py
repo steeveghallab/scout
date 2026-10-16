@@ -2,9 +2,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import db  # noqa: E402
+import db
 
 _SPEC = importlib.util.spec_from_file_location("daily", Path(__file__).parent.parent / "scripts" / "daily.py")
 daily = importlib.util.module_from_spec(_SPEC)

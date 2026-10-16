@@ -1,10 +1,6 @@
 import json
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.sources.passive import germantechjobs_de, swissdevjobs_ch  # noqa: E402
+from discovery.sources.passive import germantechjobs_de, swissdevjobs_ch
 
 # A job card as the listing renders it: an <article> in an li role="listitem". The logo link goes
 # to the company page on a highlighted card; the title link always goes to the job.

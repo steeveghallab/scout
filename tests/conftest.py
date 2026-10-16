@@ -1,9 +1,13 @@
+import sys
 from pathlib import Path
 
-import pytest
+# This folder's src comes before the editable install, so a worktree tests its own code.
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from discovery import places
-from discovery.base import BaseSource
+import pytest  # noqa: E402
+
+from discovery import places  # noqa: E402
+from discovery.base import BaseSource  # noqa: E402
 
 
 class DummySource(BaseSource):

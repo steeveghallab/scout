@@ -1,15 +1,11 @@
 import json
-import sys
 from datetime import date
-from pathlib import Path
 
 import pytest
 import requests
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.sources.passive.infojobs_api as ij  # noqa: E402
-from discovery.sources.passive.infojobs_api import InfoJobsApiSource  # noqa: E402
+import discovery.sources.passive.infojobs_api as ij
+from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
 CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
          "limits": {"detail_429s_in_a_row": 3}}

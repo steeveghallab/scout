@@ -1,12 +1,8 @@
-import sys
 from datetime import date, timedelta
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.base as base  # noqa: E402
-import discovery.sources.passive.working_nomads as wn  # noqa: E402
-from discovery.sources.passive.working_nomads import WorkingNomadsSource  # noqa: E402
+import discovery.base as base
+import discovery.sources.passive.working_nomads as wn
+from discovery.sources.passive.working_nomads import WorkingNomadsSource
 
 
 def make(tmp_path, max_pages=20):

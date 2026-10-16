@@ -1,12 +1,9 @@
-import sys
 from pathlib import Path
 
 import requests
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import discovery.sources.passive.jobfluent as jf  # noqa: E402
-from discovery.sources.passive.jobfluent import JobfluentSource  # noqa: E402
+import discovery.sources.passive.jobfluent as jf
+from discovery.sources.passive.jobfluent import JobfluentSource
 
 # The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
 SITE_LISTS = {"/jobs-barcelona": "Barcelona", "/jobs-madrid": "Madrid", "/jobs-remote": "Remote"}

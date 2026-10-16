@@ -5,14 +5,11 @@ open backlog item; otherwise it goes through, even with the database and the dum
 
 import importlib.util
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-import db  # noqa: E402
+import db
 
 spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts" / "pre_push_check.py")
 ppc = importlib.util.module_from_spec(spec)

@@ -1,11 +1,6 @@
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from discovery.sources.passive.collective_work import CollectiveWorkSource  # noqa: E402
+from discovery.sources.passive.collective_work import CollectiveWorkSource
 
 # Card texts as the site shows them: pay (when given), contract, start (sometimes), place (when given),
 # work mode, then the skills.
