@@ -37,12 +37,15 @@ Every message that presents the item (step 2) starts with this section:
      **Test live**, **Unit test**: the line's cells, explained. When the change touches a `.py` file
      of `src/` or `scripts/` and **Unit test** is `—`: the unit test to write.
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
+   - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
+     lines), and dead or duplicated code in the files the change touches. Part of this item, not a
+     backlog line. It changes no behavior; `pytest tests/` proves it. `—` when there is none.
 3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`. When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
-5. Make the change.
+5. Make the change, then the cleanup of step 2. Both go in the item's commit.
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
    its "after" matching Expected behavior.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.

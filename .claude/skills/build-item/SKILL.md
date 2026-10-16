@@ -40,6 +40,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
    - **Side effects:** anything else that changes or can break.
+   - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
+     lines), and dead or duplicated code in the files the change touches. Part of this item, not a
+     backlog line. It changes no behavior; `pytest tests/` and `npm test` prove it. `—` when there
+     is none.
    - **What it stops doing.**
    - **Cost:** each free-plan limit the change uses (Convex, Vercel), read now from the official
      limits page.
@@ -59,8 +63,9 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      item).
 7. If the line names a live test, run it, only on profile `SG_test` and a Convex deployment that is
    not production, and keep the result: this is "before".
-8. Make the change. A new key goes in `config/secrets.yaml` and its empty field in
-   `config/secrets.example.yaml`; Convex and Vercel keys in their own settings; never committed.
+8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
+   `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; Convex and Vercel
+   keys in their own settings; never committed.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
    **Expected behavior**; then check production got no test write.
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
