@@ -197,7 +197,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.A1 | P222 | smartrecruiters: Does not use the profile's last-run date |  | S5 |
+| S4.A1 | P222 | smartrecruiters: Does not use the profile's last-run date | Done | S5 |
 | S4.A2 | P276 | working_nomads: Does not use the profile's last-run date |  | S5 |
 
 </details>
@@ -261,7 +261,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 </details>
 
 <details>
-<summary><b>E. Whole list, one page or one call per company: mark complete only</b> (18)</summary>
+<summary><b>E. Whole list, one page or one call per company: mark complete only</b> (19)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -283,6 +283,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | S4.E16 | P293 | jobspresso: Never marks its fetch complete |  | S5 |
 | S4.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
 | S4.E18 | P282 | collective_work: Never marks its fetch complete |  | S5 |
+| S4.E19 | P441 | smartrecruiters: Never marks its fetch complete |  | S5, P220, P224 |
 
 </details>
 

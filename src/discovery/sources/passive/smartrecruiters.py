@@ -35,10 +35,13 @@ class SmartRecruitersSource(BaseSource):
 
         records = []
         headers = {"User-Agent": "scout-job-tool/1.0"}
+        # The site's "released after" filter takes a UTC time; jobs from the start of fetch_since()'s day
+        params = {"releasedAfter": f"{self.fetch_since().isoformat()}T00:00:00.000Z"}
         for token, company_name in self._tokens().items():
             try:
                 resp = requests.get(
                     _API_URL.format(token=token),
+                    params=params,
                     headers=headers,
                     timeout=self.timeout_api,
                 )
