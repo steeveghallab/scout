@@ -3,8 +3,8 @@
 Reads the remote-only listing `/jobs/all/remote`, which shows every current remote job on one
 page (no paging, nothing more loads on scroll). The all-jobs listing `/jobs` ignores `?page=N`
 (it returns page 1 again) and its jobs are Swiss on-site roles the keep filter drops anyway.
-After render: LD+JSON ItemList + `data-test="card-body"` cards. The listing also holds a
-"Job Alert" advert card, which is skipped. Same site architecture as germantechjobs_de.
+After render: LD+JSON ItemList + the job cards (`_job_cards`, `_read_card`). The listing also holds
+a "Job Alert" advert card, which is skipped. Same site architecture as germantechjobs_de.
 """
 
 import json
@@ -73,6 +73,47 @@ def _detailed_job_text(html: str) -> str | None:
     return "\n\n".join(parts) or None
 
 
+_JOB_LINK_RE = re.compile(r"/jobs/[^/]+$")         # a job's page
+_SKILL_LINK_RE = re.compile(r"/jobs/[^/]+/all$")   # a skill tag of a card
+
+
+def _job_cards(soup: BeautifulSoup, base_url: str) -> dict[str, str]:
+    """{job url: card html} of a rendered listing. Each card is an <article>; its job url is the first
+    job link (the logo of a highlighted card links to the company page instead)."""
+    cards = {}
+    wrapper = soup.select_one("div#job-postings-inner-wrapper")
+    for card in wrapper.find_all("article") if wrapper else []:
+        a = card.find("a", href=_JOB_LINK_RE)
+        if a:
+            href = a["href"]
+            cards[(base_url + href) if href.startswith("/") else href] = str(card)
+    return cards
+
+
+def _is_remote_mark(text: str) -> bool:
+    """The "+ Remote (CH)" mark after a card's address."""
+    return text.startswith("+") and "remote" in text.lower()
+
+
+def _read_card(html: str) -> dict:
+    """Title, company, salary text, place, remote mark and skill tags of a job card."""
+    soup = BeautifulSoup(html, "lxml")
+    title = next((a.get_text(strip=True) for a in soup.find_all("a", href=_JOB_LINK_RE)
+                  if a.get_text(strip=True)), "")
+    salary = soup.select_one('[class*="text-salary"]')
+    company = soup.select_one(".icon-building")
+    place = soup.select_one(".icon-map-marker")
+    place_texts = list(place.parent.stripped_strings) if place else []
+    return {
+        "title": title,
+        "company": company.parent.get_text(strip=True) if company else "",
+        "salary": salary.get_text(strip=True) if salary else "",
+        "location": " ".join(t for t in place_texts if not _is_remote_mark(t)),
+        "remote": any(_is_remote_mark(t) for t in place_texts),
+        "tags": [a.get_text(strip=True) for a in soup.find_all("a", href=_SKILL_LINK_RE)],
+    }
+
+
 def _is_advert(record: dict) -> bool:
     """The "Job Alert" card ("Haven't found your dream IT job yet?") is not a job; in the LD+JSON
     list it is `/jobs/-Newsletter-Teaser`."""
@@ -129,30 +170,17 @@ class SwissDevJobsSource(BaseSource):
                 except Exception:
                     continue
 
-            # Match LD+JSON urls to whole DOM cards: data-test="card-body" is the card container
-            # (each card has two anchors with the same href; an anchor's parent is only a slice
-            # of the card). Same markup as germantechjobs_de.py.
-            wrapper = soup.select_one("div#job-postings-inner-wrapper")
-            if wrapper:
-                card_map = {}
-                for card in wrapper.find_all(attrs={"data-test": "card-body"}):
-                    a = card.find("a", href=re.compile(r"/jobs/\w"))
-                    if not a:
-                        continue
-                    href = a.get("href", "")
-                    full = (_BASE_URL + href) if href.startswith("/") else href
-                    if full and not re.search(r"/jobs/(C\+\+|dot|Data|Golang|Java|Python|React|Angular|Vue|Swift|Kotlin|PHP|Ruby|Rust|Scala|all)", full):
-                        card_map[full] = str(card)
-
-                if not records:
-                    for full, html_str in card_map.items():
-                        if full not in seen:
-                            seen.add(full)
-                            records.append({"_url": full, "_html": html_str})
-                else:
-                    for r in records:
-                        if r["_url"] in card_map:
-                            r["_html"] = card_map[r["_url"]]
+            # Match LD+JSON urls to the rendered cards
+            card_map = _job_cards(soup, _BASE_URL)
+            if not records:
+                for full, html_str in card_map.items():
+                    if full not in seen:
+                        seen.add(full)
+                        records.append({"_url": full, "_html": html_str})
+            else:
+                for r in records:
+                    if r["_url"] in card_map:
+                        r["_html"] = card_map[r["_url"]]
 
             records = [r for r in records if not _is_advert(r)]
 
@@ -179,39 +207,11 @@ class SwissDevJobsSource(BaseSource):
         remote = False
 
         if html:
-            soup = BeautifulSoup(html, "lxml")
-            title_el = soup.find(class_="jobteaser-name-header") or soup.find(["h2", "h3", "h4"])
-            if title_el:
-                title = title_el.get_text(strip=True)
-
-            # Same card layout as germantechjobs_de (same operator), just English UI
-            # ("Save" instead of "Speichern") and Swiss-formatted salary (CHF, ' as
-            # thousands separator — handled by _parse_salary_range).
-            texts = [
-                t.strip() for t in soup.stripped_strings
-                if t.strip() and t.strip().lower() != "save" and t.strip() != title
-            ]
-            idx = 0
-            # Require an actual currency marker, not just any numeric range — a workload
-            # badge like "80-100%" is also a numeric range and would otherwise be misread
-            # as a tiny, wrong salary.
-            if idx < len(texts) and re.search(r"CHF|€", texts[idx]):
-                salary_min, salary_max, salary_currency = self._parse_salary_range(texts[idx])
-                if salary_min or salary_max:
-                    idx += 1
-                else:
-                    salary_min = salary_max = salary_currency = None
-            if idx < len(texts):
-                company = texts[idx]
-                idx += 1
-            if idx < len(texts):
-                location = texts[idx]
-                idx += 1
-            for t in texts[idx:]:
-                if t.startswith("+") and "remote" in t.lower():
-                    remote = True
-                else:
-                    tags.append(t)
+            card = _read_card(html)
+            title, company, tags, remote = card["title"], card["company"], card["tags"], card["remote"]
+            location = card["location"] or location
+            if card["salary"]:
+                salary_min, salary_max, salary_currency = self._parse_salary_range(card["salary"])
 
         if not title:
             title = slug.replace("-", " ").strip()

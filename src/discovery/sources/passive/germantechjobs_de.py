@@ -15,7 +15,8 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
 from discovery.dates import page_posted_date
-from discovery.sources.passive.swissdevjobs_ch import _UA, _detailed_job, _detailed_job_text, _is_republished
+from discovery.sources.passive.swissdevjobs_ch import (_UA, _detailed_job, _detailed_job_text, _is_republished,
+                                                       _job_cards, _read_card)
 
 SOURCE_NAME = "germantechjobs_de"
 SOURCE_TIER = "experimental"
@@ -90,33 +91,17 @@ class GermanTechJobsSource(BaseSource):
                     except Exception:
                         continue
 
-                # Match LD+JSON urls to whole DOM cards (data-test="card-body" is the
-                # stable card container — each card has TWO anchors sharing the same
-                # href, one wrapping the logo, one wrapping just the title; taking
-                # either anchor's `.parent` grabs only a slice of the card, not the
-                # full title+company+salary+address+tags block. Select the card
-                # container itself instead).
-                wrapper = soup.select_one("div#job-postings-inner-wrapper")
-                if wrapper:
-                    card_map = {}
-                    for card in wrapper.find_all(attrs={"data-test": "card-body"}):
-                        a = card.find("a", href=re.compile(r"/jobs/\w"))
-                        if not a:
-                            continue
-                        href = a.get("href", "")
-                        full = (_BASE_URL + href) if href.startswith("/") else href
-                        if full and "/jobs/all" not in full:
-                            card_map[full] = str(card)
-
-                    if not page_records:
-                        for full, html_str in card_map.items():
-                            if full not in seen:
-                                seen.add(full)
-                                page_records.append({"_url": full, "_html": html_str, "_page": page})
-                    else:
-                        for r in page_records:
-                            if r["_url"] in card_map:
-                                r["_html"] = card_map[r["_url"]]
+                # Match LD+JSON urls to the rendered cards (card markup: swissdevjobs_ch._job_cards)
+                card_map = _job_cards(soup, _BASE_URL)
+                if not page_records:
+                    for full, html_str in card_map.items():
+                        if full not in seen:
+                            seen.add(full)
+                            page_records.append({"_url": full, "_html": html_str, "_page": page})
+                else:
+                    for r in page_records:
+                        if r["_url"] in card_map:
+                            r["_html"] = card_map[r["_url"]]
 
                 records.extend(page_records)
                 if not page_records:
@@ -145,34 +130,11 @@ class GermanTechJobsSource(BaseSource):
         remote = False
 
         if html:
-            soup = BeautifulSoup(html, "lxml")
-            title_el = soup.find(class_="jobteaser-name-header") or soup.find(["h2", "h3", "h4"])
-            if title_el:
-                title = title_el.get_text(strip=True)
-
-            # Card text sequence (verified live 2026-09-11): [title, "Speichern",
-            # salary?, company, address, "+ Remote (DE)"?, skill tags...]. Company
-            # name is plain text here — reliable enough not to need the logo-image
-            # slug workaround.
-            texts = [
-                t.strip() for t in soup.stripped_strings
-                if t.strip() and t.strip().lower() != "speichern" and t.strip() != title
-            ]
-            idx = 0
-            if idx < len(texts) and re.search(r"[\d.,]+\s*[-–]\s*[\d.,]+\s*€", texts[idx]):
-                salary_min, salary_max, salary_currency = self._parse_salary_range(texts[idx])
-                idx += 1
-            if idx < len(texts):
-                company = texts[idx]
-                idx += 1
-            if idx < len(texts):
-                location = texts[idx]
-                idx += 1
-            for t in texts[idx:]:
-                if t.startswith("+") and "remote" in t.lower():
-                    remote = True
-                else:
-                    tags.append(t)
+            card = _read_card(html)
+            title, company, tags, remote = card["title"], card["company"], card["tags"], card["remote"]
+            location = card["location"] or location
+            if card["salary"]:
+                salary_min, salary_max, salary_currency = self._parse_salary_range(card["salary"])
 
         if not title:
             # Fallback: parse from slug (Company-Job-Title, hyphen-joined)
