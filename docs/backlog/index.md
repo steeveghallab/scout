@@ -772,7 +772,7 @@ Each plugin runs its searches through S18's helper; then the source limit is rem
 | S18.51 | P426 | wellfound: Its searches run under the 900 s source limit |  | S18 |
 | S18.52 | P427 | weworkremotely: Its searches run under the 900 s source limit |  | S18 |
 | S18.53 | P428 | workable: Its searches run under the 900 s source limit |  | S18 |
-| S18.54 | P429 | working_nomads: Its searches run under the 900 s source limit |  | S18 |
+| S18.54 | P429 | working_nomads: Its searches run under the 900 s source limit | Done | S18 |
 | S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s |  | S18.2–S18.54 |
 
 </details>

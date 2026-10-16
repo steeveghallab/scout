@@ -39,10 +39,12 @@ class WorkingNomadsSource(BaseSource):
 
         records, seen = [], set()
         enough = False
-        for keyword in keywords:
-            if enough:
-                break
-            # Every page until the site has no more (an empty page, or its total read), up to the page limit
+
+        def search(keyword):
+            """One search: its new jobs, every page until the site has no more (an empty page, or its
+            total read), up to the page limit."""
+            nonlocal enough
+            new, new_ids = [], set()
             for page in range(self.max_pages):
                 body = {
                     "track_total_hits": True,
@@ -53,22 +55,32 @@ class WorkingNomadsSource(BaseSource):
                         "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}}}},
                     "min_score": 2,
                 }
+                self.wait_for_site(_SEARCH_URL)
                 resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": "scout-job-tool/1.0"},
                                      timeout=self.timeout_api)
                 resp.raise_for_status()
                 hits = resp.json().get("hits", {})
                 for hit in hits.get("hits", []):
                     rec = hit.get("_source") or {}
-                    if rec.get("id") and rec["id"] not in seen:
-                        seen.add(rec["id"])
-                        records.append(rec)
+                    if rec.get("id") and rec["id"] not in seen and rec["id"] not in new_ids:
+                        new_ids.add(rec["id"])
+                        new.append(rec)
                 total = (hits.get("total") or {}).get("value", 0)
-                enough = self.enough_jobs(records)
+                enough = self.enough_jobs(records + new)
                 if enough or not hits.get("hits") or (page + 1) * _PAGE_SIZE >= total:
-                    break
-            else:
-                if not self.page_limit_reached:
-                    self.mark_page_limit_reached()
+                    return new
+            if not self.page_limit_reached:
+                self.mark_page_limit_reached()
+            return new
+
+        for keyword in keywords:
+            found = self.run_search(f"'{keyword}'", lambda: search(keyword), jobs_of=lambda f: f)
+            if found is None:   # stopped at its time limit or by an error: its jobs are dropped
+                continue
+            records += found
+            seen.update(rec["id"] for rec in found)
+            if enough:
+                break
 
         self._save_cache(records)
         return records
