@@ -33,6 +33,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D83 | `docs/backlog/`, `tests/test_docs_consistency.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Done |  |
 |  | D84 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Nothing says a ticket's work goes on a branch named after its ID or that its commit messages start with it; worktree sessions create branches with random names | Done |  |
 |  | D85 | `.claude/skills/fix-item/SKILL.md`: Step 3 writes a unit test only when the line names one; a code fix whose line has `—` is written without a test and the push check refuses it | Done | D30 |
+|  | D87 | `docs/backlog/index.md`: The lines of the Spain plugins are spread over the bugs backlog | Done |  |
 
 ## Done
 
@@ -161,9 +162,181 @@ Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature:
 line (#, ID, title = Plugin: the start of Today, Status, Depends on) in its section, at the place
 its order gives it.
 
-Order: the position of the line in this file; phase 1 (shared code) first; phase 5 (rate limits,
-limited sources) last. No line holds an order number: the # cell is empty, or holds a feature
+Order: the position of the line in this file; phase 0 (Spain plugins) first, then phase 1 (shared
+code); phase 5 (rate limits, limited sources) last. No line holds an order number: the # cell is empty, or holds a feature
 label (`F1`) or a subtask label (`S4.A1`); the page counts the lines and shows #1, #2…
+
+## Phase 0 — Spain plugins first
+
+Plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe, then rate limits; adzuna (quota) and infojobs_api (paid) last. Inside each group: kind of fix, easier first; a plugin with fewer open lines first. S4, S3 and S18 subtasks keep their label and count in their group.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P241 | tecnoempleo: Does not use the profile's keywords | To be retested |  |
+|  | P201 | remote_es_list: Does not use the profile's keywords | To be retested |  |
+|  | P092 | indeed_es: Does not use the profile's keywords | To be retested |  |
+|  | P093 | indeed_es: Does not use the profile's places | To be retested |  |
+|  | P312 | indeed_es: Not checked | Open |  |
+|  | P313 | indeed_es: Not checked | Open |  |
+|  | P117 | jobfluent: Does not use the profile's places | Done |  |
+|  | P024 | careerjet: Does not use the profile's places |  | S3 |
+|  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
+|  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |
+|  | P202 | remote_es_list: Does not read every page of the profile's searches |  |  |
+|  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
+| S4.E7 | P297 | manfred: Never marks its fetch complete |  | S5 |
+| S4.E12 | P294 | kairosds: Never marks its fetch complete |  | S5 |
+| S4.E13 | P300 | paradigma_digital: Never marks its fetch complete |  | S5 |
+| S4.D2 | P281 | careerjet: Does not use the profile's last-run date |  | S5 |
+| S4.D8 | P290 | jobfluent: Does not use the profile's last-run date |  | S5 |
+| S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
+| S4.D12 | P303 | remote_es_list: Does not use the profile's last-run date |  | S5 |
+| S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
+|  | P144 | kairosds: Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| S18.33 | P408 | manfred: Its searches run under the 900 s source limit |  | S18 |
+| S18.29 | P404 | kairosds: Its searches run under the 900 s source limit |  | S18 |
+| S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit |  | S18 |
+| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit |  | S18 |
+| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit |  | S18 |
+| S18.48 | P423 | tecnoempleo: Its searches run under the 900 s source limit |  | S18 |
+| S18.40 | P415 | remote_es_list: Its searches run under the 900 s source limit |  | S18 |
+| S18.19 | P394 | indeed_es: Its searches run under the 900 s source limit |  | S18 |
+|  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads |  |  |
+|  | P173 | manfred: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P146 | kairosds: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P187 | paradigma_digital: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P205 | remote_es_list: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
+|  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
+|  | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |
+|  | P261 | wellfound (5 fixes): Does not use the profile's keywords |  |  |
+| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3 |
+|  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
+|  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
+|  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches |  |  |
+| S4.E5 | P302 | recruitee: Never marks its fetch complete |  | S5 |
+| S4.E1 | P280 | ashby: Never marks its fetch complete |  | S5 |
+| S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
+| S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
+| S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
+| S4.E19 | P441 | smartrecruiters: Never marks its fetch complete |  | S5, P220, P224 |
+| S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
+| S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
+|  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| S18.38 | P413 | recruitee: Its searches run under the 900 s source limit |  | S18 |
+| S18.6 | P381 | ashby: Its searches run under the 900 s source limit |  | S18 |
+| S18.53 | P428 | workable: Its searches run under the 900 s source limit |  | S18 |
+| S18.16 | P391 | greenhouse: Its searches run under the 900 s source limit |  | S18 |
+| S18.32 | P407 | lever: Its searches run under the 900 s source limit |  | S18 |
+| S18.44 | P419 | smartrecruiters: Its searches run under the 900 s source limit |  | S18 |
+| S18.9 | P384 | dailyremote: Its searches run under the 900 s source limit |  | S18 |
+| S18.51 | P426 | wellfound: Its searches run under the 900 s source limit |  | S18 |
+|  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P325 | wellfound (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
+|  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords |  |  |
+|  | P122 | jobgether (2 fixes): Does not use the profile's keywords |  |  |
+|  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
+| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |
+|  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
+|  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
+|  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
+|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
+| S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
+| S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date |  | S5 |
+| S4.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
+|  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| S18.52 | P427 | weworkremotely: Its searches run under the 900 s source limit |  | S18 |
+| S18.10 | P385 | dynamite_jobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.24 | P399 | jobgether: Its searches run under the 900 s source limit |  | S18 |
+| S18.43 | P418 | remotive: Its searches run under the 900 s source limit |  | S18 |
+|  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+|  | P172 | manfred: Does not respect the site's rate limit |  | S8 |
+|  | P145 | kairosds: Does not respect the site's rate limit |  | S8 |
+|  | P186 | paradigma_digital: Does not respect the site's rate limit |  | S8 |
+|  | P337 | careerjet: Does not respect the site's rate limit |  | S8 |
+|  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
+|  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
+|  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
+|  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
+|  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
+|  | P273 | workable: Does not respect the site's rate limit |  | S8 |
+|  | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
+|  | P161 | lever: Does not respect the site's rate limit |  | S8 |
+|  | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
+|  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
+|  | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
+|  | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
+|  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
+|  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
+|  | P311 | adzuna: Not checked | Open |  |
+|  | P001 | adzuna: Does not use the profile's places |  |  |
+| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3 |
+|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
+| S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
+|  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
+| S18.2 | P377 | adzuna: Its searches run under the 900 s source limit |  | S18 |
+|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
+|  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+|  | P316 | infojobs_api: Not checked | Open |  |
+|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P106 | infojobs_api: Does not use the profile's places |  |  |
+|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
+| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
+| S18.21 | P396 | infojobs_api: Its searches run under the 900 s source limit |  | S18 |
+|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1–S5 |
+|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
+|  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 
 ## Phase 1 — shared fixes, in this order
 
@@ -208,9 +381,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
 | S4.B2 | P112 | job_room_swiss: Does not use the profile's last-run date |  | S5 |
-| S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
 | S4.B4 | P102 | indeed_fr: Does not use the profile's last-run date |  | S5 |
 | S4.B5 | P256 | usajobs: Does not use the profile's last-run date |  | S5 |
 | S4.B6 | P166 | linkedin: Does not use the profile's last-run date | Replaced by P333 | S5 |
@@ -223,17 +394,13 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
 | S4.C2 | P081 | hellowork: Does not use the profile's last-run date |  | S5 |
 | S4.C3 | P043 | findwork: Does not use the profile's last-run date |  | S5 |
 | S4.C4 | P149 | landing_jobs: Does not use the profile's last-run date |  | S5 |
-| S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
 | S4.C6 | P196 | reed: Does not use the profile's last-run date |  | S5 |
-| S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
 | S4.C8 | P232 | talent_com_fr: Does not use the profile's last-run date |  | S5 |
 | S4.C9 | P013 | apec_fr: Does not use the profile's last-run date | Not needed: apec_fr deleted (P431) | S5 |
 | S4.C10 | P055 | france_travail: Does not use the profile's last-run date |  | S5 |
-| S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
 | S4.C12 | P129 | jobs_ch: Does not use the profile's last-run date |  | S5 |
 | S4.C13 | P139 | jobup_ch: Does not use the profile's last-run date |  | S5 |
 
@@ -245,19 +412,13 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S4.D1 | P279 | arbeitnow: Does not use the profile's last-run date |  | S5 |
-| S4.D2 | P281 | careerjet: Does not use the profile's last-run date |  | S5 |
 | S4.D3 | P285 | fourday_week: Does not use the profile's last-run date |  | S5 |
 | S4.D4 | P309 | themuse: Does not use the profile's last-run date |  | S5 |
 | S4.D5 | P288 | himalayas: Does not use the profile's last-run date |  | S5 |
-| S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
 | S4.D7 | P299 | pagepersonnel_fr: Does not use the profile's last-run date |  | S5 |
-| S4.D8 | P290 | jobfluent: Does not use the profile's last-run date |  | S5 |
 | S4.D9 | P286 | germantechjobs_de: Does not use the profile's last-run date |  | S5 |
-| S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date |  | S5 |
 | S4.D11 | P295 | lennys_jobs: Does not use the profile's last-run date |  | S5 |
-| S4.D12 | P303 | remote_es_list: Does not use the profile's last-run date |  | S5 |
 | S4.D13 | P278 | ageelink: Does not use the profile's last-run date |  | S5 |
-| S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
 
 </details>
 
@@ -266,25 +427,16 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.E1 | P280 | ashby: Never marks its fetch complete |  | S5 |
-| S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
-| S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
 | S4.E4 | P301 | personio: Never marks its fetch complete |  | S5 |
-| S4.E5 | P302 | recruitee: Never marks its fetch complete |  | S5 |
 | S4.E6 | P308 | teamtailor: Never marks its fetch complete |  | S5 |
-| S4.E7 | P297 | manfred: Never marks its fetch complete |  | S5 |
 | S4.E8 | P306 | remotive: Never marks its fetch complete | Done | S5; do last (quota or cost) |
 | S4.E9 | P292 | jobicy: Never marks its fetch complete |  | S5 |
 | S4.E10 | P305 | remoteok: Never marks its fetch complete |  | S5 |
 | S4.E11 | P307 | swissdevjobs_ch: Never marks its fetch complete |  | S5 |
-| S4.E12 | P294 | kairosds: Never marks its fetch complete |  | S5 |
-| S4.E13 | P300 | paradigma_digital: Never marks its fetch complete |  | S5 |
 | S4.E14 | P298 | nodesk: Never marks its fetch complete |  | S5 |
 | S4.E15 | P304 | remotefr: Never marks its fetch complete |  | S5 |
 | S4.E16 | P293 | jobspresso: Never marks its fetch complete |  | S5 |
-| S4.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
 | S4.E18 | P282 | collective_work: Never marks its fetch complete |  | S5 |
-| S4.E19 | P441 | smartrecruiters: Never marks its fetch complete |  | S5, P220, P224 |
 
 </details>
 
@@ -293,11 +445,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped | Done |  |
-|  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
-|  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
-|  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
 
@@ -311,29 +459,18 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S3.1 | P341 | linkedin: Not checked whether the location of a remote job means where the person must live | Done | S3 |
-| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live |  | S3 |
@@ -349,7 +486,6 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); 15 s in `manfred.py` `fetch`; `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT`; 25 s in the `fetch` of `collective_work.py`, `wellfound.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`; 30 s in `dynamite_jobs.py` `_search_credentials` | Open | S10 |
 |  | S11 | shared (no plugin): The keep filter keeps every remote job without looking at the profile (`BaseSource._matches_profile`: a remote job is kept first) | Done | D76 |
@@ -360,70 +496,17 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
 
-## Phase 2 — colombiana: plugin-only fixes
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P241 | tecnoempleo: Does not use the profile's keywords | To be retested |  |
-|  | P201 | remote_es_list: Does not use the profile's keywords | To be retested |  |
-|  | P092 | indeed_es: Does not use the profile's keywords | To be retested |  |
-|  | P093 | indeed_es: Does not use the profile's places | To be retested |  |
-|  | P024 | careerjet: Does not use the profile's places |  | S3 |
-|  | P117 | jobfluent: Does not use the profile's places | Done |  |
-|  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
-|  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |
-|  | P202 | remote_es_list: Does not read every page of the profile's searches |  |  |
-|  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told |  |  |
-
-## Phase 3 — colombiana: fixes that use the shared code
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P144 | kairosds: Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P205 | remote_es_list: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P173 | manfred: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P187 | paradigma_digital: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P146 | kairosds: Uses its own copy instead of the shared code |  | S1–S5 |
-
 ## Phase 4 — other plugins, fewest fixes first
 
 Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin together.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
-|  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P122 | jobgether (2 fixes): Does not use the profile's keywords |  |  |
-|  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P008 | ageelink (3 fixes): Does not read every page of the profile's searches |  |  |
 |  | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P174 | nodesk (4 fixes): Does not use the profile's keywords |  |  |
 |  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -440,8 +523,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches | Not needed: apec_fr deleted (P431) |  |
 |  | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told | Not needed: apec_fr deleted (P431) |  |
 |  | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country | Not needed: apec_fr deleted (P431) | S1/S3 |
@@ -477,23 +558,9 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P261 | wellfound (5 fixes): Does not use the profile's keywords |  |  |
-|  | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
-|  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P325 | wellfound (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords |  |  |
-|  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
-|  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P274 | working_nomads (3 fixes): Does not use the profile's keywords | Done |  |
 |  | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches | Done |  |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |
-|  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches |  |  |
-|  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P060 | germantechjobs_de (5 fixes): Does not use the profile's keywords |  |  |
 |  | P061 | germantechjobs_de (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P063 | germantechjobs_de (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -505,11 +572,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile |  |  |
-|  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
-|  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
-|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
-|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P248 | themuse (5 fixes): Does not use the profile's keywords |  |  |
 |  | P249 | themuse (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
@@ -574,12 +636,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code | Done |  |
 |  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
-|  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
-|  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
-|  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
-|  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
 |  | P066 | glassdoor (7 fixes): Does not use the profile's keywords | Done |  |
 |  | P067 | glassdoor (7 fixes): Does not use the profile's places |  |  |
 |  | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
@@ -593,36 +649,23 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
-|  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
-|  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
-|  | P145 | kairosds: Does not respect the site's rate limit |  | S8 |
-|  | P172 | manfred: Does not respect the site's rate limit |  | S8 |
-|  | P186 | paradigma_digital: Does not respect the site's rate limit |  | S8 |
-|  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
-|  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
 |  | P010 | ageelink: Does not respect the site's rate limit |  | S8 |
 |  | P016 | apec_fr: Does not respect the site's rate limit | Not needed: apec_fr deleted (P431) | S8 |
-|  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
 |  | P030 | collective_work: Does not respect the site's rate limit |  | S8 |
-|  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
-|  | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P046 | findwork: Does not respect the site's rate limit |  | S8 |
 |  | P052 | fourday_week: Does not respect the site's rate limit |  | S8 |
 |  | P058 | france_travail: Does not respect the site's rate limit |  | S8 |
 |  | P064 | germantechjobs_de: Does not respect the site's rate limit |  | S8 |
 |  | P073 | glassdoor: Does not respect the site's rate limit |  | S8 |
-|  | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
 |  | P084 | hellowork: Does not respect the site's rate limit |  | S8 |
 |  | P091 | himalayas: Does not respect the site's rate limit |  | S8 |
 |  | P104 | indeed_fr: Does not respect the site's rate limit |  | S8 |
 |  | P115 | job_room_swiss: Does not respect the site's rate limit |  | S8 |
-|  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
 |  | P132 | jobs_ch: Does not respect the site's rate limit |  | S8 |
 |  | P137 | jobspresso: Does not respect the site's rate limit |  | S8 |
 |  | P142 | jobup_ch: Does not respect the site's rate limit |  | S8 |
 |  | P152 | landing_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
-|  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 |  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
 |  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
@@ -630,29 +673,12 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P190 | personio: Does not respect the site's rate limit |  | S8 |
 |  | P199 | reed: Does not respect the site's rate limit |  | S8 |
 |  | P209 | remotefr: Does not respect the site's rate limit |  | S8 |
-|  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
-|  | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
 |  | P228 | swissdevjobs_ch: Does not respect the site's rate limit |  | S8 |
 |  | P235 | talent_com_fr: Does not respect the site's rate limit |  | S8 |
 |  | P239 | teamtailor: Does not respect the site's rate limit |  | S8 |
 |  | P252 | themuse: Does not respect the site's rate limit |  | S8 |
 |  | P260 | usajobs: Does not respect the site's rate limit |  | S8 |
-|  | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
-|  | P273 | workable: Does not respect the site's rate limit |  | S8 |
-|  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
-|  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
-|  | P001 | adzuna: Does not use the profile's places |  |  |
-|  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
-|  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P106 | infojobs_api: Does not use the profile's places |  |  |
-|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 |  | P336 | arbeitnow: Does not respect the site's rate limit |  | S8 |
-|  | P337 | careerjet: Does not respect the site's rate limit |  | S8 |
-|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 
 ## Checks to run
 
@@ -660,12 +686,8 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P311 | adzuna: Not checked | Open |  |
-|  | P312 | indeed_es: Not checked | Open |  |
-|  | P313 | indeed_es: Not checked | Open |  |
 |  | P314 | indeed_fr: Not checked | Open |  |
 |  | P315 | indeed_fr: Not checked | Open |  |
-|  | P316 | infojobs_api: Not checked | Open |  |
 |  | P317 | jobgether: Not checked | Done |  |
 
 ## Features
@@ -721,58 +743,36 @@ Each plugin runs its searches through S18's helper; then the source limit is rem
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
-| S18.2 | P377 | adzuna: Its searches run under the 900 s source limit |  | S18 |
 | S18.3 | P378 | ageelink: Its searches run under the 900 s source limit |  | S18 |
 | S18.4 | P379 | apec_fr: Its searches run under the 900 s source limit | Not needed: apec_fr deleted (P431) | S18 |
 | S18.5 | P380 | arbeitnow: Its searches run under the 900 s source limit |  | S18 |
-| S18.6 | P381 | ashby: Its searches run under the 900 s source limit |  | S18 |
-| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit |  | S18 |
 | S18.8 | P383 | collective_work: Its searches run under the 900 s source limit |  | S18 |
-| S18.9 | P384 | dailyremote: Its searches run under the 900 s source limit |  | S18 |
-| S18.10 | P385 | dynamite_jobs: Its searches run under the 900 s source limit |  | S18 |
 | S18.11 | P386 | findwork: Its searches run under the 900 s source limit |  | S18 |
 | S18.12 | P387 | fourday_week: Its searches run under the 900 s source limit |  | S18 |
 | S18.13 | P388 | france_travail: Its searches run under the 900 s source limit |  | S18 |
 | S18.14 | P389 | germantechjobs_de: Its searches run under the 900 s source limit |  | S18 |
 | S18.15 | P390 | glassdoor: Its searches run under the 900 s source limit |  | S18 |
-| S18.16 | P391 | greenhouse: Its searches run under the 900 s source limit |  | S18 |
 | S18.17 | P392 | hellowork: Its searches run under the 900 s source limit |  | S18 |
 | S18.18 | P393 | himalayas: Its searches run under the 900 s source limit |  | S18 |
-| S18.19 | P394 | indeed_es: Its searches run under the 900 s source limit |  | S18 |
 | S18.20 | P395 | indeed_fr: Its searches run under the 900 s source limit |  | S18 |
-| S18.21 | P396 | infojobs_api: Its searches run under the 900 s source limit |  | S18 |
 | S18.22 | P397 | job_room_swiss: Its searches run under the 900 s source limit |  | S18 |
-| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit |  | S18 |
-| S18.24 | P399 | jobgether: Its searches run under the 900 s source limit |  | S18 |
 | S18.25 | P400 | jobicy: Its searches run under the 900 s source limit |  | S18 |
 | S18.26 | P401 | jobs_ch: Its searches run under the 900 s source limit |  | S18 |
 | S18.27 | P402 | jobspresso: Its searches run under the 900 s source limit |  | S18 |
 | S18.28 | P403 | jobup_ch: Its searches run under the 900 s source limit |  | S18 |
-| S18.29 | P404 | kairosds: Its searches run under the 900 s source limit |  | S18 |
 | S18.30 | P405 | landing_jobs: Its searches run under the 900 s source limit |  | S18 |
 | S18.31 | P406 | lennys_jobs: Its searches run under the 900 s source limit |  | S18 |
-| S18.32 | P407 | lever: Its searches run under the 900 s source limit |  | S18 |
-| S18.33 | P408 | manfred: Its searches run under the 900 s source limit |  | S18 |
 | S18.34 | P409 | nodesk: Its searches run under the 900 s source limit |  | S18 |
 | S18.35 | P410 | pagepersonnel_fr: Its searches run under the 900 s source limit |  | S18 |
-| S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit |  | S18 |
 | S18.37 | P412 | personio: Its searches run under the 900 s source limit |  | S18 |
-| S18.38 | P413 | recruitee: Its searches run under the 900 s source limit |  | S18 |
 | S18.39 | P414 | reed: Its searches run under the 900 s source limit |  | S18 |
-| S18.40 | P415 | remote_es_list: Its searches run under the 900 s source limit |  | S18 |
 | S18.41 | P416 | remotefr: Its searches run under the 900 s source limit |  | S18 |
 | S18.42 | P417 | remoteok: Its searches run under the 900 s source limit |  | S18 |
-| S18.43 | P418 | remotive: Its searches run under the 900 s source limit |  | S18 |
-| S18.44 | P419 | smartrecruiters: Its searches run under the 900 s source limit |  | S18 |
 | S18.45 | P420 | swissdevjobs_ch: Its searches run under the 900 s source limit |  | S18 |
 | S18.46 | P421 | talent_com_fr: Its searches run under the 900 s source limit |  | S18 |
 | S18.47 | P422 | teamtailor: Its searches run under the 900 s source limit |  | S18 |
-| S18.48 | P423 | tecnoempleo: Its searches run under the 900 s source limit |  | S18 |
 | S18.49 | P424 | themuse: Its searches run under the 900 s source limit |  | S18 |
 | S18.50 | P425 | usajobs: Its searches run under the 900 s source limit |  | S18 |
-| S18.51 | P426 | wellfound: Its searches run under the 900 s source limit |  | S18 |
-| S18.52 | P427 | weworkremotely: Its searches run under the 900 s source limit |  | S18 |
-| S18.53 | P428 | workable: Its searches run under the 900 s source limit |  | S18 |
 | S18.54 | P429 | working_nomads: Its searches run under the 900 s source limit | Done | S18 |
 | S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s |  | S18.2–S18.54 |
 
@@ -799,9 +799,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
-|  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
-|  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
 |  | P437 | collective_work: The card's place, work mode and day rate are lost | Done |  |
 |  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
