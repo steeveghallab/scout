@@ -124,6 +124,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
+|  | D88 | `scripts/make_backlog_html.py`: A subtask line is shown only under its parent line | Done |  |
 
 ## Phase 5 — Code checks
 

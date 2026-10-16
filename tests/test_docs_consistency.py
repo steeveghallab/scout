@@ -30,6 +30,26 @@ def test_backlog_copy_button(tmp_path):
     assert "setTimeout" in body
 
 
+def test_viewer_subtask_without_parent_above(tmp_path):
+    """A subtask line with its parent line above it is shown under that parent; any other subtask line is shown
+    as its own card, in its own phase, with its label."""
+    docs = tmp_path / "docs"
+    (docs / "backlog").mkdir(parents=True)
+    (docs / "backlog" / "index.md").write_text(
+        "<!-- t -->\n## A\n| S4.A1 | P1 | p: b |  |  |\n## B\n|  | S4 | p: b |  |  |\n| S4.A2 | P2 | p: b |  |  |\n",
+        encoding="utf-8")
+    for n, iid in (("S4.A1", "P1"), ("", "S4"), ("S4.A2", "P2")):
+        (docs / "backlog" / f"{iid}.md").write_text(f"| {n} | {iid} | p | r | b | f | c | d | u |  |  |\n",
+                                                    encoding="utf-8")
+    script = tmp_path / "scripts" / "make_backlog_html.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    run = subprocess.run([sys.executable, str(script), "t"], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-300:]
+    rows = json.loads(re.search(r"const ROWS=(.*);\n", (docs / "t.html").read_text(encoding="utf-8")).group(1))
+    assert [(r["n"], r["id"], r["phase"], [s["id"] for s in r["subs"]]) for r in rows] == \
+        [("S4.A1", "P1", "A", []), ("1", "S4", "B", ["P2"])]
+
 
 def _item_cells(line):
     """The 11 cells of a backlog item row, or None for any other line."""

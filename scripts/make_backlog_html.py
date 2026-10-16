@@ -3,7 +3,8 @@ the section of index.md after the line `<!-- <name> -->`, each item's row read f
 
 The # shown is the position of the line in index.md, counted here: no order number is written down.
 A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask
-(`S4.A1`, inside a <details> group of index.md) shown under its parent line.
+(`S4.A1`, inside a <details> group of index.md) shown under its parent line when that line is above it,
+else as its own card.
 Each card copies `/build-item <ID>` on backlog backlog-vercel's page, `/fix-item <ID>` on the others.
 
 Usage:
@@ -59,9 +60,10 @@ for line in SECTION:
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": SKILL + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "state": state or "Open", "subs": []}
     parent = re.match(r"(S\d+)\.", n)
-    if parent:
+    above = parent and next((r for r in rows if r["id"] == parent.group(1)), None)
+    if above:
         item["group"] = group
-        next(r for r in rows if r["id"] == parent.group(1))["subs"].append(item)
+        above["subs"].append(item)
     else:
         rows.append(item)
 
