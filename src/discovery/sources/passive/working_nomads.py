@@ -38,23 +38,37 @@ class WorkingNomadsSource(BaseSource):
             return []
 
         records, seen = [], set()
+        enough = False
         for keyword in keywords:
-            body = {
-                "from": 0,
-                "size": _PAGE_SIZE,
-                "sort": [{"premium": {"order": "desc"}}, {"pub_date": {"order": "desc"}}],
-                "query": {"bool": {"must": {"query_string": {
-                    "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}}}},
-                "min_score": 2,
-            }
-            resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": "scout-job-tool/1.0"},
-                                 timeout=self.timeout_api)
-            resp.raise_for_status()
-            for hit in resp.json().get("hits", {}).get("hits", []):
-                rec = hit.get("_source") or {}
-                if rec.get("id") and rec["id"] not in seen:
-                    seen.add(rec["id"])
-                    records.append(rec)
+            if enough:
+                break
+            # Every page until the site has no more (an empty page, or its total read), up to the page limit
+            for page in range(self.max_pages):
+                body = {
+                    "track_total_hits": True,
+                    "from": page * _PAGE_SIZE,
+                    "size": _PAGE_SIZE,
+                    "sort": [{"premium": {"order": "desc"}}, {"pub_date": {"order": "desc"}}],
+                    "query": {"bool": {"must": {"query_string": {
+                        "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}}}},
+                    "min_score": 2,
+                }
+                resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": "scout-job-tool/1.0"},
+                                     timeout=self.timeout_api)
+                resp.raise_for_status()
+                hits = resp.json().get("hits", {})
+                for hit in hits.get("hits", []):
+                    rec = hit.get("_source") or {}
+                    if rec.get("id") and rec["id"] not in seen:
+                        seen.add(rec["id"])
+                        records.append(rec)
+                total = (hits.get("total") or {}).get("value", 0)
+                enough = self.enough_jobs(records)
+                if enough or not hits.get("hits") or (page + 1) * _PAGE_SIZE >= total:
+                    break
+            else:
+                if not self.page_limit_reached:
+                    self.mark_page_limit_reached()
 
         self._save_cache(records)
         return records
