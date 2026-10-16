@@ -184,6 +184,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P443 | remote_es_list: The site's search finds different jobs for "Manager" and "manager" |  |  |
 |  | P444 | remote_es_list: The salary is not saved |  |  |
+|  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told |  |  |
