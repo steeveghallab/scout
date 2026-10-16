@@ -48,10 +48,13 @@ paths:
 ## Debugging
 
 12. **Our code first.** Suspect our own code first; "impossible" needs the official docs and a live
-    test as proof.
-13. **Dead sources.** A dead source (`docs/dead-sources.md`) is probed live again before any work on it.
+    test as proof. A library: compare the installed version with the latest
+    (`pip index versions <pkg>`) and read its issues and changelog before blaming it.
+13. **Site first.** Before a plugin fix, read the site's own pages, navigation, sitemap or API docs.
+    Test only the URLs and parameters the site offers. Mark each claim checked (how) or not verified.
+14. **Dead sources.** A dead source (`docs/dead-sources.md`) is probed live again before any work on it.
 
 ## Reporting
 
-14. **Report evidence.** The command run, before → after numbers, the jobs compared (title + URL),
+15. **Report evidence.** The command run, before → after numbers, the jobs compared (title + URL),
     and which parts were tested live and which only by unit test.

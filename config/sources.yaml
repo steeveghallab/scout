@@ -15,6 +15,9 @@
 #
 # Each fact is `unknown`, or `value` + `proof`: a list of `quote` (the exact sentence) and where it is:
 # `url` (the site's page), `backlog` (docs/backlog/<ID>.md) or `commit` (git show <commit>).
+# A fact may be inferred from the site's pages: value + the nearest quote, marked as inferred.
+# market: a .com or worldwide site = 3; a country site = 1; a Swiss site with French ads = 2.
+# languages: the country's languages plus English.
 # A fact with no proof is unknown. Check the quotes: python scripts/check_source_facts.py
 
 sources:

@@ -56,5 +56,6 @@ Every message that presents the item (step 2) starts with this section:
    worktree; in the main folder, `git merge --ff-only $ARGUMENTS`, `git push`,
    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
    branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays:
-   never `-D`.
+   never `-D`. A backlog line added while fixing is committed in the same go, under its own ID. If
+   `--ff-only` refuses because `main` moved, rebase the branch on `main`, then merge.
 9. End the report, and each message after it, with: next: `/clear`.

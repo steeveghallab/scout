@@ -13,13 +13,18 @@ Personal Python tool for the user's job search, run once a day.
    failing test without asking when the fix stays within the agreed plan and changes no expected
    result, then shows the failure and the fix.
 7. Stage files by name. If the database dump refuses because both laptops changed it, the user
-   chooses; Claude never runs `--force`.
+   chooses; Claude never runs `--force`. Never stage `data/raw_jobs/` (its files are over GitHub's
+   100 MB limit).
 8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
 9. Each ticket is fixed on a branch named after its ID (`D30`) and merged into `main` when Done.
    Each commit is for one ticket, and its message starts with the ID (`D30: …`). For a change with no
    ticket, Claude says so before starting.
+10. An issue seen while working gets its own backlog line: facts checked, existing items checked
+    first. It is not fixed in the current ticket.
+11. Never raise a site's terms or bot rules, and never call Scout a bot. Never use the user's own
+    login or session on a site.
 
 ## Where things are
 
@@ -27,7 +32,7 @@ Personal Python tool for the user's job search, run once a day.
 |---|---|
 | How Scout and every plugin must work | `docs/requirements.md` |
 | How the code is built (shared code every plugin uses) | `docs/architecture.md` |
-| Bugs and features | `docs/backlog/`: `index.md` (one line per item) and one `<ID>.md` per item |
+| Bugs and features | `docs/backlog/`: `index.md` (one line per item) and one `<ID>.md` per item; reordering changes only `index.md`, a new item adds its own file, no other item is renumbered |
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
 | Each source's countries, market, languages, limits and wait | `config/sources.yaml` |
