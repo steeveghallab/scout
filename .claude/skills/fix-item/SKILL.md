@@ -4,7 +4,8 @@ description: Fix one bug or build one feature from a backlog (docs/backlog/), by
 disable-model-invocation: true
 ---
 
-Fix backlog item $ARGUMENTS. Only this item: do not fix anything else, even if you see it.
+Fix backlog item $ARGUMENTS. Only this item. When the most robust fix also fixes another backlog
+item, propose doing both on this branch, one commit per item, each with its own test.
 
 ## Read only this
 

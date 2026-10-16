@@ -7,7 +7,9 @@ Personal Python tool for the user's job search, run once a day.
 1. Propose the plan in plain words and wait for a yes. A direct instruction ("fix it") is the yes.
 2. Never use the user's accounts, API keys or paid quotas without an explicit yes.
 3. Build only what was asked. Own ideas are proposed separately and marked as such.
-4. Before the user chooses between options, name what each one stops doing.
+4. Before the user chooses between options, name what each one brings and what it stops doing.
+   Recommend the most robust option, the one with the most value, never the smallest by default.
+   A fix too big for one item is split into subtasks, each with its own backlog line.
 5. No assumptions. Anything unclear is asked, not guessed.
 6. Errors are shown and discussed, never auto-fixed. Exception: on a ticket's branch, Claude fixes a
    failing test without asking when the fix stays within the agreed plan and changes no expected

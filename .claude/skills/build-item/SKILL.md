@@ -4,7 +4,8 @@ description: Build one new feature or improvement from backlog backlog-vercel (d
 disable-model-invocation: true
 ---
 
-Build backlog item $ARGUMENTS. Only this item: do not build anything else, even if you see it.
+Build backlog item $ARGUMENTS. Only this item. When the most robust build also builds another
+backlog item, propose doing both on this branch, one commit per item, each with its own test.
 
 ## Read only this
 
