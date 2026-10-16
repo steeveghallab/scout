@@ -86,3 +86,32 @@ def test_docstring_no_false_remote_filter_claims():
     doc = " ".join(plugin.__doc__.split())
     assert "remote filter ignores the keyword" not in doc
     assert "cannot combine" not in doc
+
+
+def test_date_posted_is_indeed_latest_date(tmp_path, monkeypatch):
+    """P447: a job put online again is saved with Indeed's latest date (`dateOnIndeed`, the date its
+    job page shows), not its first publication date (`datePublished`)."""
+    import jobspy.indeed
+
+    job = {"key": "9bf430385d1418b5", "title": "Auxiliar administrativo", "sourceEmployerName": "Acme",
+           "datePublished": 1777629600000, "dateOnIndeed": 1791959496184,   # 2026-05-01, 2026-10-14
+           "description": {"html": "<p>Tareas administrativas.</p>"},
+           "location": {"countryCode": "ES", "city": "Terrassa", "admin1Code": "CT",
+                        "formatted": {"short": "Terrassa", "long": "Terrassa, Barcelona"}},
+           "compensation": {"baseSalary": None, "estimated": None, "currencyCode": None},
+           "attributes": [], "employer": None, "recruit": {"viewJobUrl": "https://es.indeed.com/viewjob?jk=9bf430385d1418b5"}}
+
+    class Answer:
+        status_code = 200
+
+        def json(self):
+            return {"data": {"jobSearch": {"pageInfo": {"nextCursor": None}, "results": [{"job": job}]}}}
+
+    class Session:
+        def post(self, *args, **kwargs):
+            return Answer()
+
+    monkeypatch.setattr(jobspy.indeed, "create_session", lambda *a, **kw: Session())
+    source = IndeedEsSource({**config(tmp_path), "limits": {"max_pages_per_source": 1}})
+    raw = source.fetch({"keywords": ["auxiliar administrativo"], "locations": ["Remote"]})
+    assert [source.normalize(r)["date_posted"] for r in raw] == ["2026-10-14"]

@@ -278,12 +278,18 @@ class Clock:
 
 def jobspy_reads(monkeypatch, clock, seconds, pages):
     """The installed JobSpy reads a saved search page from a fake LinkedIn: each page request takes
-    seconds(keyword), and a keyword has pages(keyword) pages (the same 10 jobs each time). Returns the
-    time of each page request."""
+    seconds(keyword), and a keyword has pages(keyword) pages (10 other jobs on each, page 1 the same for
+    every keyword), then LinkedIn's empty page. Returns the time of each page request."""
+    import re
+
     import jobspy.linkedin as jl
 
     html = (Path(__file__).parent / "data" / "linkedin_search_page.html").read_text(encoding="utf-8")
+    empty = "<!DOCTYPE html>\n\n<!---->"   # what LinkedIn answers after the last page of a search
     asked = []
+
+    def jobs_from(start):
+        return re.sub(r"jobPosting:(\d+)", lambda m: f"jobPosting:{int(m.group(1)) + start}", html)
 
     class Resp:
         status_code = 200
@@ -297,7 +303,8 @@ def jobspy_reads(monkeypatch, clock, seconds, pages):
         def get(self, url, params=None, **kw):
             asked.append(clock.now)
             clock.now += seconds(params["keywords"])
-            return Resp(html if params.get("start", 0) // 10 < pages(params["keywords"]) else "")
+            start = params.get("start", 0)
+            return Resp(jobs_from(start) if start // 10 < pages(params["keywords"]) else empty)
 
     monkeypatch.setattr(jl, "create_session", lambda **kw: Session())
     return asked

@@ -185,7 +185,7 @@ Plugins that list jobs in Spain only, then international boards with jobs in Spa
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
 |  | P444 | remote_es_list: The salary is not saved |  |  |
-|  | P447 | indeed_es: Saves an older date than the job page shows |  |  |
+|  | P447 | indeed_es: Saves an older date than the job page shows | Done |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched |  |  |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
