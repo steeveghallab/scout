@@ -803,6 +803,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
+|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
