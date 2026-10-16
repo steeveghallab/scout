@@ -485,7 +485,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1–S5 |
-|  | P274 | working_nomads (3 fixes): Does not use the profile's keywords |  |  |
+|  | P274 | working_nomads (3 fixes): Does not use the profile's keywords | Done |  |
 |  | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches |  |  |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |

@@ -1,12 +1,10 @@
-"""Working Nomads — public JSON API, no auth.
+"""Working Nomads — the site's own search endpoint (Elasticsearch), public, no auth.
 
-`/api/exposed_jobs/` returns a flat list of ~58 recent remote jobs across categories
-(Development, Marketing, Sales, Administration…). Verified 2026-09-25. The site's own
-product-management pages are behind a premium paywall, and the `?category=` parameter of
-this endpoint is ignored — so every run fetches the same list and the keep filter does the rest.
+One search per profile keyword, sent as the site's search box sends it (`services/jobs.js` on
+workingnomads.com, checked 2026-10-16): POST `/jobsapi/_search`, the keyword as a quoted phrase over
+title, description and company, `min_score` 2, newest first.
 """
 
-import re
 import requests
 from datetime import date
 
@@ -17,7 +15,14 @@ SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
-_API_URL = "https://www.workingnomads.com/api/exposed_jobs/"
+_SEARCH_URL = "https://www.workingnomads.com/jobsapi/_search"
+_JOB_URL = "https://www.workingnomads.com/job/go/{}/"
+_PAGE_SIZE = 50  # the site's own page size
+
+
+def _phrase(keyword: str) -> str:
+    """The keyword as the site's search box quotes it."""
+    return '"' + keyword.strip().replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 class WorkingNomadsSource(BaseSource):
@@ -27,38 +32,54 @@ class WorkingNomadsSource(BaseSource):
         if cached is not None:
             return cached
 
-        resp = requests.get(_API_URL, headers={"User-Agent": "scout-job-tool/1.0"},
-                            timeout=self.timeout_api)
-        resp.raise_for_status()
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
+            return []
 
-        records = [r for r in resp.json() if isinstance(r, dict) and r.get("url")]
+        records, seen = [], set()
+        for keyword in keywords:
+            body = {
+                "from": 0,
+                "size": _PAGE_SIZE,
+                "sort": [{"premium": {"order": "desc"}}, {"pub_date": {"order": "desc"}}],
+                "query": {"bool": {"must": {"query_string": {
+                    "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}}}},
+                "min_score": 2,
+            }
+            resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": "scout-job-tool/1.0"},
+                                 timeout=self.timeout_api)
+            resp.raise_for_status()
+            for hit in resp.json().get("hits", {}).get("hits", []):
+                rec = hit.get("_source") or {}
+                if rec.get("id") and rec["id"] not in seen:
+                    seen.add(rec["id"])
+                    records.append(rec)
 
         self._save_cache(records)
         return records
 
     def normalize(self, raw: dict) -> dict:
-        url = raw.get("url", "")
-        match = re.search(r"/job/go/(\d+)", url)
-        tags = [t.strip() for t in (raw.get("tags") or "").split(",") if t.strip()]
+        salary_min, salary_max, currency = self._parse_salary_range(raw.get("salary_range") or "")
         return {
             "source": SOURCE_NAME,
-            "external_id": match.group(1) if match else url,
+            "external_id": str(raw.get("id", "")),
             "title": raw.get("title", ""),
-            "company_name": raw.get("company_name", ""),
+            "company_name": raw.get("company", ""),
             "company_domain": None,
-            "url": url,
-            "location": raw.get("location") or "Remote",
+            "url": _JOB_URL.format(raw.get("id", "")),
+            "location": raw.get("location_base") or ", ".join(raw.get("locations") or []) or "Remote",
             "remote": True,
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": currency,
             "posting_language": "en",
             "date_posted": (raw.get("pub_date") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": tags,
+            "tags": list(raw.get("tags") or []),
             "description": self._clean_description(raw.get("description", "")),
-            "apply_url": None,
-            "contact_email": None,
+            "apply_url": raw.get("apply_url") or None,
+            "contact_email": raw.get("apply_email") or None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
