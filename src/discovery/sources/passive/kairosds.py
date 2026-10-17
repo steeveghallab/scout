@@ -5,6 +5,8 @@ then each field after its icon (category la-tag, place la-map-marker, date la-cl
 missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
 Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
 "Remoto" being the site's remote flag. posting_language = "es".
+The list page is the plugin's one search (run_search): a list stopped at its time limit or not read ends
+kairosds in error with its reason, nothing cached, fetch not complete.
 """
 
 import re
@@ -43,6 +45,17 @@ class KairosDsSource(BaseSource):
         if cached is not None:
             return cached
 
+        records = self.run_search("job list", self._read_list)
+        if records is None:   # its one search not fetched: no job at all
+            raise RuntimeError(self.searches_not_fetched[-1]["reason"])
+
+        self._save_cache(records)
+        self.mark_fetch_complete()
+        return records
+
+    def _read_list(self) -> list[dict]:
+        """kairosds' one search: every job card of the site's single list page."""
+        self.wait_for_site(_BASE_URL)
         resp = requests.get(
             _BASE_URL, headers=_HEADERS, timeout=self.timeout_scraper
         )
@@ -79,9 +92,6 @@ class KairosDsSource(BaseSource):
                 "url": _BASE_URL + href,
                 **{field: _field(card, icon) for field, icon in _FIELD_ICONS.items()},
             })
-
-        self._save_cache(records)
-        self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:

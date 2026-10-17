@@ -2,6 +2,7 @@ import pytest
 import requests
 
 from conftest import with_settings
+from discovery import base
 import discovery.sources.passive.kairosds as kd
 from discovery.sources.passive.kairosds import KairosDsSource
 
@@ -46,8 +47,31 @@ def test_a_timed_out_request_is_an_error_and_leaves_the_fetch_not_complete(tmp_p
         raise requests.exceptions.Timeout("read timed out")
     monkeypatch.setattr(kd.requests, "get", timeout)
     src = make(tmp_path)
-    with pytest.raises(requests.exceptions.Timeout):
+    with pytest.raises(RuntimeError, match="error: read timed out"):
         src.fetch({})
+    assert src.fetch_completed is False
+
+
+def test_a_list_over_its_time_limit_is_not_asked_for_and_ends_kairosds_in_error(monkeypatch, tmp_path, capsys):
+    """P404 (R12, S18): the list page is kairosds' one search; past limits.stop_search_after_seconds before
+    its request, no request is sent, the search is printed and listed as not fetched; kairosds, with no
+    other search, ends in error and caches nothing."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+
+    def get(url, **kwargs):
+        asked.append(url)
+        return Resp(200, _PAGE)
+
+    monkeypatch.setattr(kd.requests, "get", get)
+    src = make(tmp_path)
+    with pytest.raises(RuntimeError, match=r"stopped: time limit 300s"):
+        src.fetch({})
+    assert asked == []
+    assert [s["search"] for s in src.searches_not_fetched] == ["job list"]
+    assert "search job list stopped after 300s" in capsys.readouterr().out
+    assert not list(tmp_path.glob("*.json"))
     assert src.fetch_completed is False
 
 
