@@ -1,7 +1,10 @@
 """P449: manfred asks for its list once (every language gives the same jobs); a job's language is
 the one Manfred gives for its ad, Spanish for an ad in both (its page shows the Spanish version);
-an English ad on the job page is dropped for a Spanish-only profile. Fake site, no network."""
+an English ad on the job page is dropped for a Spanish-only profile.
+P171: a list not read (HTTP error, network error, an answer that is not a list) ends manfred in error
+with its cause, and nothing is cached. Fake site, no network."""
 import json
+import urllib.error
 
 import pytest
 import requests
@@ -77,3 +80,28 @@ def test_an_english_ad_on_the_job_page_is_dropped_for_a_spanish_only_profile(lan
                                                                                tmp_path):
     offers = [offer(1, "Product Manager", ["ES"])]   # Manfred's value is not what decides
     assert run(offers, {1: ENGLISH_AD}, languages, monkeypatch, tmp_path)[1] == kept
+
+
+def _http_error(code):
+    def fail(req, **kwargs):
+        raise urllib.error.HTTPError(req.full_url, code, "error", {}, None)
+    return fail
+
+
+def _network_error(req, **kwargs):
+    raise urllib.error.URLError("connection refused")
+
+
+@pytest.mark.parametrize("urlopen, cause", [
+    (_http_error(403), "HTTP Error 403"),
+    (_http_error(404), "HTTP Error 404"),
+    (_http_error(429), "HTTP Error 429"),
+    (_network_error, "connection refused"),
+    (lambda req, **kwargs: _Urlopen({"error": "Bad request"}), "the answer is a dict, not a list"),
+])
+def test_an_error_ends_manfred_in_error_and_saves_nothing(urlopen, cause, monkeypatch, tmp_path):
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
+    with pytest.raises(RuntimeError, match=cause):
+        source.run({"_name": "SG_test", "languages": ["es"]})
+    assert not list(tmp_path.glob("manfred*.json"))

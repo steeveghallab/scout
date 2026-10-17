@@ -8,9 +8,7 @@ every `lang` returns the same offers. The ad's own language is `offerLanguages`.
 """
 
 import json
-import re
 import urllib.request
-import urllib.error
 from datetime import date
 
 from discovery.base import BaseSource
@@ -35,17 +33,15 @@ class ManfredSource(BaseSource):
         if cached is not None:
             return cached
 
-        records = []
         try:
             req = urllib.request.Request(_API_URL, headers=_HEADERS)
             with urllib.request.urlopen(req, timeout=15) as r:
-                data = json.loads(r.read())
-            if isinstance(data, list):
-                records = data
-        except urllib.error.HTTPError as e:
-            print(f"  WARN [{SOURCE_NAME}] HTTP {e.code}")
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}] {e}")
+                records = json.loads(r.read())
+        except (OSError, ValueError) as e:   # HTTP, network, timeout; an answer that is not JSON
+            raise RuntimeError(f"list of offers not read ({_API_URL}): {e}") from e
+        if not isinstance(records, list):
+            raise RuntimeError(f"list of offers not read ({_API_URL}): the answer is a "
+                               f"{type(records).__name__}, not a list: {str(records)[:200]}")
 
         self._save_cache(records)
         return records
