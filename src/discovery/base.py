@@ -142,20 +142,12 @@ class BaseSource(ABC):
 
     def enough_jobs(self, records) -> bool:
         """Call after each list page with the raw records fetched so far; stop fetching when True (the
-        fetch is complete). True once the profile's `max_jobs_per_source` of them pass the keep filter,
-        checked with no job page opened. Always False for a profile without the key."""
+        fetch is complete). True once the profile's `max_jobs_per_source` of them pass _passes_from_list,
+        with no job page opened. Always False for a profile without the key."""
         cap = (self._profile or {}).get("max_jobs_per_source")
         if not cap:
             return False
-        kept = 0
-        for raw in records:
-            self._defer_details = True
-            try:
-                normalized = self.normalize(raw)
-            finally:
-                self._defer_details = False
-            if normalized.get("title") and self._matches_profile(normalized, self._profile):
-                kept += 1
+        kept = sum(1 for raw in records if self._passes_from_list(raw, self._profile) is not None)
         if kept < cap:
             return False
         if not self._max_jobs_announced:
@@ -252,16 +244,8 @@ class BaseSource(ABC):
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, language, tags, dedup
         hash); None when it is dropped (keep filter, or a detected language not in the profile's)."""
-        # First pass without detail pages: the keep filter only needs remote + location, and a
-        # job that is dropped never needs its description (one request saved per dropped job).
-        self._defer_details = True
-        try:
-            normalized = self.normalize(raw)
-        finally:
-            self._defer_details = False
-        if not normalized.get("title"):
-            return None
-        if not self._matches_profile(normalized, profile):
+        # A job dropped from the list's own data never needs its job page (one request saved per job).
+        if self._passes_from_list(raw, profile) is None:
             return None
         normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
         if not normalized.get("date_posted"):
@@ -275,7 +259,7 @@ class BaseSource(ABC):
             normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
         # Language from the ad's own words (title + full description); the plugin's value only
         # when there is too little text to tell. A language detected and not in the profile's: dropped.
-        lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
+        lang = self._ad_language(normalized)
         if lang:
             if lang not in profile_languages(profile):
                 return None
@@ -294,6 +278,26 @@ class BaseSource(ABC):
             normalized["title"], key, normalized.get("external_id", "")
         )
         return normalized
+
+    def _passes_from_list(self, raw: dict, profile: dict) -> dict | None:
+        """One raw record normalized with no job page opened; None when the list's own data drops it: no
+        title, the keep filter, or a language detected from the list's text (title + description) not in
+        the profile's. A job whose language needs its job page passes."""
+        self._defer_details = True
+        try:
+            normalized = self.normalize(raw)
+        finally:
+            self._defer_details = False
+        if not normalized.get("title") or not self._matches_profile(normalized, profile):
+            return None
+        lang = self._ad_language(normalized)
+        if lang and lang not in profile_languages(profile):
+            return None
+        return normalized
+
+    def _ad_language(self, normalized: dict) -> str | None:
+        """The ad's language from its title + description, None when too little text to tell."""
+        return self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
 
     # ── rate limit ────────────────────────────────────────────────────────────
 
@@ -570,7 +574,7 @@ class BaseSource(ABC):
 
         Handles: "$70,000 - $90,000", "€40K-€60K", "£50,000/year", "90000 EUR",
         "100.000 - 120.000 €" (EU), "CHF 90'000 - 125'000" (CH), "50 000 - 75 000 €" (FR,
-        plain or narrow-no-break space as thousands separator).
+        plain or narrow-no-break space as thousands separator), "$35,3k" (decimal comma).
         Returns (None, None, None) if nothing parseable — never guess.
         """
         if not text or not isinstance(text, str):
@@ -595,6 +599,9 @@ class BaseSource(ABC):
                 # (US), "50 000" (FR) — strip the separator rather than reading it
                 # as a decimal point ("100.000" is not "one hundred point zero zero zero").
                 raw_num = re.sub(r"[" + sep + r"]", "", raw_num)
+            elif re.fullmatch(r"\d+,\d{1,2}", raw_num):
+                # Decimal comma: "35,3k" is 35 300, not 353 000.
+                raw_num = raw_num.replace(",", ".")
             else:
                 raw_num = raw_num.replace(",", "").replace("'", "").rstrip(".")
             if not raw_num:
@@ -625,7 +632,7 @@ class BaseSource(ABC):
 
     def _detect_language(self, text: str) -> str | None:
         """en / es / fr / de / ca / pt from the text's own words, None when too short to tell
-        (see discovery/language.py). run() calls it again on title + description."""
+        (see discovery/language.py). _ad_language calls it on title + description."""
         return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:

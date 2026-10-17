@@ -27,3 +27,15 @@ def test_parse_salary_range_unparseable_never_guesses(text):
 
 def test_parse_salary_range_single_number_used_as_both_bounds():
     assert BaseSource._parse_salary_range("€45000") == (45000, 45000, "EUR")
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("$35,3k- $52k", (35300, 52000, "USD")),  # remotive
+        ("1,5k €", (1500, 1500, "EUR")),
+        ("12,50 € / hora", (12, 12, "EUR")),
+    ],
+)
+def test_parse_salary_range_decimal_comma(text, expected):
+    assert BaseSource._parse_salary_range(text) == expected
