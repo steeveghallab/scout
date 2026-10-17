@@ -11,6 +11,12 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 
 
+def _claude_docs():
+    """The .md files under .claude/, without other tickets' worktrees (.claude/worktrees/)."""
+    worktrees = ROOT / ".claude" / "worktrees"
+    return sorted(p for p in (ROOT / ".claude").rglob("*.md") if worktrees not in p.parents)
+
+
 def test_backlog_copy_button(tmp_path):
     docs = tmp_path / "docs"
     (docs / "backlog").mkdir(parents=True)
@@ -112,7 +118,7 @@ def test_each_item_written_once():
             f"{issue}: its file and its index line differ"
     gone = re.compile(r"backlog[-*a-z]*\.md|split_backlog")
     guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")),
-                *sorted((ROOT / ".claude").rglob("*.md")), *sorted((ROOT / "scripts").glob("*.py"))]
+                *_claude_docs(), *sorted((ROOT / "scripts").glob("*.py"))]
     for doc in guidance:
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
             assert not gone.search(line), f"{doc.relative_to(ROOT)}:{n} names a deleted file: {line}"
@@ -215,7 +221,7 @@ def test_fix_item_reads_all_backlogs():
             assert above and above[-1] == name, f"/fix-item {issue} does not find its backlog {name}"
     # The view is rebuilt for the item's own backlog
     assert re.search(r"make_backlog_html\.py <name>", skill), "the skill rebuilds only docs/backlog.html"
-    guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *sorted((ROOT / ".claude").rglob("*.md"))]
+    guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", *_claude_docs()]
     for doc in guidance:
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"make_backlog_html\.py`", line):

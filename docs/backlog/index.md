@@ -135,7 +135,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 |  | D86 | `tests/conftest.py`: In a ticket's worktree, `pytest` tests the main folder's code |  |  |
 |  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
-|  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Open |  |
+|  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
 
 ## Phase 6 — /fix-item skill
 
