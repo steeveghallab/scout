@@ -21,8 +21,8 @@ Personal Python tool for the user's job search, run once a day.
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Facts only: no dates, history or explanations.
 9. Each ticket is fixed on a branch named after its ID (`D30`) and merged into `main` when Done.
-   Each commit is for one ticket, and its message starts with the ID (`D30: …`). For a change with no
-   ticket, Claude says so before starting.
+   A commit may hold several tickets; its message starts with a ticket's ID (`D30: …`) and names
+   the ID of each other one. For a change with no ticket, Claude says so before starting.
 10. An issue seen while working gets its own backlog line: facts checked, existing items checked
     first. It is not fixed in the current ticket.
 11. Never raise a site's terms or bot rules, and never call Scout a bot. Never use the user's own

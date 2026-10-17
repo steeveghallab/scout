@@ -5,7 +5,7 @@ disable-model-invocation: true
 ---
 
 Fix backlog item $ARGUMENTS. Only this item. When the most robust fix also fixes another backlog
-item, propose doing both on this branch, one commit per item, each with its own test.
+item, propose doing both on this branch, one commit naming each item, each with its own test.
 
 ## Read only this
 
