@@ -105,3 +105,10 @@ def test_a_job_in_a_city_list_and_the_remote_list_is_remote(tmp_path, monkeypatc
 
 def test_a_job_only_in_a_city_list_is_on_site_there(tmp_path, monkeypatch):
     assert labelled(tmp_path, monkeypatch, "kotlin-developer-barcelona-1faa19", ["Barcelona"]) == (False, "Barcelona")
+
+
+def test_the_city_is_asked_for_without_its_country(tmp_path, monkeypatch):
+    calls = site(monkeypatch)
+    recs = make(tmp_path).fetch({"locations": ["Madrid, Spain", "Remote"]})
+    assert lists(calls) == ["/jobs-madrid", "/jobs-remote"]
+    assert {r["external_id"] for r in recs if r["lists"] == ["Madrid"]} == {"madrid-1", "madrid-2"}

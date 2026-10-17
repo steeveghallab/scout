@@ -21,6 +21,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import relative_date
+from discovery.places import city_name
 from discovery.work_mode import _fold, wants_remote
 
 SOURCE_NAME = "jobfluent"
@@ -108,7 +109,7 @@ def _parse_page(html: str) -> list[dict]:
 
 def _list_places(profile: dict) -> list[str]:
     """The profile's cities, then Remote when the profile's locations include it."""
-    cities = [loc for loc in (profile.get("locations") or []) if loc.strip().lower() != "remote"]
+    cities = [city_name(loc) for loc in (profile.get("locations") or []) if loc.strip().lower() != "remote"]
     return [*cities, "Remote"] if wants_remote(profile) else cities
 
 

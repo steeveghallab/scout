@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 import requests
 
 from discovery.base import BaseSource
+from discovery.places import city_name
 
 SOURCE_NAME = "workable"
 SOURCE_TIER = "best_effort"
@@ -71,7 +72,7 @@ class WorkableSource(BaseSource):
 
     def _fetch_search(self, profile: dict) -> tuple[list[dict], bool]:
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        cities = [loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
+        cities = [city_name(loc) for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
         filters = [{"workplace": "remote"}] + [{"location": c} for c in cities]
 
         records, seen, complete = [], set(), True

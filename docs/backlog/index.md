@@ -210,7 +210,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S13.1 | P477 | careerjet: The page size and a site maximum are written in the code |  |  |
 | S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
-|  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date |  | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -235,7 +235,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P312 | indeed_es: Does not say when it stops at the page limit | Done |  |
 |  | P313 | indeed_es: Not checked | Done |  |
 |  | P447 | indeed_es: Saves an older date than the job page shows | Done |  |
-|  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched |  |  |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
 |  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
@@ -273,7 +273,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Open | F7.1 |
-|  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 | S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
@@ -383,7 +383,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
-|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city |  | F5 |
+|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |

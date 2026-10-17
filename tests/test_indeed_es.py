@@ -29,9 +29,9 @@ def test_one_search_per_profile_keyword(tmp_path, monkeypatch):
     calls = fake_jobspy(monkeypatch)
     IndeedEsSource(with_settings(config(tmp_path))).fetch(PROFILE)
     assert [(c["search_term"], c["location"]) for c in calls] == [
-        ('"administrativa"', "Barcelona, Spain"), ('"administrativa"', None),
-        ('"recursos humanos"', "Barcelona, Spain"), ('"recursos humanos"', None),
-        ('"auxiliar administrativo"', "Barcelona, Spain"), ('"auxiliar administrativo"', None)]
+        ('"administrativa"', "Barcelona"), ('"administrativa"', None),
+        ('"recursos humanos"', "Barcelona"), ('"recursos humanos"', None),
+        ('"auxiliar administrativo"', "Barcelona"), ('"auxiliar administrativo"', None)]
 
 
 def test_no_keywords_no_search(tmp_path, monkeypatch):
@@ -45,7 +45,7 @@ def test_places_from_profile(tmp_path, monkeypatch):
     """P093: the profile's cities are searched, and all of the country only when it takes remote jobs."""
     calls = fake_jobspy(monkeypatch)
     IndeedEsSource(with_settings(config(tmp_path))).fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Sevilla, Spain"]})
-    assert [c["location"] for c in calls] == ["Madrid, Spain", "Sevilla, Spain"]
+    assert [c["location"] for c in calls] == ["Madrid", "Sevilla"]   # P328: the city alone
 
 
 def test_indeed_country_from_sources_yaml(tmp_path, monkeypatch):
@@ -116,3 +116,10 @@ def test_date_posted_is_indeed_latest_date(tmp_path, monkeypatch):
     source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 1}}))
     raw = source.fetch({"keywords": ["auxiliar administrativo"], "locations": ["Remote"]})
     assert [source.normalize(r)["date_posted"] for r in raw] == ["2026-10-14"]
+
+
+def test_the_city_is_searched_without_its_country(tmp_path, monkeypatch):
+    """P328: "Madrid, Spain" is searched as "Madrid"."""
+    calls = fake_jobspy(monkeypatch)
+    IndeedEsSource(with_settings(config(tmp_path))).fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
+    assert [c["location"] for c in calls] == ["Madrid"]

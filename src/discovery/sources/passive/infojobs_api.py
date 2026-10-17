@@ -25,6 +25,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.places import city_name
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
@@ -225,7 +226,7 @@ class InfoJobsApiSource(BaseSource):
             print("  SKIPPED [infojobs_api]: no keywords in profile")
             return []
         per_keyword = max(1, budget // len(keywords))
-        location = next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
+        location = next((city_name(loc) for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
 
         since = str(self.since_date)[:10] if self.since_date else None
         window = _since_window(self.since_date, date.today())

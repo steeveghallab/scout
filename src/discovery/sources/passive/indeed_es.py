@@ -18,6 +18,7 @@ import re
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.places import city_name
 from discovery.work_mode import keep_hybrid, work_mode
 
 SOURCE_NAME = "indeed_es"
@@ -49,7 +50,7 @@ class IndeedEsSource(BaseSource):
         # One search per profile city (Indeed returns the city's whole area, nearby towns included)
         # and, when the profile takes remote jobs, one with no place: all of the country.
         locations = profile.get("locations") or []
-        places = [loc for loc in locations if loc.lower() != "remote"]
+        places = [city_name(loc) for loc in locations if loc.lower() != "remote"]
         if len(places) < len(locations):
             places.append(None)
 

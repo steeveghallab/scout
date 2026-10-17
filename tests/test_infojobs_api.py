@@ -360,3 +360,12 @@ def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_
     assert job["date_posted"] == "2026-09-25" and job["remote"] is False and job["salary_min"] == 20000
     remote = s.normalize({**rec, "workplaceType": "Solo teletrabajo"})
     assert remote["remote"] is True
+
+
+def test_the_province_is_found_from_the_city_without_its_country(tmp_path, monkeypatch):
+    """P330: "Barcelona, Spain" is looked up as "Barcelona", so the search names its province."""
+    payloads = []
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+                        payloads.append(json) or Resp(200, [{"offerId": "a1", "title": "Admin", "sourceUrl": "https://x"}]))
+    make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
+    assert [p["province"] for p in payloads] == ["9"] * len(payloads) and payloads
