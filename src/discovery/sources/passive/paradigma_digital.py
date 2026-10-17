@@ -16,20 +16,20 @@ Pozuelo de Alarcón (Madrid) HQ address on every listing, and `jobLocationType` 
 remote flag) is always `None`: this site has no per-job location or remote signal. The "Flexibilidad
 y trabajo en remoto" text on every page is identical, generic "what we offer" copy, not a per-job
 fact — never used to set `remote`. The JSON-LD carries unescaped raw newlines inside `description`
-on most pages, invalid per strict JSON — `json.loads(..., strict=False)` handles it. That
+on most pages, invalid per strict JSON — the shared reader (`dates._job_postings`) parses with `strict=False`. That
 `description` field is itself a truncated intro ending in "…"; the real full-text body is
 client-side JS, not in the server-rendered HTML, so the snippet is kept as-is, same as
 Adzuna/Careerjet.
 """
 
 import html
-import json
 import re
 import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.dates import page_description, page_posted_date, page_work_place
 
 SOURCE_NAME = "paradigma_digital"
 SOURCE_TIER = "experimental"
@@ -134,40 +134,29 @@ class ParadigmaDigitalSource(BaseSource):
             return self._detail_cache[url]
 
         def load() -> dict:
-            detail: dict = {}
-            self.wait_for_site(url)
-            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
-            resp.raise_for_status()
+            resp = self._load_job_page(url)
+            if resp is None:
+                raise RuntimeError("the site answers 429 (too many requests)")
+            place = page_work_place(resp.text)
+            if not place:   # no JobPosting: an index page or an unrelated url
+                return {}
+            # The JSON-LD `title` and the page's <h1> are both a short generic label
+            # (e.g. "Systems Cloud" for "Systems Cloud Engineer") — the <title> tag has
+            # the real full title, suffixed with "- Paradigma".
             soup = BeautifulSoup(resp.content, "lxml")
-            for script in soup.find_all("script"):
-                txt = script.string or script.get_text() or ""
-                if '"JobPosting"' not in txt:
-                    continue
-                try:
-                    data = json.loads(txt, strict=False)
-                except (json.JSONDecodeError, TypeError):
-                    continue
-                if data.get("@type") != "JobPosting":
-                    continue
-                # The JSON-LD `title` and the page's <h1> are both a short generic label
-                # (e.g. "Systems Cloud" for "Systems Cloud Engineer") — the <title> tag has
-                # the real full title, suffixed with "- Paradigma".
-                page_title = None
-                if soup.title and soup.title.string:
-                    page_title = re.sub(r"\s*-\s*Paradigma\s*$", "", soup.title.string, flags=re.I)
-                    page_title = html.unescape(re.sub(r"\s+", " ", page_title).strip()) or None
-                detail["title"] = page_title or data.get("title")
-                addr = (data.get("jobLocation") or {}).get("address") or {}
-                city = addr.get("addressLocality")
-                region = addr.get("addressRegion")
-                detail["location"] = ", ".join(p for p in (city, region) if p) or None
+            page_title = None
+            if soup.title and soup.title.string:
+                page_title = re.sub(r"\s*-\s*Paradigma\s*$", "", soup.title.string, flags=re.I)
+                page_title = html.unescape(re.sub(r"\s+", " ", page_title).strip()) or None
+            return {
+                "title": page_title,
+                "location": ", ".join(p for p in (place["city"], place["region"]) if p) or None,
                 # schema.org's own remote flag — not the generic "what we offer" perks text,
                 # which is identical across every job on this site (see module docstring)
-                detail["remote"] = data.get("jobLocationType") == "TELECOMMUTE"
-                detail["description"] = data.get("description")
-                detail["date_posted"] = data.get("datePosted")
-                break
-            return detail
+                "remote": place["remote"],
+                "description": page_description(resp.text),
+                "date_posted": page_posted_date(resp.text),
+            }
 
         # A page that cannot be read is printed and listed as not fetched (run_search), not cached.
         detail = self.run_search(f"job page {url}", load)

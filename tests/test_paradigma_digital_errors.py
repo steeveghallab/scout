@@ -4,13 +4,13 @@ import discovery.sources.passive.paradigma_digital as pd
 from discovery.sources.passive.paradigma_digital import ParadigmaDigitalSource
 
 _JOB = "https://www.paradigmadigital.com/empleo/ofertas/{}/"
-_PAGE = ('<html><head><title>Job {0} - Paradigma</title></head><body><script>'
-         '{{"@type": "JobPosting", "title": "x", "description": "d"}}</script></body></html>')
+_PAGE = ('<html><head><title>Job {0} - Paradigma</title></head><body><script type="application/ld+json">'
+         '{{"@type": "JobPosting", "title": "x", "description": "d", "jobLocation": {{"address": {{}}}}}}</script></body></html>')
 
 
 class Resp:
     def __init__(self, text="", status_code=200):
-        self.text, self.content, self.status_code = text, text.encode(), status_code
+        self.text, self.content, self.status_code, self.headers = text, text.encode(), status_code, {}
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -119,3 +119,29 @@ def test_a_fetch_that_read_every_page_is_marked_complete(tmp_path, monkeypatch):
     capped.enough_jobs = lambda records: len(records) >= 1
     assert len(capped.fetch({})) == 1
     assert capped.fetch_completed is False
+
+
+def test_paradigma_digital_loads_job_pages_with_the_shared_loader(tmp_path, monkeypatch):
+    """A job page answered with a 429 is retried once by the shared loader (base.py) and the job is kept with
+    the title of the page's <title>, the city and region of its JSON-LD, and its date."""
+    page = ('<html><head><title>Systems Cloud Engineer - Paradigma</title></head><body>'
+            '<script type="application/ld+json">{"@type": "JobPosting", "title": "Systems Cloud", '
+            '"description": "line one\nline two", "datePosted": "2026-05-01T10:00:00+02:00", "jobLocation": '
+            '{"address": {"addressLocality": "Pozuelo", "addressRegion": "Madrid"}}}</script></body></html>')
+    answers = {"n": 0}
+    slept = []
+
+    def fake_get(url, **kwargs):
+        if url == pd._SITEMAP_URL:
+            return Resp(_JOB.format("a"))
+        if url == pd._JOBS_URL:
+            return Resp("<html></html>")
+        answers["n"] += 1
+        return Resp(status_code=429) if answers["n"] == 1 else Resp(page)
+
+    monkeypatch.setattr(pd.requests, "get", fake_get)
+    monkeypatch.setattr(base.time, "sleep", slept.append)
+    recs = make(tmp_path).fetch({})
+    assert answers["n"] == 2 and slept == [make(tmp_path).retry_wait_seconds()]
+    assert [(r["title"], r["location"], r["remote"], r["date_posted"][:10]) for r in recs] == [
+        ("Systems Cloud Engineer", "Pozuelo, Madrid", False, "2026-05-01")]

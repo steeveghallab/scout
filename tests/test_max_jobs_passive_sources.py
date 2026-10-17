@@ -16,6 +16,7 @@ from discovery.sources.passive import (ageelink, arbeitnow, ashby, dailyremote, 
 
 class _Response:
     status_code = 200
+    headers: dict = {}
 
     def __init__(self, data=None, content=b"", text=""):
         self._data, self.content, self.text = data, content, text
@@ -370,8 +371,9 @@ def test_without_the_key_a_source_reads_every_page(name, monkeypatch, tmp_path):
 
 def _paradigma_digital_job(url):
     ld = json.dumps({"@type": "JobPosting", "title": "x", "description": "x"})
-    return _Response(content=f'<html><head><title>keep {url} - Paradigma</title>'
-                             f'<script type="application/ld+json">{ld}</script></head></html>'.encode())
+    page = (f'<html><head><title>keep {url} - Paradigma</title>'
+            f'<script type="application/ld+json">{ld}</script></head></html>')
+    return _Response(content=page.encode(), text=page)
 
 
 def run_paradigma_digital(profile, monkeypatch, tmp_path):
