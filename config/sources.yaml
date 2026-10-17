@@ -833,12 +833,35 @@ sources:
       published: unknown
       seen_in_runs: unknown
   paradigma_digital:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://www.paradigmadigital.com/empleo/ofertas/agile-delivery-leader/
+          quote: '"addressCountry": "ES"'
+        - url: https://www.paradigmadigital.com/empleo/ofertas/ai-engineer/
+          quote: '"addressCountry": "ES"'
+        - url: https://www.paradigmadigital.com/empleo/ofertas/senior-business-architect/
+          quote: '"addressCountry": "ES"'
+    market:
+      value: 1  # inferred: a Spanish company's own site, every ad at its office in Spain
+      proof:
+        - url: https://www.paradigmadigital.com/empleo/
+          quote: "Nuestro objetivo es acompañar a las grandes compañías del país en su proceso de digitalización."
+        - url: https://www.paradigmadigital.com/empleo/ofertas/ai-engineer/
+          quote: '"addressCountry": "ES"'
+    languages:
+      value: [es, en]
+      proof:
+        - url: https://www.paradigmadigital.com/empleo/ofertas/
+          quote: 'lang="es"'
     limits:
-      published: unknown
+      published:
+        value: crawl delay 10 s
+        proof:
+          - url: https://www.paradigmadigital.com/robots.txt
+            quote: "Crawl-delay: 10"
       seen_in_runs: unknown
+    wait_seconds: 10
   personio:
     countries: unknown
     market: unknown
