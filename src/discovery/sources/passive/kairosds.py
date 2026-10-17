@@ -7,7 +7,6 @@ posting_language = "es".
 """
 
 import re
-import time
 import requests
 from datetime import date
 
@@ -21,7 +20,6 @@ MIN_EXPECTED_RESULTS = 3
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobs.kairosds.com"
-_JOBS_URL = "https://jobs.kairosds.com"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -41,15 +39,10 @@ class KairosDsSource(BaseSource):
         if cached is not None:
             return cached
 
-        try:
-            resp = requests.get(
-                _JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper
-            )
-            resp.raise_for_status()
-        except requests.exceptions.Timeout:
-            import logging
-            logging.warning("kairosds: request timed out")
-            return []
+        resp = requests.get(
+            _BASE_URL, headers=_HEADERS, timeout=self.timeout_scraper
+        )
+        resp.raise_for_status()
 
         soup = BeautifulSoup(resp.content, "lxml")
         records = []
@@ -63,7 +56,7 @@ class KairosDsSource(BaseSource):
                 continue
             seen_hrefs.add(href)
 
-            # External ID: the base64-style suffix after the last hyphen block
+            # External ID: the whole path, slug and base64-style id
             slug_part = href.strip("/")
 
             # Card metadata: div.kt-widget4__info is the card container
@@ -99,6 +92,7 @@ class KairosDsSource(BaseSource):
             })
 
         self._save_cache(records)
+        self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:
