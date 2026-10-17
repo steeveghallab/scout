@@ -1,5 +1,6 @@
 import json
 
+from conftest import with_settings
 from discovery.sources.passive import germantechjobs_de, swissdevjobs_ch
 
 # A job card as the listing renders it: an <article> in an li role="listitem". The logo link goes
@@ -32,7 +33,7 @@ def _page(base, job_path, **card):
 
 def _job(module, cls, page, tmp_path, monkeypatch):
     monkeypatch.setattr(module, "fetch_rendered", lambda url, timeout=None: page)
-    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 1}})
+    source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 1}}))
     monkeypatch.setattr(source, "_fetch_description", lambda url: None)
     records = source.fetch({})
     assert len(records) == 1

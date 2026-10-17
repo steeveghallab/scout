@@ -1,5 +1,6 @@
 """V4.8: a profile's `max_jobs_per_source` stops a source's fetch at that many kept jobs. Fake source,
 no network."""
+from conftest import with_settings
 from discovery.base import BaseSource
 
 
@@ -40,7 +41,7 @@ class _FirstPageDropped(_Pages):
 
 
 def run(cls, profile):
-    source = cls({"cache_dir": "unused"})
+    source = cls(with_settings({"cache_dir": "unused"}))
     return source, source.run(profile)
 
 

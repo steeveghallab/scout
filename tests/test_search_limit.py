@@ -1,4 +1,5 @@
 """R12: each search (one keyword in one place) finishes within limits.stop_search_after_seconds (S18)."""
+from conftest import with_settings
 import discovery.base as base
 from discovery.base import BaseSource
 
@@ -45,8 +46,8 @@ class Clock:
 
 
 def test_search_over_its_time_limit_is_stopped(monkeypatch, tmp_path, capsys):
-    config = {"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-              "limits": {"stop_search_after_seconds": 300}}
+    config = with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                            "limits": {"stop_search_after_seconds": 300}})
     source = Searches(config, Clock(monkeypatch))
 
     jobs = source.fetch({})

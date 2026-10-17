@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import with_settings
 from discovery.base import BaseSource, profile_slug
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -53,7 +54,7 @@ def test_dash_dash_source_wins_over_the_profile_list():
 
 
 def test_cache_files_are_per_profile(tmp_path):
-    a, b, none = Fake({"cache_dir": str(tmp_path)}), Fake({"cache_dir": str(tmp_path)}), Fake({"cache_dir": str(tmp_path)})
+    a, b, none = Fake(with_settings({"cache_dir": str(tmp_path)})), Fake(with_settings({"cache_dir": str(tmp_path)})), Fake(with_settings({"cache_dir": str(tmp_path)}))
     a.profile_name, b.profile_name = "SG", "colombiana"
     day = date.today().isoformat()
     assert a._cache_path().name.endswith(f"_SG_{day}.json")
@@ -62,7 +63,7 @@ def test_cache_files_are_per_profile(tmp_path):
 
 
 def test_one_profile_never_reads_the_other_profiles_cache(tmp_path):
-    a, b = Fake({"cache_dir": str(tmp_path)}), Fake({"cache_dir": str(tmp_path)})
+    a, b = Fake(with_settings({"cache_dir": str(tmp_path)})), Fake(with_settings({"cache_dir": str(tmp_path)}))
     a.profile_name, b.profile_name = "SG", "colombiana"
     a._save_cache([{"x": 1}])
     assert a._load_cache() == [{"x": 1}]

@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from conftest import with_settings
 import discovery.sources.passive.smartrecruiters as sr
 from discovery.sources.passive.smartrecruiters import SmartRecruitersSource
 
@@ -17,7 +18,7 @@ class Resp:
 def asked_params(tmp_path, monkeypatch, since_date):
     asked = []
     monkeypatch.setattr(sr.requests, "get", lambda *a, **k: asked.append(k.get("params")) or Resp())
-    src = SmartRecruitersSource({"cache_dir": str(tmp_path)})
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
     src.since_date = since_date
     src.fetch({})
     return asked

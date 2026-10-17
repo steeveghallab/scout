@@ -6,6 +6,7 @@ import json
 import pytest
 import requests
 
+from conftest import with_settings
 from discovery.sources.passive import manfred
 
 ENGLISH_AD = ("Oferta sólo disponible en Inglés. We are looking for a Product Manager to join our team. "
@@ -50,7 +51,7 @@ def run(offers, ads, languages, monkeypatch, tmp_path):
     monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Page(ads[int(url.split("/")[-2])]))
     monkeypatch.setattr(manfred.ManfredSource, "_matches_profile", lambda self, job, profile: True)
-    source = manfred.ManfredSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}})
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     jobs = source.run({"_name": "SG_test", "languages": languages})
     return lists, {job["title"]: job["posting_language"] for job in jobs}
 

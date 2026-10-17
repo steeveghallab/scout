@@ -1,5 +1,6 @@
 import requests
 
+from conftest import with_settings
 from discovery.sources.passive.jobicy import JobicySource
 
 
@@ -23,7 +24,7 @@ def test_jobicy_searches_each_profile_keyword(tmp_path, monkeypatch):
         return Resp([{"id": 1, "jobTitle": "Shared"}, {"id": params["tag"], "jobTitle": params["tag"]}])
 
     monkeypatch.setattr(requests, "get", fake_get)
-    recs = JobicySource({"cache_dir": str(tmp_path)}).fetch(
+    recs = JobicySource(with_settings({"cache_dir": str(tmp_path)})).fetch(
         {"keywords": ["Jira Administrator", "Product Ops", "Atlassian Consultant"]})
     assert tags == ["Jira Administrator", "Product Ops", "Atlassian Consultant"]
     assert [r["jobTitle"] for r in recs] == ["Shared", "Jira Administrator", "Product Ops", "Atlassian Consultant"]
@@ -43,6 +44,6 @@ def test_jobicy_reads_every_page_at_the_site_maximum(tmp_path, monkeypatch):
         return resp
 
     monkeypatch.setattr(requests, "get", fake_get)
-    recs = JobicySource({"cache_dir": str(tmp_path)}).fetch({"keywords": ["Product Ops"]})
+    recs = JobicySource(with_settings({"cache_dir": str(tmp_path)})).fetch({"keywords": ["Product Ops"]})
     assert calls == [{"count": 200, "tag": "Product Ops"}, {"count": 200, "tag": "Product Ops", "cursor": "abc"}]
     assert [r["id"] for r in recs] == [1, 2, 3]

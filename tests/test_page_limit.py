@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 
+from conftest import with_settings
 from discovery.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -30,7 +31,7 @@ class _StopsAtLimit(_Fake):
 def worker_result(tmp_path, monkeypatch, cls):
     monkeypatch.setattr(rj, "_load_plugin", lambda name: (None, cls))
     path = tmp_path / "result.json"
-    rj.run_worker("fake", {}, {"_name": "SG_test"}, None, False, path)
+    rj.run_worker("fake", with_settings({"cache_dir": str(tmp_path)}), {"_name": "SG_test"}, None, False, path)
     return json.loads(path.read_text(encoding="utf-8"))
 
 

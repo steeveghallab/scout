@@ -1,5 +1,6 @@
 import pytest
 
+from conftest import with_settings
 from discovery.base import BaseSource
 
 
@@ -81,8 +82,8 @@ def test_remote_needs_profile_remote_in_a_plugin_filter():
     """A plugin filter that also keeps hybrid jobs drops a remote job too when the profile has no "Remote"."""
     from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     job = {"remote": True, "location": "Madrid", "tags": ["remote"]}
-    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False
-    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain", "Remote"]}) is True
+    assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False
+    assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {"locations": ["Barcelona, Spain", "Remote"]}) is True
 
 
 def test_matches_profile_location_match(source):

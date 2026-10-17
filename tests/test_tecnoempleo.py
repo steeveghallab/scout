@@ -2,6 +2,7 @@
 Fake site, no network."""
 import requests
 
+from conftest import with_settings
 from discovery.sources.passive import tecnoempleo
 
 
@@ -39,8 +40,8 @@ def test_tecnoempleo_searches_each_profile_keyword(monkeypatch, tmp_path):
         return _page(SITE.get(key, []))
 
     monkeypatch.setattr(requests, "get", fake_get)
-    source = tecnoempleo.TecnoempleoSource({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
-                                            "waits": {"pause_between_requests_seconds": 0}})
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
+                                                          "waits": {"pause_between_requests_seconds": 0}}))
     records = source.fetch({"_name": "SG_test", "keywords": ["administrativa", "recursos humanos"]})
 
     assert searches == [("administrativa", 1), ("administrativa", 2), ("administrativa", 3),

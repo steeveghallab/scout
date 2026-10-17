@@ -2,6 +2,7 @@ import pandas as pd
 
 import jobspy
 
+from conftest import with_settings
 from discovery.sources.passive.indeed_es import IndeedEsSource
 
 PROFILE = {"keywords": ["administrativa", "recursos humanos", "auxiliar administrativo"],
@@ -26,7 +27,7 @@ def fake_jobspy(monkeypatch):
 def test_one_search_per_profile_keyword(tmp_path, monkeypatch):
     """P092: every keyword of the profile is searched, in each place (city, then all of Spain for remote)."""
     calls = fake_jobspy(monkeypatch)
-    IndeedEsSource(config(tmp_path)).fetch(PROFILE)
+    IndeedEsSource(with_settings(config(tmp_path))).fetch(PROFILE)
     assert [(c["search_term"], c["location"]) for c in calls] == [
         ('"administrativa"', "Barcelona, Spain"), ('"administrativa"', None),
         ('"recursos humanos"', "Barcelona, Spain"), ('"recursos humanos"', None),
@@ -36,28 +37,28 @@ def test_one_search_per_profile_keyword(tmp_path, monkeypatch):
 def test_no_keywords_no_search(tmp_path, monkeypatch):
     """P092: no search term written in the code; a profile with no keywords searches nothing."""
     calls = fake_jobspy(monkeypatch)
-    assert IndeedEsSource(config(tmp_path)).fetch({**PROFILE, "keywords": []}) == []
+    assert IndeedEsSource(with_settings(config(tmp_path))).fetch({**PROFILE, "keywords": []}) == []
     assert calls == []
 
 
 def test_places_from_profile(tmp_path, monkeypatch):
     """P093: the profile's cities are searched, and all of the country only when it takes remote jobs."""
     calls = fake_jobspy(monkeypatch)
-    IndeedEsSource(config(tmp_path)).fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Sevilla, Spain"]})
+    IndeedEsSource(with_settings(config(tmp_path))).fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Sevilla, Spain"]})
     assert [c["location"] for c in calls] == ["Madrid, Spain", "Sevilla, Spain"]
 
 
 def test_indeed_country_from_sources_yaml(tmp_path, monkeypatch):
     """P093: the Indeed country site is the one config/sources.yaml gives, none written in the code."""
     calls = fake_jobspy(monkeypatch)
-    IndeedEsSource(config(tmp_path, ["PT"])).fetch(PROFILE)
+    IndeedEsSource(with_settings(config(tmp_path, ["PT"]))).fetch(PROFILE)
     assert {c["country_indeed"] for c in calls} == {"portugal"}
 
 
 def test_no_country_no_search(tmp_path, monkeypatch, capsys):
     """P093: without exactly one country in config/sources.yaml, nothing is searched and the run says why."""
     calls = fake_jobspy(monkeypatch)
-    assert IndeedEsSource(config(tmp_path, [])).fetch(PROFILE) == []
+    assert IndeedEsSource(with_settings(config(tmp_path, []))).fetch(PROFILE) == []
     assert calls == []
     assert "WARN [indeed_es]" in capsys.readouterr().out
 
@@ -71,10 +72,10 @@ def test_page_limit_reported(tmp_path, monkeypatch):
 
     monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
     limits = {"limits": {"max_pages_per_source": 2}}
-    city_only = IndeedEsSource({**config(tmp_path / "city"), **limits})
+    city_only = IndeedEsSource(with_settings({**config(tmp_path / "city"), **limits}))
     city_only.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
     assert not city_only.page_limit_reached
-    with_remote = IndeedEsSource({**config(tmp_path / "remote"), **limits})
+    with_remote = IndeedEsSource(with_settings({**config(tmp_path / "remote"), **limits}))
     with_remote.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain", "Remote"]})
     assert with_remote.page_limit_reached
 
@@ -112,6 +113,6 @@ def test_date_posted_is_indeed_latest_date(tmp_path, monkeypatch):
             return Answer()
 
     monkeypatch.setattr(jobspy.indeed, "create_session", lambda *a, **kw: Session())
-    source = IndeedEsSource({**config(tmp_path), "limits": {"max_pages_per_source": 1}})
+    source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 1}}))
     raw = source.fetch({"keywords": ["auxiliar administrativo"], "locations": ["Remote"]})
     assert [source.normalize(r)["date_posted"] for r in raw] == ["2026-10-14"]

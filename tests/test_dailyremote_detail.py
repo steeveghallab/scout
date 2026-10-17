@@ -1,5 +1,6 @@
 import json
 
+from conftest import with_settings
 from discovery.sources.passive.dailyremote import DailyremoteSource
 
 PAGE = """
@@ -31,13 +32,13 @@ def test_saved_detail_is_reused_without_a_request(tmp_path):
     master = tmp_path / "jobs_master.json"
     master.write_text(json.dumps([{"url": "https://d/1", "description": "",
                                    "raw_data": {"detail": {"skills": ["ops"]}}}]), encoding="utf-8")
-    s = DailyremoteSource({"known_jobs_files": [str(master)], "cache_dir": str(tmp_path)})
+    s = DailyremoteSource(with_settings({"known_jobs_files": [str(master)], "cache_dir": str(tmp_path)}))
     assert s._detail("https://d/1") == {"skills": ["ops"]}
     assert s._detail_reused == 1 and s._detail_loaded == 0
 
 
 def test_no_detail_page_while_deciding_keep_or_drop(tmp_path):
-    s = DailyremoteSource({"cache_dir": str(tmp_path)})
+    s = DailyremoteSource(with_settings({"cache_dir": str(tmp_path)}))
     s._defer_details = True
     assert s._detail("https://d/2") == {}
     assert s._detail_loaded == 0

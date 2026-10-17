@@ -1,6 +1,7 @@
 import pytest
 import requests
 
+from conftest import with_settings
 import discovery.sources.passive.remotive as rm
 from discovery.sources.passive.remotive import RemotiveSource
 
@@ -18,7 +19,7 @@ class Resp:
 
 
 def make(tmp_path):
-    return RemotiveSource({"cache_dir": str(tmp_path)})
+    return RemotiveSource(with_settings({"cache_dir": str(tmp_path)}))
 
 
 def test_a_fetch_that_read_every_category_is_marked_complete(tmp_path, monkeypatch):

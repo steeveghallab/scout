@@ -175,7 +175,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Done |  |
-|  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config |  |  |
+|  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config | Done |  |
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 |  | S2 |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Open | F7.1 |

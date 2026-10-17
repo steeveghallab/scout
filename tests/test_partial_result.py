@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import with_settings
 from discovery.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -51,8 +52,8 @@ class _OneSearchFails(_Searches):
 
 def run_worker(tmp_path, monkeypatch, cls):
     monkeypatch.setattr(rj, "_load_plugin", lambda name: (None, cls))
-    config = {"cache_dir": str(tmp_path / "cache"),
-              "waits": {"pause_between_requests_seconds": 0}, "limits": {"stop_search_after_seconds": 300}}
+    config = with_settings({"cache_dir": str(tmp_path / "cache"),
+                            "waits": {"pause_between_requests_seconds": 0}, "limits": {"stop_search_after_seconds": 300}})
     result_path = tmp_path / "fake.json"
     rj.run_worker("fake", config, {"_name": "SG_test"}, None, False, result_path)
     return result_path

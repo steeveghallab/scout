@@ -2,6 +2,7 @@ from pathlib import Path
 
 import requests
 
+from conftest import with_settings
 import discovery.sources.passive.jobfluent as jf
 from discovery.sources.passive.jobfluent import JobfluentSource
 
@@ -36,7 +37,7 @@ def site(monkeypatch):
 
 
 def make(tmp_path):
-    return JobfluentSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}})
+    return JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
 
 
 def lists(calls):

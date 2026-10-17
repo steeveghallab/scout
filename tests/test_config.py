@@ -10,6 +10,7 @@ import yaml
 
 import config
 from config import get_profile
+from conftest import with_settings
 from discovery.sources.active._base import load_cache, save_cache
 
 
@@ -98,13 +99,13 @@ def test_every_setting_is_read_by_the_code():
 
 
 def test_waits_limits_and_first_run_come_from_the_settings(source):
-    s = type(source)({"waits": {"api_seconds": 3, "website_seconds": 4},
-                      "limits": {"max_pages_per_source": 5}, "first_run": {"days_back": 6}})
+    s = type(source)(with_settings({"cache_dir": "unused", "waits": {"api_seconds": 3, "website_seconds": 4},
+                                    "limits": {"max_pages_per_source": 5}, "first_run": {"days_back": 6}}))
     assert (s.timeout_api, s.timeout_scraper, s.max_pages, s.first_run_days) == (3, 4, 5, 6)
 
 
 def test_saved_job_results_are_reused_only_for_the_set_hours(source, tmp_path):
-    s = type(source)({"cache_dir": str(tmp_path), "reuse_saved": {"job_results_hours": 1}})
+    s = type(source)(with_settings({"cache_dir": str(tmp_path), "reuse_saved": {"job_results_hours": 1}}))
     s._save_cache([{"a": 1}])
     assert s._load_cache() == [{"a": 1}]
     two_hours_ago = time.time() - 2 * 3600

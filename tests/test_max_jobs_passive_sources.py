@@ -5,6 +5,7 @@ import json
 import pytest
 import requests
 
+from conftest import with_settings
 from discovery.sources.passive import (ageelink, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
                                        jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever,
@@ -340,8 +341,9 @@ def run(name, profile, monkeypatch, tmp_path):
     if name == "remote_es_list":   # its spellings of a keyword: test_remote_es_list.py
         monkeypatch.setattr(module, "_spellings", lambda keyword: [keyword])
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
-    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
-                  "waits": {"pause_between_requests_seconds": 0}})
+    # teamtailor.companies of config/settings.yaml: real companies, not this test's pages
+    source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
+                                "waits": {"pause_between_requests_seconds": 0}, "teamtailor": {"companies": []}}))
     return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 
@@ -387,8 +389,8 @@ def run_paradigma_digital(profile, monkeypatch, tmp_path):
     monkeypatch.setattr(requests, "get", fake_get)
     cls = paradigma_digital.ParadigmaDigitalSource
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
-    source = cls({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
-                  "waits": {"pause_between_requests_seconds": 0}})
+    source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
+                                "waits": {"pause_between_requests_seconds": 0}}))
     return details_opened, source.run(profile)
 
 

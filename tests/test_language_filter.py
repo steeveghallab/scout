@@ -3,6 +3,7 @@ language cannot be detected is kept; a profile with no languages stops the run. 
 network."""
 import pytest
 
+from conftest import with_settings
 from discovery.base import BaseSource
 from discovery.language import profile_languages
 
@@ -35,7 +36,7 @@ class _Ads(BaseSource):
 
 
 def kept(languages):
-    return [job["title"] for job in _Ads({"cache_dir": "unused"}).run({"_name": "SG_test", "languages": languages})]
+    return [job["title"] for job in _Ads(with_settings({"cache_dir": "unused"})).run({"_name": "SG_test", "languages": languages})]
 
 
 def test_a_job_in_a_language_the_profile_does_not_list_is_dropped():

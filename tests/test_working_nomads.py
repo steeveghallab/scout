@@ -1,13 +1,14 @@
 from datetime import date, timedelta
 
+from conftest import with_settings
 import discovery.base as base
 import discovery.sources.passive.working_nomads as wn
 from discovery.sources.passive.working_nomads import WorkingNomadsSource
 
 
 def make(tmp_path, max_pages=20):
-    return WorkingNomadsSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                                "limits": {"max_pages_per_source": max_pages, "stop_search_after_seconds": 300}})
+    return WorkingNomadsSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                              "limits": {"max_pages_per_source": max_pages, "stop_search_after_seconds": 300}}))
 
 
 class Resp:

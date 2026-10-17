@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import db
+from conftest import with_settings
 from discovery.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -36,7 +37,7 @@ class FakePlugin(BaseSource):
 
 def run_once(profile, config=None, read_every_page=True):
     """What run_jobs.py does around a source: read the last-run day, run, record the outcome."""
-    src = FakePlugin(config or {}, read_every_page)
+    src = FakePlugin(with_settings({"cache_dir": "unused", **(config or {})}), read_every_page)
     src.since_date = rj._last_complete_date(profile, "fake")
     src.run({"_name": profile})
     rj._record_run_outcome(profile, "fake", src)
@@ -97,7 +98,7 @@ def test_a_rerun_after_a_complete_run_starts_today(tmp_path, monkeypatch):
 
 
 def plugin_since(days_back):
-    src = FakePlugin({})
+    src = FakePlugin(with_settings({"cache_dir": "unused"}))
     src.since_date = TODAY - timedelta(days=days_back)
     return src
 
@@ -106,7 +107,7 @@ def test_days_since_counts_the_stored_day_in():
     assert plugin_since(0).days_since() == 1
     assert plugin_since(1).days_since() == 2
     assert plugin_since(6).days_since() == 7
-    assert FakePlugin({}).days_since() == 31        # no stored day: 30 days back
+    assert FakePlugin(with_settings({"cache_dir": "unused"})).days_since() == 31        # no stored day: 30 days back
 
 
 def test_pick_window_takes_the_smallest_choice_that_reaches_the_day():

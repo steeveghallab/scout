@@ -3,6 +3,7 @@ import time
 
 import pytest
 
+from conftest import with_settings
 from discovery import places
 from discovery.places import city_name, distance_km, profile_cities, residence
 from discovery.work_mode import keep_hybrid
@@ -60,8 +61,8 @@ def test_nearby_km_closest_of_same_name():
 def test_nearby_km_setting():
     job = {"remote": False, "location": "Vilanova i la Geltrú"}
     from discovery.sources.passive.tecnoempleo import TecnoempleoSource
-    assert TecnoempleoSource({})._matches_profile(job, {**SG, "nearby_km": 50}) is True
-    assert TecnoempleoSource({})._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False  # 30 by default
+    assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {**SG, "nearby_km": 50}) is True
+    assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False  # 30 by default
 
 
 @pytest.mark.parametrize("location, expected", [
@@ -165,4 +166,4 @@ def test_remote_countries_of_the_profile_languages(languages, location, expected
     """P339: a remote job naming a country of `remote_countries` for one of the profile's languages is kept."""
     from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     job = {"remote": True, "title": "Product Ops", "location": location}
-    assert TecnoempleoSource(EN_COUNTRIES)._matches_profile(job, {**SG, "languages": languages}) is expected
+    assert TecnoempleoSource(with_settings({"cache_dir": "unused", **EN_COUNTRIES}))._matches_profile(job, {**SG, "languages": languages}) is expected

@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 import requests
 
+from conftest import with_settings
 import discovery.sources.passive.infojobs_api as ij
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
@@ -39,7 +40,7 @@ def no_apify_usage_call(monkeypatch):
 
 
 def make(tmp_path, config=None):
-    return InfoJobsApiSource({"cache_dir": str(tmp_path), **(CREDS if config is None else config)})
+    return InfoJobsApiSource(with_settings({"cache_dir": str(tmp_path), **(CREDS if config is None else config)}))
 
 
 def test_official_offer_is_normalized(tmp_path):

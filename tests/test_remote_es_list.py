@@ -2,6 +2,7 @@
 Fake site, no network."""
 import requests
 
+from conftest import with_settings
 from discovery.sources.passive import remote_es_list
 
 
@@ -41,8 +42,8 @@ def test_remote_es_list_searches_each_profile_keyword(monkeypatch, tmp_path):
 
     monkeypatch.setattr(requests, "get", fake_get)
     monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])   # spellings: the test below
-    source = remote_es_list.RemoteEsListSource({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
-                                                "waits": {"pause_between_requests_seconds": 0}})
+    source = remote_es_list.RemoteEsListSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
+                                                              "waits": {"pause_between_requests_seconds": 0}}))
     records = source.fetch({"_name": "SG_test", "keywords": ["administrativa", "recursos humanos"]})
 
     assert searches == [("administrativa", 1), ("administrativa", 2), ("recursos humanos", 1), ("recursos humanos", 2)]
@@ -65,8 +66,8 @@ def test_remote_es_list_also_searches_lower_case_and_capitalised(monkeypatch, tm
         return CASE_SITE[key]
 
     monkeypatch.setattr(requests, "get", fake_get)
-    source = remote_es_list.RemoteEsListSource({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
-                                                "waits": {"pause_between_requests_seconds": 0}})
+    source = remote_es_list.RemoteEsListSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
+                                                              "waits": {"pause_between_requests_seconds": 0}}))
     records = source.fetch({"_name": "SG_test", "keywords": ["project manager", "SAFe"]})
 
     assert [q for q, _ in searches] == ["project manager", "Project Manager", "SAFe", "safe", "Safe"]

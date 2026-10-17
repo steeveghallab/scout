@@ -94,15 +94,7 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
-    "src/discovery/base.py": {
-        "MIN_EXPECTED_RESULTS = 1": "S15",
-        "fallback cache_dir = 'cache/passive'": "S12",
-        "fallback first_run.days_back = 30": "S12",
-        "fallback limits.max_pages_per_source = 20": "S12",
-        "fallback reuse_saved.job_results_hours = 24": "S12",
-        "fallback waits.api_seconds = 10": "S12",
-        "fallback waits.website_seconds = 15": "S12",
-    },
+    "src/discovery/base.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/browser.py": {
         "_CONSENT_WAIT_MS = 5000": "S9",
         "fetch_rendered(timeout=15000)": "S9",

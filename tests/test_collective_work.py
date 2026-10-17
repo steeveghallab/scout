@@ -1,5 +1,6 @@
 import pytest
 
+from conftest import with_settings
 from discovery.sources.passive.collective_work import CollectiveWorkSource
 
 # Card texts as the site shows them: pay (when given), contract, start (sometimes), place (when given),
@@ -25,7 +26,7 @@ CARDS = [
 @pytest.mark.parametrize("card_text, location, remote, tags, salary", CARDS)
 def test_collective_work_card_place_mode_pay(tmp_path, monkeypatch, card_text, location, remote, tags, salary):
     """The card's place, work mode (Télétravail alone = remote, any Hybride = hybrid) and pay are saved."""
-    source = CollectiveWorkSource({"cache_dir": str(tmp_path)})
+    source = CollectiveWorkSource(with_settings({"cache_dir": str(tmp_path)}))
     monkeypatch.setattr(source, "_fetch_description", lambda url: "")
     job = source.normalize({"_url": "https://www.collective.work/jobs/fr/x-abcd", "_title": "Job",
                             "_company": "Co", "_external_id": "x-abcd", "_card_text": card_text})

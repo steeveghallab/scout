@@ -1,6 +1,7 @@
 import pytest
 import requests
 
+from conftest import with_settings
 import discovery.sources.passive.careerjet as cj
 from discovery.sources.passive.careerjet import CareerjetSource
 
@@ -18,8 +19,8 @@ class Resp:
 
 
 def make(tmp_path, **extra):
-    return CareerjetSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                            "careerjet": {"api_key": "k", "user_ip": "203.0.113.5", **extra}})
+    return CareerjetSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                          "careerjet": {"api_key": "k", "user_ip": "203.0.113.5", **extra}}))
 
 
 def job(n):
@@ -89,8 +90,8 @@ def test_the_page_ceiling_is_reported_not_silent(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
         200, {"jobs": [job(n) for n in range(params.get("offset", 0), params.get("offset", 0) + 20)], "hits": 299}))
     monkeypatch.setattr(cj.time, "sleep", lambda s: None)
-    s = CareerjetSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}, "limits": {"max_pages_per_source": 3},
-                         "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}})
+    s = CareerjetSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}, "limits": {"max_pages_per_source": 3},
+                                       "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}}))
     assert len(s.fetch({"keywords": ["a"]})) == 60
     assert "60 of 299 jobs fetched" in capsys.readouterr().out
 
@@ -103,11 +104,11 @@ def test_403_explains_the_ip_whitelist(tmp_path, monkeypatch):
 
 def test_no_api_key_runs_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
-    assert CareerjetSource({"cache_dir": str(tmp_path)}).fetch({"keywords": ["a"]}) == []
+    assert CareerjetSource(with_settings({"cache_dir": str(tmp_path)})).fetch({"keywords": ["a"]}) == []
 
 
 def test_the_date_becomes_a_day_and_the_snippet_is_the_description(tmp_path):
-    s = CareerjetSource({"cache_dir": str(tmp_path)})
+    s = CareerjetSource(with_settings({"cache_dir": str(tmp_path)}))
     job = s.normalize({"title": "Administrativo/a", "url": "https://jobviewtrack.com/v2/x", "company": "IMAN",
                        "locations": "Barcelona", "date": "Fri, 25 Sep 2026 01:51:39 GMT",
                        "description": " gestión <b>administrativa</b> y logística "})
@@ -116,7 +117,7 @@ def test_the_date_becomes_a_day_and_the_snippet_is_the_description(tmp_path):
 
 
 def test_a_missing_or_odd_date_is_none(tmp_path):
-    s = CareerjetSource({"cache_dir": str(tmp_path)})
+    s = CareerjetSource(with_settings({"cache_dir": str(tmp_path)}))
     assert s.normalize({"title": "x", "url": "u", "date": ""})["date_posted"] is None
     assert s.normalize({"title": "x", "url": "u", "date": "yesterday"})["date_posted"] is None
 
@@ -131,7 +132,7 @@ def test_the_users_public_ip_is_sent_when_none_is_configured(tmp_path, monkeypat
         return Resp(200, {"jobs": [], "hits": 0})
 
     monkeypatch.setattr(requests, "get", fake_get)
-    s = CareerjetSource({"cache_dir": str(tmp_path), "careerjet": {"api_key": "k"}})
+    s = CareerjetSource(with_settings({"cache_dir": str(tmp_path), "careerjet": {"api_key": "k"}}))
     s.fetch({"keywords": ["a"]})
     assert sent[0]["user_ip"] == "198.51.100.7"
 

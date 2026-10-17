@@ -15,6 +15,19 @@ from discovery.places import (city_name, outside_country, profile_cities, remote
 from discovery.work_mode import names_place, wants_remote
 
 
+# The config/settings.yaml settings every plugin reads (BaseSource), as (section, key).
+BASE_SETTINGS = (("waits", "api_seconds"), ("waits", "website_seconds"), ("limits", "max_pages_per_source"),
+                 ("first_run", "days_back"), ("reuse_saved", "job_results_hours"))
+
+
+def check_settings(config: dict) -> None:
+    """Raises a ValueError naming the first of BASE_SETTINGS missing from the config: run_jobs.py calls it
+    before any source starts, so the run stops."""
+    for section, key in BASE_SETTINGS:
+        if key not in (config.get(section) or {}):
+            raise ValueError(f"config/settings.yaml has no {section}.{key}")
+
+
 def profile_slug(name: str) -> str:
     """A profile name made safe for a file name."""
     return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name)).strip("_") or "profile"
@@ -40,17 +53,16 @@ class BaseSource(ABC):
     DESCRIPTION_FROM_JSONLD: bool = False
 
     def __init__(self, config: dict):
+        check_settings(config)
         self.config = config
-        waits = config.get("waits", {})
-        limits = config.get("limits", {})
-        self.cache_dir = Path(config.get("cache_dir", "cache/passive"))
-        self.timeout_api = waits.get("api_seconds", 10)
-        self.timeout_scraper = waits.get("website_seconds", 15)
+        self.cache_dir = Path(config["cache_dir"])  # set by run_jobs.py
+        self.timeout_api = config["waits"]["api_seconds"]
+        self.timeout_scraper = config["waits"]["website_seconds"]
         # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
         # It exists because some sites ignore the page number and keep serving page 1.
-        self.max_pages = limits.get("max_pages_per_source", 20)
+        self.max_pages = config["limits"]["max_pages_per_source"]
         # How far back fetch_since() reaches when the profile has no complete run of the source yet.
-        self.first_run_days = config.get("first_run", {}).get("days_back", 30)
+        self.first_run_days = config["first_run"]["days_back"]
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
         self._republished: set[str] = set()       # urls whose page says the ad was published again
@@ -352,7 +364,7 @@ class BaseSource(ABC):
         if not path.exists():
             return None
         age = datetime.now() - datetime.fromtimestamp(path.stat().st_mtime)
-        if age > timedelta(hours=self.config.get("reuse_saved", {}).get("job_results_hours", 24)):
+        if age > timedelta(hours=self.config["reuse_saved"]["job_results_hours"]):
             return None
         with path.open(encoding="utf-8") as f:
             records = json.load(f)

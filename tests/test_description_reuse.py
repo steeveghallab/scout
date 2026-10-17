@@ -1,5 +1,6 @@
 import json
 
+from conftest import with_settings
 from discovery.base import BaseSource
 
 
@@ -18,7 +19,7 @@ class Dummy(BaseSource):
 def make(tmp_path, jobs, extra_files=()):
     master = tmp_path / "jobs_master.json"
     master.write_text(json.dumps(jobs), encoding="utf-8")
-    return Dummy({"known_jobs_files": [str(master), *extra_files]})
+    return Dummy(with_settings({"cache_dir": "unused", "known_jobs_files": [str(master), *extra_files]}))
 
 
 def test_known_job_is_not_requested_again(tmp_path):
@@ -52,12 +53,12 @@ def test_todays_file_is_used_too(tmp_path):
 def test_missing_or_unreadable_file_reuses_nothing(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text("{not json", encoding="utf-8")
-    s = Dummy({"known_jobs_files": [str(tmp_path / "nope.json"), str(bad)]})
+    s = Dummy(with_settings({"cache_dir": "unused", "known_jobs_files": [str(tmp_path / "nope.json"), str(bad)]}))
     assert s._fetch_description("https://a/1") == "fetched https://a/1"
 
 
 def test_no_config_key_reuses_nothing():
-    s = Dummy({})
+    s = Dummy(with_settings({"cache_dir": "unused"}))
     assert s._fetch_description("https://a/1") == "fetched https://a/1"
 
 
@@ -83,7 +84,7 @@ class Listing(Dummy):
 
 
 def test_dropped_jobs_never_load_a_detail_page():
-    s = Listing({})
+    s = Listing(with_settings({"cache_dir": "unused"}))
     jobs = s.run({"locations": ["Barcelona, Spain", "Remote"]})
     assert [j["url"] for j in jobs] == ["https://a/kept", "https://a/remote"]
     assert s.requests == ["https://a/kept", "https://a/remote"]  # nothing for the Tokyo job
@@ -120,8 +121,8 @@ def throttled_source(monkeypatch, statuses):
         def normalize(self, raw):
             return {}
 
-    s = Plain({"waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
-               "limits": {"detail_429s_in_a_row": 3}})
+    s = Plain(with_settings({"cache_dir": "unused", "waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
+                             "limits": {"detail_429s_in_a_row": 3}}))
     s.calls = calls
     return s
 

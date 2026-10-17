@@ -6,6 +6,7 @@ import pandas as pd
 
 import jobspy
 
+from conftest import with_settings
 import discovery.sources.passive.linkedin as li
 from discovery.sources.passive.linkedin import LinkedInSource
 
@@ -14,10 +15,10 @@ CITY_ONLY = {**PROFILE, "locations": ["Barcelona, Spain"]}
 
 
 def make(tmp_path, search_pages=5, remote_search_pages=1):
-    return LinkedInSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                           "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
-                           "linkedin": {"days_back": 1, "search_pages": search_pages,
-                                        "remote_search_pages": remote_search_pages}})
+    return LinkedInSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                         "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
+                                         "linkedin": {"days_back": 1, "search_pages": search_pages,
+                                                      "remote_search_pages": remote_search_pages}}))
 
 
 def page(start, n=10):
@@ -179,10 +180,10 @@ def test_waits_between_searches_as_the_rate_limit_list_says(tmp_path, monkeypatc
 
     monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
     monkeypatch.setattr(requests, "get", lambda url, **k: asked.append(clock["now"]) or Page())
-    src = LinkedInSource({"cache_dir": str(tmp_path), "sources": {"linkedin": {"wait_seconds": 3}},
-                          "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},
-                          "limits": {"max_pages_per_source": 20, "detail_429s_in_a_row": 3, "stop_search_after_seconds": 300},
-                          "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}})
+    src = LinkedInSource(with_settings({"cache_dir": str(tmp_path), "sources": {"linkedin": {"wait_seconds": 3}},
+                                        "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},
+                                        "limits": {"max_pages_per_source": 20, "detail_429s_in_a_row": 3, "stop_search_after_seconds": 300},
+                                        "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}}))
     recs = src.fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
     src.normalize(recs[0])
     assert started == [1000, 1013]            # 2nd search: 3 s after the 1st ended
@@ -315,10 +316,10 @@ def test_jobspy_waits_between_search_pages_as_rate_limits_says(tmp_path, monkeyp
     wait_seconds, counted from the previous page request."""
     clock = Clock(monkeypatch)
     asked = jobspy_reads(monkeypatch, clock, seconds=lambda k: 1, pages=lambda k: 3)
-    LinkedInSource({"cache_dir": str(tmp_path), "sources": {"linkedin": {"wait_seconds": 3}},
-                    "waits": {"pause_between_requests_seconds": 2},
-                    "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
-                    "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}}).fetch({**CITY_ONLY, "keywords": ["a"]})
+    LinkedInSource(with_settings({"cache_dir": str(tmp_path), "sources": {"linkedin": {"wait_seconds": 3}},
+                                  "waits": {"pause_between_requests_seconds": 2},
+                                  "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
+                                  "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}})).fetch({**CITY_ONLY, "keywords": ["a"]})
     assert asked == [1000, 1003, 1006, 1009]  # 3 pages of jobs, then the empty page that ends the search
 
 
@@ -328,9 +329,9 @@ def test_search_stopped_between_its_search_pages(tmp_path, monkeypatch, capsys):
     clock = Clock(monkeypatch)
     jobspy_reads(monkeypatch, clock, seconds=lambda k: 200 if k == "Jira" else 1,
                  pages=lambda k: 99 if k == "Jira" else 1)
-    src = LinkedInSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                          "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
-                          "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}})
+    src = LinkedInSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                        "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
+                                        "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}}))
     recs = src.fetch({**CITY_ONLY, "keywords": ["Jira", "Agile"]})
     assert len(recs) == 10                    # Agile's page: the same 10 jobs Jira's stopped search had
     out = capsys.readouterr().out
@@ -352,9 +353,9 @@ def test_search_stopped_between_its_job_pages(tmp_path, monkeypatch, capsys):
 
     fake_jobspy(monkeypatch, answer)
     monkeypatch.setattr(li.time, "sleep", clock.sleep)
-    src = LinkedInSource({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                          "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
-                          "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}})
+    src = LinkedInSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                        "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
+                                        "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}}))
 
     def job_page(url, selector=None):
         src.wait_for_site(url)
