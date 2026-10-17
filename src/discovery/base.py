@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from discovery.dates import page_description, page_posted_date
-from discovery.language import detect_language
+from discovery.language import detect_language, profile_languages
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_open_to,
                               within_reach)
 from discovery.work_mode import names_place, wants_remote
@@ -239,7 +239,7 @@ class BaseSource(ABC):
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, language, tags, dedup
-        hash); None when it is dropped."""
+        hash); None when it is dropped (keep filter, or a detected language not in the profile's)."""
         # First pass without detail pages: the keep filter only needs remote + location, and a
         # job that is dropped never needs its description (one request saved per dropped job).
         self._defer_details = True
@@ -262,9 +262,11 @@ class BaseSource(ABC):
         if (normalized.get("url") or "") in self._republished:
             normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
         # Language from the ad's own words (title + full description); the plugin's value only
-        # when there is too little text to tell.
+        # when there is too little text to tell. A language detected and not in the profile's: dropped.
         lang = self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
         if lang:
+            if lang not in profile_languages(profile):
+                return None
             normalized["posting_language"] = lang
         if normalized.get("tags"):
             seen_tags = set()

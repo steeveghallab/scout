@@ -77,3 +77,13 @@ def detect_language(text: str | None) -> str | None:
     if hits < _MIN_HITS or hits == second:
         return None
     return best
+
+
+def profile_languages(profile: dict) -> list[str]:
+    """The profile's `languages` (en, fr, es…): the posting languages it reads. Raises ValueError when
+    it lists none, so the run stops."""
+    languages = (profile or {}).get("languages") or []
+    if not languages:
+        raise ValueError(f"Profile '{(profile or {}).get('_name')}' has no languages: add `languages` "
+                         f"(en, fr, es…) in config/profiles.yaml")
+    return languages

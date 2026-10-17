@@ -15,7 +15,7 @@ with no shared helper yet is a backlog line.
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |
 | Job pages (description, date) | `_fetch_description` (`base.py`), set by `DATE_FROM_DETAIL`, `DETAIL_DATE_FIELDS`, `DESCRIPTION_FROM_JSONLD`; page loaded from another address than the job's url: `_detail_page_url` |
 | Salary | `_parse_salary_range` (`base.py`) |
-| Language | `detect_language` (`language.py`), applied by `BaseSource.run` |
+| Language | `detect_language` (`language.py`), applied by `BaseSource.run`; a detected language not in `profile_languages` (`language.py`): dropped |
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
 | Rate limit | `wait_for_site` before each request, `site_wait_seconds`; after a 429: `retry_wait_seconds`, `max_throttled` (`base.py`); seconds between two requests of a source to the same host: its `wait_seconds` (`config/sources.yaml`), else `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
