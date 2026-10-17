@@ -11,6 +11,9 @@ Every card shows "added N days ago", one day later than the real date; every job
 date as `<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no
 date saved yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused. The
 card's count is the date only when neither the page nor a saved date gives one.
+The site has no "published since" filter: a list is read newest first and stops at the first card whose
+date is older than fetch_since(); the card's count is one day too late, so an older card is an older job.
+A card with no date does not stop the list.
 posting_language = "es".
 """
 
@@ -138,6 +141,7 @@ class JobfluentSource(BaseSource):
         if cached is not None:
             return cached
 
+        since = self.fetch_since().isoformat()
         delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
@@ -165,9 +169,16 @@ class JobfluentSource(BaseSource):
                         print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
                               f"{place} skipped")
                         break
-                new = [r for r in _parse_page(resp.text) if r["external_id"] not in in_list]
-                if not new:
+                cards = [r for r in _parse_page(resp.text) if r["external_id"] not in in_list]
+                if not cards:
                     break
+                new, older = [], False
+                for r in cards:
+                    posted = relative_date(r["date_raw"])
+                    if posted and posted < since:
+                        older = True    # newest first: every card after this one is older too
+                        break
+                    new.append(r)
                 in_list.update(r["external_id"] for r in new)
                 for r in new:
                     if r["external_id"] in by_id:
@@ -177,13 +188,14 @@ class JobfluentSource(BaseSource):
                         by_id[r["external_id"]] = r
                         records.append(r)
                 enough = self.enough_jobs(records)
-                if enough:
+                if enough or older:
                     break
             else:
-                print(f"  WARN [jobfluent] {place}: stopped at the page ceiling "
-                      f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
+                self.mark_page_limit_reached()
 
         self._save_cache(records)
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()
         return records
 
     def _needs_page_for_date(self, url: str) -> bool:

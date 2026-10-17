@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from pathlib import Path
 
 import requests
@@ -136,3 +137,61 @@ def test_a_saved_date_is_kept_when_the_page_is_not_loaded(tmp_path, monkeypatch)
 
 def test_the_cards_count_is_the_date_when_there_is_no_other(tmp_path, monkeypatch):
     assert dated(tmp_path, monkeypatch) == relative_date("added 8 days ago")
+
+
+def dated_site(monkeypatch, ages_per_page):
+    """Fake Jobfluent with a Barcelona list of pages of cards "added N days ago" (None: a card without a date),
+    newest first. Returns the requested pages."""
+    pages = []
+
+    def fake_get(url, params=None, headers=None, timeout=None):
+        n = params["page"]
+        pages.append(n)
+        ages = ages_per_page[n - 1] if n <= len(ages_per_page) else []
+        cards = "".join(
+            f'<div><h3 class="offer-title"><a href="/jobs/job-{n}-{i}-barcelona">Job at Co</a></h3>'
+            + (f'<span class="published-date">added {age} days ago</span>' if age is not None else "") + "</div>"
+            for i, age in enumerate(ages))
+        return Resp(f"<h1>Startup jobs in Barcelona</h1>{cards}")
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    return pages
+
+
+def fetch_since(tmp_path, since):
+    src = make(tmp_path)
+    src.since_date = since
+    return src, src.fetch({"locations": ["Barcelona"]})
+
+
+def test_paging_stops_at_the_first_job_older_than_the_last_run(tmp_path, monkeypatch):
+    # the card count is one day later than the real date: "added 9 days ago" is a job of 10 days ago or more
+    pages = dated_site(monkeypatch, [[1, 3], [5, 9, 6], [20, 25]])
+    src, recs = fetch_since(tmp_path, date.today() - timedelta(days=7))
+    assert pages == [1, 2]
+    assert ids(recs) == {"job-1-0-barcelona", "job-1-1-barcelona", "job-2-0-barcelona"}
+    assert src.fetch_completed
+
+
+def test_a_card_without_a_date_does_not_stop_the_paging(tmp_path, monkeypatch):
+    pages = dated_site(monkeypatch, [[1, None], [None, 30]])
+    _, recs = fetch_since(tmp_path, date.today() - timedelta(days=7))
+    assert pages == [1, 2]
+    assert len(recs) == 3
+
+
+def test_the_first_run_goes_thirty_days_back(tmp_path, monkeypatch, capsys):
+    pages = dated_site(monkeypatch, [[2, 29], [31, 40], [50]])
+    src, recs = fetch_since(tmp_path, None)
+    assert pages == [1, 2]
+    assert len(recs) == 2
+    assert f"first run: {src.first_run_days} days back" in capsys.readouterr().out
+
+
+def test_the_fetch_is_not_complete_when_the_page_limit_is_reached(tmp_path, monkeypatch):
+    pages = dated_site(monkeypatch, [[1], [2], [3], [4]])
+    src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2},
+                                         "waits": {"pause_between_requests_seconds": 0}}))
+    src.since_date = date.today() - timedelta(days=7)
+    src.fetch({"locations": ["Barcelona"]})
+    assert pages == [1, 2] and src.page_limit_reached and not src.fetch_completed
