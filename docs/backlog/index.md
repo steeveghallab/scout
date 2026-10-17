@@ -309,15 +309,16 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
 | S2.15 | P463 | dailyremote: Not checked whether its jobs' language is detected |  | S2 |
-|  | P032 | dailyremote (5 fixes): Does not use the profile's keywords |  |  |
+|  | P032 | dailyremote (5 fixes): Does not use the profile's keywords | Done |  |
 | S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches |  |  |
+|  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
 |  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.9 | P384 | dailyremote: Its searches run under the 900 s source limit |  | S18 |
 |  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
+|  | P480 | dailyremote: Does not read the job card's summary | Done |  |
 | S12.5 | P476 | dailyremote: A config read has a fallback written in the code |  | S12.0 |
 | S2.16 | P464 | wellfound: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.21 | wellfound: no countries, market, languages or limits | Open | F7.1 |

@@ -1,14 +1,19 @@
-"""Daily Remote — Remote jobs board, product management category.
+"""Daily Remote — Remote jobs board.
 
-Server-rendered HTML. Job cards are <article class="lst-card">; pagination via ?page=N.
-Company names are often hidden ("Company hidden"). All jobs are remote.
+One search per profile keyword, sent as the site's search box sends it (`listing.js` on
+dailyremote.com, checked 2026-10-17): the list of all remote jobs, `?search=<keyword>&page=<n>`.
+Asked for a page past the last one, the site redirects to page 1.
+Server-rendered HTML. Job cards are <article class="lst-card">.
+Company names are often hidden ("Company hidden"). All jobs are remote: the site's own hybrid filter
+(`work_arrangement=hybrid`) lists 0 jobs in all (checked 2026-10-17).
 
 The detail page has no usable description: that block is paywalled and shows placeholder Latin
 text (checked 2026-09-25), and there is no JobPosting JSON. What it does show is the skill tags
 (`div.dj-tags a.dj-tag`), the company size and industry (`.dj-company-card__tag`) and sometimes
 the real company name (`.dj-company-card__name`). Those go into `tags` / `company_name`, and the
 parsed values are kept in `raw_data["detail"]` so later runs reuse them instead of loading the
-page again. `description` stays empty.
+page again. `description` is the few-sentence summary the job card shows (`p.lst-card__summary`),
+when it has one.
 """
 
 import time
@@ -25,7 +30,7 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://dailyremote.com"
-_JOBS_URL = "https://dailyremote.com/remote-product-jobs"
+_SEARCH_URL = "https://dailyremote.com/remote-jobs"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -46,78 +51,101 @@ class DailyremoteSource(BaseSource):
         if cached is not None:
             return cached
 
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
+            return []
+
         scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
-        records = []
+        records, seen = [], set()
+        enough = asked = False
 
-        for page in range(1, self.max_pages + 1):
-            url = _JOBS_URL if page == 1 else f"{_JOBS_URL}?page={page}"
-            try:
-                resp = requests.get(
-                    url, headers=_HEADERS, timeout=self.timeout_scraper
-                )
-            except requests.exceptions.Timeout:
-                import logging
-                logging.warning("dailyremote: timeout on page %d", page)
+        for keyword in keywords:
+            for page in range(1, self.max_pages + 1):
+                if asked:
+                    time.sleep(scraper_delay)
+                asked = True
+                try:
+                    resp = requests.get(
+                        _SEARCH_URL, params={"search": keyword, "page": page}, headers=_HEADERS,
+                        timeout=self.timeout_scraper, allow_redirects=False,
+                    )
+                except requests.exceptions.Timeout:
+                    import logging
+                    logging.warning("dailyremote: timeout on '%s' page %d", keyword, page)
+                    break
+
+                if resp.status_code in (403, 404):
+                    break
+                if 300 <= resp.status_code < 400:   # past the last page: the site sends back to page 1
+                    break
+                resp.raise_for_status()
+
+                soup = BeautifulSoup(resp.text, "lxml")
+                cards = soup.find_all("article", class_="lst-card")
+                if not cards:
+                    break
+
+                for card in cards:
+                    title_h2 = card.find("h2", class_="lst-card__title")
+                    if not title_h2:
+                        continue
+                    title_a = title_h2.find("a", href=True)
+                    if not title_a:
+                        continue
+                    title = title_a.get_text(strip=True)
+                    href = title_a.get("href", "")
+                    url_full = _BASE_URL + href if href.startswith("/") else href
+
+                    external_id = card.get("data-id", href.split("-")[-1])
+
+                    # Byline: company (first non-dot span) and when it was posted ("40 mins ago")
+                    company_name = ""
+                    date_text = ""
+                    byline = card.find("div", class_="lst-card__byline")
+                    if byline:
+                        spans = [
+                            s for s in byline.find_all("span")
+                            if "lst-card__dot" not in s.get("class", [])
+                        ]
+                        if spans:
+                            first = spans[0].get_text(strip=True)
+                            company_name = "" if "hidden" in first.lower() else first
+                        date_text = next((s.get_text(strip=True) for s in spans
+                                          if relative_date(s.get_text(strip=True))), "")
+
+                    # Location: lst-pill spans in lst-card__meta
+                    meta_div = card.find("div", class_="lst-card__meta")
+                    location = ""
+                    if meta_div:
+                        pills = meta_div.find_all("span", class_="lst-pill")
+                        parts = [p.get_text(strip=True) for p in pills if p.get_text(strip=True)]
+                        location = ", ".join(parts) if parts else "Remote"
+
+                    summary_p = card.find("p", class_="lst-card__summary")
+                    summary = " ".join(summary_p.get_text(" ", strip=True).split()) if summary_p else ""
+
+                    if str(external_id) in seen:   # already found by an earlier keyword
+                        continue
+                    seen.add(str(external_id))
+                    records.append({
+                        "external_id": str(external_id),
+                        "title": title,
+                        "company_name": company_name,
+                        "url": url_full,
+                        "location": location or "Remote",
+                        "date_text": date_text,
+                        "summary": summary,
+                    })
+
+                enough = self.enough_jobs(records)
+                if enough:
+                    break
+            else:   # the page limit came before the site's last page: the search may have more
+                if not self.page_limit_reached:
+                    self.mark_page_limit_reached()
+            if enough:
                 break
-
-            if resp.status_code in (403, 404):
-                break
-            resp.raise_for_status()
-
-            soup = BeautifulSoup(resp.text, "lxml")
-            cards = soup.find_all("article", class_="lst-card")
-            if not cards:
-                break
-
-            for card in cards:
-                title_h2 = card.find("h2", class_="lst-card__title")
-                if not title_h2:
-                    continue
-                title_a = title_h2.find("a", href=True)
-                if not title_a:
-                    continue
-                title = title_a.get_text(strip=True)
-                href = title_a.get("href", "")
-                url_full = _BASE_URL + href if href.startswith("/") else href
-
-                external_id = card.get("data-id", href.split("-")[-1])
-
-                # Byline: company (first non-dot span) and when it was posted ("40 mins ago")
-                company_name = ""
-                date_text = ""
-                byline = card.find("div", class_="lst-card__byline")
-                if byline:
-                    spans = [
-                        s for s in byline.find_all("span")
-                        if "lst-card__dot" not in s.get("class", [])
-                    ]
-                    if spans:
-                        first = spans[0].get_text(strip=True)
-                        company_name = "" if "hidden" in first.lower() else first
-                    date_text = next((s.get_text(strip=True) for s in spans
-                                      if relative_date(s.get_text(strip=True))), "")
-
-                # Location: lst-pill spans in lst-card__meta
-                meta_div = card.find("div", class_="lst-card__meta")
-                location = ""
-                if meta_div:
-                    pills = meta_div.find_all("span", class_="lst-pill")
-                    parts = [p.get_text(strip=True) for p in pills if p.get_text(strip=True)]
-                    location = ", ".join(parts) if parts else "Remote"
-
-                records.append({
-                    "external_id": str(external_id),
-                    "title": title,
-                    "company_name": company_name,
-                    "url": url_full,
-                    "location": location or "Remote",
-                    "date_text": date_text,
-                })
-
-            if self.enough_jobs(records):
-                break
-            if page < self.max_pages:
-                time.sleep(scraper_delay)
 
         self._save_cache(records)
         return records
@@ -199,7 +227,7 @@ class DailyremoteSource(BaseSource):
             "date_posted": relative_date(raw.get("date_text")),   # "40 mins ago", "3 days ago"
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "description": None,  # paywalled on the site, see the module docstring
+            "description": raw.get("summary") or None,  # the card's summary: the ad is paywalled, see the module docstring
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
