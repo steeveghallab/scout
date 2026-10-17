@@ -35,7 +35,7 @@ class ManfredSource(BaseSource):
 
         try:
             req = urllib.request.Request(_API_URL, headers=_HEADERS)
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=self.timeout_api) as r:
                 records = json.loads(r.read())
         except (OSError, ValueError) as e:   # HTTP, network, timeout; an answer that is not JSON
             raise RuntimeError(f"list of offers not read ({_API_URL}): {e}") from e

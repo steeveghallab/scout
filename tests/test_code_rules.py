@@ -180,7 +180,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/lennys_jobs.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
     "src/discovery/sources/passive/lever.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/linkedin.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "_PAGE_SIZE = 10": "P333"},
-    "src/discovery/sources/passive/manfred.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=15": "S9"},
+    "src/discovery/sources/passive/manfred.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/nodesk.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "src/discovery/sources/passive/pagepersonnel_fr.py": {
         "MIN_EXPECTED_RESULTS = 10": "S15",

@@ -3,7 +3,8 @@ the one Manfred gives for its ad, Spanish for an ad in both (its page shows the 
 an English ad on the job page is dropped for a Spanish-only profile.
 P171: a list not read (HTTP error, network error, an answer that is not a list) ends manfred in error
 with its cause, and nothing is cached.
-P297: a list read marks the fetch complete; an error leaves it not complete. Fake site, no network."""
+P297: a list read marks the fetch complete; an error leaves it not complete.
+P173: the list is asked for with the API wait of config/settings.yaml. Fake site, no network."""
 import json
 import urllib.error
 
@@ -65,6 +66,18 @@ def test_a_read_list_marks_the_fetch_complete(monkeypatch, tmp_path):
     source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path)}))
     assert [r["position"] for r in source.fetch({})] == ["PM"]
     assert source.fetch_completed is True
+
+
+def test_the_list_is_asked_for_with_the_api_wait_of_the_settings(monkeypatch, tmp_path):
+    timeouts = []
+
+    def urlopen(req, timeout):
+        timeouts.append(timeout)
+        return _Urlopen([offer(1, "PM", ["ES"])])
+
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
+    manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path), "waits": {"api_seconds": 7}})).fetch({})
+    assert timeouts == [7]
 
 
 def offer(offer_id, title, languages):
