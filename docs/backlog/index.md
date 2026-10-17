@@ -211,6 +211,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
+|  | P481 | jobfluent: The saved date is one day later than the site's |  |  |
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date |  | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
