@@ -105,3 +105,29 @@ def test_search_error_is_reported_and_the_next_search_runs(tmp_path, monkeypatch
     rj.print_searches_not_fetched([("fake", s) for s in outcome["searches_not_fetched"]])
     out = capsys.readouterr().out
     assert "Searches not fetched" in out and "'Product Ops' in Barcelona" in out and "site answered 500" in out
+
+
+class _FiveJobs(_Searches):
+    """One search finding 5 jobs, each with its job page to open for its description."""
+    SEARCHES = (("'Product Ops' in Barcelona", [f"Ops {i}" for i in range(5)]),)
+    opened: list
+
+    def normalize(self, raw):
+        return {**super().normalize(raw), "description": self._fetch_description(f"https://site.com/{raw['title']}")}
+
+    def _fetch_description_uncached(self, url, selector=None):
+        self.opened.append(url)
+        return "The ad."
+
+
+def test_the_partial_file_stops_at_max_jobs_per_source(tmp_path):
+    """S26 (R6): with max_jobs_per_source, the jobs of an ended search are prepared for the partial file only up
+    to that many kept jobs: no job page opened past them."""
+    source = _FiveJobs(with_settings({"cache_dir": str(tmp_path), "limits": {"stop_search_after_seconds": 300}}))
+    source.opened = []
+    source.partial_path = tmp_path / "fake.partial.json"
+    jobs = source.run({"_name": "SG_test", "max_jobs_per_source": 2})
+    assert [j["title"] for j in jobs] == ["Ops 0", "Ops 1"]
+    assert source.opened == ["https://site.com/Ops 0", "https://site.com/Ops 1"]
+    partial = json.loads(source.partial_path.read_text(encoding="utf-8"))
+    assert [j["title"] for j in partial["jobs"]] == ["Ops 0", "Ops 1"]

@@ -862,7 +862,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S24 | shared (no plugin), `base.py`: A setting that is not a number is accepted, and the source crashes with an unclear error |  |  |
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart |  |  |
-|  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept |  |  |
+|  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)

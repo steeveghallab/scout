@@ -162,8 +162,9 @@ class BaseSource(ABC):
         printed with `what` ("'Jira' in Barcelona"), listed in searches_not_fetched and returns None; the
         next search runs, and the fetch is neither complete nor cached.
         `jobs_of(result)`: the raw records of `search()`'s result. With it, the jobs of each search that
-        ends go through run()'s steps and are written to partial_path, with the searches not fetched and
-        the search running, so a source killed or crashed keeps them."""
+        ends go through run()'s steps (up to the profile's `max_jobs_per_source` kept) and are written to
+        partial_path, with the searches not fetched and the search running, so a source killed or crashed
+        keeps them."""
         limit = self.config["limits"]["stop_search_after_seconds"]
         self._write_partial(running=what)
         self._search_deadline = time.monotonic() + limit
@@ -183,7 +184,10 @@ class BaseSource(ABC):
         finally:
             self._search_deadline = None
         if jobs_of is not None and self.partial_path is not None:
+            cap = (self._profile or {}).get("max_jobs_per_source")
             for raw in jobs_of(found) or []:
+                if cap and len(self._partial_jobs) >= cap:   # run() saves no more: no job page opened past them
+                    break
                 job = self._prepare(raw, self._profile)
                 if job is not None:
                     self._partial_jobs.append(job)
