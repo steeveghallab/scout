@@ -7,7 +7,7 @@ import requests
 
 from discovery.sources.passive import (ageelink, arbeitnow, ashby, dailyremote, dynamite_jobs, findwork,
                                        france_travail, glassdoor, greenhouse, hellowork, himalayas, job_room_swiss,
-                                       jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever, manfred,
+                                       jobfluent, jobicy, jobs_ch, jobup_ch, landing_jobs, lever,
                                        pagepersonnel_fr, paradigma_digital, personio, recruitee, reed, remote_es_list,
                                        remotive, smartrecruiters, talent_com_fr, teamtailor, tecnoempleo, themuse,
                                        usajobs, wellfound, weworkremotely, workable)
@@ -158,24 +158,6 @@ def _landing_jobs_page(n):
     return _Response([{"id": f"{n}.{i}", "title": f"{'keep' if i < 3 else 'drop'} {n}.{i}"} for i in range(100)])
 
 
-class _Urlopen:
-    def __init__(self, data):
-        self._data = data
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        pass
-
-    def read(self):
-        return json.dumps(self._data).encode()
-
-
-def _manfred_page(n):
-    return _Urlopen([{"id": f"{n}.{i}", "position": f"keep {n}.{i}"} for i in range(3)])
-
-
 def _pagepersonnel_fr_page(n):
     tiles = "".join(f'<div class="job-tile"><div class="view-job"><a class="view-job" href="/job-detail/x/ref/jn-{n}-{i}">'
                     f'</a></div><div class="job-title"><a>keep {n}.{i}</a></div></div>' for i in range(3))
@@ -293,8 +275,6 @@ SOURCES = {
     # jobs_ch is jobup_ch's class: jobup_ch's requests are faked
     "jobs_ch": (jobup_ch, jobs_ch.JobsChSource, None, None, _jobup_ch_page),
     "landing_jobs": (landing_jobs, landing_jobs.LandingJobsSource, None, None, _landing_jobs_page),
-    # 3 languages stand for its 3 pages
-    "manfred": (manfred, manfred.ManfredSource, "_LANGS", ["ES", "EN", "PT"], _manfred_page),
     # a browser source: 1 profession of 3 pages
     "pagepersonnel_fr": (pagepersonnel_fr, pagepersonnel_fr.PagepersonnelFrSource, "_PROFESSIONS", ["chef-de-produit"],
                          _pagepersonnel_fr_page),
@@ -344,8 +324,6 @@ def run(name, profile, monkeypatch, tmp_path):
 
     if hasattr(module, "fetch_rendered"):
         monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: fake_request(url))
-    elif name == "manfred":
-        monkeypatch.setattr(module.urllib.request, "urlopen", lambda req, **kwargs: fake_request(req.full_url))
     elif name == "pagepersonnel_fr":
         import playwright.sync_api
         monkeypatch.setattr(playwright.sync_api, "sync_playwright", lambda: _Browser(fake_request))

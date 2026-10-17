@@ -3,6 +3,8 @@
 API: https://www.getmanfred.com/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC
 Returns a list of active offers. Spanish tech marketplace.
 remote = remotePercentage == 100. Job URL: /es/job-offers/{id}/{slug}
+`lang` is required (400 without it) and translates only Manfred's own labels ("Híbrido" / "Hybrid"):
+every `lang` returns the same offers. The ad's own language is `offerLanguages`.
 """
 
 import json
@@ -19,12 +21,11 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.getmanfred.com"
-_API_URL = f"{_BASE_URL}/api/v2/public/offers"
+_API_URL = f"{_BASE_URL}/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC"
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0",
     "Accept": "application/json",
 }
-_LANGS = ["ES", "EN"]
 
 
 class ManfredSource(BaseSource):
@@ -35,34 +36,19 @@ class ManfredSource(BaseSource):
             return cached
 
         records = []
-        for lang in _LANGS:
-            url = f"{_API_URL}?lang={lang}&onlyActive=true&currency=%E2%82%AC"
-            try:
-                req = urllib.request.Request(url, headers=_HEADERS)
-                with urllib.request.urlopen(req, timeout=15) as r:
-                    data = json.loads(r.read())
-                if not isinstance(data, list):
-                    continue
-                for offer in data:
-                    offer["_lang"] = lang
-                    records.append(offer)
-                if self.enough_jobs(records):
-                    break
-            except urllib.error.HTTPError as e:
-                print(f"  WARN [{SOURCE_NAME}] lang={lang}: HTTP {e.code}")
-            except Exception as e:
-                print(f"  WARN [{SOURCE_NAME}] lang={lang}: {e}")
+        try:
+            req = urllib.request.Request(_API_URL, headers=_HEADERS)
+            with urllib.request.urlopen(req, timeout=15) as r:
+                data = json.loads(r.read())
+            if isinstance(data, list):
+                records = data
+        except urllib.error.HTTPError as e:
+            print(f"  WARN [{SOURCE_NAME}] HTTP {e.code}")
+        except Exception as e:
+            print(f"  WARN [{SOURCE_NAME}] {e}")
 
-        # deduplicate by id (ES and EN might overlap)
-        seen_ids: set = set()
-        deduped = []
-        for r in records:
-            if r.get("id") not in seen_ids:
-                seen_ids.add(r.get("id"))
-                deduped.append(r)
-
-        self._save_cache(deduped)
-        return deduped
+        self._save_cache(records)
+        return records
 
     def normalize(self, raw: dict) -> dict:
         offer_id = raw.get("id")
@@ -102,6 +88,10 @@ class ManfredSource(BaseSource):
         # Date
         updated = (raw.get("updatedAt") or "")[:10] or None
 
+        # Language of the ad: Spanish for an ad in both, the version its /es/ page shows
+        ad_langs = [str(lang).lower() for lang in raw.get("offerLanguages") or []]
+        posting_language = "es" if "es" in ad_langs else (ad_langs[0] if ad_langs else None)
+
         extra_tags = []
         if raw.get("bonus"):
             extra_tags.append("bonus")
@@ -120,7 +110,7 @@ class ManfredSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": currency if (salary_min or salary_max) else None,
-            "posting_language": (raw.get("_lang") or "es").lower(),
+            "posting_language": posting_language,
             "date_posted": updated,
             "date_found": date.today().isoformat(),
             "tags": (["freelance"] if is_freelance else []) + list(raw.get("highlights") or []) + extra_tags,
