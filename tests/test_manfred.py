@@ -4,7 +4,8 @@ an English ad on the job page is dropped for a Spanish-only profile.
 P171: a list not read (HTTP error, network error, an answer that is not a list) ends manfred in error
 with its cause, and nothing is cached.
 P297: a list read marks the fetch complete; an error leaves it not complete.
-P173: the list is asked for with the API wait of config/settings.yaml. Fake site, no network."""
+P173: the list is asked for with the API wait of config/settings.yaml.
+P172: the list and the job pages are spaced as the source's wait says. Fake site, no network."""
 import json
 import urllib.error
 
@@ -151,3 +152,27 @@ def test_a_list_over_its_time_limit_is_not_asked_for_and_ends_manfred_in_error(m
     assert "search list of offers stopped after 300s" in capsys.readouterr().out
     assert not list(tmp_path.glob("manfred*.json"))
     assert source.fetch_completed is False
+
+
+def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
+    """The list, then each job page, on the same host: each request waits the source's wait_seconds."""
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    asked = []
+
+    def urlopen(req, **kwargs):
+        asked.append(now[0])
+        return _Urlopen([offer(1, "Product Manager", ["ES"]), offer(2, "Product Owner", ["ES"])])
+
+    def get(url, **kwargs):
+        asked.append(now[0])
+        return _Page(None)
+
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(manfred.ManfredSource, "_matches_profile", lambda self, job, profile: True)
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path),
+                                                  "sources": {"manfred": {"wait_seconds": 3}}}))
+    source.run({"_name": "SG_test", "languages": ["es"]})
+    assert asked == [1000, 1003, 1006]

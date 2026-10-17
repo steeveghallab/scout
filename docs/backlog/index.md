@@ -184,7 +184,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S4.E7 | P297 | manfred: Never marks its fetch complete | Done | S5 |
 | S18.33 | P408 | manfred: Its searches run under the 900 s source limit | Done | S18 |
 |  | P173 | manfred: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
-|  | P172 | manfred: Does not respect the site's rate limit |  | S8 |
+|  | P172 | manfred: Does not respect the site's rate limit | Done | S8 |
 | S2.2 | P450 | kairosds: Not checked whether its jobs' language is detected |  | S2 |
 | S4.E12 | P294 | kairosds: Never marks its fetch complete | Done | S5 |
 |  | P144 | kairosds: Does not decide by the profile's work mode and country | Done | S1/S3 |
