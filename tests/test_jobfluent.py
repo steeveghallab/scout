@@ -34,7 +34,6 @@ def site(monkeypatch):
         return Resp(f"<h1>Startup jobs in {place}</h1>{cards}")
 
     monkeypatch.setattr(requests, "get", fake_get)
-    monkeypatch.setattr(jf.time, "sleep", lambda s: None)
     return calls
 
 
@@ -195,3 +194,39 @@ def test_the_fetch_is_not_complete_when_the_page_limit_is_reached(tmp_path, monk
     src.since_date = date.today() - timedelta(days=7)
     src.fetch({"locations": ["Barcelona"]})
     assert pages == [1, 2] and src.page_limit_reached and not src.fetch_completed
+
+
+def test_a_failed_list_is_printed_listed_and_not_cached(tmp_path, monkeypatch, capsys):
+    calls = site(monkeypatch)
+    fake_get = requests.get
+
+    def get(url, params=None, **kw):   # the Barcelona list answers 429 on its page 2
+        if url.endswith("/jobs-barcelona") and params["page"] == 2:
+            raise requests.HTTPError("429 Client Error: Too Many Requests")
+        return fake_get(url, params=params, **kw)
+
+    monkeypatch.setattr(requests, "get", get)
+    src = make(tmp_path)
+    recs = src.fetch({"locations": ["Barcelona", "Remote"]})
+    assert ids(recs) == {"remote-1", "remote-2"}
+    assert [s["search"] for s in src.searches_not_fetched] == ["the Barcelona list"]
+    assert "429" in src.searches_not_fetched[0]["reason"]
+    assert "the Barcelona list" in capsys.readouterr().out
+    assert not list(tmp_path.glob("jobfluent*.json"))
+
+
+def test_a_job_of_a_failed_list_is_kept_from_the_next_list(tmp_path, monkeypatch):
+    site(monkeypatch)
+    fake_get = requests.get
+
+    def get(url, params=None, **kw):   # Barcelona fails on page 2; the Remote list also shows barcelona-1
+        if url.endswith("/jobs-barcelona") and params["page"] == 2:
+            raise requests.HTTPError("429")
+        resp = fake_get(url, params=params, **kw)
+        if url.endswith("/jobs-remote") and params["page"] == 1:
+            resp.text += '<div><h3 class="offer-title"><a href="/jobs/barcelona-1">Job 1 at Co</a></h3></div>'
+        return resp
+
+    monkeypatch.setattr(requests, "get", get)
+    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Remote"]]

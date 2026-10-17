@@ -212,7 +212,9 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P481 | jobfluent: The saved date is one day later than the site's | Done |  |
-|  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P483 | jobfluent: A Spanish city with no Jobfluent list is skipped with a printed line only; the run ends OK |  | P119 |
+|  | P482 | shared (no plugin), `base.py`: A search that fails after reading some pages drops the jobs of those pages |  | P119 |
+|  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date | Done | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit |  | S18 |

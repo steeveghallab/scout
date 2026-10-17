@@ -1,7 +1,8 @@
-"""Jobfluent — Spanish startup job board. Its only lists (home page, Site Directory) are Barcelona,
-Madrid, Valencia (`/jobs-<city>`) and Remote (`/jobs-remote`). It has no list per town: a place it
-does not know shows the Barcelona list, and the page heading ("Startup jobs in <place>") names the
-list shown. A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
+"""Jobfluent — Spanish startup job board, Spain only. It has only 3 cities, Barcelona, Madrid and
+Valencia (`/jobs-<city>`), and Remote (`/jobs-remote`): the lists of its home page and Site Directory.
+It has no list per town: any other place, in Spain or not, shows the Barcelona list, and the page
+heading ("Startup jobs in <place>") names the list shown; such a place is skipped with a printed line.
+A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
 (`/jobs/product-owner-ux-madrid-2694a2`). A job of a city list that can be done remotely is also in
 the Remote list.
 
@@ -18,7 +19,6 @@ posting_language = "es".
 """
 
 import re
-import time
 import requests
 from datetime import date
 
@@ -142,61 +142,59 @@ class JobfluentSource(BaseSource):
             return cached
 
         since = self.fetch_since().isoformat()
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
-        requested = False
-        enough = False
+        # One list is one search (run_search): a failed request is printed and the list is listed as not
+        # fetched, its jobs dropped; the next list still runs, and nothing is cached.
         for place in _list_places(profile):
-            if enough:
+            found = self.run_search(f"the {place} list", lambda: self._read_list(place, by_id, since),
+                                    jobs_of=lambda f: [r for r in f if r["external_id"] not in by_id])
+            for r in found or []:
+                if r["external_id"] in by_id:
+                    by_id[r["external_id"]]["lists"].append(place)
+                else:
+                    by_id[r["external_id"]] = r
+                    records.append(r)
+            if self.enough_jobs(records):
                 break
-            in_list: set[str] = set()
-            for page in range(1, self.max_pages + 1):
-                if requested:
-                    time.sleep(delay)
-                requested = True
-                try:
-                    resp = requests.get(_list_url(place), params={"page": page}, headers=_HEADERS,
-                                        timeout=self.timeout_scraper)
-                    resp.raise_for_status()
-                except requests.RequestException as exc:
-                    print(f"  WARN [jobfluent] {place} page {page}: {exc} — keeping the {len(records)} jobs "
-                          f"of the earlier pages, not cached")
-                    return records
-                if page == 1:
-                    shown = _shown_place(resp.text)
-                    if shown and _fold(shown) != _fold(place):
-                        print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
-                              f"{place} skipped")
-                        break
-                cards = [r for r in _parse_page(resp.text) if r["external_id"] not in in_list]
-                if not cards:
-                    break
-                new, older = [], False
-                for r in cards:
-                    posted = relative_date(r["date_raw"])
-                    if posted and posted < since:
-                        older = True    # newest first: every card after this one is older too
-                        break
-                    new.append(r)
-                in_list.update(r["external_id"] for r in new)
-                for r in new:
-                    if r["external_id"] in by_id:
-                        by_id[r["external_id"]]["lists"].append(place)
-                    else:
-                        r["lists"] = [place]
-                        by_id[r["external_id"]] = r
-                        records.append(r)
-                enough = self.enough_jobs(records)
-                if enough or older:
-                    break
-            else:
-                self.mark_page_limit_reached()
-
-        self._save_cache(records)
+        self._save_cache(records)   # not saved when a list was not fetched
         if not self.page_limit_reached:
-            self.mark_fetch_complete()
+            self.mark_fetch_complete()   # not when a list was not fetched (search_not_fetched)
         return records
+
+    def _read_list(self, place: str, by_id: dict[str, dict], since: str) -> list[dict]:
+        """The jobs of one list, read page by page, each with `lists` = [place]. Stops at an empty page, at
+        the first card older than `since`, or once enough jobs are found with those of `by_id`. A failed
+        request raises."""
+        found: dict[str, dict] = {}
+        for page in range(1, self.max_pages + 1):
+            url = _list_url(place)
+            self.wait_for_site(url)
+            resp = requests.get(url, params={"page": page}, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            if page == 1:
+                shown = _shown_place(resp.text)
+                if shown and _fold(shown) != _fold(place):
+                    print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
+                          f"{place} skipped")
+                    break
+            cards = [r for r in _parse_page(resp.text) if r["external_id"] not in found]
+            if not cards:
+                break
+            new, older = {}, False
+            for r in cards:
+                posted = relative_date(r["date_raw"])
+                if posted and posted < since:
+                    older = True    # newest first: every card after this one is older too
+                    break
+                r["lists"] = [place]
+                new[r["external_id"]] = r
+            found.update(new)
+            if older or self.enough_jobs([*by_id.values(), *(r for i, r in found.items() if i not in by_id)]):
+                break
+        else:
+            self.mark_page_limit_reached()
+        return list(found.values())
 
     def _needs_page_for_date(self, url: str) -> bool:
         """Load the job page for its date only when no date was saved for this job yet."""
