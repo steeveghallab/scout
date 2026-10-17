@@ -1,7 +1,10 @@
 """wellfound — Playwright scraper for Wellfound (formerly AngelList Talent).
 
-Role search `/role/r/product-manager?remote=true&page=N` (~40 jobs per page, no login), rendered
-with `domcontentloaded` + wait for `a[href^="/jobs/"]`. Every job is read from the page's
+Searching by keyword needs an account (the search box sends to `/jobs/signup`). With no login the site
+lists jobs by its own roles: one role page per profile keyword, `/role/r/<keyword as slug>?remote=true&page=N`
+(~40 jobs per page), rendered with `domcontentloaded` + wait for `a[href^="/jobs/"]`. A role the site does
+not have lands on the list of all remote jobs (`__NEXT_DATA__` `query` has no `role`; checked 2026-10-17
+with product-ops, agile-coach): that keyword is reported, its page not kept. Every job is read from the page's
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
 `JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames`,
 `acceptedRemoteLocationNames` (countries a remote hire may live in), `compensation`, full
@@ -11,6 +14,7 @@ requests, so none are loaded.
 """
 
 import json
+import re
 from datetime import date, datetime, timezone
 
 from bs4 import BeautifulSoup
@@ -24,16 +28,25 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://wellfound.com"
-_SEARCH_URL = "https://wellfound.com/role/r/product-manager?remote=true&page={page}"
+_SEARCH_URL = "https://wellfound.com/role/r/{role}?remote=true&page={page}"
 _WAIT_SEL = "a[href^='/jobs/']"
 
 
-def _jobs_from_page(html: str) -> list[dict] | None:
-    """Job records from the page's Apollo cache; None when the page has no `__NEXT_DATA__`."""
+def _role(keyword: str) -> str:
+    """The site's role slug for a keyword: "Scrum Master" -> "scrum-master"."""
+    return re.sub(r"[^a-z0-9]+", "-", keyword.lower()).strip("-")
+
+
+def _jobs_from_page(html: str, role: str) -> list[dict] | None:
+    """Job records from the page's Apollo cache; None when the page has no `__NEXT_DATA__`; [] when the page
+    is not the remote jobs of `role` (the site has no such role)."""
     script = BeautifulSoup(html, "lxml").find("script", id="__NEXT_DATA__")
     if not script or not script.string:
         return None
-    cache = (json.loads(script.string).get("props", {}).get("pageProps", {})
+    next_data = json.loads(script.string)
+    if (next_data.get("query") or {}).get("role") != role:
+        return []
+    cache = (next_data.get("props", {}).get("pageProps", {})
              .get("apolloState", {}).get("data", {}))
     company_of: dict[str, dict] = {}
     for key, entry in cache.items():
@@ -57,27 +70,41 @@ class WellfoundSource(BaseSource):
         if cached is not None:
             return cached
 
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
+            return []
+
         records = []
         seen_ids = set()
+        enough = False
 
         try:
-            for page_num in range(1, self.max_pages + 1):
-                html = fetch_rendered(_SEARCH_URL.format(page=page_num), wait_for=_WAIT_SEL,
-                                      timeout=25000, wait_until="domcontentloaded")
-                jobs = _jobs_from_page(html)
-                if jobs is None:
-                    print(f"  WARN [{SOURCE_NAME}] page {page_num}: no __NEXT_DATA__ on the page — stopped")
+            for keyword in keywords:
+                role = _role(keyword)
+                for page_num in range(1, self.max_pages + 1):
+                    html = fetch_rendered(_SEARCH_URL.format(role=role, page=page_num), wait_for=_WAIT_SEL,
+                                          timeout=25000, wait_until="domcontentloaded")
+                    jobs = _jobs_from_page(html, role)
+                    if jobs is None:
+                        print(f"  WARN [{SOURCE_NAME}] '{keyword}' page {page_num}: no __NEXT_DATA__ on the page — stopped")
+                        break
+                    if page_num == 1 and not jobs:
+                        print(f"  [{SOURCE_NAME}] no Wellfound role for '{keyword}' ({role}) — not searched")
+                        break
+                    new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
+                    if not new:
+                        break
+                    seen_ids.update(j["id"] for j in new)
+                    records.extend(new)
+                    enough = self.enough_jobs(records)
+                    if enough:
+                        break
+                else:
+                    print(f"  WARN [{SOURCE_NAME}] '{keyword}': stopped at the page ceiling "
+                          f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
+                if enough:
                     break
-                new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
-                if not new:
-                    break
-                seen_ids.update(j["id"] for j in new)
-                records.extend(new)
-                if self.enough_jobs(records):
-                    break
-            else:
-                print(f"  WARN [{SOURCE_NAME}]: stopped at the page ceiling "
-                      f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
 
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")

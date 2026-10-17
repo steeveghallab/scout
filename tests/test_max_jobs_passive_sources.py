@@ -75,7 +75,8 @@ def _workable_page(n):
 
 def _wellfound_page(n):
     data = {f"JobListingSearchResult:{n}{i}": {"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)}
-    return f'<script id="__NEXT_DATA__">{json.dumps({"props": {"pageProps": {"apolloState": {"data": data}}}})}</script>'
+    next_data = {"query": {"role": "product-ops"}, "props": {"pageProps": {"apolloState": {"data": data}}}}
+    return f'<script id="__NEXT_DATA__">{json.dumps(next_data)}</script>'
 
 
 def _ageelink_page(n):

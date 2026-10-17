@@ -72,7 +72,6 @@ JOB_TITLE_FIXES = {
     "talent_com_fr.py": "P319",
     "themuse.py": "P248",
     "usajobs.py": "P254",
-    "wellfound.py": "P261",
 }
 
 # R6: plugins that cap their results today, each with what they cap. Remove a plugin once fixed.

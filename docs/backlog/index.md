@@ -323,7 +323,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S2.16 | P464 | wellfound: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.21 | wellfound: no countries, market, languages or limits | Open | F7.1 |
 |  | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
-|  | P261 | wellfound (5 fixes): Does not use the profile's keywords |  |  |
+|  | P261 | wellfound (5 fixes): Does not use the profile's keywords | Done |  |
 | S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
@@ -863,6 +863,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S24 | shared (no plugin), `base.py`: A setting that is not a number is accepted, and the source crashes with an unclear error |  |  |
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
+|  | S27 | shared (no plugin), `base.py`: A salary in lakh, or followed by an equity share, is saved wrong |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
