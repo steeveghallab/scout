@@ -858,6 +858,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
 |  | P442 | working_nomads: The salary is read rounded from the search result |  |  |
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
+|  | S24 | shared (no plugin), `base.py`: A setting that is not a number is accepted, and the source crashes with an unclear error |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
