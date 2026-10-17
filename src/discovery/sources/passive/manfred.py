@@ -33,6 +33,17 @@ class ManfredSource(BaseSource):
         if cached is not None:
             return cached
 
+        records = self.run_search("list of offers", self._read_list)
+        if records is None:   # its one search not fetched: no job at all
+            raise RuntimeError(self.searches_not_fetched[-1]["reason"])
+
+        self._save_cache(records)
+        self.mark_fetch_complete()
+        return records
+
+    def _read_list(self) -> list:
+        """Manfred's one search: every active offer, in one answer."""
+        self.wait_for_site(_API_URL)
         try:
             req = urllib.request.Request(_API_URL, headers=_HEADERS)
             with urllib.request.urlopen(req, timeout=self.timeout_api) as r:
@@ -42,9 +53,6 @@ class ManfredSource(BaseSource):
         if not isinstance(records, list):
             raise RuntimeError(f"list of offers not read ({_API_URL}): the answer is a "
                                f"{type(records).__name__}, not a list: {str(records)[:200]}")
-
-        self._save_cache(records)
-        self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:

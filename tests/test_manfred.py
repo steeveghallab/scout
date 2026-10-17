@@ -12,6 +12,7 @@ import pytest
 import requests
 
 from conftest import with_settings
+from discovery import base
 from discovery.sources.passive import manfred
 
 ENGLISH_AD = ("Oferta sólo disponible en Inglés. We are looking for a Product Manager to join our team. "
@@ -125,5 +126,28 @@ def test_an_error_ends_manfred_in_error_and_saves_nothing(urlopen, cause, monkey
     source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     with pytest.raises(RuntimeError, match=cause):
         source.run({"_name": "SG_test", "languages": ["es"]})
+    assert not list(tmp_path.glob("manfred*.json"))
+    assert source.fetch_completed is False
+
+
+def test_a_list_over_its_time_limit_is_not_asked_for_and_ends_manfred_in_error(monkeypatch, tmp_path, capsys):
+    """A search past limits.stop_search_after_seconds before its request sends no request, is printed and
+    listed as not fetched; manfred, with no other search, ends in error and caches nothing."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+
+    def urlopen(req, **kwargs):
+        asked.append(req.full_url)
+        return _Urlopen([offer(1, "PM", ["ES"])])
+
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path),
+                                                  "limits": {"stop_search_after_seconds": 300}}))
+    with pytest.raises(RuntimeError, match=r"stopped: time limit 300s"):
+        source.run({"_name": "SG_test", "languages": ["es"]})
+    assert asked == []
+    assert [s["search"] for s in source.searches_not_fetched] == ["list of offers"]
+    assert "search list of offers stopped after 300s" in capsys.readouterr().out
     assert not list(tmp_path.glob("manfred*.json"))
     assert source.fetch_completed is False
