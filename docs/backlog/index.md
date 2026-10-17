@@ -197,7 +197,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E13 | P300 | paradigma_digital: Never marks its fetch complete | Done | S5 |
 | S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit | Done | S18 |
-|  | P187 | paradigma_digital: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P187 | paradigma_digital: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5, S28 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
 | S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
 |  | P024 | careerjet: Does not use the profile's places |  | S3 |
@@ -864,6 +864,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 |  | S27 | shared (no plugin), `base.py`: A salary in lakh, or followed by an equity share, is saved wrong |  |  |
+|  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
