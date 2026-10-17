@@ -1,8 +1,8 @@
 """HelloWork — major French job board.
 
-Confirmed alive 2026-09-11 (previous plugin used a wrong URL and returned 0 job
-links). Correct URL: /fr-fr/emploi/metier_<slug>.html — server-rendered, no
-Playwright needed. Pagination via ?p=N, ~20 results per page.
+One search per profile keyword, sent as the site's search box sends it:
+/fr-fr/emploi/recherche.html?k=<keyword>&p=<n>, ~20 results per page; a page past
+the last one has no job (checked 2026-10-17). Server-rendered, no Playwright needed.
 
 Each job card's <a data-cy="offerTitle"> has a rich aria-label that packs
 title, location, company, contract type, salary, work time and remote status
@@ -28,7 +28,7 @@ SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
-_SEARCH_URL = "https://www.hellowork.com/fr-fr/emploi/metier_product-manager.html"
+_SEARCH_URL = "https://www.hellowork.com/fr-fr/emploi/recherche.html"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -52,69 +52,73 @@ class HelloWorkSource(BaseSource):
         if cached is not None:
             return cached
 
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
+            return []
+
         scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
-        records = []
-        seen_ids: set[str] = set()
+        records, seen = [], set()
+        enough = asked = False
 
-        complete = True
-
-        for page in range(1, self.max_pages + 1):
-            resp = None
+        def get_page(keyword: str, page: int):
+            """One list page; a timeout or a lost connection is retried once, then stops the search."""
             for attempt in (1, 2):
                 try:
-                    resp = requests.get(
-                        _SEARCH_URL,
-                        params={"p": page},
-                        headers=_HEADERS,
-                        timeout=self.timeout_scraper,
-                    )
-                    break
+                    return requests.get(_SEARCH_URL, params={"k": keyword, "p": page}, headers=_HEADERS,
+                                        timeout=self.timeout_scraper)
                 except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-                    if attempt == 1:
-                        print(f"  WARN [hellowork]: page {page} failed ({type(exc).__name__}) — "
-                              f"retrying once in {scraper_delay * 2}s")
-                        time.sleep(scraper_delay * 2)
-                    else:
-                        print(f"  WARN [hellowork]: page {page} failed again ({exc}) — keeping the "
-                              f"{len(records)} jobs from pages 1-{page - 1}, not cached")
-            if resp is None:
-                complete = False
+                    if attempt == 2:
+                        raise
+                    print(f"  WARN [hellowork]: '{keyword}' page {page} failed ({type(exc).__name__}) — "
+                          f"retrying once in {scraper_delay * 2}s")
+                    time.sleep(scraper_delay * 2)
+
+        def search(keyword: str) -> list[dict]:
+            """One search: its new jobs, every page until the site sends an empty one, up to the page limit.
+            An error answer (403, 404, 429, 5xx) stops it."""
+            nonlocal enough, asked
+            new = []
+            for page in range(1, self.max_pages + 1):
+                if asked:
+                    time.sleep(scraper_delay)
+                asked = True
+                resp = get_page(keyword, page)
+                resp.raise_for_status()
+
+                soup = BeautifulSoup(resp.text, "lxml")
+                anchors = [a for a in soup.find_all("a", href=True) if "/emplois/" in a["href"]]
+                if not anchors:   # past the last page: the site sends a page with no job
+                    return new
+
+                for a in anchors:
+                    m = _ID_RE.search(a["href"])
+                    if not m or m.group(1) in seen:   # already found on this search or by an earlier keyword
+                        continue
+                    seen.add(m.group(1))
+                    new.append({
+                        "external_id": m.group(1),
+                        "url": "https://www.hellowork.com" + a["href"],
+                        "aria_label": a.get("aria-label", ""),
+                        "title_attr": a.get("title", ""),
+                    })
+
+                enough = self.enough_jobs(records + new)
+                if enough:
+                    return new
+            if not self.page_limit_reached:   # the page limit came before the site's last page
+                self.mark_page_limit_reached()
+            return new
+
+        for keyword in keywords:
+            found = self.run_search(f"'{keyword}'", lambda: search(keyword), jobs_of=lambda f: f)
+            if found is None:   # stopped by an error: printed, listed as not fetched, its jobs dropped
+                continue
+            records += found
+            if enough:
                 break
 
-            if resp.status_code in (403, 404):
-                break
-            resp.raise_for_status()
-
-            soup = BeautifulSoup(resp.text, "lxml")
-            anchors = [a for a in soup.find_all("a", href=True) if "/emplois/" in a["href"]]
-            if not anchors:
-                break
-
-            new_this_page = 0
-            for a in anchors:
-                m = _ID_RE.search(a["href"])
-                if not m:
-                    continue
-                external_id = m.group(1)
-                if external_id in seen_ids:
-                    continue
-                seen_ids.add(external_id)
-                new_this_page += 1
-
-                records.append({
-                    "external_id": external_id,
-                    "url": "https://www.hellowork.com" + a["href"],
-                    "aria_label": a.get("aria-label", ""),
-                    "title_attr": a.get("title", ""),
-                })
-
-            if new_this_page == 0 or self.enough_jobs(records):
-                break
-            if page < self.max_pages:
-                time.sleep(scraper_delay)
-
-        if complete:
-            self._save_cache(records)
+        self._save_cache(records)   # not saved when a search was not fetched
         return records
 
     def normalize(self, raw: dict) -> dict:

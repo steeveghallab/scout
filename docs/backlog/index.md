@@ -641,9 +641,9 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P079 | hellowork (5 fixes): Does not use the profile's keywords |  |  |
-|  | P080 | hellowork (5 fixes): Does not read every page of the profile's searches |  |  |
-|  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P079 | hellowork (5 fixes): Does not use the profile's keywords | Done |  |
+|  | P080 | hellowork (5 fixes): Does not read every page of the profile's searches | Done |  |
+|  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords |  |  |
@@ -862,6 +862,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S24 | shared (no plugin), `base.py`: A setting that is not a number is accepted, and the source crashes with an unclear error |  |  |
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart |  |  |
+|  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept |  |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)
