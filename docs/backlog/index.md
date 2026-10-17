@@ -358,7 +358,7 @@ S2 and S12.0 (shared code the plugin lines below need) first. Then plugins that 
 |  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
 | S2.20 | P468 | remotive: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.23 | remotive: no countries, market, languages or limits | Open | F7.1 |
-|  | P436 | remotive: Each category is capped at 100 jobs | To be retested |  |
+|  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
 |  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
 | S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
