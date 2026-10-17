@@ -789,11 +789,34 @@ sources:
             quote: "the first search request (`'Product Ops'` in Barcelona, Spain) gets `LinkedIn response status code 429` from JobSpy"
     wait_seconds: 1
   manfred:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://www.getmanfred.com/en
+          quote: "offer the best job offers to the best talent community in Spain."
+    market:
+      value: 1  # inferred: 3 remote ads, each open from Spain only
+      proof:
+        - url: https://www.getmanfred.com/ofertas-empleo/8497/centellic-product-analytics-pendo-specialist-oct26
+          quote: "Can I apply from anywhere? Nope, you need to be based in Spain"
+        - url: https://www.getmanfred.com/ofertas-empleo/8498/grayhair-software-engineer-usa-eastern-time-oct26
+          quote: "Remoto 100% desde cualquier punto de España"
+        - url: https://www.getmanfred.com/ofertas-empleo/8506/citibox-ios-engineer-oct26
+          quote: "Apuestan por una modalidad 100% Remoto desde España"
+    languages:
+      value: [es, en]
+      proof:
+        - url: https://www.getmanfred.com/en/job-offers
+          quote: "Filter by the language in which the job offer is published."
+        - url: https://www.getmanfred.com/en/job-offers
+          quote: '"languages":[{"code":"ES","id":1,"name":{"ES":"Español","EN":"Spanish"},"showInOffer":true},{"code":"EN","id":2,"name":{"ES":"Inglés","EN":"English"},"showInOffer":true}]'
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://www.getmanfred.com/en/terms-of-use
+          - https://www.getmanfred.com/robots.txt
+          - https://www.getmanfred.com/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC
       seen_in_runs: unknown
   nodesk:
     countries: unknown
