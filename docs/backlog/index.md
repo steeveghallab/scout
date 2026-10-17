@@ -111,6 +111,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |---|---|---|---|---|
 |  | D28 | `.pre-commit-config.yaml`, `scripts/pre_push_check.py`: The pre-commit hooks check only secrets (`block-secrets`) and the database dump (`db-dump`); tests, pull and pushed files are not checked; the repo has no GitHub checks | Done | D29 |
 |  | D30 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`: Nothing checks it | Done | D28 |
+|  | D90 | `requirements.txt`: `pip install -r requirements.txt` fails: `requests==2.32.5` while `convex==0.8.1` needs `requests>=2.33.0` | Done |  |
 
 ## Phase 3 — Claude checked while it works
 
