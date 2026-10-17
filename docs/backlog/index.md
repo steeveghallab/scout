@@ -217,7 +217,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date | Done | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit |  | S18 |
+| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit | Done | S18 |
 |  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
 | S12.2 | P473 | jobfluent: A config read has a fallback written in the code |  | S12.0 |

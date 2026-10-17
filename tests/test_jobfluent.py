@@ -4,6 +4,7 @@ from pathlib import Path
 import requests
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.jobfluent as jf
 from discovery.dates import relative_date
 from discovery.sources.passive.jobfluent import JobfluentSource
@@ -242,3 +243,25 @@ def test_a_job_of_a_failed_list_is_kept_from_the_next_list(tmp_path, monkeypatch
     monkeypatch.setattr(requests, "get", get)
     recs = make(tmp_path).fetch({"locations": ["Barcelona, Spain", "Remote"]})
     assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Remote"]]
+
+
+def test_a_list_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, monkeypatch, capsys):
+    """Each place's list is one search under limits.stop_search_after_seconds: a list still running after it
+    stops at its next page, is printed and listed as not fetched, its jobs dropped; the next list runs."""
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    calls = site(monkeypatch)
+    fake_get = requests.get
+
+    def slow_get(url, params=None, headers=None, timeout=None):
+        now[0] += 400 if url.endswith("/jobs-barcelona") else 1
+        return fake_get(url, params=params, headers=headers, timeout=timeout)
+
+    monkeypatch.setattr(requests, "get", slow_get)
+    src = make(tmp_path)
+    recs = src.fetch({"locations": ["Barcelona, Spain", "Madrid, Spain", "Remote"]})
+    assert calls == ["/jobs-barcelona", "/jobs-madrid", "/jobs-madrid", "/jobs-remote", "/jobs-remote"]
+    assert ids(recs) == {"madrid-1", "madrid-2", "remote-1", "remote-2"}
+    assert src.searches_not_fetched[0]["search"] == "the Barcelona list"
+    assert not src.fetch_completed
+    assert "search the Barcelona list stopped after 300s" in capsys.readouterr().out
