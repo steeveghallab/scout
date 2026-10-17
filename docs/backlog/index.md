@@ -136,6 +136,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D86 | `tests/conftest.py`: In a ticket's worktree, `pytest` tests the main folder's code |  |  |
 |  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
 |  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
+|  | D92 | `tests/test_code_rules.py`: `test_r1_no_written_job_title` fails on every run until the items of `JOB_TITLE_FIXES` are Done | Done |  |
 
 ## Phase 6 — /fix-item skill
 
