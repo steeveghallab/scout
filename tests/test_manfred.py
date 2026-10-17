@@ -2,7 +2,8 @@
 the one Manfred gives for its ad, Spanish for an ad in both (its page shows the Spanish version);
 an English ad on the job page is dropped for a Spanish-only profile.
 P171: a list not read (HTTP error, network error, an answer that is not a list) ends manfred in error
-with its cause, and nothing is cached. Fake site, no network."""
+with its cause, and nothing is cached.
+P297: a list read marks the fetch complete; an error leaves it not complete. Fake site, no network."""
 import json
 import urllib.error
 
@@ -59,6 +60,13 @@ def run(offers, ads, languages, monkeypatch, tmp_path):
     return lists, {job["title"]: job["posting_language"] for job in jobs}
 
 
+def test_a_read_list_marks_the_fetch_complete(monkeypatch, tmp_path):
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", lambda req, **kwargs: _Urlopen([offer(1, "PM", ["ES"])]))
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path)}))
+    assert [r["position"] for r in source.fetch({})] == ["PM"]
+    assert source.fetch_completed is True
+
+
 def offer(offer_id, title, languages):
     return {"id": offer_id, "slug": f"acme-{offer_id}", "position": title, "offerLanguages": languages}
 
@@ -105,3 +113,4 @@ def test_an_error_ends_manfred_in_error_and_saves_nothing(urlopen, cause, monkey
     with pytest.raises(RuntimeError, match=cause):
         source.run({"_name": "SG_test", "languages": ["es"]})
     assert not list(tmp_path.glob("manfred*.json"))
+    assert source.fetch_completed is False

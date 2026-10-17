@@ -44,6 +44,7 @@ class ManfredSource(BaseSource):
                                f"{type(records).__name__}, not a list: {str(records)[:200]}")
 
         self._save_cache(records)
+        self.mark_fetch_complete()
         return records
 
     def normalize(self, raw: dict) -> dict:

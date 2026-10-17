@@ -180,7 +180,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
-| S4.E7 | P297 | manfred: Never marks its fetch complete |  | S5 |
+| S4.E7 | P297 | manfred: Never marks its fetch complete | Done | S5 |
 | S18.33 | P408 | manfred: Its searches run under the 900 s source limit |  | S18 |
 |  | P173 | manfred: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P172 | manfred: Does not respect the site's rate limit |  | S8 |
