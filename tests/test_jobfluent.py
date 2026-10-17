@@ -51,22 +51,34 @@ def ids(records):
 
 def test_reads_each_profile_city_and_the_remote_list(tmp_path, monkeypatch):
     calls = site(monkeypatch)
-    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    recs = make(tmp_path).fetch({"locations": ["Barcelona, Spain", "Remote"]})
     assert lists(calls) == ["/jobs-barcelona", "/jobs-remote"]
     assert ids(recs) == {"barcelona-1", "barcelona-2", "remote-1", "remote-2"}
 
 
 def test_the_remote_list_is_read_only_when_the_profile_has_remote(tmp_path, monkeypatch):
     calls = site(monkeypatch)
-    make(tmp_path).fetch({"locations": ["Madrid"]})
+    make(tmp_path).fetch({"locations": ["Madrid, Spain"]})
     assert lists(calls) == ["/jobs-madrid"]
 
 
 def test_a_place_the_site_does_not_have_is_skipped_and_said(tmp_path, monkeypatch, capsys):
     site(monkeypatch)
-    recs = make(tmp_path).fetch({"locations": ["Lyon", "Remote"]})
+    recs = make(tmp_path).fetch({"locations": ["Lyon, France", "Remote"]})
     assert ids(recs) == {"remote-1", "remote-2"}
     assert "Lyon" in capsys.readouterr().out
+
+
+def test_a_spanish_city_with_no_list_is_listed_as_not_fetched(tmp_path, monkeypatch, capsys):
+    site(monkeypatch)
+    src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                         "sources": {"jobfluent": {"countries": {"value": ["ES"]}}}}))
+    recs = src.fetch({"locations": ["Sevilla, Spain", "Madrid, Spain"]})
+    assert ids(recs) == {"madrid-1", "madrid-2"}
+    assert [(s["search"], s["reason"]) for s in src.searches_not_fetched] == [
+        ("the Sevilla list", "no Jobfluent list")]
+    assert not src.fetch_completed
+    assert "Sevilla" in capsys.readouterr().out
 
 
 def test_no_place_is_written_in_the_code():
@@ -84,7 +96,7 @@ def test_a_job_in_both_lists_names_both(tmp_path, monkeypatch):
         return resp
 
     monkeypatch.setattr(requests, "get", get)
-    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    recs = make(tmp_path).fetch({"locations": ["Barcelona, Spain", "Remote"]})
     assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Barcelona", "Remote"]]
 
 
@@ -160,7 +172,7 @@ def dated_site(monkeypatch, ages_per_page):
 def fetch_since(tmp_path, since):
     src = make(tmp_path)
     src.since_date = since
-    return src, src.fetch({"locations": ["Barcelona"]})
+    return src, src.fetch({"locations": ["Barcelona, Spain"]})
 
 
 def test_paging_stops_at_the_first_job_older_than_the_last_run(tmp_path, monkeypatch):
@@ -192,7 +204,7 @@ def test_the_fetch_is_not_complete_when_the_page_limit_is_reached(tmp_path, monk
     src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2},
                                          "waits": {"pause_between_requests_seconds": 0}}))
     src.since_date = date.today() - timedelta(days=7)
-    src.fetch({"locations": ["Barcelona"]})
+    src.fetch({"locations": ["Barcelona, Spain"]})
     assert pages == [1, 2] and src.page_limit_reached and not src.fetch_completed
 
 
@@ -207,7 +219,7 @@ def test_a_failed_list_is_printed_listed_and_not_cached(tmp_path, monkeypatch, c
 
     monkeypatch.setattr(requests, "get", get)
     src = make(tmp_path)
-    recs = src.fetch({"locations": ["Barcelona", "Remote"]})
+    recs = src.fetch({"locations": ["Barcelona, Spain", "Remote"]})
     assert ids(recs) == {"remote-1", "remote-2"}
     assert [s["search"] for s in src.searches_not_fetched] == ["the Barcelona list"]
     assert "429" in src.searches_not_fetched[0]["reason"]
@@ -228,5 +240,5 @@ def test_a_job_of_a_failed_list_is_kept_from_the_next_list(tmp_path, monkeypatch
         return resp
 
     monkeypatch.setattr(requests, "get", get)
-    recs = make(tmp_path).fetch({"locations": ["Barcelona", "Remote"]})
+    recs = make(tmp_path).fetch({"locations": ["Barcelona, Spain", "Remote"]})
     assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Remote"]]

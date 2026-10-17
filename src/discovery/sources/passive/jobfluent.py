@@ -1,7 +1,9 @@
 """Jobfluent — Spanish startup job board, Spain only. It has only 3 cities, Barcelona, Madrid and
 Valencia (`/jobs-<city>`), and Remote (`/jobs-remote`): the lists of its home page and Site Directory.
 It has no list per town: any other place, in Spain or not, shows the Barcelona list, and the page
-heading ("Startup jobs in <place>") names the list shown; such a place is skipped with a printed line.
+heading ("Startup jobs in <place>") names the list shown; such a place is skipped with a printed line,
+and when it is in a country of `countries` (config/sources.yaml) its list is also listed as not fetched
+(the run ends PARTIAL); a place outside those countries is outside what the site covers.
 A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
 (`/jobs/product-owner-ux-madrid-2694a2`). A job of a city list that can be done remotely is also in
 the Remote list.
@@ -25,7 +27,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import relative_date
-from discovery.places import city_name
+from discovery.places import city_countries, city_name
 from discovery.work_mode import _fold, wants_remote
 
 SOURCE_NAME = "jobfluent"
@@ -142,6 +144,8 @@ class JobfluentSource(BaseSource):
             return cached
 
         since = self.fetch_since().isoformat()
+        covered = ((((self.config.get("sources") or {}).get(SOURCE_NAME) or {}).get("countries") or {}).get("value")) or []
+        self._covered_cities = {city for city, cc in city_countries(profile) if cc in covered}
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
         # One list is one search (run_search): a failed request is printed and the list is listed as not
@@ -177,6 +181,8 @@ class JobfluentSource(BaseSource):
                 if shown and _fold(shown) != _fold(place):
                     print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
                           f"{place} skipped")
+                    if place in self._covered_cities:
+                        self.search_not_fetched(f"the {place} list", "no Jobfluent list")
                     break
             cards = [r for r in _parse_page(resp.text) if r["external_id"] not in found]
             if not cards:

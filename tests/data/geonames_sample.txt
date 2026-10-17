@@ -855,3 +855,5 @@
 13690316	san diego	san diego		27.57407	-105.05715	P	PPL	MX		06				0				
 13694910	san diego	san diego		19.66355	-89.45563	P	PPL	MX		04				0				
 13706431	barcelona	barcelona		4.42685	-75.71864	P	PPL	CO		23				0				
+2510911	sevilla	sevilla		37.38283	-5.97317	P	PPLA	ES		51				688711				
+2996944	lyon	lyon		45.74846	4.84671	P	PPLA2	FR		84				513275				
