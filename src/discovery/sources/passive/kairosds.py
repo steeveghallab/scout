@@ -1,9 +1,10 @@
 """Kairós DS — Single-company job board for Kairós DS (Spanish tech consultancy).
 
-Server-rendered. Jobs in <section id="jobs-*">. Each card: div.kt-widget4__info with
-texts[0]=title, texts[1]=category, texts[2]=location, texts[3]=date.
-Job URLs: /<slug>-<base64id>/. Remote detected from "Remoto" in location.
-posting_language = "es".
+Server-rendered. Jobs in <section id="jobs-*">. Each card: div.kt-widget4__info with the title link,
+then each field after its icon (category la-tag, place la-map-marker, date la-clock-o); a field may be
+missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
+Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
+"Remoto" being the site's remote flag. posting_language = "es".
 """
 
 import re
@@ -13,6 +14,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import relative_date
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "kairosds"
 SOURCE_TIER = "experimental"
@@ -30,6 +32,8 @@ _HEADERS = {
 # Pattern: /[slug]-[base64id]/ — exclude talent-community paths
 _JOB_HREF_RE = re.compile(r"^/[a-z0-9][a-z0-9-]+-[A-Za-z0-9_-]{6,}/$")
 _EXCLUDE_PATHS = {"/talent-community/join/", "/talent-community/login/"}
+_FIELD_ICONS = {"category": "la-tag", "location": "la-map-marker", "date_raw": "la-clock-o"}
+_SITE_MODE_RE = re.compile(r"\s*\((?:h[ií]brido|remoto|presencial)\)", re.I)
 
 
 class KairosDsSource(BaseSource):
@@ -63,21 +67,9 @@ class KairosDsSource(BaseSource):
             card = a.find_parent("div", class_=lambda c: c and "kt-widget4__info" in c)
             if card is None:
                 continue
-            texts = [t.strip() for t in card.stripped_strings if t.strip()]
-
-            title = texts[0] if texts else ""
+            title = a.get_text(" ", strip=True)
             if not title:
                 continue
-
-            # texts[1] = category, texts[2] = location (may have newlines), texts[3] = date
-            category = texts[1] if len(texts) > 1 else ""
-            raw_location = texts[2] if len(texts) > 2 else ""
-            date_raw = texts[3] if len(texts) > 3 else ""
-
-            # Normalize location: collapse internal whitespace
-            location = " ".join(raw_location.split())
-
-            remote = "remoto" in location.lower()
 
             records.append({
                 "external_id": slug_part,
@@ -85,10 +77,7 @@ class KairosDsSource(BaseSource):
                 "company_name": "Kairós DS",
                 "company_domain": "kairosds.com",
                 "url": _BASE_URL + href,
-                "location": location or "Spain",
-                "remote": remote,
-                "category": category,
-                "date_raw": date_raw,
+                **{field: _field(card, icon) for field, icon in _FIELD_ICONS.items()},
             })
 
         self._save_cache(records)
@@ -98,6 +87,12 @@ class KairosDsSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
+        place = raw.get("location") or ""
+        description = self._fetch_description(url)
+        mode = work_mode(title, f"{place}\n{description or ''}", site_says_remote=place.lower() == "remoto")
+        location = _SITE_MODE_RE.sub("", place).strip() or "Spain"
+        if mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -105,19 +100,25 @@ class KairosDsSource(BaseSource):
             "company_name": raw.get("company_name", "Kairós DS"),
             "company_domain": raw.get("company_domain"),
             "url": url,
-            "location": raw.get("location") or "Spain",
-            "remote": raw.get("remote", False),
+            "location": location,
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": "es",
             "date_posted": relative_date(raw.get("date_raw")),   # "hace 3 días"
             "date_found": date.today().isoformat(),
-            "tags": [raw.get("category")] if raw.get("category") else [],
-            "description": self._fetch_description(url),
+            "tags": [t for t in (mode, raw.get("category")) if t],
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
         }
+
+
+def _field(card, icon: str) -> str:
+    """The text after the card's `icon` ("Madrid (Híbrido)"), whitespace collapsed; "" when the card has none."""
+    i = card.find("i", class_=icon)
+    return " ".join(i.parent.get_text(" ", strip=True).split()) if i else ""
