@@ -864,7 +864,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 |  | S27 | shared (no plugin), `base.py`: A salary in lakh, or followed by an equity share, is saved wrong |  |  |
-|  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself |  |  |
+|  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Convex database, Vercel site and fetch)

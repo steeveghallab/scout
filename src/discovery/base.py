@@ -486,44 +486,55 @@ class BaseSource(ABC):
         page lighter elsewhere (the job keeps its url)."""
         return url
 
-    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+    def _load_job_page(self, url: str):
+        """The loaded job page (requests response) of `url`: waits for the site, retries once after a
+        429, fixes a charset the page does not declare. None when the site keeps answering 429 (after
+        `limits.detail_429s_in_a_row` in a row, no more job pages this run) or job pages are paused.
+        Raises on an error answer or a timeout."""
+        import requests
+
         if self._details_paused:
             return None  # the site keeps answering 429: no more detail pages this run
-        try:
-            import requests
-            from bs4 import BeautifulSoup
-
-            page_url = self._detail_page_url(url)
+        page_url = self._detail_page_url(url)
+        self.wait_for_site(page_url)
+        headers = {"User-Agent": "scout-job-tool/1.0"}
+        resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
+        if resp.status_code == 429:
+            try:
+                wait = int(resp.headers.get("Retry-After", ""))
+            except ValueError:
+                wait = self.retry_wait_seconds()
+            print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
+            time.sleep(wait)
             self.wait_for_site(page_url)
-            headers = {"User-Agent": "scout-job-tool/1.0"}
             resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
             if resp.status_code == 429:
-                try:
-                    wait = int(resp.headers.get("Retry-After", ""))
-                except ValueError:
-                    wait = self.retry_wait_seconds()
-                print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
-                time.sleep(wait)
-                self.wait_for_site(page_url)
-                resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
-                if resp.status_code == 429:
-                    self._throttled_in_a_row += 1
-                    if self._throttled_in_a_row >= self.max_throttled():
-                        self._details_paused = True
-                        print(f"  WARN [{self._src_name()}] {self.max_throttled()} throttled detail pages in a "
-                              f"row — no more detail pages this run; the jobs are saved without a "
-                              f"description and get one on a later run")
-                    return None
-            self._throttled_in_a_row = 0
-            resp.raise_for_status()
-            # A page that declares no charset is decoded as Latin-1 by requests ("nÃ¤chst…" for
-            # "nächst…"); take UTF-8 when the bytes are valid UTF-8.
-            if "charset" not in resp.headers.get("Content-Type", "").lower():
-                try:
-                    resp.content.decode("utf-8")
-                    resp.encoding = "utf-8"
-                except UnicodeDecodeError:
-                    pass
+                self._throttled_in_a_row += 1
+                if self._throttled_in_a_row >= self.max_throttled():
+                    self._details_paused = True
+                    print(f"  WARN [{self._src_name()}] {self.max_throttled()} throttled detail pages in a "
+                          f"row — no more detail pages this run; the jobs are saved without a "
+                          f"description and get one on a later run")
+                return None
+        self._throttled_in_a_row = 0
+        resp.raise_for_status()
+        # A page that declares no charset is decoded as Latin-1 by requests ("nÃ¤chst…" for
+        # "nächst…"); take UTF-8 when the bytes are valid UTF-8.
+        if "charset" not in resp.headers.get("Content-Type", "").lower():
+            try:
+                resp.content.decode("utf-8")
+                resp.encoding = "utf-8"
+            except UnicodeDecodeError:
+                pass
+        return resp
+
+    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        try:
+            from bs4 import BeautifulSoup
+
+            resp = self._load_job_page(url)
+            if resp is None:
+                return None
             # Read before the scripts are removed below: the date sits in the page's JSON-LD / data.
             posted = page_posted_date(resp.text, self.DETAIL_DATE_FIELDS)
             if posted:

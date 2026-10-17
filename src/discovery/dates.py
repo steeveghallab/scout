@@ -101,7 +101,7 @@ def _job_postings(html: str):
     """Every JSON-LD object of @type JobPosting in the page, nested ones included."""
     for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
-            stack = [json.loads(block)]
+            stack = [json.loads(block, strict=False)]
         except ValueError:
             continue
         while stack:
@@ -124,7 +124,7 @@ _CSS_RULE_RE = re.compile(rf"{_CSS_SELECTOR_PIECE}(?:\s*{_CSS_SELECTOR_PIECE})*\
 
 def page_work_place(html: str | None) -> dict:
     """Where the job page's JSON-LD JobPosting says the work happens: {"remote": jobLocationType
-    TELECOMMUTE, "countries": applicantLocationRequirements names, "city", "country": jobLocation
+    TELECOMMUTE, "countries": applicantLocationRequirements names, "city", "region", "country": jobLocation
     address}. Empty dict when the page has no JobPosting."""
     for posting in _job_postings(html or ""):
         reqs = posting.get("applicantLocationRequirements") or []
@@ -137,6 +137,7 @@ def page_work_place(html: str | None) -> dict:
             "countries": [r.get("name") for r in (reqs if isinstance(reqs, list) else [reqs])
                           if isinstance(r, dict) and r.get("name")],
             "city": address.get("addressLocality") or None,
+            "region": address.get("addressRegion") or None,
             "country": (country.get("name") if isinstance(country, dict) else country) or None,
         }
     return {}
