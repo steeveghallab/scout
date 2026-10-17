@@ -22,8 +22,10 @@ PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 
 
 class Resp:
+    headers = {"Content-Type": "text/html; charset=utf-8"}
+
     def __init__(self, status=200, content=b""):
-        self.status_code, self.content = status, content
+        self.status_code, self.content, self.text = status, content, content.decode()
 
     def raise_for_status(self):
         if self.status_code >= 400:
@@ -93,3 +95,26 @@ def test_fields_read_by_their_icon_and_work_mode_from_the_job(tmp_path, monkeypa
 
     assert (hybrid["location"], hybrid["remote"], hybrid["tags"]) == ("Madrid (hybrid)", False, ["hybrid", "Agile"])
     assert not src._matches_profile(hybrid, PROFILE)
+
+
+def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
+    """P145 (R11, S8): the list, then each job page, on the same host: each request waits the source's
+    wait_seconds."""
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    page = ('<html><body><section id="jobs-1">'
+            + _card("/administrativa-AbC123xy/", "Administrativa", "Administracion", "Barcelona", "hace 3 dias")
+            + _card("/scrum-master-DeF456zw/", "Scrum Master", "Agile", "Remoto", "hace 8 dias")
+            + "</section></body></html>").encode()
+    asked = []
+
+    def get(url, **kwargs):
+        asked.append(now[0])
+        return Resp(200, page)
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(KairosDsSource, "_matches_profile", lambda self, job, profile: True)
+    src = KairosDsSource(with_settings({"cache_dir": str(tmp_path), "sources": {"kairosds": {"wait_seconds": 3}}}))
+    src.run({"_name": "SG_test", "languages": ["es"]})
+    assert asked == [1000, 1003, 1006]
