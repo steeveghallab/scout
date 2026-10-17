@@ -66,6 +66,7 @@ class ParadigmaDigitalSource(BaseSource):
         listing_urls = self.run_search("listing page", self._job_urls_from_listing) or []
         urls = {u.rstrip("/") + "/" for u in (*sitemap_urls, *listing_urls)}
         records = []
+        cut_short = False
 
         for url in urls:
             # Every job's detail page is loaded here, in fetch(), not deferred to normalize():
@@ -91,8 +92,11 @@ class ParadigmaDigitalSource(BaseSource):
                 "date_posted": detail.get("date_posted"),
             })
             if self.enough_jobs(records):
+                cut_short = True   # max_jobs_per_source: the other job pages were not read
                 break
 
+        if not cut_short:
+            self.mark_fetch_complete()   # every page was read (not when a page failed: search_not_fetched)
         self._save_cache(records)
         return records
 

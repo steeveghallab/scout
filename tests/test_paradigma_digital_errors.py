@@ -98,3 +98,24 @@ def test_paradigma_digital_stops_a_search_over_its_time_limit(tmp_path, monkeypa
     assert [s["search"] for s in source.searches_not_fetched] == ["sitemap", "listing page"]
     assert "search sitemap stopped after 300s" in capsys.readouterr().out
     assert make(tmp_path)._load_cache() is None
+
+
+def test_a_fetch_that_read_every_page_is_marked_complete(tmp_path, monkeypatch):
+    """Every page read: complete, so the profile's last-run day is saved. A page that failed, or the fetch
+    stopped at max_jobs_per_source before the last job page: not complete."""
+    site(monkeypatch)
+    source = make(tmp_path)
+    source.fetch({})
+    assert source.fetch_completed is True
+
+    site(monkeypatch, broken={_JOB.format("b")})
+    failed = make(tmp_path / "failed")
+    failed.fetch({})
+    assert failed.fetch_completed is False
+
+    site(monkeypatch)
+    capped = make(tmp_path / "capped")
+    capped._profile = {"max_jobs_per_source": 1}
+    capped.enough_jobs = lambda records: len(records) >= 1
+    assert len(capped.fetch({})) == 1
+    assert capped.fetch_completed is False

@@ -195,7 +195,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 | S2.3 | P451 | paradigma_digital: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.14 | paradigma_digital: no countries, market, languages or limits | Done | F7.1 |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told | Done |  |
-| S4.E13 | P300 | paradigma_digital: Never marks its fetch complete |  | S5 |
+| S4.E13 | P300 | paradigma_digital: Never marks its fetch complete | Done | S5 |
 | S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit | Done | S18 |
 |  | P187 | paradigma_digital: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
