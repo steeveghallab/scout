@@ -60,8 +60,10 @@ class ParadigmaDigitalSource(BaseSource):
         if cached is not None:
             return cached
 
-        sitemap_urls = self._job_urls_from_sitemap()
-        listing_urls = self._job_urls_from_listing()
+        # A page that cannot be read is printed and listed as not fetched (run_search): its jobs are left
+        # out, the other pages still run, and the fetch is neither reported complete nor cached.
+        sitemap_urls = self.run_search("sitemap", self._job_urls_from_sitemap) or []
+        listing_urls = self.run_search("listing page", self._job_urls_from_listing) or []
         urls = {u.rstrip("/") + "/" for u in (*sitemap_urls, *listing_urls)}
         records = []
 
@@ -95,22 +97,16 @@ class ParadigmaDigitalSource(BaseSource):
         return records
 
     def _job_urls_from_sitemap(self) -> list[str]:
-        try:
-            resp = requests.get(_SITEMAP_URL, headers=_HEADERS, timeout=self.timeout_scraper)
-            resp.raise_for_status()
-        except requests.RequestException as exc:
-            print(f"  WARN [{SOURCE_NAME}] sitemap fetch failed: {exc}")
-            return []
+        self.wait_for_site(_SITEMAP_URL)
+        resp = requests.get(_SITEMAP_URL, headers=_HEADERS, timeout=self.timeout_scraper)
+        resp.raise_for_status()
         urls = set(_JOB_URL_RE.findall(resp.text))
         return [u for u in urls if u.rstrip("/") != _JOBS_URL.rstrip("/")]
 
     def _job_urls_from_listing(self) -> list[str]:
-        try:
-            resp = requests.get(_JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper)
-            resp.raise_for_status()
-        except requests.exceptions.Timeout:
-            print(f"  WARN [{SOURCE_NAME}] listing page timed out")
-            return []
+        self.wait_for_site(_JOBS_URL)
+        resp = requests.get(_JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper)
+        resp.raise_for_status()
         soup = BeautifulSoup(resp.content, "lxml")
         urls = []
         for a in soup.find_all("a", href=True):
@@ -132,8 +128,10 @@ class ParadigmaDigitalSource(BaseSource):
             return known
         if url in self._detail_cache:
             return self._detail_cache[url]
-        detail: dict = {}
-        try:
+
+        def load() -> dict:
+            detail: dict = {}
+            self.wait_for_site(url)
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()
             soup = BeautifulSoup(resp.content, "lxml")
@@ -165,8 +163,12 @@ class ParadigmaDigitalSource(BaseSource):
                 detail["description"] = data.get("description")
                 detail["date_posted"] = data.get("datePosted")
                 break
-        except Exception as exc:
-            print(f"  WARN [{SOURCE_NAME}] detail page failed for {url}: {exc}")
+            return detail
+
+        # A page that cannot be read is printed and listed as not fetched (run_search), not cached.
+        detail = self.run_search(f"job page {url}", load)
+        if detail is None:
+            return {}
         self._detail_cache[url] = detail
         self._count_detail(reused=False)
         return detail

@@ -1,0 +1,100 @@
+from conftest import with_settings
+import discovery.base as base
+import discovery.sources.passive.paradigma_digital as pd
+from discovery.sources.passive.paradigma_digital import ParadigmaDigitalSource
+
+_JOB = "https://www.paradigmadigital.com/empleo/ofertas/{}/"
+_PAGE = ('<html><head><title>Job {0} - Paradigma</title></head><body><script>'
+         '{{"@type": "JobPosting", "title": "x", "description": "d"}}</script></body></html>')
+
+
+class Resp:
+    def __init__(self, text="", status_code=200):
+        self.text, self.content, self.status_code = text, text.encode(), status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise pd.requests.exceptions.HTTPError(f"{self.status_code} Client Error")
+
+
+def make(tmp_path):
+    return ParadigmaDigitalSource(with_settings({"cache_dir": str(tmp_path),
+                                                 "waits": {"pause_between_requests_seconds": 0}}))
+
+
+def site(monkeypatch, broken=()):
+    """A fake site: sitemap with jobs a and b, empty listing page; every url in `broken` answers 403."""
+    def fake_get(url, **kwargs):
+        if url in broken:
+            return Resp(status_code=403)
+        if url == pd._SITEMAP_URL:
+            return Resp(_JOB.format("a") + " " + _JOB.format("b"))
+        if url == pd._JOBS_URL:
+            return Resp("<html></html>")
+        return Resp(_PAGE.format(url.rstrip("/").split("/")[-1]))
+
+    monkeypatch.setattr(pd.requests, "get", fake_get)
+
+
+def test_paradigma_digital_reports_a_failed_page(tmp_path, monkeypatch, capsys):
+    """A refused job page and a refused list page are each printed and listed as not fetched; the other
+    jobs are kept; the partial result is not saved as complete."""
+    site(monkeypatch, broken={_JOB.format("b"), pd._JOBS_URL})
+    source = make(tmp_path)
+    recs = source.fetch({})
+    assert [r["external_id"] for r in recs] == ["a"]
+    assert sorted(s["search"] for s in source.searches_not_fetched) == [
+        "job page " + _JOB.format("b"), "listing page"]
+    assert all("403" in s["reason"] for s in source.searches_not_fetched)
+    out = capsys.readouterr().out
+    assert "listing page" in out and _JOB.format("b") in out
+    assert make(tmp_path)._load_cache() is None
+
+
+def test_paradigma_digital_reports_a_failed_sitemap(tmp_path, monkeypatch):
+    """A refused sitemap is listed as not fetched, and the listing page is still read."""
+    site(monkeypatch, broken={pd._SITEMAP_URL})
+    source = make(tmp_path)
+    source.fetch({})
+    assert [s["search"] for s in source.searches_not_fetched] == ["sitemap"]
+
+
+def test_paradigma_digital_saves_a_complete_fetch(tmp_path, monkeypatch):
+    """With no error the fetch is saved."""
+    site(monkeypatch)
+    source = make(tmp_path)
+    assert len(source.fetch({})) == 2
+    assert source.searches_not_fetched == []
+    assert len(make(tmp_path)._load_cache()) == 2
+
+
+def test_paradigma_digital_spaces_its_requests_as_the_wait_list_says(tmp_path, monkeypatch):
+    """The sitemap, the listing page, then each job page, on the same host: each request waits the source's
+    wait_seconds."""
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    asked = []
+    site(monkeypatch)
+    plain_get = pd.requests.get
+    monkeypatch.setattr(pd.requests, "get", lambda url, **kw: (asked.append(now[0]), plain_get(url, **kw))[1])
+    source = ParadigmaDigitalSource(with_settings({"cache_dir": str(tmp_path),
+                                                   "sources": {"paradigma_digital": {"wait_seconds": 10}}}))
+    source.fetch({})
+    assert asked == [1000, 1010, 1020, 1030]
+
+
+def test_paradigma_digital_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, capsys):
+    """A search past limits.stop_search_after_seconds before its request sends no request, is printed and
+    listed as not fetched; the next search still runs and the fetch is not cached."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+    monkeypatch.setattr(pd.requests, "get", lambda url, **kw: asked.append(url))
+    source = ParadigmaDigitalSource(with_settings({"cache_dir": str(tmp_path),
+                                                   "limits": {"stop_search_after_seconds": 300}}))
+    assert source.fetch({}) == []
+    assert asked == []
+    assert [s["search"] for s in source.searches_not_fetched] == ["sitemap", "listing page"]
+    assert "search sitemap stopped after 300s" in capsys.readouterr().out
+    assert make(tmp_path)._load_cache() is None
