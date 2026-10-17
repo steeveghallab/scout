@@ -143,6 +143,25 @@ def test_order_is_line_position():
     assert not wrong, f"{len(wrong)} order numbers are written: {wrong[:5]}"
 
 
+def test_backlog_viewer_filters_lines_to_be_tested(tmp_path):
+    """A line whose Status is `To be tested` is marked in the page and has its own filter, apart from Open and Done."""
+    docs = tmp_path / "docs"
+    (docs / "backlog").mkdir(parents=True)
+    (docs / "backlog" / "index.md").write_text(
+        "<!-- t -->\n## Phase\n|  | D1 | p: b | To be tested |  |\n|  | D2 | p: b |  |  |\n|  | D3 | p: b | Done |  |\n", encoding="utf-8")
+    for n, state in (("D1", "To be tested"), ("D2", ""), ("D3", "Done")):
+        (docs / "backlog" / f"{n}.md").write_text(f"|  | {n} | p | r | b | f | c | d | u |  | {state} |\n", encoding="utf-8")
+    script = tmp_path / "scripts" / "make_backlog_html.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    subprocess.run([sys.executable, str(script), "t"], check=True, capture_output=True)
+    page = (docs / "t.html").read_text(encoding="utf-8")
+    rows = json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
+    assert {r["id"]: (r["tested"], r["done"]) for r in rows} == {"D1": (True, False), "D2": (False, False), "D3": (False, True)}
+    assert '<option value="testing">To be tested</option>' in page
+    assert "st.value==='open'&&(r.done||r.tested)" in page and "st.value==='testing'&&!r.tested" in page
+
+
 def _plain(text, page):
     """Cell text without its markup: the viewer's <b>/<code> and HTML escapes, or the backlog's ** and `."""
     if page:

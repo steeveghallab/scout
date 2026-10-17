@@ -159,7 +159,7 @@ One line per bug or feature, every line with the same fields:
 | **Test live** | Keyword or case, the test data it needs (keywords, places, languages, settings), expected result |
 | **Unit test** | The pytest test that proves it, only when needed (`—` when none) |
 | **Depends on** | Lines that must be `Done` first |
-| **Status** | Open / Done |
+| **Status** | Open / To be tested (merged into `main`, its live test not yet run) / Done |
 
 Fix one line: `/fix-item <Issue>` (e.g. `/fix-item P042`). A new bug or feature: its file
 `docs/backlog/<ID>.md` (the table header, then its line with every field filled) and its index
@@ -200,13 +200,13 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P187 | paradigma_digital: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5, S28 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
 | S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
-|  | P024 | careerjet: Does not use the profile's places |  | S3 |
-|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  |  |
-| S4.D2 | P281 | careerjet: Does not use the profile's last-run date |  | S5 |
-| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit |  | S18 |
+|  | P024 | careerjet: Does not use the profile's places | To be tested | S3 |
+|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | To be tested |  |
+| S4.D2 | P281 | careerjet: Does not use the profile's last-run date | To be tested | S5 |
+| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit | To be tested | S18 |
 |  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P337 | careerjet: Does not respect the site's rate limit |  | S8 |
-| S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code |  | S12.0 |
+|  | P337 | careerjet: Does not respect the site's rate limit | To be tested | S8 |
+| S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | To be tested | S12.0 |
 | S13.1 | P477 | careerjet: The page size and a site maximum are written in the code |  |  |
 | S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |

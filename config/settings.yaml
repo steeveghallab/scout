@@ -97,7 +97,9 @@ adzuna:
     - nl
 
 careerjet:
-  search_country: es_ES               # Careerjet search country; without it Careerjet answers with UK jobs
+  locales:                            # Country code -> Careerjet locale(s) of its edition, one search each; without a locale Careerjet answers with UK jobs
+    ES: [es_ES]
+  remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over the whole country, for the remote jobs Careerjet has no place for
   identify_as: scout-job-tool/1.0     # The name Scout gives itself to Careerjet
 
 linkedin:

@@ -11,13 +11,13 @@ v4 uses Basic auth: base64(api_key + ":") in Authorization header.
 import base64
 import hashlib
 import re
-import time
 import requests
 from datetime import date, timezone
 from email.utils import parsedate_to_datetime
 
 from discovery.base import BaseSource
-from discovery.places import city_name
+from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
+from discovery.work_mode import wants_remote
 
 SOURCE_NAME = "careerjet"
 SOURCE_TIER = "best_effort"
@@ -62,6 +62,30 @@ class CareerjetSource(BaseSource):
                   f"set careerjet.user_ip in config/secrets.yaml")
             return _FALLBACK_IP
 
+    def _searches(self, profile: dict, cfg: dict) -> list[dict]:
+        """The searches to run, as request parameters. Per keyword: each city of the profile within
+        `nearby_km` of it, on its country's edition; when the profile takes remote jobs, "<keyword> <remote
+        word>" over each country of its reach, with no place. A country with no Careerjet edition listed is
+        printed and listed as not fetched."""
+        locales = cfg.get("locales") or {}
+        radius = profile.get("nearby_km") or DEFAULT_NEARBY_KM
+        cities = city_countries(profile)
+        reach = reach_countries(profile, self.config) if wants_remote(profile) else []
+        for cc in sorted(({cc for _, cc in cities} | set(reach)) - set(locales)):
+            print(f"  WARN [careerjet]: no Careerjet edition listed for {cc} (careerjet.locales in config/settings.yaml)"
+                  f" — its searches are not run")
+            self.search_not_fetched(f"country {cc}", "no Careerjet edition listed (careerjet.locales)")
+        searches = []
+        for kw in [k for k in (profile.get("keywords") or []) if k.strip()]:
+            for city, cc in cities:
+                searches += [{"locale_code": loc, "keywords": kw, "location": city, "radius": radius}
+                             for loc in locales.get(cc, [])]
+            for cc in reach:
+                for loc in locales.get(cc, []):
+                    searches += [{"locale_code": loc, "keywords": f"{kw} {word}"}
+                                 for word in cfg.get("remote_words") or []]
+        return searches
+
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
         if cached is not None:
@@ -79,73 +103,84 @@ class CareerjetSource(BaseSource):
             "User-Agent": "scout-job-tool/1.0",
             "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
-        # Without locale_code Careerjet answers with UK jobs. es_ES = Spain; careerjet.search_country sets another one.
-        locale = cfg.get("search_country", "es_ES")
-        location = city_name(next((loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"), ""))
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
-        user_ip = self._user_ip(cfg)
-        user_agent = cfg.get("identify_as", "scout-job-tool/1.0")
+        common = {
+            "page_size": 100,  # documented maximum; the API has answered 20 per call regardless
+            "sort": "date",
+            "user_ip": self._user_ip(cfg),
+            "user_agent": cfg["identify_as"],
+        }
+        since = self.fetch_since()
+        records, seen = [], set()
+        self._enough, self._cut_short, self._blocked = False, False, None
 
-        keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        records, seen, complete = [], set(), True
+        # A search that fails is printed and listed as not fetched (run_search): the other searches still run,
+        # and the fetch is neither reported complete nor cached.
+        for search in self._searches(profile, cfg):
+            params = {**common, **search}
+            what = f"{search['keywords']!r} in {search.get('location', 'the whole country')} ({search['locale_code']})"
+            found = self.run_search(what, lambda: self._search(params, what, headers, since, seen, records),
+                                    jobs_of=lambda f: f)
+            if self._blocked:
+                raise self._blocked      # every search would be refused the same way
+            for raw in found or []:
+                seen.add(_ad_id(raw))
+                records.append(raw)
+            if self._enough:
+                break
 
-        for kw in keywords:
-            # `page` stops at 10 (200 jobs), so the list is walked with `offset`, which reaches
-            # further (checked 2026-09-26: 299 hits, offset 280 returned the last 19).
-            offset, hits = 0, None
-            for page in range(1, self.max_pages + 1):
-                params = {
-                    "locale_code": locale,
-                    "keywords": kw,
-                    "page_size": 100,  # documented maximum; the API has answered 20 per call regardless
-                    "sort": "date",
-                    "user_ip": user_ip,
-                    "user_agent": user_agent,
-                }
-                if offset:
-                    params["offset"] = offset
-                if location:
-                    params["location"] = location
-                try:
-                    resp = requests.get(_API_URL, params=params, headers=headers, timeout=self.timeout_api)
-                    if resp.status_code == 403:
-                        raise RuntimeError(
-                            "Careerjet answered 403: your outgoing IP must be added in the Careerjet "
-                            f"publisher dashboard (whitelist) — {resp.text[:160].strip()}")
-                    resp.raise_for_status()
-                    data = resp.json()
-                except requests.RequestException as exc:
-                    print(f"  WARN [careerjet {kw!r} p{page}]: {exc} — keeping what was fetched, not cached")
-                    complete = False
-                    break
-
-                jobs = data.get("jobs", [])
-                hits = data.get("hits", hits)
-                # The same ad found by an earlier keyword comes back under another link: kept once
-                new = []
-                for j in jobs:
-                    if _ad_id(j) not in seen:
-                        seen.add(_ad_id(j))
-                        new.append(j)
-                records.extend(new)
-                offset += len(jobs)
-                # No new job = last page (or a repeated page); offset past the last hit = done
-                if not new or (hits is not None and offset >= hits):
-                    break
-                if hits is None and page >= data.get("pages", 1):   # an answer without `hits`
-                    break
-                if offset > _MAX_OFFSET:
-                    print(f"  WARN [careerjet {kw!r}]: the API's offset limit ({_MAX_OFFSET}) is reached, "
-                          f"{hits - offset} of {hits} jobs not fetched")
-                    break
-                time.sleep(delay)
-            else:
-                print(f"  WARN [careerjet {kw!r}]: stopped at the page ceiling "
-                      f"(limits.max_pages_per_source={self.max_pages}); {offset} of {hits} jobs fetched")
-
-        if complete:
-            self._save_cache(records)
+        if not self._cut_short:
+            self.mark_fetch_complete()   # every search ran to the end (not when one failed: search_not_fetched)
+        self._save_cache(records)        # not saved when a search was not fetched
         return records
+
+    def _search(self, params: dict, what: str, headers: dict, since: date, seen: set, records: list) -> list[dict]:
+        """One search walked page by page, newest first: its ads not in `seen`. Stops at the first ad older than
+        `since`. A failed request raises (run_search lists the search as not fetched)."""
+        # `page` stops at 10 (200 jobs), so the list is walked with `offset`, which reaches
+        # further (checked 2026-09-26: 299 hits, offset 280 returned the last 19).
+        offset, hits, new, here = 0, None, [], set()
+        for page in range(1, self.max_pages + 1):
+            self.wait_for_site(_API_URL)
+            resp = requests.get(_API_URL, params={**params, **({"offset": offset} if offset else {})},
+                                headers=headers, timeout=self.timeout_api)
+            if resp.status_code == 403:
+                self._blocked = RuntimeError(
+                    "Careerjet answered 403: your outgoing IP must be added in the Careerjet "
+                    f"publisher dashboard (whitelist) — {resp.text[:160].strip()}")
+                raise self._blocked
+            resp.raise_for_status()
+            data = resp.json()
+            jobs = data.get("jobs", [])
+            hits = data.get("hits", hits)
+            offset += len(jobs)
+            # An ad an earlier search found comes back under another link: kept once. A page with no ad this
+            # search has not met yet is the last page (or a repeated one).
+            unmet = [j for j in jobs if _ad_id(j) not in here]
+            here.update(_ad_id(j) for j in jobs)
+            older = False
+            for j in unmet:
+                posted = _posted_day(j.get("date"))
+                if posted and posted < since.isoformat():
+                    older = True    # sorted by date: every ad after this one is older too
+                    break
+                if _ad_id(j) not in seen:
+                    new.append(j)
+            if older or not unmet or (hits is not None and offset >= hits):
+                break
+            if hits is None and page >= data.get("pages", 1):   # an answer without `hits`
+                break
+            if self.enough_jobs(records + new):
+                self._enough = self._cut_short = True
+                break
+            if offset > _MAX_OFFSET:
+                print(f"  WARN [careerjet {what}]: the API's offset limit ({_MAX_OFFSET}) is reached, "
+                      f"{hits - offset} of {hits} jobs not fetched")
+                self._cut_short = True
+                break
+        else:
+            self.mark_page_limit_reached()
+            self._cut_short = True
+        return new
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
@@ -159,7 +194,7 @@ class CareerjetSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location_str,
-            "remote": "remote" in (title + " " + location_str).lower(),
+            "remote": any(w in (title + " " + location_str).lower() for w in ("remote", "remoto")),
             "salary_min": raw.get("salary_min"),
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency_code"),

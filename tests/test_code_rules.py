@@ -125,9 +125,6 @@ KNOWN_HARDCODED = {
         "'page_size': 100": "S13",
         "MIN_EXPECTED_RESULTS = 5": "S15",
         "_MAX_OFFSET = 999": "S13",
-        "fallback careerjet.identify_as = 'scout-job-tool/1.0'": "S12",
-        "fallback careerjet.search_country = 'es_ES'": "S12",
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
     },
     "src/discovery/sources/passive/collective_work.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=25000": "S9"},
     "src/discovery/sources/passive/dailyremote.py": {
@@ -249,7 +246,7 @@ KNOWN_OWN_COPIES = {
     "work mode": {
         "adzuna.py": '"remote" in the title, location and description',
         "ageelink.py": "own _FULL_REMOTE_RE",
-        "careerjet.py": '"remote" in the title and location',
+        "careerjet.py": '"remote" and "remoto" in the title and location',
         "collective_work.py": "own _REMOTE_RE (télétravail, à distance, remote)",
         "findwork.py": '"remote" in the title and location, and in a badge link',
         "france_travail.py": '"télétravail", "teletravail", "remote", "full remote" in the description',
@@ -292,7 +289,6 @@ KNOWN_OWN_COPIES = {
     "rate limit": {
         "ageelink.py": "own time.sleep between pages",
         "arbeitnow.py": "own time.sleep between pages and after a 429",
-        "careerjet.py": "own time.sleep between pages",
         "dailyremote.py": "own time.sleep between pages",
         "hellowork.py": "own time.sleep between pages and after a block",
         "infojobs_api.py": "own time.sleep between pages and after a 429",

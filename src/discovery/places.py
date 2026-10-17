@@ -282,6 +282,21 @@ def remote_countries(profile: dict | None, settings: dict) -> list[str]:
     return [c for lang in (profile or {}).get("languages") or [] for c in listed.get(lang) or []]
 
 
+def city_countries(profile: dict | None) -> list[tuple[str, str]]:
+    """(city name, country code) of each of the profile's cities: ("Barcelona", "ES")."""
+    cities = _cities(profile)
+    return [(city_name(loc), point[2]) for loc, point in zip(cities, _resolve(tuple(cities)))]
+
+
+def reach_countries(profile: dict | None, settings: dict) -> list[str]:
+    """Codes of the countries a search for the profile's jobs covers: the country of each of its cities,
+    then each country of its `remote_countries`; each once."""
+    codes = [cc for _, cc in city_countries(profile)]
+    for name in remote_countries(profile, settings):
+        codes += sorted(_named([name])[0])
+    return list(dict.fromkeys(codes))
+
+
 def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     """Countries a location or title names ("Remote: CA, US" → {"CA", "US"}); None when it names the
     whole world. Each part is read whole: "Sales Manager Germany" names nothing. A two-letter code next

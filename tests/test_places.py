@@ -167,3 +167,10 @@ def test_remote_countries_of_the_profile_languages(languages, location, expected
     from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     job = {"remote": True, "title": "Product Ops", "location": location}
     assert TecnoempleoSource(with_settings({"cache_dir": "unused", **EN_COUNTRIES}))._matches_profile(job, {**SG, "languages": languages}) is expected
+
+
+def test_reach_countries_are_the_cities_countries_then_the_remote_countries():
+    """P024: where a search for the profile's jobs looks, each country once."""
+    profile = {"locations": ["Barcelona, Spain", "Paris, France", "Remote"], "languages": ["en"]}
+    assert places.city_countries(profile) == [("Barcelona", "ES"), ("Paris", "FR")]
+    assert places.reach_countries(profile, EN_COUNTRIES) == ["ES", "FR", "BE", "LU", "SA", "AE", "QA"]
