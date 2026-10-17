@@ -4,6 +4,7 @@ import requests
 
 from conftest import with_settings
 import discovery.sources.passive.jobfluent as jf
+from discovery.dates import relative_date
 from discovery.sources.passive.jobfluent import JobfluentSource
 
 # The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
@@ -112,3 +113,26 @@ def test_the_city_is_asked_for_without_its_country(tmp_path, monkeypatch):
     recs = make(tmp_path).fetch({"locations": ["Madrid, Spain", "Remote"]})
     assert lists(calls) == ["/jobs-madrid", "/jobs-remote"]
     assert {r["external_id"] for r in recs if r["lists"] == ["Madrid"]} == {"madrid-1", "madrid-2"}
+
+
+def dated(tmp_path, monkeypatch, page_date=None, saved_date=None):
+    """date_posted of a job whose card says "added 8 days ago"."""
+    src = make(tmp_path)
+    url = "https://www.jobfluent.com/jobs/kotlin-developer-barcelona-1faa19"
+    monkeypatch.setattr(src, "_fetch_description", lambda u: src._detail_dates.update({u: page_date} if page_date else {}))
+    monkeypatch.setattr(src, "_known_job", lambda u: {"date_posted": saved_date})
+    job = src.normalize({"external_id": "kotlin-developer-barcelona-1faa19", "title": "Kotlin Developer", "url": url,
+                         "lists": ["Barcelona"], "date_raw": "added 8 days ago"})
+    return job["date_posted"]
+
+
+def test_the_date_is_the_job_pages_not_the_cards_count(tmp_path, monkeypatch):
+    assert dated(tmp_path, monkeypatch, page_date="2026-10-09") == "2026-10-09"
+
+
+def test_a_saved_date_is_kept_when_the_page_is_not_loaded(tmp_path, monkeypatch):
+    assert dated(tmp_path, monkeypatch, saved_date="2026-10-09") == "2026-10-09"
+
+
+def test_the_cards_count_is_the_date_when_there_is_no_other(tmp_path, monkeypatch):
+    assert dated(tmp_path, monkeypatch) == relative_date("added 8 days ago")

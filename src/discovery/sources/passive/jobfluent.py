@@ -7,9 +7,10 @@ the Remote list.
 
 Server-rendered lists, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
 empty. Job title links are <h3 class="offer-title"><a> with text "Title at Company".
-Only the newer jobs show "added N days ago" on their card; every job page carries its own date as
-`<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no date
-yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused.
+Every card shows "added N days ago", one day later than the real date; every job page carries its own
+date as `<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no
+date saved yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused. The
+card's count is the date only when neither the page nor a saved date gives one.
 posting_language = "es".
 """
 
@@ -193,6 +194,8 @@ class JobfluentSource(BaseSource):
         title = raw.get("title", "")
         url = raw.get("url") or ""
         in_lists = raw.get("lists") or []
+        description = self._fetch_description(url)   # loads the job page, which gives its date
+        posted = self._detail_dates.get(url) or (self._known_job(url) or {}).get("date_posted")
         city = next((p for p in in_lists if p != "Remote"), None) or _city_from_link(raw.get("external_id", ""))
         return {
             "source": SOURCE_NAME,
@@ -207,10 +210,10 @@ class JobfluentSource(BaseSource):
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency"),
             "posting_language": "es",
-            "date_posted": relative_date(raw.get("date_raw")),   # "added 4 days ago"
+            "date_posted": posted or relative_date(raw.get("date_raw")),   # card: "added 4 days ago"
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._fetch_description(url),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
