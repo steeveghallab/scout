@@ -42,7 +42,9 @@ Every message that presents the item (step 2) starts with this section:
      backlog line. It changes no behavior; `pytest tests/` proves it. `—` when there is none.
 3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
-   and test happens inside `.claude/worktrees/$ARGUMENTS`. When the change touches a `.py` file of `src/` or
+   and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
+   (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
+   Windows refuses to delete the worktree folder in step 8. When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change, then the cleanup of step 2. Both go in the item's commit.
@@ -59,7 +61,9 @@ Every message that presents the item (step 2) starts with this section:
    commit message: the same facts, no history. The user's OK means: commit the files by name in the
    worktree; in the main folder, `git merge --ff-only $ARGUMENTS`, `git push`,
    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
-   branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays:
+   branch `git branch --merged main` lists, except `main`. If the worktree folder is still there after
+   `git worktree remove`, run `rmdir` on it from the main folder and say so in the report.
+   A branch another worktree uses stays:
    never `-D`. A backlog line added while fixing is committed in the same go, under its own ID. If
    `--ff-only` refuses because `main` moved, rebase the branch on `main`, then merge.
 9. End the report, and each message after it, with: next: `/clear`.
