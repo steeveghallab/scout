@@ -107,6 +107,26 @@ def test_search_error_is_reported_and_the_next_search_runs(tmp_path, monkeypatch
     assert "Searches not fetched" in out and "'Product Ops' in Barcelona" in out and "site answered 500" in out
 
 
+class _EverySearchFails(_Searches):
+    SEARCHES = (("'Product Ops' in Barcelona", ValueError("site answered 400")),
+                ("'Jira' in Barcelona", ValueError("site answered 400")))
+
+
+def test_a_source_whose_searches_failed_with_no_job_ends_err(tmp_path, monkeypatch):
+    """S30 (R10): a source that kept no job and had a search not fetched ends ERR, not PARTIAL."""
+    result_path = run_worker(tmp_path, monkeypatch, _EverySearchFails)
+
+    outcome = rj.source_outcome(result_path, returncode=0)
+
+    assert outcome["status"] == "ERR"
+    assert outcome["jobs"] == []
+    assert outcome["error"] and "0 jobs" in outcome["error"]
+    assert [s["search"] for s in outcome["searches_not_fetched"]] == ["'Product Ops' in Barcelona",
+                                                                      "'Jira' in Barcelona"]
+    assert outcome["fetch_completed"] is False
+    assert not list((tmp_path / "cache").glob("*.json")), "a fetch with failed searches is cached"
+
+
 class _FiveJobs(_Searches):
     """One search finding 5 jobs, each with its job page to open for its description."""
     SEARCHES = (("'Product Ops' in Barcelona", [f"Ops {i}" for i in range(5)]),)

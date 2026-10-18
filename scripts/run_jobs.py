@@ -11,9 +11,10 @@ Each source runs in its own process (this script with --worker), up to limits.so
 once. A source runs until it ends: only each of its searches has a time limit
 (limits.stop_search_after_seconds, base.py run_search). Only this main process writes today's file, the run-status file
 and the run state (last complete date, Adzuna calls, spend: Convex dev deployment and data/scout.db;
-the last complete date is read from Convex, from data/scout.db when Convex cannot be read). A source killed, crashed or ended in error keeps the jobs of its ended searches (its
-partial file, base.py run_search) and is reported PARTIAL; each search not fetched is printed at the
-end of the run.
+the last complete date is read from Convex, from data/scout.db when Convex cannot be read). A source with
+a search not fetched keeps the jobs of its ended searches (killed, crashed or ended in error: its
+partial file, base.py run_search) and is reported PARTIAL, or ERR when it has none; each search not
+fetched is printed at the end of the run.
 
 A profile with `test_rotation: N` and no --source runs the N sources of `test_rotation_sources`
 (config/settings.yaml) with the oldest test pass, never passed first; a listed source that ends OK
@@ -464,9 +465,9 @@ def partial_path(result_path: Path) -> Path:
 def source_outcome(result_path: Path, returncode) -> dict:
     """What one source's process left: status (OK, SUSPECT, PARTIAL, ERR), jobs,
     searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
-    result's fetch_completed, spend_events, adzuna_from_cache. A source that ended with a search not
-    fetched is PARTIAL; one crashed or ended in error is PARTIAL with the jobs of its ended searches
-    (its partial file) when it has some, else ERR."""
+    result's fetch_completed, spend_events, adzuna_from_cache. A source with a search not fetched is
+    PARTIAL with the jobs of its ended searches (for one crashed or ended in error: its partial file)
+    when it has some, else ERR."""
     result = _read_result(result_path)
     outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
                "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False}
@@ -476,7 +477,11 @@ def source_outcome(result_path: Path, returncode) -> dict:
         outcome.update(jobs=jobs, searches_not_fetched=searches, note=_status_note(result),
                        fetch_completed=bool(result.get("fetch_completed")),
                        adzuna_from_cache=bool(result.get("adzuna_from_cache")),
-                       status="PARTIAL" if searches else "OK" if jobs else "SUSPECT")
+                       status="PARTIAL" if searches and jobs else "ERR" if searches
+                       else "OK" if jobs else "SUSPECT")
+        if outcome["status"] == "ERR":
+            outcome["error"] = outcome["note"] = (f"0 jobs, {len(searches)} searches not fetched "
+                                                  f"(listed at the end)")
         return outcome
     partial = _read_result(partial_path(result_path)) or {}
     searches = list((result or {}).get("searches_not_fetched") or partial.get("searches_not_fetched") or [])
