@@ -7,7 +7,8 @@ cards `/re-[digits]`).
 Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Salary</span>.
 Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" after the location, kept
 (`discovery/work_mode.keep_hybrid`); "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
-(yearly gross) → salary fields.
+(yearly gross) → salary fields. A fully remote card shows "100% remoto" and no city: the city comes from the
+job page loaded for the description (page_work_place, kept in raw_data["detail"]), "Madrid (remote)".
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
 past the last page; any other error answer stops that search only (run_search).
 A job found by several keywords is kept once.
@@ -20,6 +21,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
+from discovery.dates import page_work_place
 from discovery.work_mode import keep_hybrid
 
 SOURCE_NAME = "tecnoempleo"
@@ -34,6 +36,7 @@ _COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
 _SALARY_RE = re.compile(r"[\d.]+\s*€(?:\s*-\s*[\d.]+\s*€)?\s*b/a")
 _DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
 _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
+_REMOTE_ONLY_RE = re.compile(r"(?:100\s*%\s*)?(?:remoto|teletrabajo|remote)", re.I)   # a list place with no city
 
 
 def _parse_date(text: str) -> str | None:
@@ -45,6 +48,10 @@ def _parse_date(text: str) -> str | None:
 
 
 class TecnoempleoSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._places: dict[str, dict] = {}   # url → its job page's work place (page_work_place)
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -157,6 +164,7 @@ class TecnoempleoSource(BaseSource):
             resp = requests.get(url, headers={"User-Agent": self.identify_as},
                                 timeout=self.timeout_scraper)
             resp.raise_for_status()
+            self._places[url] = page_work_place(resp.text)
             for tag in BeautifulSoup(resp.text, "lxml").find_all("script", type="application/ld+json"):
                 try:
                     data = json.loads(tag.string or "")
@@ -171,6 +179,12 @@ class TecnoempleoSource(BaseSource):
         # Pages without the JSON block hold the text in this container
         return super()._fetch_description_uncached(url, selector or "div.fs--16.text-gray-800")
 
+    def _known_description(self, url: str) -> str | None:
+        """A description saved by an earlier run is reused only with the work place saved from its job page
+        (raw_data["detail"]): a job saved without it has its page loaded once more."""
+        known = self._known_job(url) or {}
+        return (known.get("description") or None) if known.get("detail") is not None else None
+
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
         return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
@@ -184,6 +198,14 @@ class TecnoempleoSource(BaseSource):
         if hybrid:
             location = re.sub(r"\s*\(h[íi]brido\)", "", location, flags=re.I) + " (hybrid)"
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
+        description = self._fetch_description(url)
+        # Read after the job page: kept from it now, else saved by an earlier run. Not while the keep filter
+        # decides from the list (no job page then), so the decision is the same on every run.
+        detail = None
+        if not self._defer_details:
+            detail = self._places[url] if url in self._places else (self._known_job(url) or {}).get("detail")
+        if raw.get("remote") and _REMOTE_ONLY_RE.fullmatch(location) and (detail or {}).get("city"):
+            location = f"{detail['city']} (remote)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -200,10 +222,10 @@ class TecnoempleoSource(BaseSource):
             "date_posted": raw.get("date_str"),
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "description": self._fetch_description(url),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": detail} if detail is not None else raw,
         }

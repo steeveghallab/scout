@@ -242,6 +242,8 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
 | S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code | Done | S12.0 |
+|  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
+|  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |

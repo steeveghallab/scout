@@ -1,5 +1,7 @@
 """P241: tecnoempleo searches each profile keyword with the site's own search (?te=<keyword>).
 Fake site, no network."""
+import json
+
 import requests
 
 from conftest import with_settings
@@ -101,3 +103,35 @@ def test_a_tecnoempleo_search_over_its_time_limit_is_stopped_and_the_next_one_ru
     assert [r["external_id"] for r in records] == ["b1"]
     assert [s["search"] for s in source.searches_not_fetched] == ["'slow'"]
     assert "search 'slow' stopped after 300s" in capsys.readouterr().out
+
+
+_JOB_PAGE = ('<html><script type="application/ld+json">{"@type": "JobPosting", "title": "job",'
+             ' "description": "<p>The full ad</p>", "jobLocationType": "TELECOMMUTE", "jobLocation": {"@type": "Place",'
+             ' "address": {"addressLocality": "Madrid", "addressCountry": "ES"}}}</script></html>')
+
+
+def test_a_remote_tecnoempleo_job_gets_the_city_of_its_job_page(monkeypatch, tmp_path):
+    """P490 (R13): the list shows "100% remoto" with no city; the job page loaded for the description gives it (no
+    extra request), kept in raw_data["detail"]. A job saved by an earlier run without that detail has its page
+    loaded again; one saved with it is not. A hybrid job keeps its list place."""
+    new, old, known, hybrid = (f"https://www.tecnoempleo.com/job/rf-{i}" for i in ("a1", "b2", "c3", "d4"))
+    saved = tmp_path / "jobs_master.json"
+    saved.write_text(json.dumps([{"url": old, "description": "saved ad", "raw_data": {}},
+                                 {"url": known, "description": "saved ad", "raw_data": {"detail": {"city": "Sevilla"}}}]))
+    loaded = []
+
+    def fake_get(url, **kwargs):
+        loaded.append(url)
+        return _Response(_JOB_PAGE)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "known_jobs_files": [str(saved)]}))
+    remote = {"title": "job", "location": "100% remoto", "remote": True}
+    jobs = {url: source.normalize({**remote, "url": url}) for url in (new, old, known)}
+    jobs[hybrid] = source.normalize({"title": "job", "location": "Barcelona (Híbrido)", "remote": False, "url": hybrid})
+
+    assert loaded == [new, old, hybrid]
+    assert [jobs[u]["location"] for u in (new, old, known, hybrid)] == [
+        "Madrid (remote)", "Madrid (remote)", "Sevilla (remote)", "Barcelona (hybrid)"]
+    assert jobs[new]["raw_data"]["detail"]["city"] == "Madrid"
+    assert jobs[new]["description"] == "The full ad"
