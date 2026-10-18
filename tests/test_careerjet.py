@@ -92,6 +92,7 @@ def test_a_profile_without_remote_runs_no_remote_search(tmp_path, monkeypatch):
 def test_a_country_without_an_edition_is_printed_and_not_cached(tmp_path, monkeypatch, capsys):
     calls = record(monkeypatch)
     src = make(tmp_path, remote_words=["remote"])
+    src.config["careerjet"]["locales"] = {"ES": ["es_ES"]}
     src.config["remote_countries"] = {"en": ["Belgium"]}
     src.fetch({**P, "languages": ["en"], "locations": ["Barcelona, Spain", "Remote"]})
     assert "no Careerjet edition listed for BE" in capsys.readouterr().out

@@ -96,8 +96,13 @@ adzuna:
     - nl
 
 careerjet:
-  locales:                            # Country code -> Careerjet locale(s) of its edition, one search each; without a locale Careerjet answers with UK jobs
+  locales:                            # Country code -> Careerjet locale of its edition; without a locale Careerjet answers with UK jobs. One per edition: its other locales return the same jobs with place names translated (saved twice). Arabic place names are not read by the place filter
+    AE: [en_AE]
+    BE: [fr_BE]
     ES: [es_ES]
+    LU: [fr_LU]
+    QA: [en_QA]
+    SA: [en_SA]
   remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over the whole country, for the remote jobs Careerjet has no place for
   identify_as: scout-job-tool/1.0     # The name Scout gives itself to Careerjet
 
