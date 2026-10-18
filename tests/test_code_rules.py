@@ -211,7 +211,6 @@ KNOWN_HARDCODED = {
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14"},
     "scripts/run_jobs.py": {
         "fallback limits.sources_at_once = 3": "S12",
-        "fallback limits.stop_source_after_seconds = 900": "S12",
         "page_cap = 2": "S14",
         "run_parallel(poll_seconds=0.2)": "S9",
         "sleep(0.2)": "S9",

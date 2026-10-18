@@ -44,7 +44,7 @@ def test_rotation_records_date_and_count_for_a_source_with_jobs(monkeypatch):
 def test_rotation_does_not_count_a_source_with_0_jobs_or_an_error(monkeypatch):
     client = FakeConvex()
     monkeypatch.setattr(rj, "_convex_client", client)
-    for status in ("SUSPECT", "ERR", "TIMEOUT", "PARTIAL"):
+    for status in ("SUSPECT", "ERR", "PARTIAL"):
         assert rj._record_test_pass(CONFIG, PROFILE, "remotive", status) is False
     assert rj._record_test_pass(CONFIG, PROFILE, "linkedin", "OK") is False
     assert rj._record_test_pass(CONFIG, {"_name": "SG"}, "remotive", "OK") is False

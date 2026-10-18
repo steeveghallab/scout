@@ -58,8 +58,7 @@ def test_radius_is_one_of_linkedins_choices(tmp_path, monkeypatch):
 
 
 def test_every_search_reads_linkedin_search_pages(tmp_path, monkeypatch):
-    """P340: the city search reads linkedin.search_pages pages (the guest search matches loosely: 20 pages
-    per keyword do not fit limits.stop_source_after_seconds); P339: every remote search reads
+    """P340: the city search reads linkedin.search_pages pages (the guest search matches loosely); P339: every remote search reads
     linkedin.remote_search_pages (its job pages are loaded: LinkedIn answers 429 after about 100 requests)."""
     calls = fake_jobspy(monkeypatch, lambda kw: page(0))
     src = make(tmp_path, search_pages=7, remote_search_pages=1)

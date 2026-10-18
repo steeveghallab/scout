@@ -8,8 +8,8 @@ A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
 
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
-once. A process still running after limits.stop_source_after_seconds is killed with its whole
-process tree (browser included). Only this main process writes today's file, the run-status file
+once. A source runs until it ends: only each of its searches has a time limit
+(limits.stop_search_after_seconds, base.py run_search). Only this main process writes today's file, the run-status file
 and the run state (last complete date, Adzuna calls, spend: Convex dev deployment and data/scout.db;
 the last complete date is read from Convex, from data/scout.db when Convex cannot be read). A source killed, crashed or ended in error keeps the jobs of its ended searches (its
 partial file, base.py run_search) and is reported PARTIAL; each search not fetched is printed at the
@@ -355,13 +355,12 @@ def kill_process_tree(proc: subprocess.Popen) -> None:
         proc.kill()
 
 
-def run_parallel(tasks: list[SourceTask], max_concurrent: int, max_seconds: float,
+def run_parallel(tasks: list[SourceTask], max_concurrent: int,
                  on_start, on_finish, poll_seconds: float = 0.2) -> None:
     """Run each task in its own process, at most `max_concurrent` at once, in list order: at most
-    one browser source at a time, and never two tasks of the same `group`. A task still running
-    after `max_seconds` is killed with its process tree. `on_start(task)` is called when a task
-    starts; `on_finish(task, timed_out, seconds)` when it ends, one task at a time, in this
-    process. Stopping this function (Ctrl+C, an error) kills every task still running."""
+    one browser source at a time, and never two tasks of the same `group`. A task runs until it
+    ends. `on_start(task)` is called when a task starts; `on_finish(task, seconds)` when it ends,
+    one task at a time, in this process. Stopping this function (Ctrl+C, an error) kills every task still running."""
     max_concurrent = max(1, int(max_concurrent))
     pending = list(tasks)
     running: list[SourceTask] = []
@@ -379,14 +378,9 @@ def run_parallel(tasks: list[SourceTask], max_concurrent: int, max_seconds: floa
                 running.append(task)
                 on_start(task)
             for task in list(running):
-                seconds = time.monotonic() - task.started
                 if task.proc.poll() is not None:
                     running.remove(task)
-                    on_finish(task, False, seconds)
-                elif seconds > max_seconds:
-                    kill_process_tree(task.proc)
-                    running.remove(task)
-                    on_finish(task, True, seconds)
+                    on_finish(task, time.monotonic() - task.started)
             if running:
                 time.sleep(poll_seconds)
     finally:
@@ -467,13 +461,13 @@ def partial_path(result_path: Path) -> Path:
     return result_path.with_suffix(".partial.json")
 
 
-def source_outcome(result_path: Path, timed_out: bool, max_seconds: float, returncode) -> dict:
-    """What one source's process left: status (OK, SUSPECT, PARTIAL, TIMEOUT, ERR), jobs,
+def source_outcome(result_path: Path, returncode) -> dict:
+    """What one source's process left: status (OK, SUSPECT, PARTIAL, ERR), jobs,
     searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
     result's fetch_completed, spend_events, adzuna_from_cache. A source that ended with a search not
-    fetched is PARTIAL; one killed, crashed or ended in error is PARTIAL with the jobs of its ended
-    searches (its partial file) when it has some, else TIMEOUT or ERR."""
-    result = None if timed_out else _read_result(result_path)
+    fetched is PARTIAL; one crashed or ended in error is PARTIAL with the jobs of its ended searches
+    (its partial file) when it has some, else ERR."""
+    result = _read_result(result_path)
     outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
                "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False}
     if result is not None and not result.get("error"):
@@ -486,10 +480,7 @@ def source_outcome(result_path: Path, timed_out: bool, max_seconds: float, retur
         return outcome
     partial = _read_result(partial_path(result_path)) or {}
     searches = list((result or {}).get("searches_not_fetched") or partial.get("searches_not_fetched") or [])
-    if timed_out:
-        stop = f"source killed after {max_seconds}s (limits.stop_source_after_seconds)"
-        outcome["note"] = f"limit {max_seconds}s"
-    elif result is None:
+    if result is None:
         stop = f"the source's process stopped without a result (exit code {returncode})"
         outcome["error"] = outcome["note"] = stop
     else:
@@ -499,7 +490,7 @@ def source_outcome(result_path: Path, timed_out: bool, max_seconds: float, retur
                          "reason": f"{stop} during this search; later searches not run"})
     jobs = partial.get("jobs") or []
     outcome.update(jobs=jobs, searches_not_fetched=searches,
-                   status="PARTIAL" if jobs else "TIMEOUT" if timed_out else "ERR")
+                   status="PARTIAL" if jobs else "ERR")
     return outcome
 
 
@@ -651,13 +642,11 @@ def main() -> None:
         print(f"ERROR: {e}")
         sys.exit(1)
     limits = config.get("limits", {}) or {}
-    max_seconds = limits.get("stop_source_after_seconds", 900)
     max_concurrent = 1 if args.sequential else max(1, int(limits.get("sources_at_once", 3)))
 
     sources_run = 0
     skipped_no_browser: list[str] = []
     sources_failed = 0
-    sources_timed_out: list[str] = []
     not_fetched: list[tuple[str, dict]] = []   # (source, search not fetched)
     seen_hashes: set[str] = set()
     passed_now: set[str] = set()       # sources of the test rotation that passed in this run
@@ -698,7 +687,7 @@ def main() -> None:
     def on_start(task: SourceTask) -> None:
         print(f"[{task.position}/{total}] START {task.name}  ({task.started_at})")
 
-    def on_finish(task: SourceTask, timed_out: bool, seconds: float) -> None:
+    def on_finish(task: SourceTask, seconds: float) -> None:
         nonlocal sources_run, sources_failed, duplicates, fetched_new, final_count
         print(f"[{task.position}/{total}] {task.name}  (started {task.started_at}, {seconds:.0f}s)")
         try:
@@ -708,21 +697,16 @@ def main() -> None:
         for line in log.splitlines():
             print(line)
 
-        outcome = source_outcome(task.result_path, timed_out, max_seconds, task.proc.returncode)
+        outcome = source_outcome(task.result_path, task.proc.returncode)
         status, jobs, note = outcome["status"], outcome["jobs"], outcome["note"]
         searches = outcome["searches_not_fetched"]
         not_fetched.extend((task.name, s) for s in searches)
-        if timed_out:
-            print(f"  TIMEOUT {task.name}: no result after {seconds:.0f}s (limit {max_seconds}s) "
-                  f"— stopped, with every process it started")
-            sources_failed += 1
-            sources_timed_out.append(task.name)
-        elif outcome["error"]:
+        if outcome["error"]:
             print(f"  ERR {task.name}: {outcome['error']}  ({seconds:.0f}s)")
             sources_failed += 1
         else:
             sources_run += 1
-        if status in ("TIMEOUT", "ERR"):
+        if status == "ERR":
             _record_status(status_path, task.name, status, 0, seconds, note, searches)
             return
 
@@ -755,7 +739,7 @@ def main() -> None:
             passed_now.add(task.name)
 
         # Counted even when 0 jobs are kept — the API calls still happened.
-        if task.name == "adzuna" and not timed_out and not outcome["error"] and not outcome["adzuna_from_cache"]:
+        if task.name == "adzuna" and not outcome["error"] and not outcome["adzuna_from_cache"]:
             _record_adzuna_quota(config, profile)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
@@ -766,7 +750,7 @@ def main() -> None:
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:
-        run_parallel(tasks, max_concurrent, max_seconds, on_start, on_finish)
+        run_parallel(tasks, max_concurrent, on_start, on_finish)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
@@ -775,8 +759,7 @@ def main() -> None:
     print(f"Sources run:        {sources_run:>6}")
     print(f"Sources skipped:    {len(skipped_no_browser):>6}  (no browser available)"
           + (f": {', '.join(skipped_no_browser)}" if skipped_no_browser else ""))
-    print(f"Sources failed:     {sources_failed:>6}"
-          + (f"  (timed out: {', '.join(sources_timed_out)})" if sources_timed_out else ""))
+    print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {fetched_new + duplicates:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
     print(f"Jobs in today file: {final_count:>6,}  ->  {out_path}")

@@ -12,7 +12,6 @@ waits:
 # ── LIMITS ──────────────────────────────────────────────────────────────────
 
 limits:
-  stop_source_after_seconds: 900      # run_jobs.py stops a source after this long and reports TIMEOUT
   stop_search_after_seconds: 300      # A search (one keyword in one place) still running after this long stops at its next request; the next search runs (base.py run_search)
   max_pages_per_source: 20            # Safety ceiling per source; sources stop earlier on an empty page
   sources_at_once: 3                  # Sources run_jobs.py runs together (one browser source at a time); 1 = one by one
@@ -104,7 +103,7 @@ careerjet:
 
 linkedin:
   days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests
-  search_pages: 5                     # pages (10 jobs) per city search; matches loosely (~200 jobs/day/keyword), more pages exceed limits.stop_source_after_seconds
+  search_pages: 5                     # pages (10 jobs) per city search; matches loosely (~200 jobs/day/keyword)
   remote_search_pages: 1              # pages (10 jobs) per remote search (profile's country and remote_countries); each job's page is loaded, LinkedIn answers 429 after about 100 requests
 
 teamtailor:

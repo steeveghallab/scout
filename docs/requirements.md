@@ -158,7 +158,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 - No shared state with other plugins or other profiles. A plugin writes only to its own cache,
   inside the folders and database rows of the profile it is run with.
 - A known site (domain), so the runner never runs two plugins on the same site together.
-- Finishes within the time limit.
+- Each search finishes within its time limit (`limits.stop_search_after_seconds`); a source has no
+  time limit of its own.
 
 ### R13 — Full raw data
 

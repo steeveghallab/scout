@@ -65,14 +65,14 @@ def test_jobs_of_ended_searches_are_kept_when_the_source_is_killed(tmp_path, mon
     result_path = tmp_path / "fake.json"
     assert not result_path.exists()
 
-    outcome = rj.source_outcome(result_path, timed_out=True, max_seconds=900, returncode=None)
+    outcome = rj.source_outcome(result_path, returncode=1)
 
     assert outcome["status"] == "PARTIAL"
     assert [j["title"] for j in outcome["jobs"]] == ["Ops 1", "Jira 1"]   # keep filter applied
     assert all(j["dedup_hash"] for j in outcome["jobs"])
     assert len(outcome["searches_not_fetched"]) == 1
     assert outcome["searches_not_fetched"][0]["search"] == "'Agile' in Spain"
-    assert "killed" in outcome["searches_not_fetched"][0]["reason"]
+    assert "stopped without a result" in outcome["searches_not_fetched"][0]["reason"]
     assert outcome["fetch_completed"] is False
     assert not list((tmp_path / "cache").glob("*.json")), "a killed fetch is cached"
 
@@ -89,7 +89,7 @@ def test_jobs_of_ended_searches_are_kept_when_the_source_is_killed(tmp_path, mon
 def test_search_error_is_reported_and_the_next_search_runs(tmp_path, monkeypatch, capsys):
     result_path = run_worker(tmp_path, monkeypatch, _OneSearchFails)
 
-    outcome = rj.source_outcome(result_path, timed_out=False, max_seconds=900, returncode=0)
+    outcome = rj.source_outcome(result_path, returncode=0)
 
     assert outcome["status"] == "PARTIAL"
     assert [j["title"] for j in outcome["jobs"]] == ["Jira 1"]
