@@ -113,13 +113,14 @@ class CareerjetSource(BaseSource):
         records, seen = [], set()
         self._enough, self._cut_short, self._blocked = False, False, None
 
-        # A search that fails is printed and listed as not fetched (run_search): the other searches still run,
-        # and the fetch is neither reported complete nor cached.
+        # A search that fails is printed and listed as not fetched (run_search), the jobs of its pages read
+        # kept: the other searches still run, and the fetch is neither reported complete nor cached.
         for search in self._searches(profile, cfg):
             params = {**common, **search}
             what = f"{search['keywords']!r} in {search.get('location', 'the whole country')} ({search['locale_code']})"
-            found = self.run_search(what, lambda: self._search(params, what, headers, since, seen, records),
-                                    jobs_of=lambda f: f)
+            read = []
+            found = self.run_search(what, lambda: self._search(params, what, headers, since, seen, records, read),
+                                    jobs_of=lambda f: f, read=read)
             if self._blocked:
                 raise self._blocked      # every search would be refused the same way
             for raw in found or []:
@@ -133,12 +134,14 @@ class CareerjetSource(BaseSource):
         self._save_cache(records)        # not saved when a search was not fetched
         return records
 
-    def _search(self, params: dict, what: str, headers: dict, since: date, seen: set, records: list) -> list[dict]:
-        """One search walked page by page, newest first: its ads not in `seen`. Stops at the first ad older than
-        `since`. A failed request raises (run_search lists the search as not fetched)."""
+    def _search(self, params: dict, what: str, headers: dict, since: date, seen: set, records: list,
+                new: list) -> list[dict]:
+        """One search walked page by page, newest first: its ads not in `seen`, added to `new` page by page.
+        Stops at the first ad older than `since`. A failed request raises (run_search lists the search as not
+        fetched)."""
         # `page` stops at 10 (200 jobs), so the list is walked with `offset`, which reaches
         # further (checked 2026-09-26: 299 hits, offset 280 returned the last 19).
-        offset, hits, new, here = 0, None, [], set()
+        offset, hits, here = 0, None, set()
         for page in range(1, self.max_pages + 1):
             self.wait_for_site(_API_URL)
             resp = requests.get(_API_URL, params={**params, **({"offset": offset} if offset else {})},

@@ -221,14 +221,14 @@ def test_a_failed_list_is_printed_listed_and_not_cached(tmp_path, monkeypatch, c
     monkeypatch.setattr(requests, "get", get)
     src = make(tmp_path)
     recs = src.fetch({"locations": ["Barcelona, Spain", "Remote"]})
-    assert ids(recs) == {"remote-1", "remote-2"}
+    assert ids(recs) == {"barcelona-1", "barcelona-2", "remote-1", "remote-2"}   # its page 1 is kept
     assert [s["search"] for s in src.searches_not_fetched] == ["the Barcelona list"]
     assert "429" in src.searches_not_fetched[0]["reason"]
     assert "the Barcelona list" in capsys.readouterr().out
     assert not list(tmp_path.glob("jobfluent*.json"))
 
 
-def test_a_job_of_a_failed_list_is_kept_from_the_next_list(tmp_path, monkeypatch):
+def test_a_job_of_a_failed_lists_pages_read_names_every_list_it_is_in(tmp_path, monkeypatch):
     site(monkeypatch)
     fake_get = requests.get
 
@@ -242,7 +242,7 @@ def test_a_job_of_a_failed_list_is_kept_from_the_next_list(tmp_path, monkeypatch
 
     monkeypatch.setattr(requests, "get", get)
     recs = make(tmp_path).fetch({"locations": ["Barcelona, Spain", "Remote"]})
-    assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Remote"]]
+    assert [r["lists"] for r in recs if r["external_id"] == "barcelona-1"] == [["Barcelona", "Remote"]]
 
 
 def test_a_list_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, monkeypatch, capsys):

@@ -149,10 +149,11 @@ class JobfluentSource(BaseSource):
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
         # One list is one search (run_search): a failed request is printed and the list is listed as not
-        # fetched, its jobs dropped; the next list still runs, and nothing is cached.
+        # fetched, the jobs of its pages read kept; the next list still runs, and nothing is cached.
         for place in _list_places(profile):
-            found = self.run_search(f"the {place} list", lambda: self._read_list(place, by_id, since),
-                                    jobs_of=lambda f: [r for r in f if r["external_id"] not in by_id])
+            read: list[dict] = []
+            found = self.run_search(f"the {place} list", lambda: self._read_list(place, by_id, since, read),
+                                    jobs_of=lambda f: [r for r in f if r["external_id"] not in by_id], read=read)
             for r in found or []:
                 if r["external_id"] in by_id:
                     by_id[r["external_id"]]["lists"].append(place)
@@ -166,11 +167,11 @@ class JobfluentSource(BaseSource):
             self.mark_fetch_complete()   # not when a list was not fetched (search_not_fetched)
         return records
 
-    def _read_list(self, place: str, by_id: dict[str, dict], since: str) -> list[dict]:
-        """The jobs of one list, read page by page, each with `lists` = [place]. Stops at an empty page, at
-        the first card older than `since`, or once enough jobs are found with those of `by_id`. A failed
-        request raises."""
-        found: dict[str, dict] = {}
+    def _read_list(self, place: str, by_id: dict[str, dict], since: str, found: list[dict]) -> list[dict]:
+        """The jobs of one list, read page by page into `found`, each with `lists` = [place]. Stops at an
+        empty page, at the first card older than `since`, or once enough jobs are found with those of `by_id`.
+        A failed request raises."""
+        ids: set[str] = set()
         for page in range(1, self.max_pages + 1):
             url = _list_url(place)
             self.wait_for_site(url)
@@ -184,7 +185,7 @@ class JobfluentSource(BaseSource):
                     if place in self._covered_cities:
                         self.search_not_fetched(f"the {place} list", "no Jobfluent list")
                     break
-            cards = [r for r in _parse_page(resp.text) if r["external_id"] not in found]
+            cards = [r for r in _parse_page(resp.text) if r["external_id"] not in ids]
             if not cards:
                 break
             new, older = {}, False
@@ -195,12 +196,13 @@ class JobfluentSource(BaseSource):
                     break
                 r["lists"] = [place]
                 new[r["external_id"]] = r
-            found.update(new)
-            if older or self.enough_jobs([*by_id.values(), *(r for i, r in found.items() if i not in by_id)]):
+            found += new.values()
+            ids.update(new)
+            if older or self.enough_jobs([*by_id.values(), *(r for r in found if r["external_id"] not in by_id)]):
                 break
         else:
             self.mark_page_limit_reached()
-        return list(found.values())
+        return found
 
     def _needs_page_for_date(self, url: str) -> bool:
         """Load the job page for its date only when no date was saved for this job yet."""

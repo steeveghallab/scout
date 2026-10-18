@@ -155,16 +155,18 @@ class BaseSource(ABC):
         self._max_jobs_announced = True
         return True
 
-    def run_search(self, what: str, search, jobs_of=None):
+    def run_search(self, what: str, search, jobs_of=None, read: list | None = None):
         """Run one search (one keyword in one place; a plugin with one request only is one search):
         returns what `search()` returns. A search still running after `limits.stop_search_after_seconds`
         stops at its next request (wait_for_site); a search that raises an error stops there. Either is
-        printed with `what` ("'Jira' in Barcelona"), listed in searches_not_fetched and returns None; the
-        next search runs, and the fetch is neither complete nor cached.
+        printed with `what` ("'Jira' in Barcelona") and listed in searches_not_fetched; the next search
+        runs, and the fetch is neither complete nor cached. A search stopped at its time limit returns
+        None. A search stopped by an error returns `read`, the list `search()` adds the records of each
+        page to as it reads them (None without it).
         `jobs_of(result)`: the raw records of `search()`'s result. With it, the jobs of each search that
-        ends go through run()'s steps (up to the profile's `max_jobs_per_source` kept) and are written to
-        partial_path, with the searches not fetched and the search running, so a source killed or crashed
-        keeps them."""
+        ends, or fails with `read`, go through run()'s steps (up to the profile's `max_jobs_per_source`
+        kept) and are written to partial_path, with the searches not fetched and the search running, so a
+        source killed or crashed keeps them."""
         limit = self.config["limits"]["stop_search_after_seconds"]
         self._write_partial(running=what)
         self._search_deadline = time.monotonic() + limit
@@ -177,10 +179,13 @@ class BaseSource(ABC):
             return None
         except Exception as e:
             reason = f"error: {str(e) or type(e).__name__}"
-            print(f"  WARN [{self._src_name()}]: search {what} failed, {reason}; its jobs dropped; "
+            kept = f"the {len(read)} jobs of the pages read kept" if read is not None else "its jobs dropped"
+            print(f"  WARN [{self._src_name()}]: search {what} failed, {reason}; {kept}; "
                   f"next search, fetch not complete")
             self.search_not_fetched(what, reason)
-            return None
+            if read is None:
+                return None
+            found = read
         finally:
             self._search_deadline = None
         if jobs_of is not None and self.partial_path is not None:

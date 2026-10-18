@@ -43,11 +43,11 @@ class WorkingNomadsSource(BaseSource):
         records, seen = [], set()
         enough = False
 
-        def search(keyword):
-            """One search: its new jobs, every page until the site has no more (an empty page, or its
-            total read), up to the page limit."""
+        def search(keyword, new):
+            """One search: its new jobs, added to `new` page by page, every page until the site has no more
+            (an empty page, or its total read), up to the page limit."""
             nonlocal enough
-            new, new_ids = [], set()
+            new_ids = set()
             for page in range(self.max_pages):
                 body = {
                     "track_total_hits": True,
@@ -78,8 +78,9 @@ class WorkingNomadsSource(BaseSource):
             return new
 
         for keyword in keywords:
-            found = self.run_search(f"'{keyword}'", lambda: search(keyword), jobs_of=lambda f: f)
-            if found is None:   # stopped at its time limit or by an error: its jobs are dropped
+            read = []
+            found = self.run_search(f"'{keyword}'", lambda: search(keyword, read), jobs_of=lambda f: f, read=read)
+            if found is None:   # stopped at its time limit: its jobs are dropped
                 continue
             records += found
             seen.update(rec["id"] for rec in found)

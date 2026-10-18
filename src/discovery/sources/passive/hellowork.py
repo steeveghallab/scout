@@ -74,11 +74,10 @@ class HelloWorkSource(BaseSource):
                           f"retrying once in {scraper_delay * 2}s")
                     time.sleep(scraper_delay * 2)
 
-        def search(keyword: str) -> list[dict]:
-            """One search: its new jobs, every page until the site sends an empty one, up to the page limit.
-            An error answer (403, 404, 429, 5xx) stops it."""
+        def search(keyword: str, new: list[dict]) -> list[dict]:
+            """One search: its new jobs, added to `new` page by page, every page until the site sends an
+            empty one, up to the page limit. An error answer (403, 404, 429, 5xx) stops it."""
             nonlocal enough, asked
-            new = []
             for page in range(1, self.max_pages + 1):
                 if asked:
                     time.sleep(scraper_delay)
@@ -111,8 +110,9 @@ class HelloWorkSource(BaseSource):
             return new
 
         for keyword in keywords:
-            found = self.run_search(f"'{keyword}'", lambda: search(keyword), jobs_of=lambda f: f)
-            if found is None:   # stopped by an error: printed, listed as not fetched, its jobs dropped
+            read: list[dict] = []
+            found = self.run_search(f"'{keyword}'", lambda: search(keyword, read), jobs_of=lambda f: f, read=read)
+            if found is None:   # stopped at its time limit: printed, listed as not fetched, its jobs dropped
                 continue
             records += found
             if enough:
