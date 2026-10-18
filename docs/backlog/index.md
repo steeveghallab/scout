@@ -203,7 +203,7 @@ S2, S12.0, S23, S29 and S30 (shared code the plugin lines below need) first. The
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
 | S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
 |  | P024 | careerjet: Does not use the profile's places | Done | S3 |
-|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  | S30 |
+|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | Done | S30 |
 |  | P484 | careerjet: AE, BE, LU, QA and SA have no Careerjet edition listed, so the fetch is never complete |  |  |
 |  | P485 | careerjet: The `User-Agent` header is written in `careerjet.py` |  |  |
 | S4.D2 | P281 | careerjet: Does not use the profile's last-run date | Done | S5 |
