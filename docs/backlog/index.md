@@ -172,13 +172,15 @@ label (`F1`) or a subtask label (`S4.A1`); the page counts the lines and shows #
 
 ## Phase 0 — Spain plugins first
 
-S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
+S2, S12.0, S23, S29 and S30 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Done |  |
 |  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config | Done |  |
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 | Done | S2 |
+|  | S29 | shared (no plugin), `places.py`: A job listed under "España" or "Cataluña" is read as a town of that name in Latin America, so an on-site job in Spain is dropped |  |  |
+|  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR |  |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
@@ -200,13 +202,15 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P187 | paradigma_digital: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5, S28 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
 | S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
-|  | P024 | careerjet: Does not use the profile's places | To be tested | S3 |
-|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | To be tested |  |
-| S4.D2 | P281 | careerjet: Does not use the profile's last-run date | To be tested | S5 |
-| S18.7 | P382 | careerjet: Its searches have no time limit | To be tested | S18 |
+|  | P024 | careerjet: Does not use the profile's places | Done | S3 |
+|  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told |  | S30 |
+|  | P484 | careerjet: AE, BE, LU, QA and SA have no Careerjet edition listed, so the fetch is never complete |  |  |
+|  | P485 | careerjet: The `User-Agent` header is written in `careerjet.py` |  |  |
+| S4.D2 | P281 | careerjet: Does not use the profile's last-run date | Done | S5 |
+| S18.7 | P382 | careerjet: Its searches have no time limit | Done | S18 |
 |  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P337 | careerjet: Does not respect the site's rate limit | To be tested | S8 |
-| S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | To be tested | S12.0 |
+|  | P337 | careerjet: Does not respect the site's rate limit | Done | S8 |
+| S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | Done | S12.0 |
 | S13.1 | P477 | careerjet: The page size and a site maximum are written in the code |  |  |
 | S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
