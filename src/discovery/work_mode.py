@@ -14,7 +14,7 @@ import unicodedata
 # Full remote: the job can be done from anywhere / entirely remotely. Each phrase ends at a word end
 # ("fully remote" is not "fully remotely").
 FULL_REMOTE_RE = re.compile(
-    r"\b(fully[\s-]remote|full[\s-]remote|100\s?%\s?remote|remote[\s-](?:first|only)"
+    r"\b(fully[\s-]remote|full[\s-]?remote|100\s?%\s?remote|remote[\s-](?:first|only)"
     r"|remote (?:position|role|job)|work(?:ing)?(?: remotely)? from anywhere|location\s*:\s*remote"
     r"|t[ée]l[ée]travail (?:à )?100\s?%|t[ée]l[ée]travail (?:complet|total|int[ée]gral)"
     r"|100\s?%\s?(?:en )?t[ée]l[ée]travail|full[\s-]t[ée]l[ée]travail"

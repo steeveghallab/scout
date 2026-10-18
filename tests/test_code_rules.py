@@ -49,7 +49,6 @@ KNOWN_SILENT = {
 KNOWN_KEYWORD_CUTS = {
     "findwork.py": "the first 3 keywords",
     "france_travail.py": "the first 5 keywords",
-    "indeed_fr.py": "the first keyword only",
     "job_room_swiss.py": "the first 5 keywords",
     "reed.py": "the first 3 keywords",
     "usajobs.py": "the first 3 keywords",
@@ -64,7 +63,6 @@ KEYWORD_CUT_EXCEPTIONS = {
 # R1: plugins with a job title written in their code today, each with the backlog item that fixes it.
 # Remove a plugin once fixed; these are real failures, so test_r1_no_written_job_title fails until the map is empty.
 JOB_TITLE_FIXES = {
-    "indeed_fr.py": "P099",
     "job_room_swiss.py": "P109",
     "pagepersonnel_fr.py": "P178",
     "reed.py": "P194",

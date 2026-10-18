@@ -185,6 +185,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | S29 | shared (no plugin), `places.py`: A job listed under "España" or "Cataluña" is read as a town of that name in Latin America, so an on-site job in Spain is dropped | Done |  |
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is |  |  |
+|  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
@@ -657,7 +658,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords |  |  |
+|  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords | Done |  |
 |  | P100 | indeed_fr (5 fixes): Does not use the profile's places |  |  |
 |  | P101 | indeed_fr (5 fixes): Caps the results of the profile's searches |  |  |
 |  | P103 | indeed_fr (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |

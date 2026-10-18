@@ -43,6 +43,11 @@ def test_work_mode(title, text, site_says_remote, expected):
     assert work_mode(title, text, site_says_remote) == expected
 
 
+def test_fullremote_in_one_word_is_full_remote():
+    """S32: "fullremote" written as one word is full remote, as "full remote" is."""
+    assert work_mode("x", "You can be based anywhere in France (fullremote possible).") == "remote"
+
+
 def test_keep_hybrid():
     assert keep_hybrid({"tags": ["hybrid", "Permanent position"]}, {"locations": ["Barcelona, Spain"]})
     assert not keep_hybrid({"tags": ["remote"]})

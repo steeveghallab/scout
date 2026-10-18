@@ -1,5 +1,6 @@
 """indeed_fr — JobSpy-based fetcher for Indeed France. No browser required.
 
+One search per profile keyword, written in quotes (a job found by several keywords is kept once).
 Remote jobs only (`is_remote=True`), no date limit: JobSpy drops `is_remote` for Indeed whenever
 `hours_old` is set, and French on-site jobs are all dropped by the keep filter anyway.
 Indeed's remote flag includes hybrid jobs: work mode from the ad's own words
@@ -31,24 +32,40 @@ class IndeedFrSource(BaseSource):
 
         from jobspy import scrape_jobs
 
-        keywords = profile.get("keywords", ["product manager"])
-        keyword = keywords[0] if keywords else "product manager"
+        keywords = profile.get("keywords") or []
+        if not keywords:
+            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
+            return []
 
-        try:
+        seen = set()
+
+        def search(keyword: str) -> list[dict]:
+            """The jobs of one keyword not found by an earlier one."""
             df = scrape_jobs(
                 site_name=["indeed"],
-                search_term=keyword,
+                search_term=f'"{keyword}"',
                 location="France",
                 country_indeed="FRANCE",
                 results_wanted=self.max_pages * 15,
                 is_remote=True,
             )
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: JobSpy error — {e}")
-            return []
+            new = []
+            for r in df.to_dict("records"):
+                rec = _sanitize(r)
+                key = rec.get("id") or rec.get("job_url")
+                if key not in seen:
+                    seen.add(key)
+                    new.append(rec)
+            return new
 
-        raw_list = [_sanitize(r) for r in df.to_dict("records")]
-        self._save_cache(raw_list)
+        raw_list = []
+        for keyword in keywords:
+            # A search that fails is printed and listed as not fetched (run_search); the next one runs.
+            found = self.run_search(f"'{keyword}'", lambda: search(keyword), jobs_of=lambda f: f)
+            if found is not None:
+                raw_list += found
+
+        self._save_cache(raw_list)   # not saved when a search was not fetched
         return raw_list
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
