@@ -28,7 +28,6 @@ MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.tecnoempleo.com/ofertas-trabajo/"
-_HEADERS = {"User-Agent": "scout-job-tool/1.0"}
 
 _JOB_HREF_RE = re.compile(r"/rf-[0-9a-f]+$")
 _COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
@@ -77,7 +76,8 @@ class TecnoempleoSource(BaseSource):
             if page > 1:
                 params["pagina"] = page
             self.wait_for_site(_SEARCH_URL)
-            resp = requests.get(_SEARCH_URL, params=params, headers=_HEADERS, timeout=self.timeout_scraper)
+            resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as},
+                                timeout=self.timeout_scraper)
             if resp.status_code == 404 and page > 1:   # past the last page the site answers 404
                 break
             resp.raise_for_status()
@@ -154,7 +154,7 @@ class TecnoempleoSource(BaseSource):
         """Each detail page embeds a schema.org JobPosting JSON block with the full description;
         the generic CSS selectors of the base class find nothing on this site."""
         try:
-            resp = requests.get(url, headers={"User-Agent": "scout-job-tool/1.0"},
+            resp = requests.get(url, headers={"User-Agent": self.identify_as},
                                 timeout=self.timeout_scraper)
             resp.raise_for_status()
             for tag in BeautifulSoup(resp.text, "lxml").find_all("script", type="application/ld+json"):

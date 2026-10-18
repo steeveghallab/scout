@@ -210,7 +210,8 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P024 | careerjet: Does not use the profile's places | Done | S3 |
 |  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | Done | S30 |
 |  | P484 | careerjet: AE, BE, LU, QA and SA have no Careerjet edition listed, so the fetch is never complete | Done |  |
-|  | P485 | careerjet: The `User-Agent` header is written in `careerjet.py` |  |  |
+|  | P485 | careerjet: The `User-Agent` header is written in `careerjet.py` | Done |  |
+|  | P486 | shared (no plugin), `base.py`: The name Scout gives itself to job websites is written in the code in 26 places | Done |  |
 | S4.D2 | P281 | careerjet: Does not use the profile's last-run date | Done | S5 |
 | S18.7 | P382 | careerjet: Its searches have no time limit | Done | S18 |
 |  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -578,6 +579,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P188 | personio (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P191 | personio (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P206 | remotefr (3 fixes): Does not use the profile's keywords |  |  |

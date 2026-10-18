@@ -82,7 +82,7 @@ def test_the_checker_finds_a_quote_on_its_page(monkeypatch):
     page = "<html><p>We list jobs   in <b>Spain</b> only.</p></html>"
     monkeypatch.setattr(checker.requests, "get", lambda url, **k: Answer(page))
     monkeypatch.setattr(checker, "fetch_rendered", lambda url, **k: "")
-    assert checker.check(_sources("We list jobs in Spain only."), WAITS) == [
+    assert checker.check(_sources("We list jobs in Spain only."), WAITS, "test") == [
         ("demo", "countries", "https://demo.com/about", True)]
 
 
@@ -90,9 +90,9 @@ def test_the_checker_reports_a_quote_missing_from_its_page(monkeypatch):
     rendered = []
     monkeypatch.setattr(checker.requests, "get", lambda url, **k: Answer("<html><p>We list jobs in France.</p></html>"))
     monkeypatch.setattr(checker, "fetch_rendered", lambda url, **k: rendered.append(url) or "<p>Loading</p>")
-    assert checker.check(_sources("We list jobs in Spain only."), WAITS) == [
+    assert checker.check(_sources("We list jobs in Spain only."), WAITS, "test") == [
         ("demo", "countries", "https://demo.com/about", False)]
     assert rendered == ["https://demo.com/about"]   # the browser was tried before NOT FOUND
     monkeypatch.setattr(checker, "load_config", lambda: {"sources": _sources("We list jobs in Spain only."),
-                                                        "waits": WAITS})
+                                                        "waits": WAITS, "identify_as": "test"})
     assert checker.main([]) == 1

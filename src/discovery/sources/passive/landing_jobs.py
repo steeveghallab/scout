@@ -27,7 +27,7 @@ class LandingJobsSource(BaseSource):
             return cached
 
         records = []
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
 
         for page in range(1, self.max_pages + 1):
             resp = requests.get(
@@ -64,7 +64,7 @@ class LandingJobsSource(BaseSource):
             return known
         if url not in self._description_cache:
             try:
-                resp = requests.get(url, headers={"User-Agent": "scout-job-tool/1.0"}, timeout=self.timeout_scraper)
+                resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_scraper)
                 resp.raise_for_status()
                 self._description_cache[url] = page_work_place(resp.text)
             except requests.RequestException as exc:

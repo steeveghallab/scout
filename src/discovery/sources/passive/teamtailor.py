@@ -21,7 +21,6 @@ NEEDS_BROWSER = False
 
 _JOBS_URL = "https://{slug}.teamtailor.com/jobs.json"
 _HEADERS = {
-    "User-Agent": "scout-job-tool/1.0",
     "Accept": "application/json",
 }
 
@@ -56,7 +55,7 @@ class TeamtailorSource(BaseSource):
             try:
                 resp = requests.get(
                     _JOBS_URL.format(slug=slug),
-                    headers=_HEADERS,
+                    headers={"User-Agent": self.identify_as, **_HEADERS},
                     timeout=self.timeout_scraper,
                 )
                 if resp.status_code == 404:

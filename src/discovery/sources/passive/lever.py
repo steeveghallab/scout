@@ -41,7 +41,7 @@ class LeverSource(BaseSource):
             return cached
 
         records = []
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         for token, company_name in self._tokens().items():
             try:
                 resp = requests.get(

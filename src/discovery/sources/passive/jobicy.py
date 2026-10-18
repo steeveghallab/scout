@@ -21,7 +21,7 @@ class JobicySource(BaseSource):
         if cached is not None:
             return cached
 
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         records = []
         seen_ids = set()
         enough = False

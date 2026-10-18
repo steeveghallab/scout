@@ -17,7 +17,6 @@ NEEDS_BROWSER = False
 _FEEDS = [
     "https://weworkremotely.com/remote-jobs.rss",
 ]
-_HEADERS = {"User-Agent": "scout-job-tool/1.0"}
 
 
 def _parse_rss_date(s: str) -> str | None:
@@ -41,7 +40,7 @@ class WeworkremotelySource(BaseSource):
         for url in _FEEDS:
             resp = requests.get(
                 url,
-                headers=_HEADERS,
+                headers={"User-Agent": self.identify_as},
                 timeout=self.timeout_scraper,
             )
             resp.raise_for_status()

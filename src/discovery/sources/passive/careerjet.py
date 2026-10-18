@@ -100,14 +100,14 @@ class CareerjetSource(BaseSource):
         credentials = base64.b64encode(f"{api_key}:".encode()).decode()
         headers = {
             "Authorization": f"Basic {credentials}",
-            "User-Agent": "scout-job-tool/1.0",
+            "User-Agent": self.identify_as,
             "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
         common = {
             "page_size": 100,  # documented maximum; the API has answered 20 per call regardless
             "sort": "date",
             "user_ip": self._user_ip(cfg),
-            "user_agent": cfg["identify_as"],
+            "user_agent": self.identify_as,
         }
         since = self.fetch_since()
         records, seen = [], set()

@@ -32,7 +32,6 @@ NEEDS_BROWSER = False
 _SEARCH_URL = "https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search"
 _PAGE_SIZE = 50
 _HEADERS = {
-    "User-Agent": "scout-job-tool/1.0",
     "Content-Type": "application/json",
     "Accept": "application/json",
 }
@@ -74,7 +73,7 @@ class JobRoomSwissSource(BaseSource):
                         _SEARCH_URL,
                         params={"page": page, "size": _PAGE_SIZE, "sort": "date_desc"},
                         json=payload,
-                        headers=_HEADERS,
+                        headers={"User-Agent": self.identify_as, **_HEADERS},
                         timeout=self.timeout_api,
                     )
                     resp.raise_for_status()

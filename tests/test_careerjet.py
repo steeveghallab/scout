@@ -192,13 +192,23 @@ def test_the_users_public_ip_is_sent_when_none_is_configured(tmp_path, monkeypat
     assert sent[0]["user_ip"] == "198.51.100.7"
 
 
-def test_a_configured_ip_and_agent_win_and_no_lookup_happens(tmp_path, monkeypatch):
+def test_a_configured_ip_wins_and_no_lookup_happens(tmp_path, monkeypatch):
     sent = []
     monkeypatch.setattr(requests, "get", lambda url, params=None, **kw:
                         sent.append((url, params)) or Resp(200, {"jobs": [], "hits": 0}))
-    make(tmp_path, identify_as="Mozilla/5.0 test").fetch(P)
+    make(tmp_path).fetch(P)
     assert [u for u, _ in sent] == [cj._API_URL]                      # only the search call
-    assert sent[0][1]["user_ip"] == "203.0.113.5" and sent[0][1]["user_agent"] == "Mozilla/5.0 test"
+    assert sent[0][1]["user_ip"] == "203.0.113.5"
+
+
+def test_the_user_agent_header_is_identify_as(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(requests, "get", lambda url, params=None, headers=None, **kw:
+                        sent.append((params, headers)) or Resp(200, {"jobs": [], "hits": 0}))
+    CareerjetSource(with_settings({"cache_dir": str(tmp_path), "identify_as": "Mozilla/5.0 test",
+                                   "waits": {"pause_between_requests_seconds": 0},
+                                   "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}})).fetch(P)
+    assert sent[0][0]["user_agent"] == sent[0][1]["User-Agent"] == "Mozilla/5.0 test"
 
 
 # The same ad as the API sent it on 28 and 29 Sept 2026: new tracking link, new date, other snippet
@@ -313,10 +323,10 @@ def test_an_ad_without_a_date_is_kept_and_paging_goes_on(tmp_path, monkeypatch):
 
 
 def test_a_missing_identify_as_stops_the_run_with_its_name(tmp_path):
-    src = make(tmp_path)
-    src.config["careerjet"].pop("identify_as")
-    with pytest.raises(KeyError, match="identify_as"):
-        src.fetch(P)
+    config = with_settings({"cache_dir": str(tmp_path), "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}})
+    del config["identify_as"]
+    with pytest.raises(ValueError, match="config/settings.yaml has no identify_as"):
+        CareerjetSource(config)
 
 
 def test_the_page_after_a_page_of_known_ads_is_still_read(tmp_path, monkeypatch):

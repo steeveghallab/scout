@@ -36,7 +36,7 @@ class RecruiteeSource(BaseSource):
             return []
 
         records = []
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         for token, company_name in tokens.items():
             try:
                 resp = requests.get(

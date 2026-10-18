@@ -37,7 +37,7 @@ def fetch(config: dict) -> list[dict]:
         return cached
 
     timeout = config.get("waits", {}).get("website_seconds", 15)
-    headers = {"User-Agent": "Mozilla/5.0 (scout-job-tool/1.0)"}
+    headers = {"User-Agent": f"Mozilla/5.0 ({config['identify_as']})"}
     records = []
     seen_ids = set()
 

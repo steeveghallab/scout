@@ -42,8 +42,9 @@ def _has(quote: str, page: str) -> bool:
 class _Pages:
     """Reads proof pages, waiting between two requests to the same host."""
 
-    def __init__(self, waits: dict):
+    def __init__(self, waits: dict, identify_as: str):
         self.waits = waits
+        self.identify_as = identify_as
         self.last: dict[str, float] = {}
 
     def _wait(self, url: str, seconds: float) -> None:
@@ -65,7 +66,7 @@ class _Pages:
         url = proof["url"]
         self._wait(url, wait)
         try:
-            resp = requests.get(url, headers={"User-Agent": "scout-job-tool/1.0"},
+            resp = requests.get(url, headers={"User-Agent": self.identify_as},
                                 timeout=self.waits.get("website_seconds", 15))
             resp.raise_for_status()
             if _has(quote, resp.text):
@@ -80,9 +81,9 @@ class _Pages:
             return False
 
 
-def check(sources: dict, waits: dict) -> list[tuple[str, str, str, bool]]:
+def check(sources: dict, waits: dict, identify_as: str) -> list[tuple[str, str, str, bool]]:
     """(source, fact, where the proof is, quote found) for each proof of each fact."""
-    pages = _Pages(waits)
+    pages = _Pages(waits, identify_as)
     results = []
     for name, entry in sources.items():
         wait = entry.get("wait_seconds")
@@ -106,7 +107,7 @@ def main(argv=None) -> int:
         if args.source not in sources:
             parser.error(f"'{args.source}' is not in config/sources.yaml")
         sources = {args.source: sources[args.source]}
-    results = check(sources, config["waits"])
+    results = check(sources, config["waits"], config["identify_as"])
     for name, fact_name, where, found in results:
         print(f"{'OK' if found else 'NOT FOUND':<10} {name:<20} {fact_name:<13} {where}")
     missing = sum(1 for *_, found in results if not found)

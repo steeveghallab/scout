@@ -16,16 +16,20 @@ from discovery.work_mode import names_place, wants_remote
 
 
 # The config/settings.yaml settings every plugin reads (BaseSource), as (section, key).
-BASE_SETTINGS = (("waits", "api_seconds"), ("waits", "website_seconds"), ("limits", "max_pages_per_source"),
-                 ("first_run", "days_back"), ("reuse_saved", "job_results_hours"))
+BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "limits.max_pages_per_source",
+                 "first_run.days_back", "reuse_saved.job_results_hours")
 
 
 def check_settings(config: dict) -> None:
     """Raises a ValueError naming the first of BASE_SETTINGS missing from the config: run_jobs.py calls it
     before any source starts, so the run stops."""
-    for section, key in BASE_SETTINGS:
-        if key not in (config.get(section) or {}):
-            raise ValueError(f"config/settings.yaml has no {section}.{key}")
+    for name in BASE_SETTINGS:
+        *sections, key = name.split(".")
+        where = config
+        for section in sections:
+            where = where.get(section) or {}
+        if key not in where:
+            raise ValueError(f"config/settings.yaml has no {name}")
 
 
 def profile_slug(name: str) -> str:
@@ -56,6 +60,7 @@ class BaseSource(ABC):
         check_settings(config)
         self.config = config
         self.cache_dir = Path(config["cache_dir"])  # set by run_jobs.py
+        self.identify_as = config["identify_as"]    # the name Scout gives itself to every site (User-Agent)
         self.timeout_api = config["waits"]["api_seconds"]
         self.timeout_scraper = config["waits"]["website_seconds"]
         # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
@@ -502,7 +507,7 @@ class BaseSource(ABC):
             return None  # the site keeps answering 429: no more detail pages this run
         page_url = self._detail_page_url(url)
         self.wait_for_site(page_url)
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
         if resp.status_code == 429:
             try:

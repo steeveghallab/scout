@@ -22,7 +22,7 @@ class HimalayasSource(BaseSource):
 
         records = []
         seen_ids: set[str] = set()
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         keywords = profile.get("keywords") or []
 
         enough = False

@@ -19,7 +19,6 @@ MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _JOBS_URL = "https://jobspresso.co/remote-jobs/"
-_HEADERS = {"User-Agent": "scout-job-tool/1.0"}
 _ID_RE = re.compile(r"job_listing-(\d+)")
 
 
@@ -48,7 +47,7 @@ class JobspressoSource(BaseSource):
         try:
             resp = requests.get(
                 _JOBS_URL,
-                headers=_HEADERS,
+                headers={"User-Agent": self.identify_as},
                 timeout=self.timeout_scraper,
             )
             resp.raise_for_status()

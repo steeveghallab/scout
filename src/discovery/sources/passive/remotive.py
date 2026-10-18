@@ -22,7 +22,7 @@ class RemotiveSource(BaseSource):
             return cached
 
         records = []
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         for category in _CATEGORIES:
             resp = requests.get(
                 _API_URL,

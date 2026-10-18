@@ -60,7 +60,7 @@ class WorkingNomadsSource(BaseSource):
                     "min_score": 2,
                 }
                 self.wait_for_site(_SEARCH_URL)
-                resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": "scout-job-tool/1.0"},
+                resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": self.identify_as},
                                      timeout=self.timeout_api)
                 resp.raise_for_status()
                 hits = resp.json().get("hits", {})

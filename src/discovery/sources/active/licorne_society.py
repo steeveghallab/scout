@@ -32,7 +32,7 @@ def fetch(config: dict) -> list[dict]:
     try:
         resp = requests.get(
             _LIST_URL,
-            headers={"User-Agent": "Mozilla/5.0 (scout-job-tool/1.0)"},
+            headers={"User-Agent": f"Mozilla/5.0 ({config['identify_as']})"},
             timeout=config.get("waits", {}).get("website_seconds", 15),
         )
         resp.raise_for_status()

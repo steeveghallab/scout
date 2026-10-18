@@ -53,7 +53,7 @@ RENAMED = {
     "cache.ttl_passive_hours": "reuse_saved.job_results_hours",
     "cache.ttl_active_days": "reuse_saved.company_lists_days",
     "teamtailor.company_slugs": "teamtailor.companies",
-    "careerjet.user_agent": "careerjet.identify_as",
+    "careerjet.user_agent": "identify_as",
 }
 
 

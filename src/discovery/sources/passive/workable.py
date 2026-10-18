@@ -25,7 +25,7 @@ NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://jobs.workable.com/api/v1/jobs"
 _API_URL = "https://apply.workable.com/api/v3/accounts/{token}/jobs"
-_HEADERS = {"User-Agent": "scout-job-tool/1.0", "Accept": "application/json"}
+_HEADERS = {"Accept": "application/json"}
 
 DEFAULT_TOKENS: dict[str, str] = {
     "skyscanner": "Skyscanner",
@@ -57,7 +57,8 @@ class WorkableSource(BaseSource):
         """One search page; one retry after a 429, a timeout or a 5xx."""
         for attempt in (1, 2):
             try:
-                resp = requests.get(_SEARCH_URL, params=params, headers=_HEADERS, timeout=self.timeout_api)
+                resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as, **_HEADERS},
+                                    timeout=self.timeout_api)
             except requests.Timeout:
                 if attempt == 2:
                     raise
@@ -114,7 +115,7 @@ class WorkableSource(BaseSource):
                 resp = requests.post(
                     _API_URL.format(token=token),
                     json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
-                    headers={**_HEADERS, "Content-Type": "application/json"},
+                    headers={"User-Agent": self.identify_as, **_HEADERS, "Content-Type": "application/json"},
                     timeout=self.timeout_api,
                 )
                 if resp.status_code == 404:

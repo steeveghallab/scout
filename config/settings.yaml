@@ -1,6 +1,8 @@
 # Scout — technical settings, the same on every laptop (committed to git).
 # Profiles: config/profiles.yaml. API keys, name and email: config/secrets.yaml (never committed).
 
+identify_as: scout-job-tool/1.0       # The name Scout gives itself to every job website
+
 # ── WAITS ───────────────────────────────────────────────────────────────────
 
 waits:
@@ -104,7 +106,6 @@ careerjet:
     QA: [en_QA]
     SA: [en_SA]
   remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over the whole country, for the remote jobs Careerjet has no place for
-  identify_as: scout-job-tool/1.0     # The name Scout gives itself to Careerjet
 
 linkedin:
   days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests

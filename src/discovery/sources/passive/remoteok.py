@@ -48,7 +48,7 @@ class RemoteOKSource(BaseSource):
         if cached is not None:
             return cached
 
-        headers = {"User-Agent": "scout-job-tool/1.0"}
+        headers = {"User-Agent": self.identify_as}
         resp = requests.get(_API_URL, headers=headers, timeout=self.timeout_api)
         resp.raise_for_status()
 
