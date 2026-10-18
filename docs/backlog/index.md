@@ -226,7 +226,7 @@ S2, S12.0, S23, S29 and S30 (shared code the plugin lines below need) first. The
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
 | S12.2 | P473 | jobfluent: A config read has a fallback written in the code |  | S12.0 |
 | S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.15 | tecnoempleo: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
 |  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |

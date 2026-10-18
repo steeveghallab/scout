@@ -940,8 +940,20 @@ sources:
       published: unknown
       seen_in_runs: unknown
   tecnoempleo:
-    countries: unknown
-    market: unknown
+    countries:
+      value: [ES]
+      proof:
+        - url: https://www.tecnoempleo.com/product-management-lead-arelance/product-management-agile/rf-a3c716ee62ccc3efa544
+          quote: '"addressCountry": "ES"'
+        - url: https://www.tecnoempleo.com/product-owner-senior-agile-jira-confluence-pss/product-owner-scrum/rf-f23d1d4242ad536c9f44
+          quote: '"addressCountry": "ES"'
+        - url: https://www.tecnoempleo.com/plm-product-owner-sopra-steria/3dexperience-product-owner/rf-152814f822e8e3436044
+          quote: '"addressCountry": "ES"'
+    market:
+      value: 1  # inferred: a country site, every ad read located in Spain
+      proof:
+        - url: https://www.tecnoempleo.com/product-management-lead-arelance/product-management-agile/rf-a3c716ee62ccc3efa544
+          quote: '"addressCountry": "ES"'
     languages: unknown
     limits:
       published: unknown
