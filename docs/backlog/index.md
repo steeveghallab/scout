@@ -183,27 +183,27 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E7 | P297 | manfred: Never marks its fetch complete | Done | S5 |
-| S18.33 | P408 | manfred: Its searches run under the 900 s source limit | Done | S18 |
+| S18.33 | P408 | manfred: Its searches have no time limit | Done | S18 |
 |  | P173 | manfred: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P172 | manfred: Does not respect the site's rate limit | Done | S8 |
 | S2.2 | P450 | kairosds: Not checked whether its jobs' language is detected |  | S2 |
 | S4.E12 | P294 | kairosds: Never marks its fetch complete | Done | S5 |
 |  | P144 | kairosds: Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S18.29 | P404 | kairosds: Its searches run under the 900 s source limit | Done | S18 |
+| S18.29 | P404 | kairosds: Its searches have no time limit | Done | S18 |
 |  | P146 | kairosds: Uses its own copy instead of the shared code | Not needed: done by P144 | S1, S2, S3, S4.0, S5 |
 |  | P145 | kairosds: Does not respect the site's rate limit | Done | S8 |
 | S2.3 | P451 | paradigma_digital: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.14 | paradigma_digital: no countries, market, languages or limits | Done | F7.1 |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E13 | P300 | paradigma_digital: Never marks its fetch complete | Done | S5 |
-| S18.36 | P411 | paradigma_digital: Its searches run under the 900 s source limit | Done | S18 |
+| S18.36 | P411 | paradigma_digital: Its searches have no time limit | Done | S18 |
 |  | P187 | paradigma_digital: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5, S28 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
 | S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
 |  | P024 | careerjet: Does not use the profile's places | To be tested | S3 |
 |  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | To be tested |  |
 | S4.D2 | P281 | careerjet: Does not use the profile's last-run date | To be tested | S5 |
-| S18.7 | P382 | careerjet: Its searches run under the 900 s source limit | To be tested | S18 |
+| S18.7 | P382 | careerjet: Its searches have no time limit | To be tested | S18 |
 |  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P337 | careerjet: Does not respect the site's rate limit | To be tested | S8 |
 | S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | To be tested | S12.0 |
@@ -217,7 +217,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date | Done | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.23 | P398 | jobfluent: Its searches run under the 900 s source limit | Done | S18 |
+| S18.23 | P398 | jobfluent: Its searches have no time limit | Done | S18 |
 |  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
 | S12.2 | P473 | jobfluent: A config read has a fallback written in the code |  | S12.0 |
@@ -228,7 +228,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |
 | S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.48 | P423 | tecnoempleo: Its searches run under the 900 s source limit |  | S18 |
+| S18.48 | P423 | tecnoempleo: Its searches have no time limit |  | S18 |
 |  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
 | S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code |  | S12.0 |
@@ -244,7 +244,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
 |  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.19 | P394 | indeed_es: Its searches run under the 900 s source limit |  | S18 |
+| S18.19 | P394 | indeed_es: Its searches have no time limit |  | S18 |
 |  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
 | S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |
@@ -257,7 +257,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P202 | remote_es_list: Does not read every page of the profile's searches |  |  |
 | S4.D12 | P303 | remote_es_list: Does not use the profile's last-run date |  | S5 |
 |  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
-| S18.40 | P415 | remote_es_list: Its searches run under the 900 s source limit |  | S18 |
+| S18.40 | P415 | remote_es_list: Its searches have no time limit |  | S18 |
 |  | P205 | remote_es_list: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
 | S12.4 | P475 | remote_es_list: A config read has a fallback written in the code |  | S12.0 |
@@ -266,13 +266,13 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E5 | P302 | recruitee: Never marks its fetch complete |  | S5 |
 |  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.38 | P413 | recruitee: Its searches run under the 900 s source limit |  | S18 |
+| S18.38 | P413 | recruitee: Its searches have no time limit |  | S18 |
 | S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
 | S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E1 | P280 | ashby: Never marks its fetch complete |  | S5 |
 |  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.6 | P381 | ashby: Its searches run under the 900 s source limit |  | S18 |
+| S18.6 | P381 | ashby: Its searches have no time limit |  | S18 |
 |  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Open | F7.1 |
@@ -281,14 +281,14 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
 |  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.53 | P428 | workable: Its searches run under the 900 s source limit |  | S18 |
+| S18.53 | P428 | workable: Its searches have no time limit |  | S18 |
 |  | P273 | workable: Does not respect the site's rate limit |  | S8 |
 | S2.12 | P460 | greenhouse: Not checked whether its jobs' language is detected |  | S2 |
 | S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
 |  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.16 | P391 | greenhouse: Its searches run under the 900 s source limit |  | S18 |
+| S18.16 | P391 | greenhouse: Its searches have no time limit |  | S18 |
 |  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
 | S2.13 | P461 | lever: Not checked whether its jobs' language is detected |  | S2 |
@@ -297,7 +297,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
 |  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.32 | P407 | lever: Its searches run under the 900 s source limit |  | S18 |
+| S18.32 | P407 | lever: Its searches have no time limit |  | S18 |
 |  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 | S2.14 | P462 | smartrecruiters: Not checked whether its jobs' language is detected |  | S2 |
@@ -308,7 +308,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
 | S4.E19 | P441 | smartrecruiters: Never marks its fetch complete |  | S5, P220, P224 |
 |  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.44 | P419 | smartrecruiters: Its searches run under the 900 s source limit |  | S18 |
+| S18.44 | P419 | smartrecruiters: Its searches have no time limit |  | S18 |
 |  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
 | S2.15 | P463 | dailyremote: Not checked whether its jobs' language is detected |  | S2 |
@@ -318,7 +318,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
 |  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.9 | P384 | dailyremote: Its searches run under the 900 s source limit |  | S18 |
+| S18.9 | P384 | dailyremote: Its searches have no time limit |  | S18 |
 |  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |
 |  | P480 | dailyremote: Does not read the job card's summary | Done |  |
@@ -331,7 +331,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
 |  | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.51 | P426 | wellfound: Its searches run under the 900 s source limit |  | S18 |
+| S18.51 | P426 | wellfound: Its searches have no time limit |  | S18 |
 |  | P325 | wellfound (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
 | S9.2 | P470 | wellfound: A wait is written in the code |  |  |
@@ -342,14 +342,14 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
 | S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.52 | P427 | weworkremotely: Its searches run under the 900 s source limit |  | S18 |
+| S18.52 | P427 | weworkremotely: Its searches have no time limit |  | S18 |
 |  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 | S2.18 | P466 | dynamite_jobs: Not checked whether its jobs' language is detected |  | S2 |
 | S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date |  | S5 |
 |  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.10 | P385 | dynamite_jobs: Its searches run under the 900 s source limit |  | S18 |
+| S18.10 | P385 | dynamite_jobs: Its searches have no time limit |  | S18 |
 |  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
 | S9.3 | P471 | dynamite_jobs: A wait is written in the code |  |  |
@@ -361,7 +361,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
 | S4.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
 |  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.24 | P399 | jobgether: Its searches run under the 900 s source limit |  | S18 |
+| S18.24 | P399 | jobgether: Its searches have no time limit |  | S18 |
 |  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
 | S2.20 | P468 | remotive: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.23 | remotive: no countries, market, languages or limits | Open | F7.1 |
@@ -371,7 +371,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
 |  | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.43 | P418 | remotive: Its searches run under the 900 s source limit |  | S18 |
+| S18.43 | P418 | remotive: Its searches have no time limit |  | S18 |
 |  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
 |  | P311 | adzuna: Not checked | Open |  |
@@ -381,7 +381,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
 |  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.2 | P377 | adzuna: Its searches run under the 900 s source limit |  | S18 |
+| S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
 |  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
@@ -390,7 +390,7 @@ S2, S12.0 and S23 (shared code the plugin lines below need) first. Then plugins 
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
-| S18.21 | P396 | infojobs_api: Its searches run under the 900 s source limit |  | S18 |
+| S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
@@ -799,38 +799,38 @@ Each plugin runs its searches through S18's helper; then the source limit is rem
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S18.1 | P375 | linkedin: Its searches run under the 900 s source limit | Done | S18 |
-| S18.3 | P378 | ageelink: Its searches run under the 900 s source limit |  | S18 |
-| S18.4 | P379 | apec_fr: Its searches run under the 900 s source limit | Not needed: apec_fr deleted (P431) | S18 |
-| S18.5 | P380 | arbeitnow: Its searches run under the 900 s source limit |  | S18 |
-| S18.8 | P383 | collective_work: Its searches run under the 900 s source limit |  | S18 |
-| S18.11 | P386 | findwork: Its searches run under the 900 s source limit |  | S18 |
-| S18.12 | P387 | fourday_week: Its searches run under the 900 s source limit |  | S18 |
-| S18.13 | P388 | france_travail: Its searches run under the 900 s source limit |  | S18 |
-| S18.14 | P389 | germantechjobs_de: Its searches run under the 900 s source limit |  | S18 |
-| S18.15 | P390 | glassdoor: Its searches run under the 900 s source limit |  | S18 |
-| S18.17 | P392 | hellowork: Its searches run under the 900 s source limit |  | S18 |
-| S18.18 | P393 | himalayas: Its searches run under the 900 s source limit |  | S18 |
-| S18.20 | P395 | indeed_fr: Its searches run under the 900 s source limit |  | S18 |
-| S18.22 | P397 | job_room_swiss: Its searches run under the 900 s source limit |  | S18 |
-| S18.25 | P400 | jobicy: Its searches run under the 900 s source limit |  | S18 |
-| S18.26 | P401 | jobs_ch: Its searches run under the 900 s source limit |  | S18 |
-| S18.27 | P402 | jobspresso: Its searches run under the 900 s source limit |  | S18 |
-| S18.28 | P403 | jobup_ch: Its searches run under the 900 s source limit |  | S18 |
-| S18.30 | P405 | landing_jobs: Its searches run under the 900 s source limit |  | S18 |
-| S18.31 | P406 | lennys_jobs: Its searches run under the 900 s source limit |  | S18 |
-| S18.34 | P409 | nodesk: Its searches run under the 900 s source limit |  | S18 |
-| S18.35 | P410 | pagepersonnel_fr: Its searches run under the 900 s source limit |  | S18 |
-| S18.37 | P412 | personio: Its searches run under the 900 s source limit |  | S18 |
-| S18.39 | P414 | reed: Its searches run under the 900 s source limit |  | S18 |
-| S18.41 | P416 | remotefr: Its searches run under the 900 s source limit |  | S18 |
-| S18.42 | P417 | remoteok: Its searches run under the 900 s source limit |  | S18 |
-| S18.45 | P420 | swissdevjobs_ch: Its searches run under the 900 s source limit |  | S18 |
-| S18.46 | P421 | talent_com_fr: Its searches run under the 900 s source limit |  | S18 |
-| S18.47 | P422 | teamtailor: Its searches run under the 900 s source limit |  | S18 |
-| S18.49 | P424 | themuse: Its searches run under the 900 s source limit |  | S18 |
-| S18.50 | P425 | usajobs: Its searches run under the 900 s source limit |  | S18 |
-| S18.54 | P429 | working_nomads: Its searches run under the 900 s source limit | Done | S18 |
+| S18.1 | P375 | linkedin: Its searches have no time limit | Done | S18 |
+| S18.3 | P378 | ageelink: Its searches have no time limit |  | S18 |
+| S18.4 | P379 | apec_fr: Its searches have no time limit | Not needed: apec_fr deleted (P431) | S18 |
+| S18.5 | P380 | arbeitnow: Its searches have no time limit |  | S18 |
+| S18.8 | P383 | collective_work: Its searches have no time limit |  | S18 |
+| S18.11 | P386 | findwork: Its searches have no time limit |  | S18 |
+| S18.12 | P387 | fourday_week: Its searches have no time limit |  | S18 |
+| S18.13 | P388 | france_travail: Its searches have no time limit |  | S18 |
+| S18.14 | P389 | germantechjobs_de: Its searches have no time limit |  | S18 |
+| S18.15 | P390 | glassdoor: Its searches have no time limit |  | S18 |
+| S18.17 | P392 | hellowork: Its searches have no time limit |  | S18 |
+| S18.18 | P393 | himalayas: Its searches have no time limit |  | S18 |
+| S18.20 | P395 | indeed_fr: Its searches have no time limit |  | S18 |
+| S18.22 | P397 | job_room_swiss: Its searches have no time limit |  | S18 |
+| S18.25 | P400 | jobicy: Its searches have no time limit |  | S18 |
+| S18.26 | P401 | jobs_ch: Its searches have no time limit |  | S18 |
+| S18.27 | P402 | jobspresso: Its searches have no time limit |  | S18 |
+| S18.28 | P403 | jobup_ch: Its searches have no time limit |  | S18 |
+| S18.30 | P405 | landing_jobs: Its searches have no time limit |  | S18 |
+| S18.31 | P406 | lennys_jobs: Its searches have no time limit |  | S18 |
+| S18.34 | P409 | nodesk: Its searches have no time limit |  | S18 |
+| S18.35 | P410 | pagepersonnel_fr: Its searches have no time limit |  | S18 |
+| S18.37 | P412 | personio: Its searches have no time limit |  | S18 |
+| S18.39 | P414 | reed: Its searches have no time limit |  | S18 |
+| S18.41 | P416 | remotefr: Its searches have no time limit |  | S18 |
+| S18.42 | P417 | remoteok: Its searches have no time limit |  | S18 |
+| S18.45 | P420 | swissdevjobs_ch: Its searches have no time limit |  | S18 |
+| S18.46 | P421 | talent_com_fr: Its searches have no time limit |  | S18 |
+| S18.47 | P422 | teamtailor: Its searches have no time limit |  | S18 |
+| S18.49 | P424 | themuse: Its searches have no time limit |  | S18 |
+| S18.50 | P425 | usajobs: Its searches have no time limit |  | S18 |
+| S18.54 | P429 | working_nomads: Its searches have no time limit | Done | S18 |
 | S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s | Done |  |
 
 </details>
