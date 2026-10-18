@@ -1,4 +1,5 @@
 import os
+import shutil
 import time
 
 import pytest
@@ -141,16 +142,48 @@ def test_nearby_km_place_data_refresh(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError("offline")))
     db = tmp_path / "places.sqlite"
+    sample = places.PLACES_DB
     monkeypatch.setattr(places, "PLACES_DB", db)
     with pytest.raises(RuntimeError, match="no place data"):
         places.update_places(refresh_days=30, timeout=5)
-    db.write_bytes(b"")
+    shutil.copy(sample, db)
     places.update_places(refresh_days=30, timeout=5)
     assert calls == [("https://download.geonames.org/export/dump/allCountries.zip",)]   # fresh: only the first try
     old = time.time() - 31 * 86400
     os.utime(db, (old, old))
     places.update_places(refresh_days=30, timeout=5)                 # older than 30 days: tried, kept
     assert len(calls) == 2 and db.exists()
+
+
+def test_a_country_or_region_in_its_own_language_is_not_read_as_a_far_town(source, tmp_path, monkeypatch):
+    """S29: "España" or "Cataluña" is Spain or Catalonia, never a town of that name in Mexico or Colombia
+    nor an empty hamlet named España in Spain; a city inside it is still found. Only the country's own
+    languages count: "Granada" (Spanish for Grenada) names no country. A name shared with a region of
+    fewer people is the town: "Charlotte" is Charlotte, North Carolina, not the parish of Saint Vincent
+    (French "Charlotte"). Data built before is rebuilt."""
+    for location in ("España", "Espanya", "Cataluña", "Catalunya", "Barcelona, Cataluña, España"):
+        assert source._matches_profile({"remote": False, "location": location}, SG) is True, location
+    assert source._matches_profile({"remote": False, "location": "Madrid, España"}, SG) is False
+    for location in ("Charlotte", "Charlotte, NC"):
+        assert source._matches_profile({"remote": False, "location": location}, SG) is False, location
+    assert distance_km("Madrid, Philippines", profile_cities(SG)) > 10000      # the country written wins
+    assert places._countries_named("España") == {"ES"}
+    assert places._countries_named("Hispania") == places._countries_named("Spanien") == set()
+    assert places._countries_named("Granada") == set()
+    assert source._matches_profile({"remote": True, "title": "Product Ops", "location": "Remote, Deutschland"}, SG) is False
+    import requests
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError("offline")))
+    db = tmp_path / "places.sqlite"
+    shutil.copy(places.PLACES_DB, db)
+    monkeypatch.setattr(places, "PLACES_DB", db)
+    places.update_places(refresh_days=30, timeout=5)
+    assert calls == []                                                 # built by this code: not downloaded
+    with places.sqlite3.connect(db) as con:
+        con.execute("PRAGMA user_version = 1")
+    con.close()
+    places.update_places(refresh_days=30, timeout=5)                 # fresh, but built by an older version
+    assert len(calls) == 1 and db.exists()
 
 
 EN_COUNTRIES = {"remote_countries": {"en": ["Belgium", "Luxembourg", "Saudi Arabia", "United Arab Emirates", "Qatar"]}}

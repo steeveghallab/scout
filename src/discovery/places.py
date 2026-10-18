@@ -1,10 +1,12 @@
 """Where a job is, measured from the profile's cities, with GeoNames world data (download.geonames.org,
 free, CC BY 4.0) kept offline in `cache/places/places.sqlite`: every populated place, every state or
-region, every country. `update_places` rebuilds it every `places.refresh_days`.
+region, every country, a country or region also under its names in the country's own languages
+("España", "Catalunya"). `update_places` rebuilds it every `places.refresh_days`, and at once when it was
+built by an older version of this code.
 
 A location is read as "Place, Region, Country": the first part is the place, the other parts may name
-its state or region ("CA", "Catalonia") and its country ("Spain", "ES", "ESP"); they narrow the places
-that share the name. A profile city must then name one place with people or an administrative seat,
+its state or region ("CA", "Catalonia", "Cataluña") and its country ("Spain", "España", "ES", "ESP");
+they narrow the places that share the name. A profile city must then name one place with people or an administrative seat,
 else the run stops and asks for the region or country ("San Diego, California, United States"), never
 guesses. A job's place shared by several places is the one closest to the profile's cities. An area
 name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that is a
@@ -31,6 +33,8 @@ PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
                  or Path(__file__).resolve().parents[2] / "cache" / "places" / "places.sqlite")
 DEFAULT_NEARBY_KM = 30
 _DUMP_URL = "https://download.geonames.org/export/dump/"
+# Raised when the place database is built differently: update_places then rebuilds an older one.
+_DATA_VERSION = 2
 # Feature codes of a place that is an administrative seat (capital, region seat…): never a hamlet.
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
@@ -83,42 +87,58 @@ def _fold(text: str | None) -> str:
 
 # ── building the data ─────────────────────────────────────────────────────────
 
-def build_places(all_countries: Path, admin1: Path, countries: Path, db_path: Path) -> None:
-    """Build the place database from the three GeoNames files (allCountries.zip or its .txt,
-    admin1CodesASCII.txt, countryInfo.txt). Only populated places (feature class P) are kept, each under
-    its name and its other names written in Latin letters."""
+def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_names: Path, db_path: Path) -> None:
+    """Build the place database from the four GeoNames files (allCountries.zip or its .txt,
+    admin1CodesASCII.txt, countryInfo.txt, alternateNamesV2.zip or its .txt). Only populated places
+    (feature class P) are kept, each under its name and its other names written in Latin letters. A
+    country or region is kept under its English name, its codes and its names in the country's own
+    languages (countryInfo's Languages), neither historic nor colloquial."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = db_path.with_suffix(".building")
     tmp.unlink(missing_ok=True)
     con = sqlite3.connect(tmp)
     con.executescript("""
         CREATE TABLE place (gid INTEGER, name TEXT, lat REAL, lon REAL, cc TEXT, admin1 TEXT, big INTEGER, pop INTEGER);
-        CREATE TABLE region (name TEXT, cc TEXT, admin1 TEXT);
-        CREATE TABLE country (name TEXT, cc TEXT);
+        CREATE TABLE region (name TEXT, cc TEXT, admin1 TEXT, pop INTEGER);
+        CREATE TABLE country (name TEXT, cc TEXT, pop INTEGER);
     """)
-    if all_countries.suffix == ".zip":
-        with zipfile.ZipFile(all_countries) as z:
-            with z.open(z.namelist()[0]) as fh:
-                _load_places(con, io.TextIOWrapper(fh, encoding="utf-8"))
-    else:
-        with all_countries.open(encoding="utf-8") as fh:
-            _load_places(con, fh)
-    for line in admin1.read_text(encoding="utf-8").splitlines():
-        key, name, ascii_name, *_ = line.split("\t") + ["", "", ""]
-        cc, _, code = key.partition(".")
-        for n in {_fold(name), _fold(ascii_name), _fold(code)} - {""}:
-            con.execute("INSERT INTO region VALUES (?, ?, ?)", (n, cc, code))
+    # geonameid of each country and region → (its table, its codes and population, the country's own languages)
+    languages, named, region_names = {}, {}, {}
     for line in countries.read_text(encoding="utf-8").splitlines():
         if line.startswith("#") or not line.strip():
             continue
         cols = line.split("\t")
+        languages[cols[0]] = {lang.split("-")[0] for lang in cols[15].split(",") if lang}
+        named[cols[16]] = ("country", [cols[0], int(cols[7] or 0)], languages[cols[0]])
         for n in {_fold(cols[0]), _fold(cols[1]), _fold(cols[4])} - {""}:
-            con.execute("INSERT INTO country VALUES (?, ?)", (n, cols[0]))
+            con.execute("INSERT INTO country VALUES (?, ?, ?)", (n, *named[cols[16]][1]))
+    for line in admin1.read_text(encoding="utf-8").splitlines():
+        key, name, ascii_name, gid, *_ = line.split("\t") + ["", "", "", ""]
+        cc, _, code = key.partition(".")
+        named[gid.strip()] = ("region", [cc, code, 0], languages.get(cc, set()))
+        region_names[gid.strip()] = {_fold(name), _fold(ascii_name), _fold(code)} - {""}
+    if all_countries.suffix == ".zip":
+        with zipfile.ZipFile(all_countries) as z:
+            with z.open(z.namelist()[0]) as fh:
+                _load_places(con, io.TextIOWrapper(fh, encoding="utf-8"), named)
+    else:
+        with all_countries.open(encoding="utf-8") as fh:
+            _load_places(con, fh, named)
+    for gid, names in region_names.items():
+        con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", [(n, *named[gid][1]) for n in names])
+    if alternate_names.suffix == ".zip":
+        with zipfile.ZipFile(alternate_names) as z:
+            with z.open("alternateNamesV2.txt") as fh:
+                _load_own_names(con, io.TextIOWrapper(fh, encoding="utf-8"), named)
+    else:
+        with alternate_names.open(encoding="utf-8") as fh:
+            _load_own_names(con, fh, named)
     con.executescript("""
         CREATE INDEX place_name ON place (name);
         CREATE INDEX region_name ON region (name);
         CREATE INDEX country_name ON country (name);
     """)
+    con.execute(f"PRAGMA user_version = {_DATA_VERSION}")
     con.commit()
     con.close()
     _db.cache_clear()
@@ -127,10 +147,13 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, db_path: Pa
     os.replace(tmp, db_path)
 
 
-def _load_places(con: sqlite3.Connection, lines) -> None:
+def _load_places(con: sqlite3.Connection, lines, named: dict) -> None:
+    """The populated places into their table; the population of each region of `named` into its codes."""
     batch = []
     for line in lines:
         p = line.rstrip("\n").split("\t")
+        if len(p) >= 15 and p[0] in named and named[p[0]][0] == "region":
+            named[p[0]][1][2] = int(p[14] or 0)
         if len(p) < 15 or p[6] != "P":
             continue
         pop = int(p[14] or 0)
@@ -145,19 +168,47 @@ def _load_places(con: sqlite3.Connection, lines) -> None:
     con.executemany("INSERT INTO place VALUES (?, ?, ?, ?, ?, ?, ?, ?)", batch)
 
 
+def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
+    """Each country's and region's alternate names in its country's own languages, into its table."""
+    rows = {"country": set(), "region": set()}
+    for line in lines:
+        # alternateNameId, geonameid, isolanguage, name, isPreferredName, isShortName, isColloquial, isHistoric…
+        p = line.rstrip("\n").split("\t")
+        if len(p) < 8 or p[1] not in named or p[6] == "1" or p[7] == "1":
+            continue
+        table, codes, own = named[p[1]]
+        if p[2].split("-")[0] in own and _fold(p[3]):
+            rows[table].add((_fold(p[3]), *codes))
+    con.executemany("INSERT INTO country VALUES (?, ?, ?)", rows["country"])
+    con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", rows["region"])
+
+
+def _built_version() -> int:
+    """The version of this code that built the place database; 0 when it cannot be read."""
+    try:
+        con = sqlite3.connect(f"file:{PLACES_DB.as_posix()}?mode=ro", uri=True)
+        try:
+            return con.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return 0
+
+
 def update_places(refresh_days: int, timeout: int) -> None:
-    """Download the GeoNames files and rebuild the place database when it is missing or older than
-    `refresh_days`. A failed refresh keeps the older database (with a warning); with none at all it
-    raises RuntimeError."""
-    if PLACES_DB.exists() and time.time() - PLACES_DB.stat().st_mtime < refresh_days * 86400:
+    """Download the GeoNames files and rebuild the place database when it is missing, older than
+    `refresh_days` or built by an older version of this code. A failed refresh keeps the older database
+    (with a warning); with none at all it raises RuntimeError."""
+    if (PLACES_DB.exists() and time.time() - PLACES_DB.stat().st_mtime < refresh_days * 86400
+            and _built_version() == _DATA_VERSION):
         return
     import requests
     folder = PLACES_DB.parent
     try:
         folder.mkdir(parents=True, exist_ok=True)
-        print(f"Places: downloading the GeoNames world data (about 420 MB) into {folder} …")
+        print(f"Places: downloading the GeoNames world data (about 625 MB) into {folder} …")
         files = {}
-        for name in ("allCountries.zip", "admin1CodesASCII.txt", "countryInfo.txt"):
+        for name in ("allCountries.zip", "admin1CodesASCII.txt", "countryInfo.txt", "alternateNamesV2.zip"):
             with requests.get(_DUMP_URL + name, stream=True, timeout=timeout) as resp:
                 resp.raise_for_status()
                 files[name] = folder / name
@@ -165,8 +216,10 @@ def update_places(refresh_days: int, timeout: int) -> None:
                     for chunk in resp.iter_content(1 << 20):
                         out.write(chunk)
         print("Places: building the place database (a few minutes) …")
-        build_places(files["allCountries.zip"], files["admin1CodesASCII.txt"], files["countryInfo.txt"], PLACES_DB)
+        build_places(files["allCountries.zip"], files["admin1CodesASCII.txt"], files["countryInfo.txt"],
+                     files["alternateNamesV2.zip"], PLACES_DB)
         files["allCountries.zip"].unlink()
+        files["alternateNamesV2.zip"].unlink()
         print(f"Places: ready ({PLACES_DB.stat().st_size // 1_000_000} MB)")
     except Exception as exc:
         if PLACES_DB.exists():
@@ -197,17 +250,26 @@ def _named(parts: list[str]) -> tuple[set[str], set[tuple[str, str]]]:
 @lru_cache(maxsize=4096)
 def _candidates(location: str) -> tuple[tuple[float, float], ...]:
     """(latitude, longitude) of each place the location can mean, narrowed by the region and the
-    country its other parts name, preferring places with people or a seat. A place whose name is also
-    a country or a region ("Madrid", "Zürich", "Luxembourg") is looked for inside it: "Spain" or
-    "Catalonia" alone find nothing. () for a country, a region or an unknown name."""
+    country its other parts name, preferring places with people or a seat ("Freiburg, Germany" is in
+    Germany though "Freiburg" is also a Swiss region). Alone, a place whose name is also a country or a
+    region means the one with more people: a town elsewhere with more people than it
+    ("Charlotte": Charlotte, North Carolina, not the parish in Saint Vincent) is read as a town; else it
+    is looked for inside it, among places with people or a seat only ("Madrid", "Zürich", "Luxembourg"):
+    "Spain", "España" or "Catalonia" alone find nothing. () for a country, a region or an unknown name."""
     place, *rest = [p.strip() for p in location.split(",")]
+    folded = _fold(place)
     rows = {r[0]: r[1:] for r in _db().execute(
-        "SELECT gid, lat, lon, cc, admin1, big FROM place WHERE name = ?", (_fold(place),))}
+        "SELECT gid, lat, lon, cc, admin1, big, pop FROM place WHERE name = ?", (folded,))}
     found = list(rows.values())
-    own_countries, own_regions = _named([place])
-    if own_countries or own_regions:
-        found = [r for r in found if r[2] in own_countries or (r[2], r[3]) in own_regions]
     countries, regions = _named(rest)
+    own = ({(r[0], None, r[1]) for r in _db().execute("SELECT cc, pop FROM country WHERE name = ?", (folded,))}
+           | set(_db().execute("SELECT cc, admin1, pop FROM region WHERE name = ?", (folded,))))
+    if own and not (countries or regions):
+        def within(r):
+            return any(r[2] == cc and admin1 in (None, r[3]) for cc, admin1, _ in own)
+        people = max(pop for _, _, pop in own)
+        if not any(r[5] > people and not within(r) for r in found):
+            found = [r for r in found if r[4] and within(r)]
     if countries or regions:
         found = [r for r in found if (r[2], r[3]) in regions] or [r for r in found if r[2] in countries]
     big = [r for r in found if r[4]]

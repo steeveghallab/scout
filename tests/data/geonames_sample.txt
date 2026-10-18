@@ -857,3 +857,11 @@
 13706431	barcelona	barcelona		4.42685	-75.71864	P	PPL	CO		23				0				
 2510911	sevilla	sevilla		37.38283	-5.97317	P	PPLA	ES		51				688711				
 2996944	lyon	lyon		45.74846	4.84671	P	PPLA2	FR		84				513275				
+8722933	espana	espana		20.52556	-98.25222	P	PPL	MX		30				8				
+13415880	espana	espana		35.88234	-5.3302	P	PPL	ES		CE				0				
+3769616	cataluna	cataluna		4.72018	-73.29711	P	PPL	CO		33				0				
+6303211	catalunya	catalunya		-12.58872	-76.65199	P	PPL	PE		15				0				
+3336901	Catalunya	Catalunya		41.82046	1.86768	A	ADM1	ES		56				8012231				
+3117732	Comunidad de Madrid	Comunidad de Madrid		40.5	-3.66667	A	ADM1	ES		29				7009268				
+3577934	Parish of Charlotte	Parish of Charlotte		13.28333	-61.16667	A	ADM1	VC		01				38000				
+4460243	charlotte	charlotte		35.22709	-80.84313	P	PPLA2	US		NC				874579				

@@ -1,0 +1,10 @@
+1	2510769	es	España	1	1				
+2	2510769	ca	Espanya	1	1				
+3	2510769	es	Hispania				1		
+4	2510769	de	Spanien						
+5	3336901	es	Cataluña	1					
+6	3336901	ca	Catalunya	1					
+7	2921044	de	Deutschland	1	1				
+8	3580239	es	Granada						
+9	2510769	link	https://en.wikipedia.org/wiki/Spain						
+11761544	3577934	fr	Charlotte						

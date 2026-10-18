@@ -42,10 +42,12 @@ def source(tmp_path):
 @pytest.fixture(autouse=True, scope="session")
 def place_data(tmp_path_factory):
     """The keep filter reads a small GeoNames sample (tests/data: every place named like the test cities,
-    the real region and country lists), never the downloaded world data."""
+    the real region and country lists, a few of their names in their own languages), never the downloaded
+    world data."""
     data = Path(__file__).parent / "data"
     db = tmp_path_factory.mktemp("places") / "places.sqlite"
-    places.build_places(data / "geonames_sample.txt", data / "admin1CodesASCII.txt", data / "countryInfo.txt", db)
+    places.build_places(data / "geonames_sample.txt", data / "admin1CodesASCII.txt", data / "countryInfo.txt",
+                        data / "alternateNamesV2_sample.txt", db)
     places.PLACES_DB = db
     for cached in (places._db, places._candidates, places._resolve):
         cached.cache_clear()
