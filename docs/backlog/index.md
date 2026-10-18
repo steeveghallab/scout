@@ -229,14 +229,14 @@ S2, S12.0, S23, S29 and S30 (shared code the plugin lines below need) first. The
 | S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
-|  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |
 | S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.48 | P423 | tecnoempleo: Its searches have no time limit |  | S18 |
+| S18.48 | P423 | tecnoempleo: Its searches have no time limit | Done | S18 |
 |  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
-| S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code |  | S12.0 |
+| S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code | Done | S12.0 |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |

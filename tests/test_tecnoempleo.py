@@ -47,3 +47,57 @@ def test_tecnoempleo_searches_each_profile_keyword(monkeypatch, tmp_path):
     assert searches == [("administrativa", 1), ("administrativa", 2), ("administrativa", 3),
                         ("recursos humanos", 1), ("recursos humanos", 2), ("recursos humanos", 3)]
     assert sorted(r["external_id"] for r in records) == ["a1", "a2", "ab", "c1", "c2"]
+
+
+class _Answer(_Response):
+    def __init__(self, status, text=""):
+        super().__init__(text)
+        self.status_code = status
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code} Client Error")
+
+
+def _source(tmp_path):
+    return tecnoempleo.TecnoempleoSource(with_settings({
+        "cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5, "stop_search_after_seconds": 300},
+        "waits": {"pause_between_requests_seconds": 0}}))
+
+
+def test_a_failed_tecnoempleo_search_is_listed_and_not_cached(monkeypatch, tmp_path, capsys):
+    """P245 (R10): a 403 on page 2 and a 404 on page 1 are errors: the search is printed and listed as not
+    fetched, the jobs of its pages read kept, nothing cached; a 404 past page 1 is the site's end of the list."""
+    answers = {("a", 1): _page(["a1"]), ("a", 2): _Answer(403),
+               ("b", 1): _Answer(404),
+               ("c", 1): _page(["c1"]), ("c", 2): _Answer(404, "<html>no page</html>")}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: answers[(params["te"], params.get("pagina", 1))])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["a", "b", "c"]})
+
+    assert sorted(r["external_id"] for r in records) == ["a1", "c1"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'a'", "'b'"]
+    assert not list(tmp_path.glob("tecnoempleo*.json"))
+    out = capsys.readouterr().out
+    assert "search 'a' failed, error: 403 Client Error" in out and "search 'b' failed, error: 404" in out
+
+
+def test_a_tecnoempleo_search_over_its_time_limit_is_stopped_and_the_next_one_runs(monkeypatch, tmp_path, capsys):
+    """P423 (R12): a keyword still being read after limits.stop_search_after_seconds stops at its next page,
+    is printed and listed as not fetched, its jobs dropped; the next keyword runs."""
+    from discovery import base
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    answers = {("slow", 1): _page(["5a1"]), ("b", 1): _page(["b1"]), ("b", 2): _page([])}
+
+    def fake_get(url, params=None, **kw):
+        now[0] += 400 if params["te"] == "slow" else 1
+        return answers[(params["te"], params.get("pagina", 1))]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["slow", "b"]})
+
+    assert [r["external_id"] for r in records] == ["b1"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'slow'"]
+    assert "search 'slow' stopped after 300s" in capsys.readouterr().out
