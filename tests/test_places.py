@@ -55,6 +55,16 @@ def test_onsite_job_under_another_country_or_far_area_is_dropped(source, locatio
     assert source._matches_profile({"remote": False, "location": location}, SG) is expected
 
 
+@pytest.mark.parametrize("location, expected", [
+    ("Bruxelles - Saint-Gilles, Bruxelles", False),
+    ("Madrid - Getafe, Madrid", False),
+    ("Barcelona - Badalona, Barcelona", True),
+    ("Madrid - Barcelona", True),                     # two cities: the nearest one
+])
+def test_a_place_written_city_dash_district_is_found(source, location, expected):
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
+
+
 def test_nearby_km_closest_of_same_name():
     assert distance_km("Saint-Denis", profile_cities(PARIS)) < 15
 

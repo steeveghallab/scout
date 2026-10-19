@@ -865,3 +865,34 @@
 3117732	Comunidad de Madrid	Comunidad de Madrid		40.5	-3.66667	A	ADM1	ES		29				7009268				
 3577934	Parish of Charlotte	Parish of Charlotte		13.28333	-61.16667	A	ADM1	VC		01				38000				
 4460243	charlotte	charlotte		35.22709	-80.84313	P	PPLA2	US		NC				874579				
+2787413	Saint-Gilles	Saint-Gilles	Saint-Gilles,Saint-Gilles - Sint-Gillis,Saint-Gilles/Sint-Gillis,Sen Zhil,Sen-Zhil',Sint Gilis,Sint-Djile-dile-Brussele,Sint-Djîle-dilé-Brussele,Sint-Gillis,Sint-Gillis-Obbrussel,saengjil,san=jiru,sheng ji er,sn-zhyl,Сен Жил,Сен-Жиль,Сен-Жіль,Синт Гилис,سن-ژیل,سینٹ-گلیس، بیلجیم,サン＝ジル,圣吉尔,생질	50.82763	4.34389	P	PPL	BE		BRU	BRU	21	21013	50221		59	Europe/Brussels	2023-12-01
+2787414	Saint-Gilles	Saint-Gilles		50.62807	5.54561	P	PPL	BE		WAL	WLG	62	62063	0		167	Europe/Brussels	2017-03-25
+2800866	Brussels	Brussels	An Bhruiseil,An Bhruiséil,BRU,Brasels,Breissel,Brisel,Brisele,Briuselis,Brjuksel,Brjusel',Brjussel',Brueksel,Bruessel,Bruesszel,Bruiseal,Bruksel,Bruksela,Brukseli,Brukselo,Brusehl',Brusel,Brusela,Bruselas,Bruseles,Bruselj,Bruselo,Brusel·les,Brussel,Brussele,Brussels,Brussel·les,Bruxel,Bruxelas,Bruxellae,Bruxelles,Brwsel,Bryssel,Bryusel,Bryxelles,Bréissel,Brüksel,Brüssel,Brüsszel,Citta di Bruxelles,Città di Bruxelles,City of Brussels,Kota Brusel,beulwisel,bi lu xi,braselasa,braselsa,brassels,briuseli,brwksl,brysl,bu lu sai er,buryusseru,Βρυξέλλες,Брисел,Брусэль,Брюксел,Брюсель,Брюссель,Բրյուսել,בריסל,بروكسل,بروکسل,بريۇسسېل,ܒܪܘܟܣܠ,ब्रसेल्स,ব্রাসেলস,บรัสเซลส์,ბრიუსელი,ブリュッセル,布魯塞爾,布鲁塞尔,比律悉,브뤼셀	50.85045	4.34878	P	PPLC	BE		BRU	BRU	21		1019022		28	Europe/Brussels	2024-05-03
+3121437	Getafe	Getafe	Chetafe,Chetafė,Getafe,Khetafe,Khetafeh,Tituacia,Xetafe,he ta fei,hetafe,hetape,khe tafe,khytafy,Χετάφε,Хетафе,Хетафэ,خيتافي,เคตาเฟ,ヘタフェ,赫塔费,헤타페	40.30571	-3.73295	P	PPLA3	ES		29	M	28065		187525	623	636	Europe/Madrid	2025-07-25
+3129028	Badalona	Badalona	Badalona,ba da lon a,ba da luo na,badallona,badalona,badalwna,badarona,Μπαδαλόνα,Бадалона,Բադալոնա,بادالونا,बाडालोना,บาดาโลนา,ბადალონა,バダロナ,巴达洛纳,바달로나	41.45004	2.24741	P	PPLA3	ES		56	B	08015		217741		16	Europe/Madrid	2025-07-25
+2979662	Saint-Gilles-Croix-de-Vie	Saint-Gilles-Croix-de-Vie	Saint-Gilles,Sen-Zhil'-Krua-de-Vi,san=jiru=kurowa=do=vui,sheng ji lai si-ke lu wa de wei ye,Сен-Жиль-Круа-де-Ві,سینٹ-گلیس-کروئی-دے-وی,サン＝ジル＝クロワ＝ド＝ヴィ,圣吉莱斯-克鲁瓦德维耶	46.69967	-1.9465	P	PPL	FR		52	85	853	85222	7280		1	Europe/Paris	2023-01-19
+2979663	Saint-Gilles-Pligeaux	Saint-Gilles-Pligeaux	Mont-Pligeaux,Saint-Gilles,Saint-Gilles-Pligeaux,Sant-Jili-Plijo,Sen-Zhil'-Plizho,sheng ji lai pu li ruo,Сен-Жиль-Плижо,Сен-Жиль-Пліжо,圣吉莱普利若	48.38058	-3.09477	P	PPL	FR		53	22	222	22294	0		267	Europe/Paris	2020-08-12
+2979664	Saint-Gilles-les-Forêts	Saint-Gilles-les-Forets	La Foret-Bayee,La Forêt-Bayée,Saint-Gilles,Saint-Gilles-les-Forets,Saint-Gilles-les-Forêts	45.62846	1.6651	P	PPL	FR		75	87	872	87147	56		623	Europe/Paris	2020-06-10
+2979665	Saint-Gilles-les-Bois	Saint-Gilles-les-Bois	Bellevue,Saint-Gilles,Saint-Gilles-les-Bois,Sant-Jili-ar-C'hoad,Sant-Jili-ar-Choad,Sen-Zhil'-le-Bua,sen lin sheng ji lai,Сен-Жиль-ле-Буа,سینٹ-گلیس-لیس-بوس,森林圣吉莱	48.65224	-3.10454	P	PPL	FR		53	22	222	22293	416		98	Europe/Paris	2020-08-12
+2979666	Saint-Gilles-Vieux-Marché	Saint-Gilles-Vieux-Marche	Saint-Gilles,Saint-Gilles-Vieux-Marche,Saint-Gilles-Vieux-Marché,Saint-Gilles-du-Vieux-Marche,Saint-Gilles-du-Vieux-Marché,Sant-Jili-ar-C'hozhvarc'had	48.24315	-2.97473	P	PPL	FR		53	22	224	22295	0		194	Europe/Paris	2020-08-12
+2979667	Saint-Gilles-du-Mené	Saint-Gilles-du-Mene	Saint-Gilles,Saint-Gilles-du-Mene,Saint-Gilles-du-Mené,Sant-Jili-ar-Menez,Sen-Zhil'-dju-Mene,sheng ji lai di mei nei,Сен-Жиль-дю-Мене,سینٹ-گلیس-دو-منے,圣吉莱迪梅内	48.24784	-2.54742	P	PPL	FR		53	22	224	22046	495		236	Europe/Paris	2020-06-10
+2979668	Saint-Gilles-des-Marais	Saint-Gilles-des-Marais	Saint-Gilles	48.58287	-0.69388	P	PPL	FR		28	61	612	61401	92		120	Europe/Paris	2019-03-26
+2979669	Saint-Gilles-de-la-Neuville	Saint-Gilles-de-la-Neuville	Saint-Gilles,Saint-Gilles-de-la-Neuville	49.57494	0.37543	P	PPL	FR		28	76	762	76586	577		107	Europe/Paris	2016-02-18
+2979670	Saint-Gilles-de-Crétot	Saint-Gilles-de-Cretot	Saint-Gilles,Saint-Gilles-de-Cretot,Saint-Gilles-de-Crétot	49.55824	0.64433	P	PPL	FR		28	76	763	76585	275		127	Europe/Paris	2020-06-10
+2979671	Saint-Gilles	Saint-Gilles	Montardre,Saint-Gilles	49.28036	3.67679	P	PPL	FR		44	51	513	51484	167		87	Europe/Paris	2016-02-18
+2979672	Saint-Gilles	Saint-Gilles	Saint-Gilles	49.10464	-1.1769	P	PPL	FR		28	50	504	50483	812		100	Europe/Paris	2016-02-18
+2979673	Saint-Gilles	Saint-Gilles	Saint-Gilles,Sant-Jili-Roazhon	48.1534	-1.82618	P	PPL	FR		53	35	353	35275	3797		50	Europe/Paris	2020-08-12
+2979674	Saint-Gilles	Saint-Gilles		47.81128	-3.24323	P	PPL	FR		53	56	561	56083	0		75	Europe/Paris	2016-02-18
+2979675	Saint-Gilles	Saint-Gilles		47.7656	-1.02372	P	PPL	FR		52	49	494	49248	0		97	Europe/Paris	2017-05-29
+2979676	Saint-Gilles	Saint-Gilles		47.12336	0.42526	P	PPL	FR		24	37	371	37119	0		38	Europe/Paris	2016-02-18
+2979677	Saint-Gilles	Saint-Gilles	Saint-Gilles	46.87786	4.66357	P	PPL	FR		27	71	712	71425	297		231	Europe/Paris	2016-02-18
+2979678	Saint-Gilles	Saint-Gilles	Saint-Gilles	46.47924	1.4582	P	PPL	FR		24	36	361	36196	147		237	Europe/Paris	2016-02-18
+2979679	Saint-Gilles	Saint-Gilles	Heraclee,Héraclée,Mont-d'Abloux,Saint-Gilles,Saint-Gilles-du-Gard	43.67656	4.43024	P	PPL	FR		76	30	302	30258	13231		12	Europe/Paris	2016-02-18
+12306415	Saint-Gilles	Saint-Gilles	Saint-Gilles	49.3536	0.83996	P	PPL	FR		28	27	272	27091	0		112	Europe/Paris	2021-09-10
+12306964	Saint-Gilles	Saint-Gilles	Saint-Gilles	48.43007	2.1521	P	PPL	FR		11	91	911	91223	0		70	Europe/Paris	2021-09-10
+12308216	Saint-Gilles	Saint-Gilles	Saint-Gilles	45.74126	1.75165	P	PPL	FR		75	87	872	87064	0		465	Europe/Paris	2021-09-10
+12308352	Saint-Gilles	Saint-Gilles	Saint-Gilles	47.55612	-1.03478	P	PPL	FR		52	49	494	49054	0		53	Europe/Paris	2021-09-10
+12323404	Saint-Gilles	Saint-Gilles	Saint-Gilles	48.40213	0.10302	P	PPL	FR		52	72	722	72308	0		136	Europe/Paris	2021-09-11
+13061048	Saint-Gilles	Saint-Gilles		46.51001	-71.36585	P	PPL	CA		10	12	33035		0		127	America/Toronto	2024-09-11
+3578438	Saint-Gilles	Saint-Gilles		15.98333	-61.63333	P	PPL	GP		GP	971	9711	97132	0		248	America/Guadeloupe	2016-06-22
+1710222	Jetafe	Jetafe	Getafe,Jetafe,Jetape	10.14722	124.15389	P	PPLA3	PH		07	11	071226000		33485		7	Asia/Manila	2025-09-29

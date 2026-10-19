@@ -44,7 +44,9 @@ Every message that presents the item (step 2) starts with this section:
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
-   Windows refuses to delete the worktree folder in step 8. When the change touches a `.py` file of `src/` or
+   Windows refuses to delete the worktree folder in step 8. Every run of Scout in it sets
+   `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the place
+   data is never downloaded again. When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change, then the cleanup of step 2. Both go in the item's commit.
