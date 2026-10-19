@@ -61,7 +61,7 @@ def _parse_page(html: str) -> list[dict]:
             continue
         raw_text = a.get_text(strip=True)
         href = a.get("href", "")
-        slug = href.split("/jobs/")[-1].split("?")[0] if "/jobs/" in href else href
+        slug = href.split("/jobs/")[-1].split("?")[0]
 
         # Split "Title at Company" — split on last " at "
         if " at " in raw_text:

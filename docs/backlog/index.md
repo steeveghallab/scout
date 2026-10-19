@@ -236,7 +236,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 | S18.23 | P398 | jobfluent: Its searches have no time limit | Done | S18 |
 |  | P121 | jobfluent: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P495 | jobfluent: The card's pay text is not kept in the raw data | Done |  |
-|  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
+|  | P120 | jobfluent: Does not respect the site's rate limit | Done | S8 |
 | S12.2 | P473 | jobfluent: A config read has a fallback written in the code |  | S12.0 |
 | S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |

@@ -346,3 +346,28 @@ def test_a_list_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, m
     assert src.searches_not_fetched[0]["search"] == "the Barcelona list"
     assert not src.fetch_completed
     assert "search the Barcelona list stopped after 300s" in capsys.readouterr().out
+
+
+def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(tmp_path, monkeypatch):
+    """P120 (R11): the list pages, then each job page, on the same host: each request waits the source's
+    wait_seconds."""
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    asked = []
+
+    def get(url, params=None, headers=None, timeout=None):
+        asked.append(now[0])
+        if "/jobs/" in url:
+            return job_page("Barcelona", False, "Buscamos una persona para la oficina de Barcelona.")
+        cards = "" if params["page"] > 1 else "".join(
+            f'<div><h3 class="offer-title"><a href="/jobs/job-barcelona-00000{n}">Job {n} at Co</a></h3></div>'
+            for n in (1, 2))
+        return Resp(f"<h1>Startup jobs in Barcelona</h1>{cards}")
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(JobfluentSource, "_matches_profile", lambda self, job, profile: True)
+    src = JobfluentSource(with_settings({"cache_dir": str(tmp_path),
+                                         "sources": {"jobfluent": {**FACTS["jobfluent"], "wait_seconds": 3}}}))
+    src.run({"_name": "SG_test", "languages": ["es"], "locations": ["Barcelona, Spain"]})
+    assert asked == [1000, 1003, 1006, 1009]
