@@ -7,6 +7,7 @@ import pandas as pd
 import jobspy
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.linkedin as li
 from discovery.sources.passive.linkedin import LinkedInSource
 
@@ -34,7 +35,7 @@ def fake_jobspy(monkeypatch, answer):
         return answer(kw)
 
     monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
-    monkeypatch.setattr(li.time, "sleep", lambda s: None)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
     return calls
 
 
@@ -118,7 +119,7 @@ def test_jobspy_reads_the_date_and_every_location_of_a_real_page(tmp_path, monke
 
     monkeypatch.setattr(jl, "create_session", lambda **kw: Session())
     monkeypatch.setattr(jl.time, "sleep", lambda s: None)
-    monkeypatch.setattr(li.time, "sleep", lambda s: None)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
     recs = make(tmp_path).fetch({**PROFILE, "keywords": ["Product Ops"]})
     assert len(recs) == 10
     assert all(r["date_posted"] for r in recs)
@@ -161,8 +162,8 @@ def test_waits_between_searches_as_the_rate_limit_list_says(tmp_path, monkeypatc
     import requests
 
     clock = {"now": 1000.0}
-    monkeypatch.setattr(li.time, "monotonic", lambda: clock["now"])
-    monkeypatch.setattr(li.time, "sleep", lambda s: clock.update(now=clock["now"] + s))
+    monkeypatch.setattr(base.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(base.time, "sleep", lambda s: clock.update(now=clock["now"] + s))
     started, asked = [], []
 
     def scrape_jobs(**kw):
@@ -269,8 +270,8 @@ class Clock:
 
     def __init__(self, monkeypatch):
         self.now = 1000.0
-        monkeypatch.setattr(li.time, "monotonic", lambda: self.now)
-        monkeypatch.setattr(li.time, "sleep", self.sleep)
+        monkeypatch.setattr(base.time, "monotonic", lambda: self.now)
+        monkeypatch.setattr(base.time, "sleep", self.sleep)
 
     def sleep(self, seconds):
         self.now += seconds
@@ -311,15 +312,15 @@ def jobspy_reads(monkeypatch, clock, seconds, pages):
 
 
 def test_jobspy_waits_between_search_pages_as_rate_limits_says(tmp_path, monkeypatch):
-    """P340, P375: between two search pages JobSpy waits through the plugin's wait_for_site: linkedin's
-    wait_seconds, counted from the previous page request."""
+    """P340, P375, S25: between two search pages JobSpy waits through the plugin's wait_for_site: linkedin's
+    wait_seconds, counted from the end of the previous page request."""
     clock = Clock(monkeypatch)
     asked = jobspy_reads(monkeypatch, clock, seconds=lambda k: 1, pages=lambda k: 3)
     LinkedInSource(with_settings({"cache_dir": str(tmp_path), "sources": {"linkedin": {"wait_seconds": 3}},
                                   "waits": {"pause_between_requests_seconds": 2},
                                   "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
                                   "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}})).fetch({**CITY_ONLY, "keywords": ["a"]})
-    assert asked == [1000, 1003, 1006, 1009]  # 3 pages of jobs, then the empty page that ends the search
+    assert asked == [1000, 1004, 1008, 1012]  # 3 pages of jobs, then the empty page that ends the search
 
 
 def test_search_stopped_between_its_search_pages(tmp_path, monkeypatch, capsys):
@@ -351,7 +352,7 @@ def test_search_stopped_between_its_job_pages(tmp_path, monkeypatch, capsys):
         return page(0, 1) if kw["search_term"] == "Product Ops" else page(100, 2)
 
     fake_jobspy(monkeypatch, answer)
-    monkeypatch.setattr(li.time, "sleep", clock.sleep)
+    monkeypatch.setattr(base.time, "sleep", clock.sleep)
     src = LinkedInSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
                                         "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300},
                                         "linkedin": {"days_back": 1, "search_pages": 5, "remote_search_pages": 1}}))

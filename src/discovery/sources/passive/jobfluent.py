@@ -192,8 +192,8 @@ class JobfluentSource(BaseSource):
         ids: set[str] = set()
         for page in range(1, self.max_pages + 1):
             url = _list_url(place)
-            self.wait_for_site(url)
-            resp = requests.get(url, params={"page": page}, headers=_HEADERS, timeout=self.timeout_scraper)
+            with self.site_request(url):
+                resp = requests.get(url, params={"page": page}, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()
             if page == 1:
                 shown = _shown_place(resp.text)

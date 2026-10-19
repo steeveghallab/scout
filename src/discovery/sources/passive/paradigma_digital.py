@@ -101,15 +101,15 @@ class ParadigmaDigitalSource(BaseSource):
         return records
 
     def _job_urls_from_sitemap(self) -> list[str]:
-        self.wait_for_site(_SITEMAP_URL)
-        resp = requests.get(_SITEMAP_URL, headers=_HEADERS, timeout=self.timeout_scraper)
+        with self.site_request(_SITEMAP_URL):
+            resp = requests.get(_SITEMAP_URL, headers=_HEADERS, timeout=self.timeout_scraper)
         resp.raise_for_status()
         urls = set(_JOB_URL_RE.findall(resp.text))
         return [u for u in urls if u.rstrip("/") != _JOBS_URL.rstrip("/")]
 
     def _job_urls_from_listing(self) -> list[str]:
-        self.wait_for_site(_JOBS_URL)
-        resp = requests.get(_JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper)
+        with self.site_request(_JOBS_URL):
+            resp = requests.get(_JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.content, "lxml")
         urls = []

@@ -43,10 +43,9 @@ class ManfredSource(BaseSource):
 
     def _read_list(self) -> list:
         """Manfred's one search: every active offer, in one answer."""
-        self.wait_for_site(_API_URL)
         try:
             req = urllib.request.Request(_API_URL, headers=_HEADERS)
-            with urllib.request.urlopen(req, timeout=self.timeout_api) as r:
+            with self.site_request(_API_URL), urllib.request.urlopen(req, timeout=self.timeout_api) as r:
                 records = json.loads(r.read())
         except (OSError, ValueError) as e:   # HTTP, network, timeout; an answer that is not JSON
             raise RuntimeError(f"list of offers not read ({_API_URL}): {e}") from e

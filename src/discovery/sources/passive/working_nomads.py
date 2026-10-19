@@ -59,9 +59,9 @@ class WorkingNomadsSource(BaseSource):
                         "filter": [since]}},
                     "min_score": 2,
                 }
-                self.wait_for_site(_SEARCH_URL)
-                resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": self.identify_as},
-                                     timeout=self.timeout_api)
+                with self.site_request(_SEARCH_URL):
+                    resp = requests.post(_SEARCH_URL, json=body, headers={"User-Agent": self.identify_as},
+                                         timeout=self.timeout_api)
                 resp.raise_for_status()
                 hits = resp.json().get("hits", {})
                 for hit in hits.get("hits", []):

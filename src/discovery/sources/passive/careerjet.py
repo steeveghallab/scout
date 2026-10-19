@@ -143,9 +143,9 @@ class CareerjetSource(BaseSource):
         # further (checked 2026-09-26: 299 hits, offset 280 returned the last 19).
         offset, hits, here = 0, None, set()
         for page in range(1, self.max_pages + 1):
-            self.wait_for_site(_API_URL)
-            resp = requests.get(_API_URL, params={**params, **({"offset": offset} if offset else {})},
-                                headers=headers, timeout=self.timeout_api)
+            with self.site_request(_API_URL):
+                resp = requests.get(_API_URL, params={**params, **({"offset": offset} if offset else {})},
+                                    headers=headers, timeout=self.timeout_api)
             if resp.status_code == 403:
                 self._blocked = RuntimeError(
                     "Careerjet answered 403: your outgoing IP must be added in the Careerjet "

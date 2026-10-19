@@ -55,10 +55,8 @@ class KairosDsSource(BaseSource):
 
     def _read_list(self) -> list[dict]:
         """kairosds' one search: every job card of the site's single list page."""
-        self.wait_for_site(_BASE_URL)
-        resp = requests.get(
-            _BASE_URL, headers=_HEADERS, timeout=self.timeout_scraper
-        )
+        with self.site_request(_BASE_URL):
+            resp = requests.get(_BASE_URL, headers=_HEADERS, timeout=self.timeout_scraper)
         resp.raise_for_status()
 
         soup = BeautifulSoup(resp.content, "lxml")

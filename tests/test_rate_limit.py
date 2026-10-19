@@ -82,3 +82,20 @@ def test_job_pages_are_spaced_as_wait_seconds_says(monkeypatch):
     for n in range(3):
         assert s._fetch_description(f"https://listed.com/job/{n}")
     assert [t for _, t in asked] == [1000, 1005, 1010]
+
+
+def test_the_wait_counts_from_the_end_of_the_previous_request(monkeypatch):
+    """S25: each job page takes 1 s to come back; the next one is sent wait_seconds after that answer."""
+    import requests
+    clock, s = Clock(monkeypatch), Listed(CONFIG)
+    sent = []
+
+    def get(url, **k):
+        sent.append(clock.now)
+        clock.now += 1
+        return Page()
+
+    monkeypatch.setattr(requests, "get", get)
+    for n in range(3):
+        assert s._fetch_description(f"https://listed.com/job/{n}")
+    assert sent == [1000, 1006, 1012]

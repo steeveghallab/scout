@@ -15,7 +15,7 @@ marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
 Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
 (`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
 Each search, each of JobSpy's search pages and each job page waits for LinkedIn as its `wait_seconds` says
-(wait_for_site): JobSpy's own wait between search pages (its `time.sleep`) is the plugin's wait_for_site.
+(site_request): JobSpy's own wait between search pages (its `time.sleep`) is the plugin's wait_for_site.
 Each search (one `scrape_jobs` call and, for the remote search, its job pages) runs under
 `limits.stop_search_after_seconds` (run_search): a search over it stops at its next search or job page,
 its jobs are dropped and the next search runs. The jobs of each search that ends are kept by run_search
@@ -27,7 +27,6 @@ with the error, each search after it as not run, and the fetch is neither cached
 
 import logging
 import math
-import time
 from datetime import date
 
 from discovery.base import BaseSource
@@ -62,12 +61,14 @@ class _Errors(logging.Handler):
 
 class _SiteWait:
     """Stands in for the `time` module of JobSpy's LinkedIn scraper, whose only use is the wait between
-    search pages: that wait is the source's wait_for_site, so a search over its time limit stops there."""
+    search pages, made once the last page is read: that page's request ended, and the wait is the source's
+    wait_for_site, so a search over its time limit stops there."""
 
     def __init__(self, source: "LinkedInSource"):
         self.source = source
 
     def sleep(self, seconds: float) -> None:
+        self.source.request_ended(_SEARCH_URL)
         self.source.wait_for_site(_SEARCH_URL)
 
 
@@ -103,25 +104,25 @@ class LinkedInSource(BaseSource):
 
         def search(keyword, place, distance):
             """One search: (its new jobs, the error that stops the fetch, else None)."""
-            self.wait_for_site(_SEARCH_URL)
             pages = remote_pages if distance is None else city_pages
             try:
-                df = scrape_jobs(
-                    site_name=["linkedin"],
-                    search_term=keyword,
-                    location=place,
-                    distance=distance,
-                    hours_old=hours,
-                    # JobSpy reads every page until LinkedIn has no more, up to this many jobs
-                    results_wanted=pages * _PAGE_SIZE,
-                    verbose=0,
-                )
+                # JobSpy's last page request is the site's last request: the next search and the first job
+                # page wait from its end.
+                with self.site_request(_SEARCH_URL):
+                    df = scrape_jobs(
+                        site_name=["linkedin"],
+                        search_term=keyword,
+                        location=place,
+                        distance=distance,
+                        hours_old=hours,
+                        # JobSpy reads every page until LinkedIn has no more, up to this many jobs
+                        results_wanted=pages * _PAGE_SIZE,
+                        verbose=0,
+                    )
             except Exception as e:
                 print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — JobSpy error {e}; "
                       f"{len(raw_list)} jobs kept, fetch not complete")
                 return [], f"JobSpy error {e}"
-            finally:
-                self._search_ended()
             if len(df) >= pages * _PAGE_SIZE and not self.page_limit_reached:
                 self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
             new = {}
@@ -165,11 +166,6 @@ class LinkedInSource(BaseSource):
         self._save_cache(raw_list)
         self.mark_fetch_complete()
         return raw_list
-
-    def _search_ended(self) -> None:
-        """JobSpy's last page request is the site's last request: the next search and the first job
-        page wait from now."""
-        self._last_request[self._site(_SEARCH_URL)] = time.monotonic()
 
     def _detail_page_url(self, url: str) -> str:
         """The light job address of a /jobs/view/<id>/ url."""

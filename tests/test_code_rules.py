@@ -842,6 +842,40 @@ def test_a_plugin_own_wait_is_found():
     assert _own_copies("self.wait_for_site(url)\n")["rate limit"] == []
 
 
+# Each wait_for_site call of a plugin not wrapped by site_request, as (file, function it is in): the request
+# after it is sent by a library, so its end is marked by request_ended.
+KNOWN_BARE_WAITS = {
+    ("linkedin.py", "sleep"): "JobSpy sends the search pages; its pause between them is the wait",
+}
+
+
+def _bare_waits(source):
+    """(function, line) of each wait_for_site call in the code: a request not wrapped by site_request, whose
+    next wait counts from before it was sent (architecture.md "Rate limit")."""
+    found = []
+    for func in ast.walk(ast.parse(source)):
+        if isinstance(func, ast.FunctionDef):
+            found += [(func.name, node.lineno) for node in ast.walk(func) if isinstance(node, ast.Call)
+                      and isinstance(node.func, ast.Attribute) and node.func.attr == "wait_for_site"]
+    return found
+
+
+def test_each_request_is_wrapped_by_site_request():
+    """S25 (R11): a plugin sends each request inside `with self.site_request(url):`, so the next wait to the
+    same site counts from the end of that request."""
+    found = {(p.name, func): line for p in sorted(PLUGINS.glob("*.py"))
+             for func, line in _bare_waits(p.read_text(encoding="utf-8"))}
+    new = [f"{name}:{line} in {func}()" for (name, func), line in found.items() if (name, func) not in KNOWN_BARE_WAITS]
+    fixed = [key for key in KNOWN_BARE_WAITS if key not in found]
+    assert not new, "wait_for_site without site_request:\n" + "\n".join(new)
+    assert not fixed, f"no longer calls wait_for_site, remove from KNOWN_BARE_WAITS: {fixed}"
+
+
+def test_a_bare_wait_is_found():
+    assert _bare_waits("def read(self):\n    self.wait_for_site(url)\n    get(url)\n") == [("read", 2)]
+    assert _bare_waits("def read(self):\n    with self.site_request(url):\n        get(url)\n") == []
+
+
 def _run_line(source, name):
     """The docstring line that says how to run scripts/<name>, or None."""
     tree = ast.parse(source)

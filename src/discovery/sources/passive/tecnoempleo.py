@@ -82,9 +82,9 @@ class TecnoempleoSource(BaseSource):
             params = {"te": keyword}
             if page > 1:
                 params["pagina"] = page
-            self.wait_for_site(_SEARCH_URL)
-            resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as},
-                                timeout=self.timeout_scraper)
+            with self.site_request(_SEARCH_URL):
+                resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as},
+                                    timeout=self.timeout_scraper)
             if resp.status_code == 404 and page > 1:   # past the last page the site answers 404
                 break
             resp.raise_for_status()

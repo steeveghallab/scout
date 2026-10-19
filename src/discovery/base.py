@@ -4,6 +4,7 @@ import re
 import sys
 import time
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
@@ -80,7 +81,7 @@ class BaseSource(ABC):
         self._detail_loaded = 0
         self._throttled_in_a_row = 0
         self._details_paused = False
-        self._last_request: dict[str, float] = {}  # site → time.monotonic() of this source's last request to it
+        self._last_request: dict[str, float] = {}  # site → time.monotonic() this source's last request to it ended
         self._detail_reused = 0
         self._cache_announced = False  # the "served from cache" line is printed once per source
         # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
@@ -332,10 +333,24 @@ class BaseSource(ABC):
         own = ((self.config.get("sources") or {}).get(self._src_name()) or {}).get("wait_seconds")
         return own if own is not None else self.config["waits"]["pause_between_requests_seconds"]
 
+    @contextmanager
+    def site_request(self, url: str):
+        """Wrap each request to a site (R11): waits as wait_for_site(); the next wait for the same host
+        counts from the moment this request ended (its answer received, or its error)."""
+        self.wait_for_site(url)
+        try:
+            yield
+        finally:
+            self.request_ended(url)
+
+    def request_ended(self, url: str) -> None:
+        """This source's request to the url's host just ended: its next wait for that host counts from now."""
+        self._last_request[self._site(url)] = time.monotonic()
+
     def wait_for_site(self, url: str) -> None:
-        """Call right before each request to a site (R11): sleeps until site_wait_seconds() have passed
-        since this source's last request to the same host. Inside run_search(), raises SearchTimedOut
-        once the search is over its time limit."""
+        """Sleeps until site_wait_seconds() have passed since this source's last request to the same host
+        ended (request_ended), else since this wait (a request site_request() does not wrap). Inside
+        run_search(), raises SearchTimedOut once the search is over its time limit."""
         if self._search_deadline is not None and time.monotonic() > self._search_deadline:
             raise SearchTimedOut()
         site = self._site(url)
@@ -513,9 +528,9 @@ class BaseSource(ABC):
         if self._details_paused:
             return None  # the site keeps answering 429: no more detail pages this run
         page_url = self._detail_page_url(url)
-        self.wait_for_site(page_url)
         headers = {"User-Agent": self.identify_as}
-        resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
+        with self.site_request(page_url):
+            resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
         if resp.status_code == 429:
             try:
                 wait = int(resp.headers.get("Retry-After", ""))
@@ -523,8 +538,8 @@ class BaseSource(ABC):
                 wait = self.retry_wait_seconds()
             print(f"  WARN [{self._src_name()}] 429 on a detail page — waiting {wait}s, retrying once")
             time.sleep(wait)
-            self.wait_for_site(page_url)
-            resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
+            with self.site_request(page_url):
+                resp = requests.get(page_url, headers=headers, timeout=self.timeout_scraper)
             if resp.status_code == 429:
                 self._throttled_in_a_row += 1
                 if self._throttled_in_a_row >= self.max_throttled():
