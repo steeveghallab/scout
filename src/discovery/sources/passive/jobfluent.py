@@ -140,7 +140,7 @@ class JobfluentSource(BaseSource):
             return cached
 
         since = self.fetch_since().isoformat()
-        covered = ((((self.config.get("sources") or {}).get(SOURCE_NAME) or {}).get("countries") or {}).get("value")) or []
+        covered = self.config["sources"][SOURCE_NAME]["countries"]["value"]
         self._covered_cities = {city for city, cc in city_countries(profile) if cc in covered}
         records: list[dict] = []
         by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named

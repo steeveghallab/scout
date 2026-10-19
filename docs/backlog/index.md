@@ -238,7 +238,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 |  | P121 | jobfluent: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P495 | jobfluent: The card's pay text is not kept in the raw data | Done |  |
 |  | P120 | jobfluent: Does not respect the site's rate limit | Done | S8 |
-| S12.2 | P473 | jobfluent: A config read has a fallback written in the code |  | S12.0 |
+| S12.2 | P473 | jobfluent: A config read has a fallback written in the code | Done | S12.0 |
 | S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
@@ -254,6 +254,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
 |  | P497 | tecnoempleo: Keeps the card's date when the job page has a later one |  |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
+| S12.6 | P498 | indeed_es: A config read has a fallback written in the code |  | S12.0 |
 |  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |
@@ -397,6 +398,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 |  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
 |  | P311 | adzuna: Not checked | Open |  |
+| S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
 |  | P001 | adzuna: Does not use the profile's places |  |  |
 | S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |

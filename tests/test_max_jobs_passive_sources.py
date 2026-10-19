@@ -344,10 +344,10 @@ def run(name, profile, monkeypatch, tmp_path):
         monkeypatch.setattr(module, "_spellings", lambda keyword: [keyword])
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
     # teamtailor.companies of config/settings.yaml: real companies, not this test's pages;
-    # jobfluent's dated_cards_days: config/sources.yaml
+    # jobfluent's countries and dated_cards_days: config/sources.yaml
     source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
                                 "waits": {"pause_between_requests_seconds": 0}, "teamtailor": {"companies": []},
-                                "sources": {"jobfluent": {"dated_cards_days": {"value": 14}}}}))
+                                "sources": {"jobfluent": {"countries": {"value": ["ES"]}, "dated_cards_days": {"value": 14}}}}))
     return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 

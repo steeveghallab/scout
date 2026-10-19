@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
 import requests
 
 from conftest import with_settings
@@ -12,8 +13,8 @@ from discovery.sources.passive.jobfluent import JobfluentSource
 # The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
 SITE_LISTS = {"/jobs-barcelona": "Barcelona", "/jobs-madrid": "Madrid", "/jobs-remote": "Remote"}
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
-# Its list cards show a date for jobs up to 14 days old (config/sources.yaml dated_cards_days).
-FACTS = {"jobfluent": {"dated_cards_days": {"value": 14}}}
+# Spain only; its list cards show a date for jobs up to 14 days old (config/sources.yaml).
+FACTS = {"jobfluent": {"countries": {"value": ["ES"]}, "dated_cards_days": {"value": 14}}}
 
 
 class Resp:
@@ -76,14 +77,21 @@ def test_a_place_the_site_does_not_have_is_skipped_and_said(tmp_path, monkeypatc
 
 def test_a_spanish_city_with_no_list_is_listed_as_not_fetched(tmp_path, monkeypatch, capsys):
     site(monkeypatch)
-    src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                                         "sources": {"jobfluent": {**FACTS["jobfluent"], "countries": {"value": ["ES"]}}}}))
+    src = make(tmp_path)
     recs = src.fetch({"locations": ["Sevilla, Spain", "Madrid, Spain"]})
     assert ids(recs) == {"madrid-1", "madrid-2"}
     assert [(s["search"], s["reason"]) for s in src.searches_not_fetched] == [
         ("the Sevilla list", "no Jobfluent list")]
     assert not src.fetch_completed
     assert "Sevilla" in capsys.readouterr().out
+
+
+def test_a_missing_countries_stops_the_run_with_its_name(tmp_path, monkeypatch):
+    site(monkeypatch)
+    src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                         "sources": {"jobfluent": {"dated_cards_days": {"value": 14}}}}))
+    with pytest.raises(KeyError, match="countries"):
+        src.fetch(SG)
 
 
 def test_no_place_is_written_in_the_code():
