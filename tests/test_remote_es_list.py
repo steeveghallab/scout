@@ -258,3 +258,26 @@ def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tm
     source.run({"_name": "SG_test", "keywords": ["a"], "languages": ["en"], "locations": ["Remote"]})
 
     assert asked == [1000, 1003, 1006, 1009]
+
+
+def test_a_job_whose_page_names_a_town_in_another_country_is_dropped(monkeypatch, tmp_path):
+    """S41 (§3): the job page's chip "Remote · London" says applicants must live there: dropped for a profile in
+    Barcelona; "Remote · Madrid" is in Spain: kept."""
+    def job_page(chip):
+        return _Page('<html><script type="application/ld+json">{"@type": "JobPosting", "datePosted": "2026-09-06",'
+                     ' "description": "' + "An ad long enough to be read. " * 3 + '"}</script>'
+                     '<span class="chip chip-green">' + chip + '</span></html>')
+
+    cards = "".join(f'<article class="job-row" data-href="/job-{i}"><h3>Product Manager</h3>'
+                    f'<span class="chip chip-green">Remote</span></article>' for i in (1, 2))
+    pages = {"https://remote.es/job-1": job_page("Remote · London"), "https://remote.es/job-2": job_page("Remote · Madrid")}
+
+    def fake_get(url, params=None, **kwargs):
+        return _Response({"html": cards, "hasMore": False}) if url == remote_es_list._API_URL else pages[url]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    jobs = _source(tmp_path).run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
+                                  "languages": ["en"]})
+
+    assert [(job["url"], job["location"]) for job in jobs] == [("https://remote.es/job-2", "Madrid")]

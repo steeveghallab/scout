@@ -288,3 +288,23 @@ def test_a_region_or_province_is_not_found_with_place_data_built_before(source, 
         places._db().close()
         for cached in (places._db, places._candidates, places._resolve, places._area):
             cached.cache_clear()
+
+
+@pytest.mark.parametrize("location, residence, expected", [
+    ("London", True, False),                  # a town only in other countries: GB, KI, US, CA
+    ("Remote · Charlotte, NC", True, False),  # narrowed by its state
+    ("Remote · Madrid", True, True),          # one of the towns of that name is in the profile's country
+    ("Riyadh", True, True),                   # in a remote_countries country of the profile's language (en)
+    ("Remote", True, True),                   # no town named
+    ("Remote · Worldwide", True, True),
+    ("London", False, True),                  # a source whose place is not where the person must live: kept
+])
+def test_a_remote_job_whose_place_is_only_in_other_countries_is_dropped(tmp_path, location, residence, expected):
+    """S41 (§3): on a source whose remote job's place is where the person must live (REMOTE_PLACE_IS_RESIDENCE),
+    a place with people or a seat only in other countries than the profile's and its remote_countries drops the job;
+    on any other source a town says nothing."""
+    class Source(TecnoempleoSource):
+        REMOTE_PLACE_IS_RESIDENCE = residence
+    source = Source(with_settings({"cache_dir": str(tmp_path)}))
+    job = {"remote": True, "title": "Product Manager", "location": location}
+    assert source._matches_profile(job, {**SG, "languages": ["en"]}) is expected

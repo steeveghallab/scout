@@ -191,6 +191,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S39 | shared (no plugin), `places.py`: A place that is a region or a province is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
 |  | S40 | shared (no plugin), `places.py`: A place written "Sta." for "Santa" is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
+|  | S41 | shared (no plugin), `places.py`, `base.py`; `remote_es_list`: A remote job whose place is a town in another country is kept, though remote.es's place says where the person must live | Done |  |
 |  | S36 | shared (no plugin), `work_mode.py`: A hybrid job whose place is not found is kept though its location names only another country | Done |  |
 |  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
@@ -300,7 +301,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Open |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |
 | S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
-| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E1 | P280 | ashby: Never marks its fetch complete |  | S5 |
 |  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -309,14 +310,14 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Open | F7.1 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
 |  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.53 | P428 | workable: Its searches have no time limit |  | S18 |
 |  | P273 | workable: Does not respect the site's rate limit |  | S8 |
 | S2.12 | P460 | greenhouse: Not checked whether its jobs' language is detected |  | S2 |
-| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
 |  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -325,7 +326,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
 | S2.13 | P461 | lever: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.19 | lever: no countries, market, languages or limits | Open | F7.1 |
-| S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
 |  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -359,7 +360,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | F7.21 | wellfound: no countries, market, languages or limits | Open | F7.1 |
 |  | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
 |  | P261 | wellfound (5 fixes): Does not use the profile's keywords | Done |  |
-| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
 |  | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -370,7 +371,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.17 | P465 | weworkremotely: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.22 | weworkremotely: no countries, market, languages or limits | Open | F7.1 |
 |  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords |  |  |
-| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
 | S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -409,7 +410,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P311 | adzuna: Not checked | Open |  |
 | S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
 |  | P001 | adzuna: Does not use the profile's places |  |  |
-| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
@@ -539,38 +540,42 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
 
-#### S3 subtasks — R9 remote country restriction, one per plugin (34)
+#### S3 subtasks — R9 remote country restriction, one per plugin (38)
 
 Each plugin's remote jobs that S3 drops are compared with their live page: is the location where the person must live, or only the company's office? LinkedIn first, then by jobs dropped in SG's master file.
 
 <details>
-<summary><b>Location of a remote job</b> (34)</summary>
+<summary><b>Location of a remote job</b> (38)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S3.1 | P341 | linkedin: Not checked whether the location of a remote job means where the person must live | Done | S3 |
-| S3.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live |  | S3 |
 | S3.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.35 | P504 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.36 | P505 | job_room_swiss: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.37 | P506 | smartrecruiters: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.38 | P507 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 
 </details>
 

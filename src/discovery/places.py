@@ -16,7 +16,9 @@ nearest one counting. A job's place that is a country or an unknown name is not 
 The profile's country is its first city's. A remote job is open to it when its location or title names
 that country, a region containing it (`_REGIONS`), one of the profile's `remote_countries` or the whole
 world; it is limited to other countries when it names only others ("Remote – US only"); a city, or
-nothing, says nothing.
+nothing, says nothing, except on a source whose remote job's place is where the person must live
+(`REMOTE_PLACE_IS_RESIDENCE`): there a place in one of those countries opens it, a place only in others
+("Remote · Manchester") limits it.
 """
 
 import io
@@ -274,7 +276,8 @@ def _candidates(location: str) -> tuple[tuple[float, float], ...]:
     region means the one with more people: a town elsewhere with more people than it
     ("Charlotte": Charlotte, North Carolina, not the parish in Saint Vincent) is read as a town; else it
     is looked for inside it, among places with people or a seat only ("Madrid", "Zürich", "Luxembourg"):
-    "Spain", "España" or "Catalonia" alone find nothing. () for a country, a region or an unknown name."""
+    "Spain", "España" or "Catalonia" alone find nothing. Each as (latitude, longitude, country code, 1 when it has
+    people or a seat). () for a country, a region or an unknown name."""
     place, *rest = [p.strip() for p in location.split(",")]
     folded = _fold(place)
     rows = {r[0]: r[1:] for r in _db().execute(
@@ -292,7 +295,7 @@ def _candidates(location: str) -> tuple[tuple[float, float], ...]:
     if countries or regions:
         found = [r for r in found if (r[2], r[3]) in regions] or [r for r in found if r[2] in countries]
     big = [r for r in found if r[4]]
-    return tuple((r[0], r[1]) for r in (big or found))
+    return tuple((r[0], r[1], r[2], r[4]) for r in (big or found))
 
 
 def city_name(location: str) -> str:
@@ -410,11 +413,14 @@ def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     return named if other_name else named | codes
 
 
-def remote_open_to(job: dict, profile: dict | None, also: list[str] = ()) -> bool | None:
+def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_is_residence: bool = False) -> bool | None:
     """For a remote job: True when its location or title names the profile's country, one of the countries
     `also` (remote_countries), a region containing one of them or the whole world, or its place is within
     reach of the profile's cities; False when it names only other countries or regions ("Remote – US only");
-    None when it names no country (a city, nothing) or the profile has no city."""
+    None when it names no country (a city, nothing) or the profile has no city. `place_is_residence` (the job's
+    place is where the person must live): a location that names no country but places with people or a seat is
+    True when one of them is in those countries ("Remote · Valencia"), False when none is ("Remote · Manchester":
+    England and New Hampshire)."""
     country = profile_country(profile)
     if not country:
         return None
@@ -426,9 +432,19 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = ()) -> boo
         if found is None:
             return True
         named |= found
+    if not named and place_is_residence:
+        named = _place_countries(job.get("location"))
     if not named:
         return None
     return bool(named & ({country} | _named(list(also))[0]))
+
+
+def _place_countries(location: str | None) -> set[str]:
+    """Countries of the places with people or a seat a location names, its words like "remote", "only" or
+    "based" left out ("Remote · Manchester" → {"GB", "US"}); empty when it names none."""
+    parts = (" ".join(_FILLER.sub(" ", part).split()) for part in _PART_SPLIT.split(_fold(location)))
+    text = ", ".join(part for part in parts if part)
+    return {p[2] for p in _places(text) if p[3]} if text else set()
 
 
 def outside_country(location: str | None, profile: dict | None) -> bool:
@@ -460,8 +476,8 @@ def _found(text: str) -> tuple[tuple[float, float], ...]:
 
 
 @lru_cache(maxsize=1024)
-def _area(text: str) -> tuple[tuple[float, float], ...]:
-    """(latitude, longitude) of each place with people or a seat inside the regions and provinces the
+def _area(text: str) -> tuple[tuple[float, float, str, int], ...]:
+    """(latitude, longitude, country code, 1) of each place with people or a seat inside the regions and provinces the
     location's first part names ("Asturias", "Bizkaia, Spain"), narrowed by the countries its other parts
     name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
     parts that are not all countries ("Paris, Berlin, Milan, Barcelona" lists cities: not the province of
@@ -481,31 +497,36 @@ def _area(text: str) -> tuple[tuple[float, float], ...]:
         if countries and cc not in countries:
             continue
         if admin2 is None:
-            points += _db().execute("SELECT lat, lon FROM seat WHERE cc = ? AND admin1 = ?", (cc, admin1)).fetchall()
+            points += _db().execute("SELECT lat, lon, cc, 1 FROM seat WHERE cc = ? AND admin1 = ?",
+                                    (cc, admin1)).fetchall()
         else:
-            points += _db().execute("SELECT lat, lon FROM seat WHERE cc = ? AND admin1 = ? AND admin2 = ?",
+            points += _db().execute("SELECT lat, lon, cc, 1 FROM seat WHERE cc = ? AND admin1 = ? AND admin2 = ?",
                                     (cc, admin1, admin2)).fetchall()
     return tuple(points)
 
 
-def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
-    """Distance from the job's place to the nearest of the cities; None when the place is not found
-    (a country, an unknown name) or there is no city. "(hybrid)" and the like are ignored; an
-    area name not found is read as its place; a place not found that holds " - " is read from each side
-    of it ("Bruxelles - Saint-Gilles, Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a
-    province is read as its places with people or a seat (`_area`)."""
-    text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
-    if not cities or not text:
-        return None
+def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
+    """The places a location can mean, as `_candidates` gives them: an area name not found is read as its
+    place; a place not found that holds " - " is read from each side of it ("Bruxelles - Saint-Gilles,
+    Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a province is read as its places with
+    people or a seat (`_area`). () when the place is not found (a country, an unknown name)."""
     found = _found(text)
     if not found and " - " in text:
         found = tuple(p for side in text.split(" - ") if side.strip()
                       for p in _found(side.strip()) or _area(side.strip()))
-    if not found:
-        found = _area(text)
+    return found or _area(text)
+
+
+def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
+    """Distance from the job's place (`_places`) to the nearest of the cities; None when the place is not
+    found or there is no city. "(hybrid)" and the like are ignored."""
+    text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
+    if not cities or not text:
+        return None
+    found = _places(text)
     if not found:
         return None
-    return min(_km(p, c) for p in found for c in cities)
+    return min(_km(p[:2], c) for p in found for c in cities)
 
 
 def within_reach(location: str | None, profile: dict | None) -> bool | None:

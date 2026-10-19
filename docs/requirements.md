@@ -48,6 +48,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | On-site or hybrid farther away | Dropped |
 | Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
+| Remote, on a source whose place is where the person must live (checked on the site), its place only in other countries ("Remote · Manchester") | Dropped |
 | Remote, restriction unknown | Kept |
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |

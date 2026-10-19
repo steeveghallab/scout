@@ -9,7 +9,7 @@ with no shared helper yet is a backlog line.
 
 | Need | Shared helper |
 |---|---|
-| Keep filter | `BaseSource._matches_profile` (`base.py`); remote wanted: `wants_remote` (`work_mode.py`); hybrid jobs are kept like on-site ones; distance from the profile's cities: `within_reach`, `profile_cities`, `city_name`; place not found, other countries only: `outside_country` (`places.py`, GeoNames world data in `cache/places/`, `update_places`); remote job open to the profile's country: `remote_open_to`, `profile_country`, `residence`, `remote_countries` (`places.py`, regions in `_REGIONS`) |
+| Keep filter | `BaseSource._matches_profile` (`base.py`); remote wanted: `wants_remote` (`work_mode.py`); hybrid jobs are kept like on-site ones; distance from the profile's cities: `within_reach`, `profile_cities`, `city_name`; place not found, other countries only: `outside_country` (`places.py`, GeoNames world data in `cache/places/`, `update_places`); remote job open to the profile's country: `remote_open_to`, `profile_country`, `residence`, `remote_countries` (`places.py`, regions in `_REGIONS`); a source whose remote job's place is where the person must live: `REMOTE_PLACE_IS_RESIDENCE` (`base.py`) |
 | Work mode (remote, hybrid) | `work_mode()` (`work_mode.py`) |
 | Dates of a job | `relative_date`, `date_value`, `page_posted_date` (`dates.py`) |
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |

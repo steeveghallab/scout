@@ -52,6 +52,9 @@ class BaseSource(ABC):
     SOURCE_TIER: str = "best_effort"
     MIN_EXPECTED_RESULTS: int = 1
     NEEDS_BROWSER: bool = False
+    # True when a remote job's place is where the person must live ("Remote · Manchester", checked on the site):
+    # the keep filter then drops a remote job whose place is only in other countries than the profile's.
+    REMOTE_PLACE_IS_RESIDENCE: bool = False
     # True for a source whose publication date is only on the job page: the page is loaded on every
     # run (no reuse of the saved description), so the latest date is always read.
     DATE_FROM_DETAIL: bool = False
@@ -705,12 +708,14 @@ class BaseSource(ABC):
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Keep filter: keep if remote=True, the profile's `locations` include "Remote" and the job is
-        not limited to other countries than the profile's and its `remote_countries` ("Remote – US only"); else keep a job within
+        not limited to other countries than the profile's and its `remote_countries` ("Remote – US only"; on a source with
+        REMOTE_PLACE_IS_RESIDENCE, also "Remote · Manchester"); else keep a job within
         the profile's `nearby_km` of one of its cities (on-site or hybrid, e.g. Sabadell for Barcelona)
         or whose place cannot be found, unless its location names only other countries than the profile's
         ("United Arab Emirates"). Any other remote job is kept only when its location names one of the
         profile's cities ("Barcelona or Remote")."""
-        if normalized.get("remote") and wants_remote(profile) and remote_open_to(normalized, profile, remote_countries(profile, self.config)) is not False:
+        if normalized.get("remote") and wants_remote(profile) and remote_open_to(
+                normalized, profile, remote_countries(profile, self.config), self.REMOTE_PLACE_IS_RESIDENCE) is not False:
             return True
         location = normalized.get("location") or ""
         near = within_reach(location, profile)

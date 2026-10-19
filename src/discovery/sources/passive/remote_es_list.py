@@ -5,8 +5,9 @@ HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
 Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date, "1 month ago"),
 span.salary (pay converted to euros: data-min, data-max, data-currency, data-period).
 The card names no place. The job page's first green chip names where applicants must be ("Remote · United
-Kingdom", "Remote · Worldwide"): the text after "Remote · " is the location, read by the keep filter; the page's
-JSON-LD datePosted is the date, the card's "x ago" only when the page has none. The job page is loaded on every
+Kingdom", "Remote · Worldwide"): the text after "Remote · " is the location, read by the keep filter; a town only
+in other countries than the profile's drops the job (REMOTE_PLACE_IS_RESIDENCE). The page's JSON-LD datePosted
+is the date, the card's "x ago" only when the page has none. The job page is loaded on every
 run (DATE_FROM_DETAIL), so the place and date are always the page's. The pay is the page's JSON-LD baseSalary
 (the employer's own currency), the card's when the page has none: a yearly pay in the salary fields, any other
 period as a tag ("GBP 14 per hour").
@@ -127,6 +128,7 @@ def _page_place(html: str) -> str | None:
 
 class RemoteEsListSource(BaseSource):
     DATE_FROM_DETAIL = True
+    REMOTE_PLACE_IS_RESIDENCE = True   # the page's chip "Remote · Manchester" says where applicants must be
 
     def __init__(self, config: dict):
         super().__init__(config)
