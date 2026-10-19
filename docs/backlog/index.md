@@ -243,7 +243,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
 |  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P242 | tecnoempleo: Does not read every page of the profile's searches | Done |  |
-| S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
+| S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date | Done | S5 |
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.48 | P423 | tecnoempleo: Its searches have no time limit | Done | S18 |
 |  | P247 | tecnoempleo: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -251,6 +251,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 | S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code | Done | S12.0 |
 |  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
+|  | P497 | tecnoempleo: Keeps the card's date when the job page has a later one |  |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
 |  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |

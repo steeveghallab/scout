@@ -160,3 +160,25 @@ def test_a_tecnoempleo_search_stopped_by_the_page_limit_says_so(monkeypatch, tmp
     assert [r["external_id"] for r in source.fetch({"_name": "SG_test", "keywords": ["few"]})] == ["f1"]
     assert not source.page_limit_reached
     assert "page limit" not in capsys.readouterr().out
+
+
+def test_a_tecnoempleo_fetch_is_complete_only_when_every_page_was_read(monkeypatch, tmp_path):
+    """P243 (R7): the site has no usable "published since" filter, so every page is read; the fetch is marked
+    complete only when every search ended on its last page, not at the page limit, at max_jobs_per_source or
+    after a failed search."""
+    def fetched(site, keywords, max_pages=5, enough=None):
+        monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: site.get((params["te"], params.get("pagina", 1)),
+                                                                                      _page([])))
+        source = tecnoempleo.TecnoempleoSource(with_settings({
+            "cache_dir": str(tmp_path / "_".join(keywords)), "limits": {"max_pages_per_source": max_pages},
+            "waits": {"pause_between_requests_seconds": 0}}))
+        if enough:
+            source.enough_jobs = enough
+        source.fetch({"_name": "SG_test", "keywords": keywords})
+        return source.fetch_completed
+
+    site = {key: _page(ids) for key, ids in SITE.items()}
+    assert fetched(site, ["administrativa", "recursos humanos"])
+    assert not fetched({("many", 1): _page(["e1"]), ("many", 2): _page(["e2"])}, ["many"], max_pages=2)
+    assert not fetched(site, ["administrativa", "recursos humanos"], enough=lambda records: bool(records))
+    assert not fetched({("a", 1): _page(["a1"]), ("a", 2): _Answer(403)}, ["a", "b"])

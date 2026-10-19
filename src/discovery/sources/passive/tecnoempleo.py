@@ -13,6 +13,8 @@ One search per profile keyword (?te=<keyword>), paged via &pagina=N until an emp
 past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
 any other error answer stops that search only (run_search).
 A job found by several keywords is kept once.
+No date filter: the site's only one, ?ult_24h=1, does not follow the cards' dates, and a search lists several
+blocks each newest first, so every page is read; the fetch is complete when every search reached its last page.
 """
 
 import json
@@ -71,6 +73,9 @@ class TecnoempleoSource(BaseSource):
             records += found or []
             if self.enough_jobs(records):
                 break
+        else:
+            if not self.page_limit_reached:
+                self.mark_fetch_complete()   # not when a search was not fetched (search_not_fetched)
 
         self._save_cache(records)   # not saved when a search was not fetched
         return records
