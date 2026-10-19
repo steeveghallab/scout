@@ -31,33 +31,35 @@ class RecruiteeSource(BaseSource):
         if cached is not None:
             return cached
 
-        tokens = self._tokens()
-        if not tokens:
-            return []
-
+        # A company whose list is not read is printed and listed as not fetched (run_search): the other
+        # companies still run, and the fetch is neither reported complete nor cached.
         records = []
-        headers = {"User-Agent": self.identify_as}
-        for token, company_name in tokens.items():
-            try:
-                resp = requests.get(
-                    _API_URL.format(token=token),
-                    headers=headers,
-                    timeout=self.timeout_api,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                for job in resp.json().get("offers", []):
-                    job["_company_name"] = company_name
-                    job["_token"] = token
-                    records.append(job)
-            except Exception as exc:
-                print(f"  WARN [recruitee/{token}]: {exc}")
+        cut_short = False
+        for token, company_name in self._tokens().items():
+            records += self.run_search(f"company {token}", lambda: self._offers(token, company_name)) or []
             if self.enough_jobs(records):
+                cut_short = True   # max_jobs_per_source: the other companies were not read
                 break
 
+        if not cut_short:
+            self.mark_fetch_complete()   # every company was read (not when one failed: search_not_fetched)
         self._save_cache(records)
         return records
+
+    def _offers(self, token: str, company_name: str) -> list[dict]:
+        """One company's search: every offer it lists, in one answer."""
+        url = _API_URL.format(token=token)
+        with self.site_request(url):
+            resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
+        resp.raise_for_status()
+        answer = resp.json()
+        offers = answer.get("offers") if isinstance(answer, dict) else None
+        if not isinstance(offers, list):
+            raise RuntimeError(f"no list of offers in the answer ({url}): {str(answer)[:200]}")
+        for job in offers:
+            job["_company_name"] = company_name
+            job["_token"] = token
+        return offers
 
     def normalize(self, raw: dict) -> dict:
         city = raw.get("city") or ""
