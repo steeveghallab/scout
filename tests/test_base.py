@@ -57,3 +57,24 @@ def test_a_search_that_fails_after_some_pages_keeps_their_jobs(tmp_path, monkeyp
     assert outcome["fetch_completed"] is False
     assert not list((tmp_path / "cache").glob("*.json")), "a fetch with a failed search is cached"
     assert "the 2 jobs of the pages read kept" in capsys.readouterr().out
+
+
+class _PageSaysHybrid(BaseSource):
+    """Remote jobs on the list; the job page of those named "hybrid" says the job is hybrid."""
+
+    def fetch(self, profile):
+        return [{"title": t, "city": c} for t, c in (("Remote Madrid", "Madrid"), ("hybrid Madrid", "Madrid"),
+                                                      ("hybrid Barcelona", "Barcelona"))]
+
+    def normalize(self, raw):
+        hybrid = not self._defer_details and "hybrid" in raw["title"]   # known once the job page is loaded
+        return {"title": raw["title"], "external_id": raw["title"], "company_name": "Acme", "url": "https://site.com/1",
+                "location": raw["city"] + (" (hybrid)" if hybrid else ""), "remote": not hybrid}
+
+
+def test_a_job_whose_page_says_hybrid_far_away_is_dropped(tmp_path):
+    """S33 (§3): the keep filter runs again once the job page is loaded: a job remote on the list whose page
+    says hybrid, farther than nearby_km, is dropped; a hybrid job within reach is kept."""
+    source = _PageSaysHybrid(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = source.run({"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]})
+    assert [j["title"] for j in jobs] == ["Remote Madrid", "hybrid Barcelona"]

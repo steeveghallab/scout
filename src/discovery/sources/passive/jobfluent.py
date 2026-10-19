@@ -6,7 +6,10 @@ and when it is in a country of `countries` (config/sources.yaml) its list is als
 (the run ends PARTIAL); a place outside those countries is outside what the site covers.
 A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
 (`/jobs/product-owner-ux-madrid-2694a2`). A job of a city list that can be done remotely is also in
-the Remote list.
+the Remote list. The job page's "Workplace" says Remote (microdata TELECOMMUTE in its jobLocation) or
+Onsite, never hybrid: it is the site's remote flag, and the ad's words decide (`work_mode`). Kept in
+`raw_data["detail"]` and reused; a job with no page data falls back to the lists it is in. The location
+is the job's office city, not a limit on where the person lives: no country is added.
 
 Server-rendered lists, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
 empty. Job title links are <h3 class="offer-title"><a> with text "Title at Company".
@@ -28,7 +31,7 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import relative_date
 from discovery.places import city_countries, city_name
-from discovery.work_mode import _fold, wants_remote
+from discovery.work_mode import _fold, wants_remote, work_mode
 
 SOURCE_NAME = "jobfluent"
 SOURCE_TIER = "best_effort"
@@ -136,7 +139,22 @@ def _shown_place(html: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def _page_place(html: str) -> dict:
+    """The job page's work place: {"remote": its Workplace is Remote, "city": its addressLocality}; empty
+    when the page has no jobLocation."""
+    place = BeautifulSoup(html, "lxml").find(attrs={"itemprop": "jobLocation"})
+    if not place:
+        return {}
+    city = place.find(attrs={"itemprop": "addressLocality"})
+    return {"remote": bool(place.find("meta", attrs={"itemprop": "value", "content": "TELECOMMUTE"})),
+            "city": city.get_text(strip=True) if city else None}
+
+
 class JobfluentSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._places: dict[str, dict] = {}   # url → _page_place() of the job page loaded this run
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -208,13 +226,23 @@ class JobfluentSource(BaseSource):
         """Load the job page for its date only when no date was saved for this job yet."""
         return not (self._known_job(url) or {}).get("date_posted")
 
+    def _load_job_page(self, url: str):
+        """The job page, its work place kept for normalize."""
+        resp = super()._load_job_page(url)
+        if resp is not None:
+            self._places[url] = _page_place(resp.text)
+        return resp
+
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
         in_lists = raw.get("lists") or []
-        description = self._fetch_description(url)   # loads the job page, which gives its date
+        description = self._fetch_description(url)   # loads the job page, which gives its date and work place
         posted = self._detail_dates.get(url) or (self._known_job(url) or {}).get("date_posted")
-        city = next((p for p in in_lists if p != "Remote"), None) or _city_from_link(raw.get("external_id", ""))
+        detail = self._places.get(url) or (self._known_job(url) or {}).get("detail") or {}
+        city = (detail.get("city") or next((p for p in in_lists if p != "Remote"), None)
+                or _city_from_link(raw.get("external_id", "")))
+        mode = work_mode(title, description or "", detail["remote"] if detail else "Remote" in in_lists)
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -222,19 +250,19 @@ class JobfluentSource(BaseSource):
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
             "url": url,
-            "location": city or "",
-            "remote": "Remote" in in_lists,
+            "location": f"{city} (hybrid)" if city and mode == "hybrid" else city or "",
+            "remote": mode == "remote",
             "salary_min": raw.get("salary_min"),
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency"),
             "posting_language": "es",
             "date_posted": posted or relative_date(raw.get("date_raw")),   # card: "added 4 days ago"
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": ["hybrid"] if mode == "hybrid" else [],
             "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": detail} if detail else raw,
         }

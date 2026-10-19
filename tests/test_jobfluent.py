@@ -11,6 +11,7 @@ from discovery.sources.passive.jobfluent import JobfluentSource
 
 # The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
 SITE_LISTS = {"/jobs-barcelona": "Barcelona", "/jobs-madrid": "Madrid", "/jobs-remote": "Remote"}
+SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 
 
 class Resp:
@@ -119,6 +120,44 @@ def test_a_job_in_a_city_list_and_the_remote_list_is_remote(tmp_path, monkeypatc
 
 def test_a_job_only_in_a_city_list_is_on_site_there(tmp_path, monkeypatch):
     assert labelled(tmp_path, monkeypatch, "kotlin-developer-barcelona-1faa19", ["Barcelona"]) == (False, "Barcelona")
+
+
+class Page(Resp):
+    headers = {"Content-Type": "text/html; charset=utf-8"}
+
+
+def job_page(city, remote, ad):
+    """A Jobfluent job page: its city, "or Remote" when its Workplace is Remote (microdata TELECOMMUTE), its ad."""
+    workplace = '<span itemprop="additionalProperty"><meta itemprop="value" content="TELECOMMUTE"></span>' if remote else ""
+    return Page(f'<h1><span itemprop="title">Product Owner</span> in <span itemprop="jobLocation">'
+                f'<span itemprop="address"><span itemprop="addressLocality">{city}</span>'
+                f'<meta itemprop="addressCountry" content="ES"></span>{workplace}</span>{" or Remote" if remote else ""}'
+                f'</h1><div class="description">{ad}</div>')
+
+
+def test_the_job_page_and_the_ads_words_decide_the_work_mode(tmp_path, monkeypatch):
+    """P118 (R9): the job page's Workplace is the site's remote flag and the ad's words win over it, whatever
+    list the job was found in; a hybrid job far from the profile's cities is dropped."""
+    jobs = {  # link: (lists the job was found in, its page)
+        "remote-madrid-aaaaaa": (["Remote"], job_page("Madrid", True, "Work from anywhere in Spain.")),
+        "hybrid-madrid-bbbbbb": (["Remote"], job_page("Madrid", True, "Hybrid model: 2 days a week in our office.")),
+        "hybrid-barcelona-cccccc": (["Barcelona"], job_page("Barcelona", False, "Hybrid work: 3 days per week at our office.")),
+        "remote-barcelona-dddddd": (["Barcelona"], job_page("Barcelona", True, "Join our product team.")),
+    }
+    monkeypatch.setattr(requests, "get", lambda url, **kw: jobs[url.rsplit("/", 1)[-1]][1])
+    src = make(tmp_path)
+    seen = {}
+    for slug, (in_lists, _) in jobs.items():
+        raw = {"external_id": slug, "title": "Product Owner", "url": "https://www.jobfluent.com/jobs/" + slug,
+               "lists": in_lists}
+        job = src.normalize(raw)
+        seen[slug] = (job["remote"], job["location"], job["tags"], src._prepare(raw, {**SG, "languages": ["en"]}) is not None)
+    assert seen == {
+        "remote-madrid-aaaaaa": (True, "Madrid", [], True),
+        "hybrid-madrid-bbbbbb": (False, "Madrid (hybrid)", ["hybrid"], False),
+        "hybrid-barcelona-cccccc": (False, "Barcelona (hybrid)", ["hybrid"], True),
+        "remote-barcelona-dddddd": (True, "Barcelona", [], True),
+    }
 
 
 def test_the_city_is_asked_for_without_its_country(tmp_path, monkeypatch):

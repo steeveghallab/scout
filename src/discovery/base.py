@@ -256,12 +256,15 @@ class BaseSource(ABC):
         return jobs
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
-        """One raw record → a ready-to-write job (normalize, keep filter, job page, language, tags, dedup
-        hash); None when it is dropped (keep filter, or a detected language not in the profile's)."""
+        """One raw record → a ready-to-write job (normalize, keep filter, job page, keep filter again, language,
+        tags, dedup hash); None when it is dropped (keep filter, or a detected language not in the profile's)."""
         # A job dropped from the list's own data never needs its job page (one request saved per job).
         if self._passes_from_list(raw, profile) is None:
             return None
         normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
+        # The job page can change the work mode or the place ("Hybrid model" in the ad of a remote job).
+        if not self._matches_profile(normalized, profile):
+            return None
         if not normalized.get("date_posted"):
             # The list gave no date: the job page's own (loaded just now), else the one saved earlier.
             url = normalized.get("url") or ""

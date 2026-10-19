@@ -226,7 +226,8 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P482 | shared (no plugin), `base.py`: A search that fails after reading some pages drops the jobs of those pages | Done | P119 |
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date | Done | S5 |
-|  | P118 | jobfluent: Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P118 | jobfluent: Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P492 | jobfluent: Jobs older than the last run are read on every run |  |  |
 | S18.23 | P398 | jobfluent: Its searches have no time limit | Done | S18 |
 |  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |
@@ -564,6 +565,8 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
+|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
+|  | S33 | shared (`base.py`): What the job page says never drops a job | Done |  |
 
 ## Phase 4 — other plugins, fewest fixes first
 
