@@ -275,7 +275,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | F7.16 | remote_es_list: no countries, market, languages or limits | Done | F7.1 |
 |  | P201 | remote_es_list: Does not use the profile's keywords | Done |  |
 |  | P443 | remote_es_list: The site's search finds different jobs for "Manager" and "manager" | Done |  |
-|  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
+|  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" | Done |  |
 |  | P444 | remote_es_list: The salary is not saved |  |  |
 |  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P202 | remote_es_list: Does not read every page of the profile's searches |  |  |

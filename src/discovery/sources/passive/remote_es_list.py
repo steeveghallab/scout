@@ -2,7 +2,11 @@
 
 Probe 2026-09-08: https://remote.es/api/jobs returns JSON {html, page, hasMore, total}.
 HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
-Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date).
+Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date, "1 month ago").
+The card names no place. The job page's first green chip names where applicants must be ("Remote · United
+Kingdom", "Remote · Worldwide"): the text after "Remote · " is the location, read by the keep filter; the page's
+JSON-LD datePosted is the date, the card's "x ago" only when the page has none. The job page is loaded on every
+run (DATE_FROM_DETAIL), so the place and date are always the page's.
 Search: ?q=<keyword>&page=N — stop when hasMore=False. The search matches the exact capital letters,
 so each keyword is searched as written, in lower case and with each word capitalised.
 ~12 articles per page. A job found by several searches is kept once.
@@ -23,6 +27,7 @@ SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
+_PLACE_SEP_RE = re.compile(r"\s*·\s*")
 
 _API_URL = "https://remote.es/api/jobs"
 _BASE_URL = "https://remote.es"
@@ -86,7 +91,6 @@ def _parse_articles(html: str) -> list[dict]:
             "title": title,
             "company_name": company_name,
             "url": url,
-            "location": "Spain",
             "remote": is_remote,
             "date_text": date_text,
         })
@@ -97,7 +101,26 @@ def _spellings(keyword: str) -> list[str]:
     return list(dict.fromkeys([keyword, keyword.lower(), keyword.title()]))
 
 
+def _page_place(html: str) -> str | None:
+    """Where the job page's first green chip says applicants must be: "Remote · United Kingdom" →
+    "United Kingdom"; None when the chip names no place."""
+    chip = BeautifulSoup(html, "lxml").select_one("span.chip.chip-green")
+    parts = _PLACE_SEP_RE.split(chip.get_text(strip=True), maxsplit=1) if chip else []
+    return (parts[1] or None) if len(parts) == 2 else None
+
+
 class RemoteEsListSource(BaseSource):
+    DATE_FROM_DETAIL = True
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._places: dict[str, str | None] = {}  # url → place read from its job page
+
+    def _load_job_page(self, url: str):
+        resp = super()._load_job_page(url)
+        if resp is not None:
+            self._places[url] = _page_place(resp.text)
+        return resp
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -152,8 +175,11 @@ class RemoteEsListSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
-        location = raw.get("location") or "Spain"
         url = raw.get("url") or ""
+        description = self._fetch_description(url)
+        # Read after the job page: none while the keep filter decides from the list (no job page then).
+        read = not self._defer_details and url in self._places
+        place = self._places[url] if read else None
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -161,19 +187,19 @@ class RemoteEsListSource(BaseSource):
             "company_name": raw.get("company_name") or "",
             "company_domain": None,
             "url": url,
-            "location": location,
+            "location": place,
             "remote": raw.get("remote", True),
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(title),
-            "date_posted": _parse_relative_date(raw.get("date_text", "")),
+            "date_posted": self._detail_dates.get(url) or _parse_relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._fetch_description(url),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": {"place": place}} if read else raw,
         }
