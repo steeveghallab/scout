@@ -301,12 +301,13 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Open |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |
 | S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
-| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E1 | P280 | ashby: Never marks its fetch complete |  | S5 |
 |  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.6 | P381 | ashby: Its searches have no time limit |  | S18 |
 |  | P023 | ashby: Does not respect the site's rate limit |  | S8 |
+|  | P510 | ashby: A remote job listed only in towns of other countries is kept |  | S41 |
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Open | F7.1 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |

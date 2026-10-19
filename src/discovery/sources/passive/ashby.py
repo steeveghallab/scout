@@ -68,6 +68,9 @@ class AshbySource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         workplace_type = (raw.get("workplaceType") or "").lower()
         is_remote = bool(raw.get("isRemote")) or workplace_type == "remote"
+        # A remote job's applicants may live in any of its places (the job page's applicantLocationRequirements).
+        places = [raw.get("location") or ""] + [p.get("location") for p in raw.get("secondaryLocations") or [] if p.get("location")]
+        location = " - ".join(p for p in places if p) if is_remote else raw.get("location", "")
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
@@ -75,7 +78,7 @@ class AshbySource(BaseSource):
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
             "url": raw.get("jobUrl", ""),
-            "location": raw.get("location", ""),
+            "location": location,
             "remote": is_remote,
             "salary_min": None,
             "salary_max": None,
