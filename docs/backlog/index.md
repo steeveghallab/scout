@@ -255,7 +255,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
 |  | P497 | tecnoempleo: Keeps the card's date when the job page has a later one | Done |  |
-|  | P500 | tecnoempleo: A job with no place on its card is saved in "Spain", written in the code |  |  |
+|  | P500 | tecnoempleo: A job listed under the country alone is saved in "Spain", written in the code, with no date or salary | Done |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
 | S12.6 | P498 | indeed_es: A config read has a fallback written in the code | Done | S12.0 |
 |  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected | Done | P446 |

@@ -291,3 +291,24 @@ def test_a_job_page_with_a_later_date_than_its_card_gives_the_job_its_date(monke
 
     assert loaded == [later, earlier]
     assert [job["date_posted"] for job in jobs] == ["2026-10-19", "2026-10-15"]
+
+
+def test_a_card_listed_under_the_country_alone_keeps_its_place_date_and_salary(monkeypatch, tmp_path):
+    """P500 (R9): a card whose line names the country alone, with no bold place ("España - 19/10/2026"), keeps its place,
+    date and salary; no place is written in the code. A card with a bold place is read as before."""
+    country = ('<div><h3><a href="https://www.tecnoempleo.com/job/rf-e5">job e5</a></h3><span class="d-block d-lg-none">'
+               ' España - 19/10/2026 <span class="badge">Actualizada</span> <br/>40.000€ - 50.000€ b/a </span></div>')
+    site = {("a", 1): _Response(f"<html><body>{country}{_card('b6', '15/10/2026')}</body></html>")}
+
+    def fake_get(url, params=None, **kwargs):
+        if url != tecnoempleo._SEARCH_URL:
+            return _Response("<html></html>")   # a job page without JSON-LD
+        return site.get((params["te"], params.get("pagina", 1)), _page([]))
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = _source(tmp_path)
+    jobs = {job["external_id"]: job for job in map(source.normalize, source.fetch({"_name": "SG_test", "keywords": ["a"]}))}
+
+    assert {key: (job["location"], job["date_posted"], job["salary_min"], job["salary_max"]) for key, job in jobs.items()} == {
+        "e5": ("España", "2026-10-19", 40000, 50000), "b6": ("Barcelona (hybrid)", "2026-10-15", 48000, 60000)}
+    assert source._matches_profile(jobs["e5"], {"locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]})
