@@ -125,6 +125,29 @@ def test_a_job_only_in_a_city_list_is_on_site_there(tmp_path, monkeypatch):
     assert labelled(tmp_path, monkeypatch, "kotlin-developer-barcelona-1faa19", ["Barcelona"]) == (False, "Barcelona")
 
 
+def paid(tmp_path, monkeypatch, pay):
+    """The saved job of a card showing `pay` (None: a card with no pay)."""
+    salary = f'<span class="salary"><span class="text-dark">\n      {pay}\n    </span></span>' if pay else ""
+    card, = jf._parse_page(f'<div><h3 class="offer-title"><a href="/jobs/backend-engineer-barcelona-f82f8b">'
+                           f'Backend Engineer at Co</a></h3>{salary}</div>')
+    src = make(tmp_path)
+    monkeypatch.setattr(src, "_fetch_description", lambda url: None)
+    return src.normalize({**card, "lists": ["Barcelona"]})
+
+
+def test_the_salary_is_read_by_the_shared_reader(tmp_path, monkeypatch):
+    job = paid(tmp_path, monkeypatch, "47.000 € - 55.000 €")
+    assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (47000, 55000, "EUR")
+    job = paid(tmp_path, monkeypatch, "60.000 €")   # one amount: both ends, as on every site
+    assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (60000, 60000, "EUR")
+    job = paid(tmp_path, monkeypatch, None)
+    assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (None, None, None)
+
+
+def test_the_cards_pay_text_is_kept_in_the_raw_data(tmp_path, monkeypatch):
+    assert paid(tmp_path, monkeypatch, "47.000 € - 55.000 €")["raw_data"]["salary_text"] == "47.000 € - 55.000 €"
+
+
 class Page(Resp):
     headers = {"Content-Type": "text/html; charset=utf-8"}
 

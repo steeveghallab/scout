@@ -50,21 +50,6 @@ _HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36"
     ),
 }
-_SALARY_AMOUNT_RE = re.compile(r"[\d.,]+")
-
-
-def _parse_salary_es(text: str) -> tuple[int | None, int | None]:
-    """'60.000 € - 85.000 €' → (60000, 85000). Handles ES number format (. as thousands sep)."""
-    nums = _SALARY_AMOUNT_RE.findall(text.replace(".", ""))
-    ints = []
-    for n in nums:
-        try:
-            ints.append(int(n))
-        except ValueError:
-            pass
-    if not ints:
-        return None, None
-    return ints[0], ints[1] if len(ints) > 1 else None
 
 
 def _parse_page(html: str) -> list[dict]:
@@ -90,16 +75,9 @@ def _parse_page(html: str) -> list[dict]:
         if not title:
             continue
 
-        # Salary: span.salary > span.text-dark
+        # Salary: span.salary > span.text-dark ("47.000 € - 55.000 €")
         parent_div = h3.parent
-        salary_min, salary_max = None, None
-        currency = None
         salary_span = parent_div.find("span", class_="salary")
-        if salary_span:
-            salary_text = salary_span.get_text(strip=True)
-            salary_min, salary_max = _parse_salary_es(salary_text)
-            if salary_min:
-                currency = "EUR"
 
         # Date: span.published-date ("added 4 days ago"); absent on older jobs
         date_span = parent_div.find("span", class_="published-date")
@@ -110,9 +88,7 @@ def _parse_page(html: str) -> list[dict]:
             "title": title,
             "company_name": company_name,
             "url": _BASE_URL + href if href.startswith("/") else href,
-            "salary_min": salary_min,
-            "salary_max": salary_max,
-            "salary_currency": currency,
+            "salary_text": salary_span.get_text(strip=True) if salary_span else "",
             "date_raw": date_text,
         })
     return records
@@ -250,6 +226,7 @@ class JobfluentSource(BaseSource):
         city = (detail.get("city") or next((p for p in in_lists if p != "Remote"), None)
                 or _city_from_link(raw.get("external_id", "")))
         mode = work_mode(title, description or "", detail["remote"] if detail else "Remote" in in_lists)
+        salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text"))
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -259,9 +236,9 @@ class JobfluentSource(BaseSource):
             "url": url,
             "location": f"{city} (hybrid)" if city and mode == "hybrid" else city or "",
             "remote": mode == "remote",
-            "salary_min": raw.get("salary_min"),
-            "salary_max": raw.get("salary_max"),
-            "salary_currency": raw.get("salary_currency"),
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": "es",
             "date_posted": posted or relative_date(raw.get("date_raw")),   # card: "added 4 days ago"
             "date_found": date.today().isoformat(),

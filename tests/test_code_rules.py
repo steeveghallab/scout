@@ -274,7 +274,6 @@ KNOWN_OWN_COPIES = {
         "pagepersonnel_fr.py": "starts Playwright itself (fetch)",
     },
     "salary": {
-        "jobfluent.py": "own _parse_salary_es",
         "nodesk.py": "own _parse_annual_salary",
     },
     "date to ask from": {
