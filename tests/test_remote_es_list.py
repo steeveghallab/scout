@@ -162,3 +162,99 @@ def test_the_salary_comes_from_the_job_page_else_the_card(monkeypatch, tmp_path)
     assert first["raw_data"]["salary"] == {"min": 17, "max": 17, "currency": "EUR", "unit": "hour"}
     assert first["raw_data"]["detail"] == {"place": "Worldwide",
                                            "salary": {"min": 14, "max": 14, "currency": "GBP", "unit": "HOUR"}}
+
+
+class _Answer:
+    """A list page answer with an error status, or a body that is not JSON."""
+
+    def __init__(self, status_code, data=None):
+        self.status_code = status_code
+        self._data = data
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code} Error")
+
+    def json(self):
+        if self._data is None:
+            raise ValueError("Expecting value: line 1 column 1 (char 0)")
+        return self._data
+
+
+def _source(tmp_path, sources=None):
+    return remote_es_list.RemoteEsListSource(with_settings({
+        "cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5, "stop_search_after_seconds": 300},
+        "waits": {"pause_between_requests_seconds": 0}, **({"sources": sources} if sources else {})}))
+
+
+def test_a_failed_search_is_reported_and_not_cached(monkeypatch, tmp_path, capsys):
+    """P203 (R10): a 403 on page 2, a timeout, an answer that is not JSON and a 500 each stop their search only:
+    printed and listed as not fetched, the jobs of the pages read kept, the next search run, nothing cached."""
+    answers = {("a", 1): _page([1], True), ("a", 2): _Answer(403), ("c", 1): _Answer(200),
+               ("d", 1): _Answer(500), ("e", 1): _page([5], False)}
+
+    def fake_get(url, params=None, **kwargs):
+        if params["q"] == "b":
+            raise requests.exceptions.Timeout("read timed out")
+        return answers[(params["q"], params["page"])]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["a", "b", "c", "d", "e"]})
+
+    assert sorted(r["external_id"] for r in records) == ["1", "5"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'a'", "'b'", "'c'", "'d'"]
+    assert not list(tmp_path.glob("remote_es_list*.json"))
+    out = capsys.readouterr().out
+    assert "search 'a' failed, error: 403 Error" in out and "search 'b' failed, error: read timed out" in out
+    assert "search 'c' failed, error: Expecting value" in out and "search 'd' failed, error: 500 Error" in out
+
+
+def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(monkeypatch, tmp_path, capsys):
+    """P415 (R12): a search still being read after limits.stop_search_after_seconds stops at its next page,
+    is printed and listed as not fetched, its jobs dropped; the next search runs."""
+    from discovery import base
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    answers = {("slow", 1): _page([1], True), ("b", 1): _page([2], False)}
+
+    def fake_get(url, params=None, **kwargs):
+        now[0] += 400 if params["q"] == "slow" else 1
+        return answers[(params["q"], params["page"])]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["slow", "b"]})
+
+    assert [r["external_id"] for r in records] == ["2"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'slow'"]
+    assert "search 'slow' stopped after 300s" in capsys.readouterr().out
+
+
+def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
+    """P204 (R11): the list pages, then each job page, on the same host: each request waits the source's
+    wait_seconds, counted from the end of the previous request."""
+    from discovery import base
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    asked = []
+    job_page = _Page('<html><script type="application/ld+json">{"@type": "JobPosting", "datePosted": "2026-09-06",'
+                     ' "description": "' + "An ad long enough to be read. " * 3 + '"}</script>'
+                     '<span class="chip chip-green">Remote · Worldwide</span></html>')
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(now[0])
+        if url != remote_es_list._API_URL:
+            return job_page
+        return _page([1], True) if params["page"] == 1 else _page([2], False)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    monkeypatch.setattr(remote_es_list.RemoteEsListSource, "_matches_profile", lambda self, job, profile: True)
+    source = _source(tmp_path, {"remote_es_list": {"wait_seconds": 3}})
+    source.run({"_name": "SG_test", "keywords": ["a"], "languages": ["en"], "locations": ["Remote"]})
+
+    assert asked == [1000, 1003, 1006, 1009]

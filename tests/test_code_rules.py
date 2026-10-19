@@ -40,7 +40,6 @@ KNOWN_TRIMS = {
 KNOWN_SILENT = {
     "fourday_week.py": "invalid JSON on a page is logged, not printed, and paging stops",
     "germantechjobs_de.py": "an unreadable LD+JSON block on a results page is skipped",
-    "remote_es_list.py": "invalid JSON on a page is logged, not printed, and paging stops",
     "swissdevjobs_ch.py": "an unreadable LD+JSON block on a results page is skipped",
     "weworkremotely.py": "an RSS date that cannot be parsed is cut to its first 10 characters",
 }
@@ -186,10 +185,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/personio.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/recruitee.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/reed.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "_PAGE_SIZE = 25": "S13"},
-    "src/discovery/sources/passive/remote_es_list.py": {
-        "MIN_EXPECTED_RESULTS = 5": "S15",
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
-    },
+    "src/discovery/sources/passive/remote_es_list.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/remotefr.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/remoteok.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "src/discovery/sources/passive/remotive.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
@@ -282,7 +278,6 @@ KNOWN_OWN_COPIES = {
         "dailyremote.py": "own time.sleep between pages",
         "hellowork.py": "own time.sleep between pages and after a block",
         "infojobs_api.py": "own time.sleep between pages and after a 429",
-        "remote_es_list.py": "own time.sleep between pages",
         "workable.py": "own time.sleep after a timeout and after a 429",
     },
     "keep filter": {},

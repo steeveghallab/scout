@@ -282,14 +282,14 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" | Done |  |
 |  | P444 | remote_es_list: The salary is not saved | Done |  |
 |  | P502 | reed, dynamite_jobs, jobup_ch: Each sorts a pay into the salary fields or a tag with its own copy | Done |  |
-|  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P202 | remote_es_list: Does not read every page of the profile's searches |  |  |
 | S4.D12 | P303 | remote_es_list: Does not use the profile's last-run date |  | S5 |
 |  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
-| S18.40 | P415 | remote_es_list: Its searches have no time limit |  | S18 |
+| S18.40 | P415 | remote_es_list: Its searches have no time limit | Done | S18 |
 |  | P205 | remote_es_list: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
-| S12.4 | P475 | remote_es_list: A config read has a fallback written in the code |  | S12.0 |
+|  | P204 | remote_es_list: Does not respect the site's rate limit | Done | S8 |
+| S12.4 | P475 | remote_es_list: A config read has a fallback written in the code | Done | S12.0 |
 | S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

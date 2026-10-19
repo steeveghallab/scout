@@ -16,9 +16,7 @@ so each keyword is searched as written, in lower case and with each word capital
 All jobs on this board are remote (chip-green present on every card).
 """
 
-import logging
 import re
-import time
 from datetime import date, timedelta
 
 import requests
@@ -148,50 +146,39 @@ class RemoteEsListSource(BaseSource):
             return cached
 
         searches = [s for keyword in profile.get("keywords", []) for s in _spellings(keyword)]
-        scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records = []
         seen_ids: set[str] = set()
-
-        enough = False
+        # One spelling of a keyword is one search (run_search): a failed request is printed and the search listed
+        # as not fetched, the jobs of its pages read kept; the next search still runs, and nothing is cached.
         for keyword in searches:
-            if enough:
+            read: list[dict] = []
+            found = self.run_search(f"'{keyword}'", lambda: self._search(keyword, seen_ids, records, read),
+                                    jobs_of=lambda f: f, read=read)
+            records += found or []
+            if self.enough_jobs(records):
                 break
-            for page in range(1, self.max_pages + 1):
-                try:
-                    resp = requests.get(
-                        _API_URL,
-                        params={"q": keyword, "page": page},
-                        headers=_HEADERS,
-                        timeout=self.timeout_scraper,
-                    )
-                except requests.exceptions.Timeout:
-                    logging.warning("remote_es_list: timeout on '%s' page %d", keyword, page)
-                    break
 
-                if resp.status_code in (403, 404, 429):
-                    logging.warning("remote_es_list: HTTP %d on '%s' page %d", resp.status_code, keyword, page)
-                    break
-                resp.raise_for_status()
-
-                try:
-                    data = resp.json()
-                except Exception:
-                    logging.warning("remote_es_list: invalid JSON on '%s' page %d", keyword, page)
-                    break
-
-                for record in _parse_articles(data.get("html", "")):
-                    if record["external_id"] not in seen_ids:
-                        seen_ids.add(record["external_id"])
-                        records.append(record)
-
-                enough = self.enough_jobs(records)
-                if not data.get("hasMore", False) or enough:
-                    break
-
-                time.sleep(scraper_delay)
-
-        self._save_cache(records)
+        self._save_cache(records)   # not saved when a search was not fetched
         return records
+
+    def _search(self, keyword: str, seen_ids: set[str], records: list[dict], found: list[dict]) -> list[dict]:
+        """The new jobs of one search, read page by page into `found`, until the site says it has no more or
+        enough jobs with those of `records`. An error answer, a timeout or an answer that is not JSON raises."""
+        for page in range(1, self.max_pages + 1):
+            with self.site_request(_API_URL):
+                resp = requests.get(_API_URL, params={"q": keyword, "page": page}, headers=_HEADERS,
+                                    timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            data = resp.json()
+
+            for record in _parse_articles(data.get("html", "")):
+                if record["external_id"] not in seen_ids:
+                    seen_ids.add(record["external_id"])
+                    found.append(record)
+
+            if not data.get("hasMore", False) or self.enough_jobs(records + found):
+                break
+        return found
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
