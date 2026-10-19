@@ -270,11 +270,12 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched | Done |  |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
 |  | P094 | indeed_es: Caps the results of the profile's searches | Done |  |
-| S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
+| S4.B3 | P095 | indeed_es: Does not use the profile's last-run date | Done | S5 |
 |  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.19 | P394 | indeed_es: Its searches have no time limit |  | S18 |
 |  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
+|  | P505 | indeed_es: The proof of its languages is not found |  |  |
 | S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.16 | remote_es_list: no countries, market, languages or limits | Done | F7.1 |
 |  | P201 | remote_es_list: Does not use the profile's keywords | Done |  |

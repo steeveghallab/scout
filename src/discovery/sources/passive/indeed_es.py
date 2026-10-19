@@ -7,11 +7,15 @@ area, nearby towns included; the radius makes no difference) and, when the profi
 holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are, then the same
 search on the Indeed site of each of the profile's `remote_countries` (places.py). The city searches'
 Indeed country site is the one country of `countries` in config/sources.yaml. A country with no Indeed
-site in JobSpy is printed and listed as not fetched. Indeed stops each search at 1,000 jobs.
-Jobs of the last 72 hours (`hours_old=72`), remote or not. Work mode from the ad's own words
-(`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
-"(hybrid)" after the location, `remote: False`, kept like an on-site job; else Indeed's flag. The keep filter
-keeps Barcelona, remote and hybrid jobs.
+site in JobSpy is printed and listed as not fetched.
+Jobs since the profile's last complete run, that day included (`days_since`, sent in hours), remote or
+not, asked newest first, in pieces of at most `whole_list_hours` (config/sources.yaml): Indeed leaves
+jobs out of a list of a longer window. It also leaves jobs out of a list of `whole_list_results` results
+or more, so such a piece is asked again in two halves, until each half is smaller. The fetch is
+complete when every search ran to its end: not after a JobSpy error, at the page limit, or when one hour
+alone is still too large. Work mode from the ad's own words (`discovery/work_mode.py`) — full remote →
+`remote: True`; partial home office → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
+like an on-site job; else Indeed's flag. The keep filter keeps Barcelona, remote and hybrid jobs.
 """
 
 import math
@@ -67,36 +71,66 @@ class IndeedEsSource(BaseSource):
                 elif other != country:
                     searches.append((None, other))
 
+        import jobspy
+
+        hours_old = self.days_since() * 24   # Indeed takes any number of hours
+        facts = self.config["sources"][SOURCE_NAME]
+        whole, whole_hours = facts["whole_list_results"]["value"], facts["whole_list_hours"]["value"]
         raw_list = []
         seen = set()
-        for keyword in keywords:
-            for place, site in searches:
-                try:
-                    df = scrape_jobs(
-                        site_name=["indeed"],
-                        # In quotes Indeed matches the words in the ad's text; without quotes it
-                        # returns only its own job category for those words (far fewer jobs).
-                        search_term=f'"{keyword}"',
-                        location=place,
-                        country_indeed=site,
-                        # Every page up to the page limit, at JobSpy's Indeed page size; no total cap
-                        results_wanted=self.max_pages * jobs_per_page,
-                        hours_old=72,
-                    )
-                except Exception as e:
+        failed = False
+        plain = jobspy.Indeed
+        jobspy.Indeed = scraper = _newest_first(plain)   # this fetch only: scrape_jobs builds it from jobspy.Indeed
+        try:
+            for keyword in keywords:
+                for place, site in searches:
                     where = place or f"all of {site}"
-                    print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
-                    continue
-                if len(df) >= self.max_pages * jobs_per_page and not self.page_limit_reached:
-                    self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
-                for r in df.to_dict("records"):
-                    rec = _sanitize(r)
-                    key = rec.get("id") or rec.get("job_url")
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    raw_list.append(rec)
+                    # Pieces of the search's window, in hours back from now (end 0 = up to now), of at most
+                    # `whole_hours`. Indeed leaves jobs out of a list of `whole` results or more, so such a
+                    # piece is asked again in two halves; its jobs are kept too.
+                    pieces = [(min(end + whole_hours, hours_old), end) for end in range(0, hours_old, whole_hours)]
+                    while pieces:
+                        start, end = pieces.pop()
+                        scraper.end, scraper.results, scraper.failure = end, 0, None
+                        try:
+                            df = scrape_jobs(
+                                site_name=["indeed"],
+                                # In quotes Indeed matches the words in the ad's text; without quotes it
+                                # returns only its own job category for those words (far fewer jobs).
+                                search_term=f'"{keyword}"',
+                                location=place,
+                                country_indeed=site,
+                                # Every page up to the page limit, at JobSpy's Indeed page size; no total cap
+                                results_wanted=self.max_pages * jobs_per_page,
+                                hours_old=start,
+                            )
+                            if scraper.failure:   # JobSpy only logs it and returns the pages read
+                                raise RuntimeError(scraper.failure)
+                        except Exception as e:
+                            print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
+                            failed = True
+                            break
+                        if scraper.results >= whole:
+                            if start - end > 1:
+                                mid = (start + end) // 2
+                                pieces += [(start, mid), (mid, end)]
+                            else:
+                                self.search_not_fetched(f"'{keyword}' in {where}",
+                                                        f"Indeed sent {scraper.results} results for one hour, more than it sends whole")
+                        if len(df) >= self.max_pages * jobs_per_page and not self.page_limit_reached:
+                            self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
+                        for r in df.to_dict("records"):
+                            rec = _sanitize(r)
+                            key = rec.get("id") or rec.get("job_url")
+                            if key in seen:
+                                continue
+                            seen.add(key)
+                            raw_list.append(rec)
+        finally:
+            jobspy.Indeed = plain
 
+        if not failed and not self.page_limit_reached:
+            self.mark_fetch_complete()   # not when a search was not fetched (search_not_fetched)
         self._save_cache(raw_list)
         return raw_list
 
@@ -156,6 +190,52 @@ class IndeedEsSource(BaseSource):
             "contact_phone": None,
             "raw_data": raw,
         }
+
+
+def _newest_first(indeed):
+    """JobSpy's Indeed scraper (`indeed`) changed to ask Indeed newest first for the jobs from
+    `hours_old` to `end` hours back (end 0 = up to now): JobSpy asks by relevance, from a start only.
+    Sets `results` to the number of results Indeed sent, and `failure` to the answer JobSpy only logged
+    (not 200, no jobSearch). Raises when JobSpy's request no longer holds the text it changes."""
+    class NewestFirst(indeed):
+        end = 0
+        results = 0
+        failure = None
+
+        def _build_query(self, filters, cursor):
+            query = super()._build_query(filters, cursor)
+            if "sort: RELEVANCE" not in query:
+                # Raised inside JobSpy's page loop, which only logs it: kept as the failure too
+                NewestFirst.failure = "JobSpy's Indeed request has no 'sort: RELEVANCE' to change"
+                raise RuntimeError(NewestFirst.failure)
+            return query.replace("sort: RELEVANCE", "sort: DATE")
+
+        def _build_filters(self):
+            filters = super()._build_filters()
+            start = f'start: "{self.scraper_input.hours_old}h"'
+            if start not in filters:
+                raise RuntimeError(f"JobSpy's Indeed request has no '{start}' to change")
+            return filters.replace(start, f'{start}, end: "{NewestFirst.end}h"') if NewestFirst.end else filters
+
+        def scrape(self, scraper_input):
+            post = self.session.post
+
+            def counted(*args, **kwargs):
+                answer = post(*args, **kwargs)
+                try:
+                    search = ((answer.json() or {}).get("data") or {}).get("jobSearch") if answer.status_code == 200 else None
+                except ValueError:
+                    search = None
+                if search:
+                    NewestFirst.results += len(search["results"])
+                else:
+                    NewestFirst.failure = f"Indeed answered {answer.status_code} with no job list"
+                return answer
+
+            self.session.post = counted
+            return super().scrape(scraper_input)
+
+    return NewestFirst
 
 
 def _indeed_country(code: str) -> str | None:

@@ -31,7 +31,7 @@ def _allowed(name, value) -> bool:
         return isinstance(value, list) and all(re.fullmatch(r"[a-z]{2}", c) for c in value)
     if name == "market":
         return value in (1, 2, 3)
-    if name == "dated_cards_days":
+    if name in ("dated_cards_days", "whole_list_results", "whole_list_hours"):
         return isinstance(value, int) and value > 0
     return isinstance(value, str) and value.strip() != ""
 
@@ -43,7 +43,8 @@ def test_every_source_is_in_sources_yaml():
     assert set(sources) == plugins
     wrong = []
     for name, entry in sources.items():
-        if set(entry) - {"countries", "market", "languages", "dated_cards_days", "limits", "wait_seconds"}:
+        if set(entry) - {"countries", "market", "languages", "dated_cards_days", "whole_list_results",
+                         "whole_list_hours", "limits", "wait_seconds"}:
             wrong.append((name, "unknown field"))
         if set(entry.get("limits") or {}) != {"published", "seen_in_runs"}:
             wrong.append((name, "limits"))

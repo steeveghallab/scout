@@ -42,11 +42,12 @@ def load_config(folder: str | None = None) -> dict:
 
 def source_facts(entry: dict) -> dict:
     """A source's facts in config/sources.yaml, by name: countries, market, languages, its limits
-    (published, seen_in_runs) and its dated_cards_days when it has one. Each is `unknown` or {value, proof}."""
+    (published, seen_in_runs) and its dated_cards_days, whole_list_results and whole_list_hours when it has
+    them. Each is `unknown` or {value, proof}."""
     limits = entry.get("limits") or {}
     return {"countries": entry.get("countries"), "market": entry.get("market"), "languages": entry.get("languages"),
             "published": limits.get("published"), "seen_in_runs": limits.get("seen_in_runs"),
-            **({"dated_cards_days": entry["dated_cards_days"]} if "dated_cards_days" in entry else {})}
+            **{name: entry[name] for name in ("dated_cards_days", "whole_list_results", "whole_list_hours") if name in entry}}
 
 
 def get_profile(config: dict, profile_name: str | None = None) -> dict:

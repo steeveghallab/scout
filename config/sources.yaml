@@ -11,6 +11,8 @@
 #                 or value "not published" with `checked`: the pages read
 #   seen_in_runs  what our runs saw: a 429, a block, an error
 # dated_cards_days  how many days back its list cards show a date (jobfluent)
+# whole_list_results  from this many results on, the site leaves jobs out of a list; a smaller one is whole (indeed_es)
+# whole_list_hours    the longest window, in hours, of a list the site sends whole (indeed_es)
 # wait_seconds  seconds between two requests of the source to the same host;
 #               absent = waits.pause_between_requests_seconds (config/settings.yaml)
 #
@@ -456,6 +458,16 @@ sources:
       proof:
         - url: https://es.indeed.com/
           quote: '<html dir="ltr" lang="es">'
+    whole_list_results:
+      value: 500
+      proof:
+        - backlog: P095
+          quote: "newest first, a list of 845 results left out jobs its two halves found; a list of 304 results held 303 of the 306 jobs of its two halves"
+    whole_list_hours:
+      value: 72
+      proof:
+        - backlog: P095
+          quote: "a 3-day list held the 6 jobs of a fresh 3-day list that a 31-day run missed"
     limits:
       published:
         value: not published

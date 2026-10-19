@@ -11,7 +11,10 @@ PROFILE = {"keywords": ["administrativa", "recursos humanos", "auxiliar administ
 
 
 def config(tmp_path, countries=("ES",)):
-    return {"cache_dir": str(tmp_path), "sources": {"indeed_es": {"countries": {"value": list(countries)}}}}
+    # A first run of one day back: one piece per search (whole_list_hours)
+    return {"cache_dir": str(tmp_path), "first_run": {"days_back": 1}, "sources": {"indeed_es": {"countries": {"value": list(countries)},
+                                                                  "whole_list_results": {"value": 500},
+                                                                  "whole_list_hours": {"value": 72}}}}
 
 
 def fake_jobspy(monkeypatch):
@@ -192,3 +195,94 @@ def test_no_total_cap_on_results(tmp_path, monkeypatch):
     source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 2}}))
     jobs = source.fetch({"keywords": ["secretaria", "recepcionista"], "locations": ["Madrid, Spain", "Remote"]})
     assert len(jobs) == 2 * 2 * 2 * 7
+
+
+def test_the_search_asks_for_jobs_since_the_last_complete_run(tmp_path, monkeypatch):
+    """P095: every search asks Indeed for the jobs since the profile's last complete run, that day
+    included (days_since, in hours); a first run asks first_run.days_back days back. No fixed window."""
+    from datetime import date, timedelta
+
+    calls = fake_jobspy(monkeypatch)
+    source = IndeedEsSource(with_settings({**config(tmp_path / "since"), "first_run": {"days_back": 30}}))
+    source.since_date = date.today() - timedelta(days=4)
+    source.fetch(PROFILE)
+    assert max(c["hours_old"] for c in calls) == 5 * 24
+    calls.clear()
+    IndeedEsSource(with_settings({**config(tmp_path / "first"), "first_run": {"days_back": 30}})).fetch(PROFILE)
+    assert max(c["hours_old"] for c in calls) == 31 * 24
+
+
+def test_the_fetch_is_complete_only_when_every_search_ran(tmp_path, monkeypatch):
+    """P095: the fetch is marked complete (the last-run date moves to today) only when every search ran
+    to its end: not after a JobSpy error, nor an Indeed error JobSpy only logs, nor at the page limit."""
+    def answer(fail=None, full=False, logged=False):
+        def scrape_jobs(**kw):
+            if fail is not None and kw["location"] == fail:
+                raise RuntimeError("Indeed answered 403")
+            if logged:
+                jobspy.Indeed.failure = "Indeed answered 429 with no job list"   # JobSpy only logs it
+            n = kw["results_wanted"] if full else 3
+            return pd.DataFrame({"id": [f"{kw['search_term']}-{kw['location']}-{i}" for i in range(n)]})
+        return scrape_jobs
+
+    limits = {"limits": {"max_pages_per_source": 1}}
+    for name, scrape_jobs, complete in [("all", answer(), True), ("error", answer(fail="Barcelona"), False),
+                                        ("limit", answer(full=True), False), ("logged", answer(logged=True), False)]:
+        monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+        source = IndeedEsSource(with_settings({**config(tmp_path / name), **limits}))
+        source.fetch(PROFILE)
+        assert source.fetch_completed is complete, name
+
+
+def test_a_window_indeed_does_not_send_whole_is_asked_in_halves(tmp_path, monkeypatch):
+    """P095: a piece of the window for which Indeed sends `whole_list_results` results or more is asked
+    again in two halves (start to middle, middle to end, in hours back), until each half is smaller; the
+    jobs of every piece are kept; the fetch is complete."""
+    def scrape_jobs(**kw):
+        start, end = kw["hours_old"], jobspy.Indeed.end
+        jobspy.Indeed.results = 10 * (start - end)   # 10 results an hour
+        return pd.DataFrame({"id": [f"{start}-{end}"]})
+
+    monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+    cfg = with_settings({**config(tmp_path), "first_run": {"days_back": 1}})   # 2 days: 48 hours
+    cfg["sources"]["indeed_es"]["whole_list_results"]["value"] = 150
+    source = IndeedEsSource(cfg)
+    jobs = source.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
+    assert sorted(j["id"] for j in jobs) == sorted(["48-0", "48-24", "24-0", "48-36", "36-24", "24-12", "12-0"])
+    assert source.fetch_completed
+
+
+def test_indeed_is_asked_newest_first_for_the_hours_of_the_piece():
+    """P095: the request JobSpy builds for Indeed is changed to newest first (`sort: DATE`) with the
+    piece's end (`end: "<N>h"`); fails when JobSpy's own request text changes."""
+    import jobspy
+    from jobspy.model import Country, ScraperInput
+    from discovery.sources.passive.indeed_es import _newest_first
+
+    scraper_class = _newest_first(jobspy.Indeed)
+    scraper = scraper_class()
+    scraper.scraper_input = ScraperInput(search_term='"secretaria"', country=Country.SPAIN, hours_old=744)
+    scraper_class.end = 336
+    filters = scraper._build_filters()
+    assert 'start: "744h", end: "336h"' in filters
+    assert "sort: DATE" in scraper._build_query(filters, None)
+    scraper_class.end = 0
+    assert "end:" not in scraper._build_filters()
+
+    class ChangedJobSpy(jobspy.Indeed):
+        def _build_query(self, filters, cursor):
+            return "sort: SOMETHING_ELSE"
+
+    changed = _newest_first(ChangedJobSpy)
+    with pytest.raises(RuntimeError):
+        changed()._build_query("", None)
+    assert "sort: RELEVANCE" in changed.failure   # JobSpy only logs the error: the fetch sees it here
+
+
+def test_the_window_is_asked_in_pieces_of_whole_list_hours(tmp_path, monkeypatch):
+    """P095: Indeed leaves jobs out of a list of a window longer than `whole_list_hours`, so the window
+    is asked in pieces of at most that many hours, the oldest one shorter."""
+    calls = fake_jobspy(monkeypatch)
+    source = IndeedEsSource(with_settings({**config(tmp_path), "first_run": {"days_back": 6}}))   # 7 days: 168 hours
+    source.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
+    assert sorted(c["hours_old"] for c in calls) == [72, 144, 168]
