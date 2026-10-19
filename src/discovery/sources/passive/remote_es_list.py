@@ -2,11 +2,14 @@
 
 Probe 2026-09-08: https://remote.es/api/jobs returns JSON {html, page, hasMore, total}.
 HTML contains <article class="job-row" data-href="/{slug}-{id}"> cards.
-Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date, "1 month ago").
+Card structure: h3 > a (title), .company (company), .chip-green (remote badge), .posted (date, "1 month ago"),
+span.salary (pay converted to euros: data-min, data-max, data-currency, data-period).
 The card names no place. The job page's first green chip names where applicants must be ("Remote · United
 Kingdom", "Remote · Worldwide"): the text after "Remote · " is the location, read by the keep filter; the page's
 JSON-LD datePosted is the date, the card's "x ago" only when the page has none. The job page is loaded on every
-run (DATE_FROM_DETAIL), so the place and date are always the page's.
+run (DATE_FROM_DETAIL), so the place and date are always the page's. The pay is the page's JSON-LD baseSalary
+(the employer's own currency), the card's when the page has none: a yearly pay in the salary fields, any other
+period as a tag ("GBP 14 per hour").
 Search: ?q=<keyword>&page=N — stop when hasMore=False. The search matches the exact capital letters,
 so each keyword is searched as written, in lower case and with each word capitalised.
 ~12 articles per page. A job found by several searches is kept once.
@@ -22,6 +25,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import page_salary
 
 SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
@@ -86,15 +90,29 @@ def _parse_articles(html: str) -> list[dict]:
 
         is_remote = bool(article.find(class_="chip-green"))
 
-        records.append({
+        record = {
             "external_id": external_id,
             "title": title,
             "company_name": company_name,
             "url": url,
             "remote": is_remote,
             "date_text": date_text,
-        })
+        }
+        salary_el = article.select_one("span.salary")
+        if salary_el:
+            record["salary"] = {"min": _number(salary_el.get("data-min")), "max": _number(salary_el.get("data-max")),
+                                "currency": salary_el.get("data-currency") or None,
+                                "unit": salary_el.get("data-period") or None}
+        records.append(record)
     return records
+
+
+def _number(text: str | None) -> int | float | None:
+    try:
+        value = float(text or "")
+    except ValueError:
+        return None
+    return int(value) if value.is_integer() else value
 
 
 def _spellings(keyword: str) -> list[str]:
@@ -115,11 +133,13 @@ class RemoteEsListSource(BaseSource):
     def __init__(self, config: dict):
         super().__init__(config)
         self._places: dict[str, str | None] = {}  # url → place read from its job page
+        self._salaries: dict[str, dict] = {}  # url → pay read from its job page
 
     def _load_job_page(self, url: str):
         resp = super()._load_job_page(url)
         if resp is not None:
             self._places[url] = _page_place(resp.text)
+            self._salaries[url] = page_salary(resp.text)
         return resp
 
     def fetch(self, profile: dict) -> list[dict]:
@@ -180,6 +200,8 @@ class RemoteEsListSource(BaseSource):
         # Read after the job page: none while the keep filter decides from the list (no job page then).
         read = not self._defer_details and url in self._places
         place = self._places[url] if read else None
+        page_pay = self._salaries[url] if read else {}
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(page_pay or raw.get("salary") or {})
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -189,17 +211,18 @@ class RemoteEsListSource(BaseSource):
             "url": url,
             "location": place,
             "remote": raw.get("remote", True),
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
             "date_posted": self._detail_dates.get(url) or _parse_relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
-            "tags": [],
+            "tags": [salary_tag] if salary_tag else [],
             "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": {**raw, "detail": {"place": place}} if read else raw,
+            "raw_data": ({**raw, "detail": {"place": place, **({"salary": page_pay} if page_pay else {})}}
+                         if read else raw),
         }

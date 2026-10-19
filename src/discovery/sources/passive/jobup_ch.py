@@ -24,6 +24,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
+from discovery.dates import page_salary
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "jobup_ch"
@@ -49,17 +50,13 @@ def _parse_job_page(html: str) -> dict:
         if not isinstance(data, dict) or data.get("@type") != "JobPosting":
             continue
         benefits = data.get("jobBenefits")
-        salary = data.get("baseSalary") or {}
-        value = salary.get("value") if isinstance(salary, dict) else {}
         return {
             "description": data.get("description"),
             "benefits": benefits if isinstance(benefits, str) else ", ".join(benefits or []),
             "employment_type": data.get("employmentType"),
             "location_type": data.get("jobLocationType"),
             "date_posted": data.get("datePosted"),
-            "salary": {"currency": salary.get("currency"), "min": (value or {}).get("minValue"),
-                       "max": (value or {}).get("maxValue"), "unit": (value or {}).get("unitText")}
-                      if isinstance(salary, dict) else {},
+            "salary": page_salary(html),
         }
     return {}
 
@@ -146,12 +143,11 @@ class JobupChSource(BaseSource):
         if mode == "hybrid":
             location += " (hybrid)"
 
-        salary_min = salary_max = salary_currency = None
-        sal = detail.get("salary") or {}
-        if (sal.get("min") or sal.get("max")) and (sal.get("unit") or "").upper() == "YEAR":
-            salary_min, salary_max, salary_currency = sal.get("min"), sal.get("max"), sal.get("currency")
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(detail.get("salary") or {})
 
         tags = [mode] if mode else []
+        if salary_tag:
+            tags.append(salary_tag)
         if isinstance(detail.get("employment_type"), str):
             tags.append(detail["employment_type"])
         grades = raw.get("employmentGrades") or []

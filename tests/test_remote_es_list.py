@@ -116,3 +116,49 @@ def test_location_and_date_come_from_the_job_page(monkeypatch, tmp_path):
     assert [(job["url"], job["location"], job["date_posted"]) for job in jobs] == [
         ("https://remote.es/job-2", "Worldwide", "2026-09-06")]
     assert jobs[0]["raw_data"]["detail"] == {"place": "Worldwide"}
+
+
+def test_the_salary_comes_from_the_job_page_else_the_card(monkeypatch, tmp_path):
+    """P444 (R13): the card's span.salary is the pay converted to euros; the job page's JSON-LD baseSalary is the
+    employer's own. The page's pay is saved, the card's when the page has none: a yearly pay in the salary fields,
+    any other period as a tag. The card's pay stays in raw_data, the page's in raw_data["detail"]."""
+    def job_page(salary):
+        base = f', "baseSalary": {salary}' if salary else ""
+        return _Page('<html><script type="application/ld+json">{"@type": "JobPosting", "datePosted": "2026-09-06",'
+                     ' "description": "' + "An ad long enough to be read. " * 3 + '"' + base + '}</script>'
+                     '<span class="chip chip-green">Remote · Worldwide</span></html>')
+
+    def card(i, minimum=None, maximum=None, period=None):
+        pay = (f'<span class="salary" data-currency="EUR" data-max="{maximum}" data-min="{minimum}" '
+               f'data-period="{period}" data-period-label="/ {period}" data-salary="">{minimum} € / {period}</span>'
+               if minimum else "")
+        return (f'<article class="job-row" data-href="/job-{i}"><h3>Product Manager</h3>'
+                f'<span class="chip chip-green">Remote</span>{pay}<span class="posted">1 month ago</span></article>')
+
+    hourly = '{"@type": "MonetaryAmount", "currency": "GBP", "value": {"minValue": 14, "maxValue": 14, "unitText": "HOUR"}}'
+    yearly = '{"currency": "GBP", "value": {"minValue": 35714, "maxValue": 35714, "unitText": "YEAR"}}'
+    cards = card(1, 17, 17, "hour") + card(2, 42157, 42157, "year") + card(3, 78593, 91325, "year") + card(4)
+    pages = {"https://remote.es/job-1": job_page(hourly), "https://remote.es/job-2": job_page(yearly),
+             "https://remote.es/job-3": job_page(None), "https://remote.es/job-4": job_page(None)}
+
+    def fake_get(url, params=None, **kwargs):
+        return _Response({"html": cards, "hasMore": False}) if url == remote_es_list._API_URL else pages[url]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = remote_es_list.RemoteEsListSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
+                                                              "waits": {"pause_between_requests_seconds": 0}}))
+    jobs = source.run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
+                       "languages": ["en"]})
+
+    assert [(job["external_id"], job["salary_min"], job["salary_max"], job["salary_currency"], job["tags"])
+            for job in sorted(jobs, key=lambda job: job["external_id"])] == [
+        ("1", None, None, None, ["GBP 14 per hour"]),
+        ("2", 35714, 35714, "GBP", []),
+        ("3", 78593, 91325, "EUR", []),
+        ("4", None, None, None, []),
+    ]
+    first = next(job for job in jobs if job["external_id"] == "1")
+    assert first["raw_data"]["salary"] == {"min": 17, "max": 17, "currency": "EUR", "unit": "hour"}
+    assert first["raw_data"]["detail"] == {"place": "Worldwide",
+                                           "salary": {"min": 14, "max": 14, "currency": "GBP", "unit": "HOUR"}}

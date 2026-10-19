@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 import pytest
 
-from discovery.dates import page_description, relative_date
+from discovery.dates import page_description, page_salary, relative_date
 
 TODAY = date(2026, 9, 29)
 
@@ -58,3 +58,16 @@ def test_page_description_drops_leaked_css_only(sent, expected):
 @pytest.mark.parametrize("text", ["", None, "Publié il y a plus de 30 jours", "30+ days ago", "Full-time"])
 def test_relative_date_no_exact_day(text):
     assert relative_date(text, TODAY) is None
+
+
+@pytest.mark.parametrize("posting, expected", [
+    ({"baseSalary": {"currency": "GBP", "value": {"minValue": 14, "maxValue": 14, "unitText": "HOUR"}}},
+     {"min": 14, "max": 14, "currency": "GBP", "unit": "HOUR"}),
+    ({"baseSalary": {"currency": "EUR", "value": 50000}}, {"min": 50000, "max": 50000, "currency": "EUR", "unit": None}),
+    ({"baseSalary": "Competitive"}, {}),
+    ({}, {}),
+])
+def test_page_salary_reads_the_job_postings_pay(posting, expected):
+    """P444: the pay a job page's JSON-LD JobPosting declares (baseSalary), as the page writes it."""
+    html = '<script type="application/ld+json">%s</script>' % json.dumps({"@type": "JobPosting", **posting})
+    assert page_salary(html) == expected

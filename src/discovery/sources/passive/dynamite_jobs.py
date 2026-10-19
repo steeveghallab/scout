@@ -36,6 +36,7 @@ _MAX_HITS = 1000  # Algolia returns at most this many hits per search
 _VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
 _SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
 _MIN_DESCRIPTION = 20
+_SALARY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}  # salary.type
 _REGIONS = {
     "europe": "Europe", "latinamerica": "Latin America", "southamerica": "South America",
     "northamerica": "North America", "asia": "Asia", "africa": "Africa", "oceania": "Oceania",
@@ -128,19 +129,16 @@ class DynamiteJobsSource(BaseSource):
         places = [_REGIONS.get(s, s) for s in (raw.get("locationSlugs") or [])]
         location = ("Remote: " + ", ".join(places)) if places else "Remote"
 
-        # Scout's salary fields are yearly; other periods go into tags as text.
-        salary_min = salary_max = salary_currency = None
         tags = []
         job_type = ((raw.get("type") or {}).get("name") or {}).get("display")
         if job_type:
             tags.append(job_type)
         sal = raw.get("salary") or {}
-        if sal.get("public") and (sal.get("from") or sal.get("to")):
-            if sal.get("type") == "yearly":
-                salary_min, salary_max, salary_currency = sal.get("from"), sal.get("to"), sal.get("currency")
-            else:
-                amount = "–".join(str(v) for v in (sal.get("from"), sal.get("to")) if v)
-                tags.append(f"{sal.get('currency') or ''} {amount} {sal.get('type') or ''}".strip())
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {"min": sal.get("from"), "max": sal.get("to"), "currency": sal.get("currency"),
+             "unit": _SALARY_PERIOD.get(sal.get("type"), sal.get("type"))} if sal.get("public") else {})
+        if salary_tag:
+            tags.append(salary_tag)
         tags += [s.get("name") for s in (raw.get("skills") or []) if isinstance(s, dict) and s.get("name")]
 
         published = raw.get("publishedAt")

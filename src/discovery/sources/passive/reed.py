@@ -34,7 +34,7 @@ NEEDS_BROWSER = False
 _BASE_URL = "https://www.reed.co.uk"
 _JOBS_PATH = "/jobs/{slug}"
 _PAGE_SIZE = 25
-_SALARY_PERIOD = {5: "per year", 2: "per day", 1: "per hour"}  # checked against the job pages
+_SALARY_PERIOD = {5: "year", 2: "day", 1: "hour"}  # checked against the job pages
 _HIDDEN_SALARY = {16: "Salary negotiable", 64: "Competitive salary"}  # amounts not shown on the site
 
 _HEADERS = {
@@ -115,20 +115,15 @@ class ReedSource(BaseSource):
         working_option = detail.get("workingOption")
         is_remote = working_option == "remote"
 
-        # Scout's salary fields are yearly. Reed's salaryType: 5 per year, 2 per day, 1 per hour.
+        # Reed's salaryType: 5 per year, 2 per day, 1 per hour.
         # Some salaryDescription codes mean the site hides the amounts (_HIDDEN_SALARY).
-        salary_min = salary_max = None
-        salary_tag = None
-        low, high = detail.get("salaryFrom"), detail.get("salaryTo")
+        salary_min = salary_max = salary_currency = salary_tag = None
         if detail.get("salaryDescription") in _HIDDEN_SALARY:
             salary_tag = _HIDDEN_SALARY[detail["salaryDescription"]]
-        elif low or high:
-            period = _SALARY_PERIOD.get(detail.get("salaryType"))
-            if period == "per year":
-                salary_min, salary_max = low, high
-            else:
-                amount = "–".join(f"{v:g}" for v in dict.fromkeys(v for v in (low, high) if v))
-                salary_tag = f"GBP {amount} {period or 'salary type ' + str(detail.get('salaryType'))}"
+        else:
+            salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+                {"min": detail.get("salaryFrom"), "max": detail.get("salaryTo"), "currency": "GBP",
+                 "unit": _SALARY_PERIOD.get(detail.get("salaryType"))})
 
         raw_url = raw.get("url", "")
         url = (_BASE_URL + raw_url) if raw_url.startswith("/") else raw_url
@@ -165,7 +160,7 @@ class ReedSource(BaseSource):
             "remote": is_remote,
             "salary_min": salary_min,
             "salary_max": salary_max,
-            "salary_currency": "GBP" if (salary_min or salary_max) else None,
+            "salary_currency": salary_currency,
             "posting_language": "en",   # English-only board; run() detects the language from the ad when it has enough text
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),

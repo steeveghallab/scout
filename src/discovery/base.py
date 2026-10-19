@@ -615,6 +615,19 @@ class BaseSource(ABC):
 
     _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR"}
 
+    @staticmethod
+    def _salary_by_period(salary: dict) -> tuple[int | float | None, int | float | None, str | None, str | None]:
+        """(min, max, currency, tag) of a pay {"min", "max", "currency", "unit"} (`page_salary`'s shape): the
+        salary fields hold a yearly pay; any other period is a tag ("GBP 14 per hour")."""
+        low, high, currency = salary.get("min"), salary.get("max"), salary.get("currency")
+        if not (low or high):
+            return None, None, None, None
+        unit = (salary.get("unit") or "").lower()
+        if unit == "year":
+            return low, high, currency, None
+        amount = "–".join(f"{v:g}" for v in dict.fromkeys(v for v in (low, high) if v))
+        return None, None, None, " ".join(filter(None, (currency, amount, f"per {unit}" if unit else None)))
+
     @classmethod
     def _parse_salary_range(cls, text: str) -> tuple[int | None, int | None, str | None]:
         """Extract (min, max, currency) from a free-text salary string.

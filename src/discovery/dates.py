@@ -9,6 +9,7 @@
 - `page_posted_date(html, fields)` — the date a job page declares about itself (JSON-LD, page data).
 - `page_description(html)` — the ad text of the same JSON-LD JobPosting (the job-page loader's last
   resort for pages that render their text with JavaScript).
+- `page_salary(html)` — the pay of the same JSON-LD JobPosting (`baseSalary`).
 """
 
 import json
@@ -150,6 +151,23 @@ def page_description(html: str | None) -> str | None:
         if isinstance(posting.get("description"), str) and posting["description"].strip():
             return _CSS_RULE_RE.sub("", posting["description"])
     return None
+
+
+def page_salary(html: str | None) -> dict:
+    """The pay the job page's JSON-LD JobPosting declares (`baseSalary`), as the page writes it:
+    {"min", "max", "currency", "unit"} ("unit": its unitText, e.g. "YEAR", "HOUR"). Empty dict when the
+    page declares none."""
+    for posting in _job_postings(html or ""):
+        salary = posting.get("baseSalary")
+        if not isinstance(salary, dict):
+            continue
+        value = salary.get("value")
+        if isinstance(value, (int, float)):
+            value = {"minValue": value, "maxValue": value}
+        value = value if isinstance(value, dict) else {}
+        return {"min": value.get("minValue"), "max": value.get("maxValue"), "currency": salary.get("currency"),
+                "unit": value.get("unitText")}
+    return {}
 
 
 def page_posted_date(html: str | None, fields: tuple[str, ...] = ()) -> str | None:

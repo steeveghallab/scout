@@ -14,7 +14,7 @@ with no shared helper yet is a backlog line.
 | Dates of a job | `relative_date`, `date_value`, `page_posted_date` (`dates.py`) |
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |
 | Job pages (description, date) | `_fetch_description` (`base.py`), set by `DATE_FROM_DETAIL`, `DETAIL_DATE_FIELDS`, `DESCRIPTION_FROM_JSONLD`; page loaded from another address than the job's url: `_detail_page_url` |
-| Salary | `_parse_salary_range` (`base.py`) |
+| Salary | from text: `_parse_salary_range` (`base.py`); from a job page's JSON-LD: `page_salary` (`dates.py`); yearly pay in the salary fields, any other period as a tag: `_salary_by_period` (`base.py`) |
 | Language | `detect_language` (`language.py`), applied by `BaseSource.run`; a detected language not in `profile_languages` (`language.py`): dropped |
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
