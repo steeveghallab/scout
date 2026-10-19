@@ -118,6 +118,13 @@ def test_an_ad_found_by_a_city_and_a_remote_search_is_kept_once(tmp_path, monkey
     assert len(record_) == 2 and len(recs) == 1
 
 
+def test_an_ad_repeated_on_one_page_is_kept_once(tmp_path, monkeypatch):
+    """P493: the same ad twice on one page, under two links (seen live: Gameloft's Senior Product Manager)."""
+    record(monkeypatch, lambda params: [{**job(1), "url": "https://x/a"}, {**job(1), "url": "https://x/b"}, job(2)])
+    recs = make(tmp_path).fetch(P)
+    assert [r["url"] for r in recs] == ["https://x/a", "https://x/2"]
+
+
 def test_the_list_is_walked_with_offset_past_200_jobs(tmp_path, monkeypatch):
     """299 hits at 20 per call: `page` would stop at 10 (200 jobs); offset reaches all of them."""
     offsets = []
@@ -154,6 +161,18 @@ def test_the_page_ceiling_is_reported_not_silent(tmp_path, monkeypatch, capsys):
     assert len(s.fetch(P)) == 60
     assert "stopped at the page limit (limits.max_pages_per_source=3)" in capsys.readouterr().out
     assert s.page_limit_reached and not s.fetch_completed
+
+
+def test_the_offset_limit_without_hits_is_a_warning_not_a_crash(tmp_path, monkeypatch, capsys):
+    """P494: an answer without `hits`, past offset 999, ends the search with its warning."""
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
+        200, {"jobs": [job(n) for n in range(params.get("offset", 0), params.get("offset", 0) + 20)], "pages": 100}))
+    s = CareerjetSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                       "limits": {"max_pages_per_source": 60},
+                                       "careerjet": {"api_key": "k", "user_ip": "203.0.113.5"}}))
+    assert len(s.fetch(P)) == 1000
+    assert "the API's offset limit (999) is reached" in capsys.readouterr().out
+    assert not s.fetch_completed
 
 
 def test_403_explains_the_ip_whitelist(tmp_path, monkeypatch):

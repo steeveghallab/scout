@@ -81,6 +81,15 @@ RESULT_CAP_EXCEPTIONS = {
     "infojobs_api.py": "InfoJobs through Apify",
 }
 
+# architecture.md "No hardcoded values" exceptions: limits a site sets, kept in the code, per file, each with the page
+# that sets it; the value's line has a comment naming that page.
+SITE_LIMITS = {
+    "src/discovery/sources/passive/careerjet.py": {
+        "'page_size': 100": "careerjet.com/partners/api",
+        "_MAX_OFFSET = 999": "careerjet.com/partners/api",
+    },
+}
+
 # Scripts no one runs by hand, so their docstring has no run line, each with what runs them instead.
 NOT_RUN_BY_HAND = {
     "block_secrets.py": "the body of the pre-commit hook git runs when config/secrets.yaml is staged",
@@ -119,11 +128,7 @@ KNOWN_HARDCODED = {
         "fallback waits.pause_between_requests_seconds = 2": "S12",
     },
     "src/discovery/sources/passive/ashby.py": {"MIN_EXPECTED_RESULTS = 0": "S15"},
-    "src/discovery/sources/passive/careerjet.py": {
-        "'page_size': 100": "S13",
-        "MIN_EXPECTED_RESULTS = 5": "S15",
-        "_MAX_OFFSET = 999": "S13",
-    },
+    "src/discovery/sources/passive/careerjet.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/collective_work.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=25000": "S9"},
     "src/discovery/sources/passive/dailyremote.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
@@ -684,46 +689,67 @@ def _names_limit(name):
 
 
 def _hardcoded(source):
-    """Each typed-in value in the code: a config fallback (config.get("a", value)), a timeout or wait
-    (timeout=n, sleep(n), wait_for_timeout(n)), a page size sent to a site ({"per_page": n}), and a name that
+    """{value: line} of each typed-in value in the code: a config fallback (config.get("a", value)), a timeout or
+    wait (timeout=n, sleep(n), wait_for_timeout(n)), a page size sent to a site ({"per_page": n}), and a name that
     says limit, timeout or wait (_LIMIT_WORDS) set to a number or given one as an argument's default."""
-    found = set()
+    found = {}
     for node, keys in _config_read_nodes(source).items():
         if isinstance(node, ast.Call) and len(node.args) > 1 and not _is_empty(node.args[1]):
-            found.add(f"fallback {'.'.join(keys)} = {ast.unparse(node.args[1])}")
+            found[f"fallback {'.'.join(keys)} = {ast.unparse(node.args[1])}"] = node.lineno
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Call):
             name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
             if name in ("sleep", "wait_for_timeout") and node.args and _is_number(node.args[0]):
-                found.add(f"{name}({node.args[0].value})")
-            found |= {f"{k.arg}={k.value.value}" for k in node.keywords
+                found[f"{name}({node.args[0].value})"] = node.lineno
+            found |= {f"{k.arg}={k.value.value}": k.value.lineno for k in node.keywords
                       if k.arg and "timeout" in k.arg.lower() and _is_number(k.value)}
         elif isinstance(node, ast.Dict):
-            found |= {f"{k.value!r}: {v.value}" for k, v in zip(node.keys, node.values)
+            found |= {f"{k.value!r}: {v.value}": v.lineno for k, v in zip(node.keys, node.values)
                       if isinstance(k, ast.Constant) and str(k.value).lower() in _PAGE_PARAMS and _is_number(v)}
         elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None and _is_number(node.value):
             for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
                 name = target.id if isinstance(target, ast.Name) else getattr(target, "attr", None)
                 if name and _names_limit(name):
-                    found.add(f"{name} = {node.value.value}")
+                    found[f"{name} = {node.value.value}"] = node.lineno
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             args = node.args.posonlyargs + node.args.args
             pairs = list(zip(args[len(args) - len(node.args.defaults):], node.args.defaults))
             pairs += [(a, d) for a, d in zip(node.args.kwonlyargs, node.args.kw_defaults) if d is not None]
-            found |= {f"{node.name}({a.arg}={d.value})" for a, d in pairs if _names_limit(a.arg) and _is_number(d)}
+            found |= {f"{node.name}({a.arg}={d.value})": d.lineno for a, d in pairs
+                      if _names_limit(a.arg) and _is_number(d)}
     return found
 
 
-def test_no_hardcoded_values():
+def _hardcoded_in_code():
+    """{file: {value: line}} of the typed-in values of src/ and scripts/ (_hardcoded)."""
     found = {}
     for p in sorted((ROOT / "src").rglob("*.py")) + sorted((ROOT / "scripts").rglob("*.py")):
         values = _hardcoded(p.read_text(encoding="utf-8"))
         if values:
             found[p.relative_to(ROOT).as_posix()] = values
-    new = [f"{name}: {v}" for name, values in found.items() for v in sorted(values) if v not in KNOWN_HARDCODED.get(name, {})]
+    return found
+
+
+def test_no_hardcoded_values():
+    found = _hardcoded_in_code()
+    new = [f"{name}: {v}" for name, values in found.items() for v in sorted(values)
+           if v not in KNOWN_HARDCODED.get(name, {}) and v not in SITE_LIMITS.get(name, {})]
     assert not new, "typed-in values (architecture.md \"No hardcoded values\"):\n" + "\n".join(new)
-    fixed = [f"{name}: {v}" for name, known in KNOWN_HARDCODED.items() for v in known if v not in found.get(name, set())]
-    assert not fixed, f"no longer in the code, remove from KNOWN_HARDCODED: {fixed}"
+    fixed = [f"{name}: {v}" for name, known in (*KNOWN_HARDCODED.items(), *SITE_LIMITS.items()) for v in known
+             if v not in found.get(name, {})]
+    assert not fixed, f"no longer in the code, remove from KNOWN_HARDCODED or SITE_LIMITS: {fixed}"
+
+
+def test_a_site_limit_names_the_page_that_sets_it():
+    found = _hardcoded_in_code()
+    unsourced = []
+    for name, limits in SITE_LIMITS.items():
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        for value, page in limits.items():
+            line = lines[found[name][value] - 1] if value in found.get(name, {}) else ""
+            if "#" not in line or page not in line[line.index("#"):]:
+                unsourced.append(f"{name}: {value} (comment naming {page})")
+    assert not unsourced, "a site limit in the code without the page that sets it in its comment:\n" + "\n".join(unsourced)
 
 
 _BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src" / "discovery" / "base.py").read_text(encoding="utf-8")))

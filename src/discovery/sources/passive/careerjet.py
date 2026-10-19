@@ -27,7 +27,7 @@ NEEDS_BROWSER = False
 _API_URL = "https://search.api.careerjet.net/v4/query"
 _IP_LOOKUP_URL = "https://api.ipify.org"
 _FALLBACK_IP = "1.0.0.1"
-_MAX_OFFSET = 999  # documented upper limit of the `offset` parameter
+_MAX_OFFSET = 999  # the site's limit, careerjet.com/partners/api: offset "from 1 to 999"; past it, every offset returns the same jobs
 
 
 def _ad_id(raw: dict) -> str:
@@ -96,7 +96,7 @@ class CareerjetSource(BaseSource):
             "Referer": "https://scout.local/",  # required by v4 API alongside IP whitelist
         }
         common = {
-            "page_size": 100,  # documented maximum; the API has answered 20 per call regardless
+            "page_size": 100,  # the site's limit, careerjet.com/partners/api: "from 1 to 100"; the API answers 20 per call whatever it asks
             "sort": "date",
             "user_ip": self._user_ip(cfg),
             "user_agent": self.identify_as,
@@ -149,9 +149,12 @@ class CareerjetSource(BaseSource):
             hits = data.get("hits", hits)
             offset += len(jobs)
             # An ad an earlier search found comes back under another link: kept once. A page with no ad this
-            # search has not met yet is the last page (or a repeated one).
-            unmet = [j for j in jobs if _ad_id(j) not in here]
-            here.update(_ad_id(j) for j in jobs)
+            # search has not met yet is the last page (or a repeated one). An ad twice on one page is kept once.
+            unmet = []
+            for j in jobs:
+                if _ad_id(j) not in here:
+                    here.add(_ad_id(j))
+                    unmet.append(j)
             older = False
             for j in unmet:
                 posted = date_value(j.get("date"))   # RFC 2822, GMT ("Fri, 25 Sep 2026 01:51:39 GMT")
@@ -168,8 +171,8 @@ class CareerjetSource(BaseSource):
                 self._enough = self._cut_short = True
                 break
             if offset > _MAX_OFFSET:
-                print(f"  WARN [careerjet {what}]: the API's offset limit ({_MAX_OFFSET}) is reached, "
-                      f"{hits - offset} of {hits} jobs not fetched")
+                left = f"{hits - offset} of {hits} jobs" if hits is not None else "the next jobs"
+                print(f"  WARN [careerjet {what}]: the API's offset limit ({_MAX_OFFSET}) is reached, {left} not fetched")
                 self._cut_short = True
                 break
         else:

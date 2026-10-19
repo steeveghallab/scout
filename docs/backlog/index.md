@@ -218,7 +218,9 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P026 | careerjet: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P337 | careerjet: Does not respect the site's rate limit | Done | S8 |
 | S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | Done | S12.0 |
-| S13.1 | P477 | careerjet: The page size and a site maximum are written in the code |  |  |
+| S13.1 | P477 | careerjet: The page size and a site maximum are written in the code | Done |  |
+|  | P493 | careerjet: An ad twice on one page is kept twice | Done |  |
+|  | P494 | careerjet: An answer without `hits` past offset 999 ends the search with an unclear error | Done |  |
 | S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
