@@ -218,7 +218,6 @@ KNOWN_HARDCODED = {
 KNOWN_OWN_COPIES = {
     "dates": {
         "arbeitnow.py": "Unix time converted itself (fromtimestamp, local time)",
-        "careerjet.py": "own _posted_day converts the RFC 2822 date (parsedate_to_datetime)",
         "dynamite_jobs.py": "Unix milliseconds converted itself (fromtimestamp)",
         "findwork.py": "own _parse_relative_date counts back from today",
         "fourday_week.py": "Unix time converted itself (fromtimestamp)",
@@ -237,7 +236,6 @@ KNOWN_OWN_COPIES = {
     "work mode": {
         "adzuna.py": '"remote" in the title, location and description',
         "ageelink.py": "own _FULL_REMOTE_RE",
-        "careerjet.py": '"remote" and "remoto" in the title and location',
         "collective_work.py": "own _REMOTE_RE (télétravail, à distance, remote)",
         "findwork.py": '"remote" in the title and location, and in a badge link',
         "france_travail.py": '"télétravail", "teletravail", "remote", "full remote" in the description',

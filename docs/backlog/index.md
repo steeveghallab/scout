@@ -215,7 +215,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P486 | shared (no plugin), `base.py`: The name Scout gives itself to job websites is written in the code in 26 places | Done |  |
 | S4.D2 | P281 | careerjet: Does not use the profile's last-run date | Done | S5 |
 | S18.7 | P382 | careerjet: Its searches have no time limit | Done | S18 |
-|  | P026 | careerjet: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P026 | careerjet: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P337 | careerjet: Does not respect the site's rate limit | Done | S8 |
 | S12.1 | P472 | careerjet: 3 config reads have a fallback written in the code | Done | S12.0 |
 | S13.1 | P477 | careerjet: The page size and a site maximum are written in the code |  |  |
@@ -567,6 +567,7 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
+|  | S35 | shared (`work_mode.py`): "Remoto" or "Remota" in a title is not read as remote | Done |  |
 |  | S33 | shared (`base.py`): What the job page says never drops a job | Done |  |
 
 ## Phase 4 — other plugins, fewest fixes first

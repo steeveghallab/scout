@@ -12,12 +12,12 @@ import base64
 import hashlib
 import re
 import requests
-from datetime import date, timezone
-from email.utils import parsedate_to_datetime
+from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
-from discovery.work_mode import wants_remote
+from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "careerjet"
 SOURCE_TIER = "best_effort"
@@ -36,14 +36,6 @@ def _ad_id(raw: dict) -> str:
     snippet change too. Title + company + location stay the same."""
     parts = [re.sub(r"\s+", " ", str(raw.get(k) or "")).strip().lower() for k in ("title", "company", "locations")]
     return "cj-" + hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
-
-
-def _posted_day(value) -> str | None:
-    """The API's date is an RFC 2822 string ("Fri, 25 Sep 2026 01:51:39 GMT"); the day, YYYY-MM-DD."""
-    try:
-        return parsedate_to_datetime(value).astimezone(timezone.utc).date().isoformat()
-    except (TypeError, ValueError):
-        return None
 
 
 class CareerjetSource(BaseSource):
@@ -162,7 +154,7 @@ class CareerjetSource(BaseSource):
             here.update(_ad_id(j) for j in jobs)
             older = False
             for j in unmet:
-                posted = _posted_day(j.get("date"))
+                posted = date_value(j.get("date"))   # RFC 2822, GMT ("Fri, 25 Sep 2026 01:51:39 GMT")
                 if posted and posted < since.isoformat():
                     older = True    # sorted by date: every ad after this one is older too
                     break
@@ -189,6 +181,11 @@ class CareerjetSource(BaseSource):
         title = raw.get("title", "")
         location_str = raw.get("locations", "")
         url = raw.get("url", "")
+        # The API sends a snippet of at most ~200 characters. The job link opens a generic page
+        # (same page for different jobs), so no detail page is loaded.
+        description = self._clean_description(re.sub(r"</?b>", "", raw.get("description") or "")) or None
+        # The API has no remote flag: the title, the place and the snippet decide
+        mode = work_mode(title, f"{location_str}\n{description or ''}")
         return {
             "source": SOURCE_NAME,
             "external_id": _ad_id(raw),
@@ -196,19 +193,17 @@ class CareerjetSource(BaseSource):
             "company_name": raw.get("company", ""),
             "company_domain": None,
             "url": url,
-            "location": location_str,
-            "remote": any(w in (title + " " + location_str).lower() for w in ("remote", "remoto")),
+            "location": f"{location_str} (hybrid)" if location_str and mode == "hybrid" else location_str,
+            "remote": mode == "remote",
             "salary_min": raw.get("salary_min"),
             "salary_max": raw.get("salary_max"),
             "salary_currency": raw.get("salary_currency_code"),
             "posting_language": self._detect_language(title),
             # The API's `date` is the day Careerjet last refreshed the ad (it moves forward over time)
-            "date_posted": _posted_day(raw.get("date")),
+            "date_posted": date_value(raw.get("date")),
             "date_found": date.today().isoformat(),
-            "tags": [],
-            # The API sends a snippet of at most ~200 characters. The job link opens a generic page
-            # (same page for different jobs), so no detail page is loaded.
-            "description": self._clean_description(re.sub(r"</?b>", "", raw.get("description") or "")) or None,
+            "tags": ["hybrid"] if mode == "hybrid" else [],
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

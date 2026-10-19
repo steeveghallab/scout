@@ -48,6 +48,14 @@ def test_fullremote_in_one_word_is_full_remote():
     assert work_mode("x", "You can be based anywhere in France (fullremote possible).") == "remote"
 
 
+def test_remoto_in_the_title_is_remote():
+    """S35: "Remoto" or "Remota" in the title is remote, as "Remote" is."""
+    assert work_mode("Administrador Sistemas | Linux | GCP | Remoto", "") == "remote"
+    assert work_mode("Consultor Funcional | Dynamics 365 Business Central I Remota I España", "") == "remote"
+    assert work_mode("Auxiliar Administrativo en Remoto H/M", "") == "remote"
+    assert work_mode("Administrador Sistemas | Linux", "") is None
+
+
 def test_keep_hybrid():
     assert keep_hybrid({"tags": ["hybrid", "Permanent position"]}, {"locations": ["Barcelona, Spain"]})
     assert not keep_hybrid({"tags": ["remote"]})

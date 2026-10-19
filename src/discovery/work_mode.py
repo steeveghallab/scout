@@ -5,7 +5,6 @@ Full remote → `remote: True`. Hybrid → `remote: False`, tag "hybrid", "(hybr
 still kept by the plugins that use it within the profile's `nearby_km` (see `keep_hybrid`). The bare
 word "remote" also means remote support, remote sensing, etc., so only phrases about how the job is
 done count.
-Used by jobup_ch, jobs_ch, indeed_es, indeed_fr.
 """
 
 import re
@@ -20,7 +19,7 @@ FULL_REMOTE_RE = re.compile(
     r"|100\s?%\s?(?:en )?t[ée]l[ée]travail|full[\s-]t[ée]l[ée]travail"
     r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remoto|remoto al 100"
     r"|teletrabajo (?:al )?100\s?%|100\s?%\s?(?:en )?teletrabajo|full[\s-]remoto)(?!\w)", re.I)
-REMOTE_TITLE_RE = re.compile(r"\bremote\b", re.I)
+REMOTE_TITLE_RE = re.compile(r"\bremot(?:e|[oa]s?)\b", re.I)   # "Remote", "Remoto", "Remota"
 # "hybrid" as a work mode, not a mixed profile or technology ("profil hybride", "hybrid cloud").
 _HYBRID = (r"(?<!profil )(?<!profile )(?<!perfil )"
            r"(?:hybrid(?:e[nrs]?)?|h[ií]brid[oa]s?)"

@@ -100,11 +100,16 @@ def test_a_country_without_an_edition_is_printed_and_not_cached(tmp_path, monkey
     assert src._load_cache() is None
 
 
-def test_remoto_in_the_title_or_place_is_remote(tmp_path):
+def test_the_ads_words_decide_the_work_mode(tmp_path):
+    """P026: the shared work_mode reads the title, the place and the snippet."""
     s = CareerjetSource(with_settings({"cache_dir": str(tmp_path)}))
-    assert s.normalize({"title": "Administrativa remoto", "url": "u", "locations": "Madrid"})["remote"] is True
-    assert s.normalize({"title": "Administrativa", "url": "u", "locations": "Teletrabajo remoto"})["remote"] is True
-    assert s.normalize({"title": "Administrativa", "url": "u", "locations": "Madrid"})["remote"] is False
+    remote = s.normalize({"title": "Administrador Sistemas | Linux | Remoto", "url": "u", "locations": "Madrid"})
+    assert (remote["remote"], remote["location"], remote["tags"]) == (True, "Madrid", [])
+    hybrid = s.normalize({"title": "HRBP con inglés", "url": "u", "locations": "Madrid",
+                          "description": "de Recursos Humanos. Ofrece 2 días de teletrabajo."})
+    assert (hybrid["remote"], hybrid["location"], hybrid["tags"]) == (False, "Madrid (hybrid)", ["hybrid"])
+    on_site = s.normalize({"title": "Administrativa", "url": "u", "locations": "Madrid", "description": "Jornada completa."})
+    assert (on_site["remote"], on_site["location"], on_site["tags"]) == (False, "Madrid", [])
 
 
 def test_an_ad_found_by_a_city_and_a_remote_search_is_kept_once(tmp_path, monkeypatch):
