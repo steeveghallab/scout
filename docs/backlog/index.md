@@ -291,11 +291,12 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P204 | remote_es_list: Does not respect the site's rate limit |  | S8 |
 | S12.4 | P475 | remote_es_list: A config read has a fallback written in the code |  | S12.0 |
 | S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.17 | recruitee: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E5 | P302 | recruitee: Never marks its fetch complete |  | S5 |
 |  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.38 | P413 | recruitee: Its searches have no time limit |  | S18 |
+|  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Open |  |
 | S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
 | S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

@@ -876,11 +876,30 @@ sources:
       published: unknown
       seen_in_runs: unknown
   recruitee:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://recruitee.com/about
+          quote: "Trusted by 7,000+ companies and 180,000+ daily users across 120+ countries."
+    market:
+      value: 3  # inferred: a .com hiring tool used in 120+ countries
+      proof:
+        - url: https://recruitee.com/about
+          quote: "Trusted by 7,000+ companies and 180,000+ daily users across 120+ countries."
+    languages:
+      value: []
+      proof:
+        - url: https://support.recruitee.com/en/articles/2611233-show-your-jobs-in-multiple-languages
+          quote: "Make your job postings accessible to a global audience by translating them into multiple languages on your careers site."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://docs.recruitee.com/reference/intro-to-careers-site-api
+          - https://docs.recruitee.com/reference/authentication-1
+          - https://docs.recruitee.com/reference/offers
+          - https://recruitee.com/terms
+          - https://holded.recruitee.com/robots.txt
       seen_in_runs: unknown
   reed:
     countries: unknown
