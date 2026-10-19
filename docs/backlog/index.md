@@ -173,7 +173,7 @@ label (`F1`) or a subtask label (`S4.A1`); the page counts the lines and shows #
 
 ## Phase 0 — Spain plugins first
 
-S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
+S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -183,12 +183,12 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Done |  |
 |  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config | Done |  |
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 | Done | S2 |
+|  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch |  |  |
 |  | S29 | shared (no plugin), `places.py`: A job listed under "España" or "Cataluña" is read as a town of that name in Latin America, so an on-site job in Spain is dropped | Done |  |
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |
-|  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 |  | S36 | shared (no plugin), `work_mode.py`: A hybrid job whose place is not found is kept though its location names only another country |  |  |
-|  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch |  |  |
+|  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
@@ -252,6 +252,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
+|  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |
 |  | P312 | indeed_es: Does not say when it stops at the page limit | Done |  |
@@ -259,7 +260,6 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P447 | indeed_es: Saves an older date than the job page shows | Done |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched | Done |  |
-|  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
 |  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
