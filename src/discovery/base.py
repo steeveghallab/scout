@@ -15,14 +15,15 @@ from discovery.places import (city_name, outside_country, profile_cities, remote
 from discovery.work_mode import names_place, wants_remote
 
 
-# The config/settings.yaml settings every plugin reads (BaseSource), as (section, key).
-BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "limits.max_pages_per_source",
-                 "first_run.days_back", "reuse_saved.job_results_hours")
+# The config/settings.yaml settings every plugin reads (BaseSource), as "section.key"; all numbers but identify_as.
+BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "waits.pause_between_requests_seconds",
+                 "waits.after_429_seconds", "limits.stop_search_after_seconds", "limits.max_pages_per_source",
+                 "limits.detail_429s_in_a_row", "first_run.days_back", "reuse_saved.job_results_hours")
 
 
 def check_settings(config: dict) -> None:
-    """Raises a ValueError naming the first of BASE_SETTINGS missing from the config: run_jobs.py calls it
-    before any source starts, so the run stops."""
+    """Raises a ValueError naming the first of BASE_SETTINGS missing from the config, or not a number (YAML
+    reads `1e-07` as text): run_jobs.py calls it before any source starts, so the run stops."""
     for name in BASE_SETTINGS:
         *sections, key = name.split(".")
         where = config
@@ -30,6 +31,9 @@ def check_settings(config: dict) -> None:
             where = where.get(section) or {}
         if key not in where:
             raise ValueError(f"config/settings.yaml has no {name}")
+        value = where[key]
+        if name != "identify_as" and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise ValueError(f"config/settings.yaml: {name} is not a number: {value!r}")
 
 
 def profile_slug(name: str) -> str:
@@ -650,6 +654,7 @@ class BaseSource(ABC):
         if len(numbers) == 1:
             return numbers[0], numbers[0], currency
         return min(numbers), max(numbers), currency
+
     @staticmethod
     def _norm(text: str) -> str:
         """Lowercase, strip punctuation, collapse whitespace."""

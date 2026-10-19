@@ -1,4 +1,5 @@
 """A setting the shared plugin code reads, missing from config/settings.yaml, stops the run with its name."""
+import re
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,23 @@ def test_missing_setting_stops_the_run(name, tmp_path):
     with pytest.raises(ValueError, match=f"config/settings.yaml has no {name}"):
         check_settings(config)
     with pytest.raises(ValueError, match=f"config/settings.yaml has no {name}"):
+        DummySource(config)
+
+
+@pytest.mark.parametrize("value", ["1e-07", True])
+@pytest.mark.parametrize("name", [n for n in BASE_SETTINGS if n != "identify_as"])
+def test_a_setting_that_is_not_a_number_stops_the_run(name, value, tmp_path):
+    """YAML reads `1e-07` as text: the run stops naming the key and its value, before any source starts."""
+    config = with_settings({"cache_dir": str(tmp_path)})
+    *sections, key = name.split(".")
+    where = config
+    for section in sections:
+        where = where[section]
+    where[key] = value
+    message = f"config/settings.yaml: {name} is not a number: {value!r}"
+    with pytest.raises(ValueError, match=re.escape(message)):
+        check_settings(config)
+    with pytest.raises(ValueError, match=re.escape(message)):
         DummySource(config)
 
 
