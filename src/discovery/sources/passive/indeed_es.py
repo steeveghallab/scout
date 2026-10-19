@@ -15,11 +15,10 @@ or more, so such a piece is asked again in two halves, until each half is smalle
 complete when every search ran to its end: not after a JobSpy error, at the page limit, or when one hour
 alone is still too large. Work mode from the ad's own words (`discovery/work_mode.py`) — full remote →
 `remote: True`; partial home office → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
-like an on-site job; else Indeed's flag. The keep filter keeps Barcelona, remote and hybrid jobs.
+like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`).
 """
 
 import math
-import re
 from datetime import date
 from urllib.parse import urlsplit
 
@@ -31,8 +30,6 @@ SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
-
-_REMOTE_RE = re.compile(r"teletrabajo|remoto|remote|en\s+casa", re.I)
 
 
 class IndeedEsSource(BaseSource):
@@ -161,8 +158,7 @@ class IndeedEsSource(BaseSource):
 
         contact_email = _first_email(raw.get("emails"))
 
-        site_says_remote = bool(raw.get("is_remote")) or bool(_REMOTE_RE.search(location))
-        mode = work_mode(title, desc_raw, site_says_remote)
+        mode = work_mode(title, desc_raw, bool(raw.get("is_remote")))
         remote = mode == "remote"
         if mode == "hybrid":
             location += " (hybrid)"

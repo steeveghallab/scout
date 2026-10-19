@@ -286,3 +286,16 @@ def test_the_window_is_asked_in_pieces_of_whole_list_hours(tmp_path, monkeypatch
     source = IndeedEsSource(with_settings({**config(tmp_path), "first_run": {"days_back": 6}}))   # 7 days: 168 hours
     source.fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
     assert sorted(c["hours_old"] for c in calls) == [72, 144, 168]
+
+
+def test_remote_is_indeeds_own_flag(tmp_path):
+    """P096: the site's remote flag is Indeed's own (JobSpy's is_remote), not a word list on the place;
+    the ad's words then decide by the shared work_mode."""
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    job = {"title": "Product Owner", "location": "En remoto, Spain", "description": "Producto digital.",
+           "job_url": "https://es.indeed.com/viewjob?jk=1"}
+    not_flagged, flagged = source.normalize({**job, "is_remote": False}), source.normalize({**job, "is_remote": True})
+    hybrid = source.normalize({**job, "is_remote": True, "description": "Modelo híbrido: 2 días en oficina."})
+    assert (not_flagged["remote"], not_flagged["tags"]) == (False, [])
+    assert (flagged["remote"], flagged["tags"]) == (True, ["remote"])
+    assert (hybrid["remote"], hybrid["tags"], hybrid["location"]) == (False, ["hybrid"], "En remoto, Spain (hybrid)")

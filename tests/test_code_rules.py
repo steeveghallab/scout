@@ -243,7 +243,6 @@ KNOWN_OWN_COPIES = {
         "glassdoor.py": "own _REMOTE_RE (remote, teletrabajo, télétravail, distancia)",
         "greenhouse.py": '"remote" in the location',
         "hellowork.py": '"télétravail" in a card line',
-        "indeed_es.py": "own _REMOTE_RE on the location, passed to work_mode as the site's flag",
         "indeed_fr.py": "own _REMOTE_RE on the location, passed to work_mode as the site's flag",
         "infojobs_api.py": 'own _is_remote word list on the teleworking field; "remote" in the title',
         "job_room_swiss.py": "own _REMOTE_HINTS word list",
