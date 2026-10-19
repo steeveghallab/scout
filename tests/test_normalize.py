@@ -2,6 +2,7 @@ import pytest
 
 from conftest import with_settings
 from discovery.base import BaseSource
+from discovery.language import language_hits
 
 
 def test_lowercases():
@@ -68,6 +69,12 @@ def test_detect_language_dutch(source):
             "zoeken we projectmanagers die structuur brengen, het overzicht bewaren en tegelijk dicht bij hun "
             "teams en klanten staan. Word jij ook een maker die met ons meebouwt aan de wereld van morgen?")
     assert source._detect_language(text) == "nl"
+
+
+def test_detect_language_das_counts_for_german_and_portuguese(source):
+    hits = language_hits("das")
+    assert (hits["de"], hits["pt"]) == (1, 1)
+    assert source._detect_language("Das Projekt, das Team, das Büro") == "de"
 
 
 def test_detect_language_too_little_text(source):

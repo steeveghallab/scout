@@ -19,16 +19,17 @@ _WORDS = [
               "donde sin lo únete tareas"),
     (("fr",), "et pour avec une est nous vous sur au aux dans votre vos notre poste entreprise "
               "équipe être ses cette qui sont missions profil des le"),
-    (("de",), "der das und mit für wir sie ist eine zu von auf im den bei oder sind dich dein "
+    (("de",), "der und mit für wir sie ist eine zu von auf im den bei oder sind dich dein "
               "deine ihr ihre nicht auch werden unser unsere"),
     (("ca",), "amb els dels per i busquem nostre nostra aquest aquesta som ets teves teus seva seu "
               "feina també perquè això hi treballem seran vols oferim creiem molt sense als pel pels "
               "seus seves tots totes fer cal"),
-    (("pt",), "uma não você são das dos em muito nosso nossa vaga atuar trabalhar é sua também equipe "
+    (("pt",), "uma não você são dos em muito nosso nossa vaga atuar trabalhar é sua também equipe "
               "pessoas na"),
     (("nl",), "het een van voor met op aan bij naar ook niet wij jij jouw onze ons dat wat zijn hun "
               "worden wordt hebben heeft maar zoals tot om deze kunnen ervaring werk bedrijf"),
     (("de", "nl"), "die"),
+    (("de", "pt"), "das"),
     (("es", "pt"), "para por como sobre empresa este esta estas desde requisitos será busca somos no"),
     (("es", "ca"), "el del una"),
     (("fr", "ca"), "les"),
