@@ -572,10 +572,10 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 | S3.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 | S3.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.35 | P504 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.36 | P505 | job_room_swiss: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.37 | P506 | smartrecruiters: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.38 | P507 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.35 | P506 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.36 | P507 | job_room_swiss: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 
 </details>
 
