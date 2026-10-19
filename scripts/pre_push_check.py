@@ -6,7 +6,8 @@ every branch. It refuses the push, with the reason, when:
   data/raw_companies/*_test/, or the pushed data/scout_dump.sql holds rows of a profile ending in _test
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
 - `pytest tests/ -q`, run on a checkout of the pushed commit, has a failure whose message names no
-  open item of docs/backlog/index.md
+  open item of docs/backlog/index.md; it is not run when the same files (the commit's tree) already passed
+  on this laptop
 Otherwise it lists the commits being pushed.
 """
 
@@ -24,6 +25,7 @@ TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
 DUMP = "data/scout_dump.sql"
 INDEX = "docs/backlog/index.md"
+TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
 
 
 def git(*args: str) -> str:
@@ -110,7 +112,12 @@ def open_items(index_text: str) -> set[str]:
 
 
 def tests_not_excused(local_sha: str) -> dict[str, str]:
-    """The failing tests of the pushed commit whose message names no open backlog item."""
+    """The failing tests of the pushed commit whose message names no open backlog item. None, without running
+    them, when its tree is in TESTED; it is added there when none is left."""
+    tree = git("rev-parse", f"{local_sha}^{{tree}}")
+    tested = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / TESTED
+    if tested.exists() and tree in tested.read_text(encoding="utf-8").split():
+        return {}
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "pushed"
         git("worktree", "add", "--detach", str(folder), local_sha)
@@ -120,8 +127,12 @@ def tests_not_excused(local_sha: str) -> dict[str, str]:
             open_ids = open_items(index.read_text(encoding="utf-8")) if index.exists() else set()
         finally:
             git("worktree", "remove", "--force", str(folder))
-    return {name: message for name, message in failures.items()
-            if not any(re.search(rf"\b{item}\b", message) for item in open_ids)}
+    not_excused = {name: message for name, message in failures.items()
+                   if not any(re.search(rf"\b{item}\b", message) for item in open_ids)}
+    if not not_excused:
+        with tested.open("a", encoding="utf-8") as f:
+            f.write(tree + "\n")
+    return not_excused
 
 
 def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[str]]:

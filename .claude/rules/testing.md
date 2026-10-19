@@ -16,8 +16,9 @@ paths:
    in the same commit; it fails before the change and passes after. Every change to a `.ts` file of
    `convex/` (not `convex/_generated/`) comes the same way with the line's `convex-test` test, in
    `convex/<file>.test.ts`.
-3. **All unit tests pass.** After any code change, `pytest tests/` and `npm test` (no network, no
-   Convex deployment) have no failure other than one that names its open backlog item.
+3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
+   all code changes are done, before the commit, `pytest tests/` and `npm test` (no network, no
+   Convex deployment) run once and have no failure other than one that names its open backlog item.
 4. **Short tests.** Every test, unit or live, is as short as its case allows: the smallest limits that
    show the case (seconds, pages, keywords, data) and no waiting before or between runs. A test that
    cannot run now is reported as it is; it is waited for only when the user asks.

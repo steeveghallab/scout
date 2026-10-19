@@ -172,3 +172,21 @@ def test_the_tests_run_without_the_git_folder_of_the_push(tmp_path, monkeypatch)
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "pushed.git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "index"))
     assert ppc.failing_tests(tmp_path) == {}
+
+
+def test_the_same_files_are_tested_once(repo, monkeypatch):
+    """D95: the tests run once on the same files: a push whose tree already passed on this laptop runs none; a
+    push with a changed file, or after a failure, runs them."""
+    runs = []
+    failures = {}
+    monkeypatch.setattr(ppc, "failing_tests", lambda folder: runs.append(folder) or failures)
+    commit(repo, "a.txt", "a")
+    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"))
+    git(repo, "commit", "-q", "--allow-empty", "-m", "same files")
+    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"))
+    assert len(runs) == 1
+    failures = {"tests.test_a.test_x": "boom"}
+    commit(repo, "a.txt", "b")
+    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
+    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
+    assert len(runs) == 3

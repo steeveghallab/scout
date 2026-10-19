@@ -113,6 +113,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D30 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`: Nothing checks it | Done | D28 |
 |  | D90 | `requirements.txt`: `pip install -r requirements.txt` fails: `requests==2.32.5` while `convex==0.8.1` needs `requests>=2.33.0` | Done |  |
 |  | D94 | `scripts/pre_push_check.py`: A push from a worktree turns the repo bare and stages a sample file | Done |  |
+|  | D95 | `scripts/pre_push_check.py`: Each push runs the tests, also on files that already passed | Done |  |
 
 ## Phase 3 — Claude checked while it works
 
