@@ -39,3 +39,17 @@ def test_parse_salary_range_single_number_used_as_both_bounds():
 )
 def test_parse_salary_range_decimal_comma(text, expected):
     assert BaseSource._parse_salary_range(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("₹2L – ₹2.5L", (200000, 250000, "INR")),  # wellfound: L = lakh (100 000)
+        ("₹2.3L – ₹21.37L • No equity", (230000, 2137000, "INR")),
+        ("$100k – $140k • 0.01% – 0.1%", (100000, 140000, "USD")),  # wellfound: equity share after the salary
+        ("1.0% – 10.0%", (None, None, None)),  # equity only
+        ("€50,000 London", (50000, 50000, "EUR")),  # L starting a word is not lakh
+    ],
+)
+def test_a_salary_in_lakh_or_followed_by_an_equity_share_is_read_right(text, expected):
+    assert BaseSource._parse_salary_range(text) == expected

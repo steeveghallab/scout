@@ -621,7 +621,8 @@ class BaseSource(ABC):
 
         Handles: "$70,000 - $90,000", "€40K-€60K", "£50,000/year", "90000 EUR",
         "100.000 - 120.000 €" (EU), "CHF 90'000 - 125'000" (CH), "50 000 - 75 000 €" (FR,
-        plain or narrow-no-break space as thousands separator), "$35,3k" (decimal comma).
+        plain or narrow-no-break space as thousands separator), "$35,3k" (decimal comma), "₹2.5L"
+        (lakh), "$100k • 0.01%" (a number followed by % is left out).
         Returns (None, None, None) if nothing parseable — never guess.
         """
         if not text or not isinstance(text, str):
@@ -639,8 +640,13 @@ class BaseSource(ABC):
 
         sep = "   .,'"  # space, NBSP, narrow-no-break space, dot, comma, apostrophe
         numbers = []
-        for m in re.finditer(r"(\d(?:[\d" + sep + r"]*\d)?)\s*([kK])?", text):
-            raw_num, k_suffix = m.group(1), m.group(2)
+        # "L" after a rupee amount is lakh (100 000): "₹2.5L"; not an "L" starting a word ("50,000 London").
+        for m in re.finditer(r"(\d(?:[\d" + sep + r"]*\d)?)\s*(?:(%)|([kK])|(L)(?![a-z]))?", text):
+            raw_num, percent, k_suffix, lakh = m.group(1), m.group(2), m.group(3), m.group(4)
+            if percent:
+                continue  # an equity share ("$100k – $140k • 0.01% – 0.1%") is not pay
+            if lakh and currency != "INR":
+                lakh = None
             if re.fullmatch(r"\d{1,3}([" + sep + r"]\d{3})+", raw_num):
                 # Thousands-grouped number: "100.000" (EU), "90'000" (CH), "70,000"
                 # (US), "50 000" (FR) — strip the separator rather than reading it
@@ -657,8 +663,9 @@ class BaseSource(ABC):
                 value = float(raw_num)
             except ValueError:
                 continue
-            if k_suffix:
-                value *= 1000
+            if k_suffix or lakh:
+                # Rounded: 2.3 × 100 000 is 229 999.99… in floating point.
+                value = round(value * (1000 if k_suffix else 100000))
             numbers.append(int(value))
 
         # "37 - 47 k€": the "k" written once covers both ends of the range.
