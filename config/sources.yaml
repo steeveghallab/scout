@@ -890,11 +890,39 @@ sources:
       published: unknown
       seen_in_runs: unknown
   remote_es_list:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []  # inferred: 134 ads read, in GB, US, BR, MX, UY, CA or open worldwide; none in Spain
+      proof:
+        - url: https://remote.es/digital-sales-representative-62
+          quote: "This role will be remote , and based in the UK."
+        - url: https://remote.es/patient-care-specialist-20
+          quote: "You must live within the continental United States (+ Hawaii) to apply."
+        - url: https://remote.es/senior-quality-engineer-sao-paulo-57
+          quote: "Remote · Brazil"
+        - url: https://remote.es/midsenior-ai-cinematic-video-editor-61
+          quote: "Remote · Worldwide"
+    market:
+      value: 3  # inferred: ads in several countries, some open worldwide
+      proof:
+        - url: https://remote.es/midsenior-ai-cinematic-video-editor-61
+          quote: "Remote · Worldwide"
+        - url: https://remote.es/senior-product-manager-54
+          quote: "Remote · Americas, Europe, Asia, Oceania"
+    languages:
+      value: [en]  # inferred: 134 ads read, each in English, also on the site's Spanish pages
+      proof:
+        - url: https://remote.es/es/digital-sales-representative-62
+          quote: "This role will be remote , and based in the UK."
+        - url: https://remote.es/patient-care-specialist-20
+          quote: "You must live within the continental United States (+ Hawaii) to apply."
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://remote.es/terms-conditions
+          - https://remote.es/about-us
+          - https://remote.es/contact
+          - https://remote.es/robots.txt
       seen_in_runs: unknown
   remotefr:
     countries: unknown

@@ -272,7 +272,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P097 | indeed_es: Does not respect the site's rate limit |  | S8 |
 | S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.16 | remote_es_list: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.16 | remote_es_list: no countries, market, languages or limits | Done | F7.1 |
 |  | P201 | remote_es_list: Does not use the profile's keywords | Done |  |
 |  | P443 | remote_es_list: The site's search finds different jobs for "Manager" and "manager" | Done |  |
 |  | P434 | remote_es_list: Every job is saved in Spain, with a date worked out from "x ago" |  |  |
