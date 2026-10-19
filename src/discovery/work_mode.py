@@ -2,9 +2,8 @@
 office) or None (nothing said).
 
 Full remote → `remote: True`. Hybrid → `remote: False`, tag "hybrid", "(hybrid)" after the location,
-still kept by the plugins that use it within the profile's `nearby_km` (see `keep_hybrid`). The bare
-word "remote" also means remote support, remote sensing, etc., so only phrases about how the job is
-done count.
+kept like an on-site job (`BaseSource._matches_profile`). The bare word "remote" also means remote
+support, remote sensing, etc., so only phrases about how the job is done count.
 """
 
 import re
@@ -74,12 +73,3 @@ def names_place(location: str | None, places: list[str]) -> bool:
     "Cornellà de Llobregat, CT, ES" names "Cornella"; "Gavàlia" does not name "Gavà"."""
     folded = _fold(location)
     return any(re.search(rf"\b{re.escape(_fold(p))}\b", folded) for p in places)
-
-
-def keep_hybrid(normalized: dict, profile: dict | None = None) -> bool:
-    """True for a hybrid job kept by the plugin's `_matches_profile` although it is not remote: within
-    the profile's `nearby_km` of one of its cities, or a place that cannot be found."""
-    from discovery.places import within_reach
-    if "hybrid" not in (normalized.get("tags") or []):
-        return False
-    return within_reach(normalized.get("location"), profile) is not False

@@ -10,7 +10,7 @@ Indeed country site is the one country of `countries` in config/sources.yaml. A 
 site in JobSpy is printed and listed as not fetched. Indeed stops each search at 1,000 jobs.
 Jobs of the last 72 hours (`hours_old=72`), remote or not. Work mode from the ad's own words
 (`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
-"(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag. The keep filter
+"(hybrid)" after the location, `remote: False`, kept like an on-site job; else Indeed's flag. The keep filter
 keeps Barcelona, remote and hybrid jobs.
 """
 
@@ -20,7 +20,7 @@ from datetime import date
 
 from discovery.base import BaseSource
 from discovery.places import city_name, remote_country_codes
-from discovery.work_mode import keep_hybrid, wants_remote, work_mode
+from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
@@ -96,10 +96,6 @@ class IndeedEsSource(BaseSource):
 
         self._save_cache(raw_list)
         return raw_list
-
-    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title") or ""

@@ -7,7 +7,11 @@ import pytest
 from conftest import with_settings
 from discovery import places
 from discovery.places import city_name, distance_km, profile_cities, residence
-from discovery.work_mode import keep_hybrid
+from discovery.sources.passive.indeed_es import IndeedEsSource
+from discovery.sources.passive.indeed_fr import IndeedFrSource
+from discovery.sources.passive.jobup_ch import JobupChSource
+from discovery.sources.passive.talent_com_fr import TalentComFrSource
+from discovery.sources.passive.tecnoempleo import TecnoempleoSource
 
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 PARIS = {"locations": ["Paris, France"], "nearby_km": 30}
@@ -71,19 +75,34 @@ def test_nearby_km_closest_of_same_name():
 
 def test_nearby_km_setting():
     job = {"remote": False, "location": "Vilanova i la Geltrú"}
-    from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {**SG, "nearby_km": 50}) is True
     assert TecnoempleoSource(with_settings({"cache_dir": "unused"}))._matches_profile(job, {"locations": ["Barcelona, Spain"]}) is False  # 30 by default
 
 
 @pytest.mark.parametrize("location, expected", [
     ("Barcelona, CT, ES (hybrid)", True),
-    ("Cornellà de Llobregat, CT, ES (hybrid)", True),
+    ("Cornellà de Llobregat, CT, ES (hybrid)", True),   # accents ignored
+    ("Sant Cugat del Vallès, CT, ES (hybrid)", True),
+    ("Gavà, CT, ES (hybrid)", True),
     ("Madrid, MD, ES (hybrid)", False),
+    ("Pozuelo de Alarcón, MD, ES (hybrid)", False),
     ("Zürich, Switzerland (hybrid)", False),
 ])
-def test_nearby_km_hybrid(location, expected):
-    assert keep_hybrid({"tags": ["hybrid"], "location": location}, SG) is expected
+def test_nearby_km_hybrid(source, location, expected):
+    assert source._matches_profile({"remote": False, "tags": ["hybrid"], "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("plugin", [IndeedEsSource, IndeedFrSource, JobupChSource, TalentComFrSource,
+                                    TecnoempleoSource])
+@pytest.mark.parametrize("location, expected", [
+    ("الرياض, S01, Saudi Arabia (hybrid)", False),     # place not found, another country
+    ("Cornellà de Llobregat, CT, ES (hybrid)", True),
+    ("Ciudad Inventada (hybrid)", True),                 # place not found, no country named
+])
+def test_a_hybrid_job_in_another_country_is_dropped(tmp_path, plugin, location, expected):
+    source = plugin(with_settings({"cache_dir": str(tmp_path)}))
+    job = {"remote": False, "tags": ["hybrid"], "location": location}
+    assert source._matches_profile(job, SG) is expected
 
 
 @pytest.mark.parametrize("title, location, expected", [
@@ -207,7 +226,6 @@ EN_COUNTRIES = {"remote_countries": {"en": ["Belgium", "Luxembourg", "Saudi Arab
 ])
 def test_remote_countries_of_the_profile_languages(languages, location, expected):
     """P339: a remote job naming a country of `remote_countries` for one of the profile's languages is kept."""
-    from discovery.sources.passive.tecnoempleo import TecnoempleoSource
     job = {"remote": True, "title": "Product Ops", "location": location}
     assert TecnoempleoSource(with_settings({"cache_dir": "unused", **EN_COUNTRIES}))._matches_profile(job, {**SG, "languages": languages}) is expected
 

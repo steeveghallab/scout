@@ -1,6 +1,6 @@
 import pytest
 
-from discovery.work_mode import keep_hybrid, work_mode
+from discovery.work_mode import work_mode
 
 
 @pytest.mark.parametrize("title, text, site_says_remote, expected", [
@@ -54,26 +54,3 @@ def test_remoto_in_the_title_is_remote():
     assert work_mode("Consultor Funcional | Dynamics 365 Business Central I Remota I España", "") == "remote"
     assert work_mode("Auxiliar Administrativo en Remoto H/M", "") == "remote"
     assert work_mode("Administrador Sistemas | Linux", "") is None
-
-
-def test_keep_hybrid():
-    assert keep_hybrid({"tags": ["hybrid", "Permanent position"]}, {"locations": ["Barcelona, Spain"]})
-    assert not keep_hybrid({"tags": ["remote"]})
-    assert not keep_hybrid({"tags": None})
-
-
-@pytest.mark.parametrize("location, expected", [
-    ("Barcelona, CT, ES (hybrid)", True),
-    ("Cornellà de Llobregat, CT, ES (hybrid)", True),   # accents ignored
-    ("Sant Cugat del Vallès, CT, ES (hybrid)", True),
-    ("Madrid, MD, ES (hybrid)", False),
-    ("Pozuelo de Alarcón, MD, ES (hybrid)", False),
-    ("Gavà, CT, ES (hybrid)", True),
-])
-def test_keep_hybrid_within_nearby_km(location, expected):
-    profile = {"locations": ["Barcelona, Spain"], "nearby_km": 30}
-    assert keep_hybrid({"tags": ["hybrid"], "location": location}, profile) is expected
-
-
-def test_keep_hybrid_only_hybrid():
-    assert not keep_hybrid({"tags": ["remote"], "location": "Barcelona"}, {"locations": ["Barcelona, Spain"]})

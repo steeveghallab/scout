@@ -5,7 +5,7 @@ Remote jobs only (`is_remote=True`), no date limit: JobSpy drops `is_remote` for
 `hours_old` is set, and French on-site jobs are all dropped by the keep filter anyway.
 Indeed's remote flag includes hybrid jobs: work mode from the ad's own words
 (`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
-"(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag.
+"(hybrid)" after the location, `remote: False`, kept like an on-site job; else Indeed's flag.
 """
 
 import math
@@ -13,7 +13,7 @@ import re
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.work_mode import keep_hybrid, work_mode
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "indeed_fr"
 SOURCE_TIER = "experimental"
@@ -67,10 +67,6 @@ class IndeedFrSource(BaseSource):
 
         self._save_cache(raw_list)   # not saved when a search was not fetched
         return raw_list
-
-    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title") or ""

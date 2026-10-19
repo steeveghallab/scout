@@ -6,7 +6,7 @@ Job URLs end with /rf-[hex]; the company link is `a.link-muted` (href `/<company
 cards `/re-[digits]`).
 Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Salary</span>.
 Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" after the location, kept
-(`discovery/work_mode.keep_hybrid`); "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
+like an on-site job; "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
 (yearly gross) → salary fields. A fully remote card shows "100% remoto" and no city: the city comes from the
 job page loaded for the description (page_work_place, kept in raw_data["detail"]), "Madrid (remote)".
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
@@ -25,7 +25,6 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import page_work_place
-from discovery.work_mode import keep_hybrid
 
 SOURCE_NAME = "tecnoempleo"
 SOURCE_TIER = "experimental"
@@ -193,10 +192,6 @@ class TecnoempleoSource(BaseSource):
         (raw_data["detail"]): a job saved without it has its page loaded once more."""
         known = self._known_job(url) or {}
         return (known.get("description") or None) if known.get("detail") is not None else None
-
-    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")

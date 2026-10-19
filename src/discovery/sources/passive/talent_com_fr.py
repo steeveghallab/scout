@@ -7,7 +7,7 @@ redeploys). View links at /view?id={numeric_id}. No server-side pagination (?pag
 ?offset= return the same results); `l=` does not narrow the results.
 The ad is on the job page (`[class^=styles_jobDescriptionColumn]`, no JSON-LD). Work mode from the
 ad's words (`discovery/work_mode.py`): full remote → `remote: True`; partial home office
-("télétravail jusqu'à 2 jours par semaine") → tag "hybrid", "(hybrid)" after the location, kept.
+("télétravail jusqu'à 2 jours par semaine") → tag "hybrid", "(hybrid)" after the location, kept like an on-site job.
 The keep filter needs the ad, so job pages are loaded in `fetch()`; saved in `raw_data["detail"]`
 and reused on later runs.
 """
@@ -20,7 +20,7 @@ from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
-from discovery.work_mode import keep_hybrid, work_mode
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "talent_com_fr"
 SOURCE_TIER = "experimental"
@@ -114,10 +114,6 @@ class TalentComFrSource(BaseSource):
             detail = {}
         self._count_detail(reused=False)
         return detail
-
-    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Also keep hybrid jobs (partial home office): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")

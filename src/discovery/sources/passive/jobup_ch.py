@@ -8,8 +8,8 @@ JSON-LD: full description, `jobBenefits`, `baseSalary`, `employmentType`, `dateP
 `jobLocationType`. Work mode from the ad's own words (`discovery/work_mode.py`): full remote
 ("Remote" in the title, "fully remote", "100% remote"…, else `jobLocationType` TELECOMMUTE) →
 `remote: True`; partial home office ("home office", "remote work", "hybrid", "télétravail"…) →
-tag "hybrid", location "<city>, Switzerland (hybrid)", `remote: False`, still kept (this plugin's
-`_matches_profile`); anything else is an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
+tag "hybrid", location "<city>, Switzerland (hybrid)", `remote: False`, kept like an on-site job;
+anything else is an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
 are loaded in `fetch()`; a kept job's page data is saved in `raw_data["detail"]` and reused.
 jobup.ch redirects a search written with `+` for spaces to `%20`, which loops without cookies:
 all requests go through one `requests.Session` and encode spaces as `%20`.
@@ -24,7 +24,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-from discovery.work_mode import keep_hybrid, work_mode
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "jobup_ch"
 SOURCE_TIER = "experimental"
@@ -113,10 +113,6 @@ class JobupChSource(BaseSource):
         if complete:
             self._save_cache(records)
         return records
-
-    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Also keep hybrid jobs (partial home office in Switzerland): not remote, kept on purpose."""
-        return super()._matches_profile(normalized, profile) or keep_hybrid(normalized, profile)
 
     def _detail(self, url: str) -> dict:
         """The job page's JobPosting data: reused when saved on an earlier run, else loaded once."""
