@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 import jobspy
 
@@ -61,6 +62,13 @@ def test_no_country_no_search(tmp_path, monkeypatch, capsys):
     assert IndeedEsSource(with_settings(config(tmp_path, []))).fetch(PROFILE) == []
     assert calls == []
     assert "WARN [indeed_es]" in capsys.readouterr().out
+
+
+def test_a_missing_countries_stops_the_run_with_its_name(tmp_path, monkeypatch):
+    fake_jobspy(monkeypatch)
+    source = IndeedEsSource(with_settings({"cache_dir": str(tmp_path), "sources": {"indeed_es": {}}}))
+    with pytest.raises(KeyError, match="countries"):
+        source.fetch(PROFILE)
 
 
 def test_page_limit_reported(tmp_path, monkeypatch):

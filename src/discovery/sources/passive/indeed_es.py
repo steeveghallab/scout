@@ -44,7 +44,7 @@ class IndeedEsSource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
-        codes = ((((self.config.get("sources") or {}).get(SOURCE_NAME) or {}).get("countries") or {}).get("value")) or []
+        codes = self.config["sources"][SOURCE_NAME]["countries"]["value"]
         country = _indeed_country(codes[0]) if len(codes) == 1 else None
         if country is None:
             print(f"  WARN [{SOURCE_NAME}]: needs one Indeed country in config/sources.yaml countries, got {codes} — nothing searched")
@@ -159,13 +159,7 @@ def _indeed_country(code: str) -> str | None:
 
 def _sanitize(record: dict) -> dict:
     """Replace pandas NaN with None in a DataFrame record dict."""
-    out = {}
-    for k, v in record.items():
-        try:
-            out[k] = None if (isinstance(v, float) and math.isnan(v)) else v
-        except (TypeError, ValueError):
-            out[k] = v
-    return out
+    return {k: None if isinstance(v, float) and math.isnan(v) else v for k, v in record.items()}
 
 
 def _annualize(salary_min, salary_max, interval: str):
@@ -199,5 +193,5 @@ def _first_email(emails) -> str | None:
     try:
         lst = list(emails)
         return lst[0] if lst else None
-    except (TypeError, StopIteration):
+    except TypeError:
         return None

@@ -255,7 +255,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
 |  | P497 | tecnoempleo: Keeps the card's date when the job page has a later one |  |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
-| S12.6 | P498 | indeed_es: A config read has a fallback written in the code |  | S12.0 |
+| S12.6 | P498 | indeed_es: A config read has a fallback written in the code | Done | S12.0 |
 |  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |
