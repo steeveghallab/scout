@@ -135,3 +135,28 @@ def test_a_remote_tecnoempleo_job_gets_the_city_of_its_job_page(monkeypatch, tmp
         "Madrid (remote)", "Madrid (remote)", "Sevilla (remote)", "Barcelona (hybrid)"]
     assert jobs[new]["raw_data"]["detail"]["city"] == "Madrid"
     assert jobs[new]["description"] == "The full ad"
+
+
+def test_a_tecnoempleo_search_stopped_by_the_page_limit_says_so(monkeypatch, tmp_path, capsys):
+    """P242 (R5): a search whose last page read is limits.max_pages_per_source, still full, marks the page limit
+    reached and prints it; a search that ends on an empty page before the limit does not."""
+    full = {("many", 1): _page(["e1"]), ("many", 2): _page(["e2"])}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: full.get((params["te"], params.get("pagina", 1)),
+                                                                                  _page(["e3"])))
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2},
+                                                          "waits": {"pause_between_requests_seconds": 0}}))
+    records = source.fetch({"_name": "SG_test", "keywords": ["many"]})
+
+    assert [r["external_id"] for r in records] == ["e1", "e2"]
+    assert source.page_limit_reached
+    assert "stopped at the page limit (limits.max_pages_per_source=2)" in capsys.readouterr().out
+
+    few = {("few", 1): _page(["f1"])}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: few.get((params["te"], params.get("pagina", 1)),
+                                                                                 _page([])))
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path / "few"),
+                                                          "limits": {"max_pages_per_source": 2},
+                                                          "waits": {"pause_between_requests_seconds": 0}}))
+    assert [r["external_id"] for r in source.fetch({"_name": "SG_test", "keywords": ["few"]})] == ["f1"]
+    assert not source.page_limit_reached
+    assert "page limit" not in capsys.readouterr().out

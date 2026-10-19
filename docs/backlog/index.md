@@ -239,7 +239,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
 |  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told | Done |  |
-|  | P242 | tecnoempleo: Does not read every page of the profile's searches |  |  |
+|  | P242 | tecnoempleo: Does not read every page of the profile's searches | Done |  |
 | S4.C7 | P243 | tecnoempleo: Does not use the profile's last-run date |  | S5 |
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.48 | P423 | tecnoempleo: Its searches have no time limit | Done | S18 |

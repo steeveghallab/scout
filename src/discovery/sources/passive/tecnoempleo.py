@@ -10,7 +10,8 @@ Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" a
 (yearly gross) → salary fields. A fully remote card shows "100% remoto" and no city: the city comes from the
 job page loaded for the description (page_work_place, kept in raw_data["detail"]), "Madrid (remote)".
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
-past the last page; any other error answer stops that search only (run_search).
+past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
+any other error answer stops that search only (run_search).
 A job found by several keywords is kept once.
 """
 
@@ -76,8 +77,8 @@ class TecnoempleoSource(BaseSource):
 
     def _search(self, keyword: str, seen_ids: set[str], records: list[dict], found: list[dict]) -> list[dict]:
         """The new jobs of one keyword, read page by page into `found`, until an empty page, the site's 404
-        past the last page, or enough jobs with those of `records`. Any other error answer (a 404 on page 1,
-        403, 429, 5xx) or a timeout raises."""
+        past the last page, or enough jobs with those of `records`; still going at the page limit: reported.
+        Any other error answer (a 404 on page 1, 403, 429, 5xx) or a timeout raises."""
         for page in range(1, self.max_pages + 1):
             params = {"te": keyword}
             if page > 1:
@@ -155,6 +156,9 @@ class TecnoempleoSource(BaseSource):
 
             if self.enough_jobs(records + found):
                 break
+        else:
+            if not self.page_limit_reached:
+                self.mark_page_limit_reached()
         return found
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
