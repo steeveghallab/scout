@@ -187,6 +187,8 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
+|  | S36 | shared (no plugin), `work_mode.py`: A hybrid job whose place is not found is kept though its location names only another country |  |  |
+|  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch |  |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
 |  | P171 | manfred: Hides errors: the profile gets fewer jobs without being told | Done |  |
@@ -256,7 +258,8 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P313 | indeed_es: Not checked | Done |  |
 |  | P447 | indeed_es: Saves an older date than the job page shows | Done |  |
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-|  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched |  |  |
+|  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched | Done |  |
+|  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
 |  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |

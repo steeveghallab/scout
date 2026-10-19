@@ -350,13 +350,15 @@ def city_countries(profile: dict | None) -> list[tuple[str, str]]:
     return [(city_name(loc), point[2]) for loc, point in zip(cities, _resolve(tuple(cities)))]
 
 
+def remote_country_codes(profile: dict | None, settings: dict) -> list[str]:
+    """Codes of the countries of the profile's `remote_countries` ("Belgium" → "BE"); each once."""
+    return list(dict.fromkeys(cc for name in remote_countries(profile, settings) for cc in sorted(_named([name])[0])))
+
+
 def reach_countries(profile: dict | None, settings: dict) -> list[str]:
     """Codes of the countries a search for the profile's jobs covers: the country of each of its cities,
     then each country of its `remote_countries`; each once."""
-    codes = [cc for _, cc in city_countries(profile)]
-    for name in remote_countries(profile, settings):
-        codes += sorted(_named([name])[0])
-    return list(dict.fromkeys(codes))
+    return list(dict.fromkeys([cc for _, cc in city_countries(profile)] + remote_country_codes(profile, settings)))
 
 
 def _countries_named(text: str, in_title: bool = False) -> set[str] | None:

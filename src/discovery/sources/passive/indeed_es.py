@@ -4,9 +4,10 @@ One search per profile keyword, written in quotes so Indeed matches the words in
 job found by several keywords is kept once). Ads written only in Catalan are not matched by the
 Spanish keywords. Per keyword: one search per profile city (Indeed answers with the city's whole
 area, nearby towns included; the radius makes no difference) and, when the profile's `locations`
-holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are. The Indeed
-country site is the one country of `countries` in config/sources.yaml. Indeed stops each search at
-1,000 jobs.
+holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are, then the same
+search on the Indeed site of each of the profile's `remote_countries` (places.py). The city searches'
+Indeed country site is the one country of `countries` in config/sources.yaml. A country with no Indeed
+site in JobSpy is printed and listed as not fetched. Indeed stops each search at 1,000 jobs.
 Jobs of the last 72 hours (`hours_old=72`), remote or not. Work mode from the ad's own words
 (`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
 "(hybrid)" after the location, `remote: False`, still kept; else Indeed's flag. The keep filter
@@ -18,8 +19,8 @@ import re
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.places import city_name
-from discovery.work_mode import keep_hybrid, work_mode
+from discovery.places import city_name, remote_country_codes
+from discovery.work_mode import keep_hybrid, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
@@ -43,21 +44,31 @@ class IndeedEsSource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
-        country = _indeed_country(self.config)
+        codes = ((((self.config.get("sources") or {}).get(SOURCE_NAME) or {}).get("countries") or {}).get("value")) or []
+        country = _indeed_country(codes[0]) if len(codes) == 1 else None
         if country is None:
+            print(f"  WARN [{SOURCE_NAME}]: needs one Indeed country in config/sources.yaml countries, got {codes} — nothing searched")
             return []
 
         # One search per profile city (Indeed returns the city's whole area, nearby towns included)
-        # and, when the profile takes remote jobs, one with no place: all of the country.
+        # and, when the profile takes remote jobs, one with no place: all of the country, then all of
+        # each country of the profile's remote_countries.
         locations = profile.get("locations") or []
-        places = [city_name(loc) for loc in locations if loc.lower() != "remote"]
-        if len(places) < len(locations):
-            places.append(None)
+        searches = [(city_name(loc), country) for loc in locations if loc.lower() != "remote"]
+        if wants_remote(profile):
+            searches.append((None, country))
+            for code in remote_country_codes(profile, self.config):
+                other = _indeed_country(code)
+                if other is None:
+                    print(f"  WARN [{SOURCE_NAME}]: no Indeed site for {code} in JobSpy — its remote jobs are not searched")
+                    self.search_not_fetched(f"remote jobs in {code}", "no Indeed site in JobSpy")
+                elif other != country:
+                    searches.append((None, other))
 
         raw_list = []
         seen = set()
         for keyword in keywords:
-            for place in places:
+            for place, site in searches:
                 try:
                     df = scrape_jobs(
                         site_name=["indeed"],
@@ -65,12 +76,12 @@ class IndeedEsSource(BaseSource):
                         # returns only its own job category for those words (far fewer jobs).
                         search_term=f'"{keyword}"',
                         location=place,
-                        country_indeed=country,
+                        country_indeed=site,
                         results_wanted=self.max_pages * 100,  # JobSpy reads Indeed 100 jobs per page
                         hours_old=72,
                     )
                 except Exception as e:
-                    where = place or f"all of {country}"
+                    where = place or f"all of {site}"
                     print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
                     continue
                 if len(df) >= self.max_pages * 100 and not self.page_limit_reached:
@@ -141,16 +152,13 @@ class IndeedEsSource(BaseSource):
         }
 
 
-def _indeed_country(config: dict) -> str | None:
-    """JobSpy's name of the one country of `countries` in config/sources.yaml (ES → "spain")."""
+def _indeed_country(code: str) -> str | None:
+    """JobSpy's name of the Indeed site of a country code, matched to Indeed's own country code
+    (ES → "spain", GB → "uk"); None when JobSpy has none."""
     from jobspy.model import Country
 
-    codes = ((((config.get("sources") or {}).get(SOURCE_NAME) or {}).get("countries") or {}).get("value")) or []
-    names = {c.value[1]: c.value[0].split(",")[0] for c in Country}
-    if len(codes) != 1 or codes[0].lower() not in names:
-        print(f"  WARN [{SOURCE_NAME}]: needs one Indeed country in config/sources.yaml countries, got {codes} — nothing searched")
-        return None
-    return names[codes[0].lower()]
+    names = {c.indeed_domain_value[1]: c.value[0].split(",")[0] for c in Country}
+    return names.get(str(code).upper())
 
 
 def _sanitize(record: dict) -> dict:

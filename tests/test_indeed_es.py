@@ -123,3 +123,30 @@ def test_the_city_is_searched_without_its_country(tmp_path, monkeypatch):
     calls = fake_jobspy(monkeypatch)
     IndeedEsSource(with_settings(config(tmp_path))).fetch({"keywords": ["secretaria"], "locations": ["Madrid, Spain"]})
     assert [c["location"] for c in calls] == ["Madrid"]
+
+
+def test_the_remote_search_also_runs_on_each_remote_country_site(tmp_path, monkeypatch):
+    """P446: the search with no place also runs on the Indeed site of each of the profile's
+    `remote_countries`; the city search stays on the country of config/sources.yaml."""
+    calls = fake_jobspy(monkeypatch)
+    cfg = {**config(tmp_path), "remote_countries": {"en": ["Belgium", "United Kingdom"]}}
+    IndeedEsSource(with_settings(cfg)).fetch({"keywords": ["scrum master"], "locations": ["Barcelona, Spain", "Remote"],
+                                              "languages": ["en", "es"]})
+    assert [(c["location"], c["country_indeed"]) for c in calls] == [
+        ("Barcelona", "spain"), (None, "spain"), (None, "belgium"), (None, "uk")]
+    calls.clear()
+    IndeedEsSource(with_settings({**cfg, "cache_dir": str(tmp_path / "es")})).fetch(
+        {"keywords": ["scrum master"], "locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]})
+    assert [(c["location"], c["country_indeed"]) for c in calls] == [("Barcelona", "spain"), (None, "spain")]
+
+
+def test_a_remote_country_without_an_indeed_site_is_reported_not_fetched(tmp_path, monkeypatch, capsys):
+    """P446: a country of `remote_countries` with no Indeed site in JobSpy is warned about and listed as
+    not fetched; the other searches run."""
+    calls = fake_jobspy(monkeypatch)
+    cfg = {**config(tmp_path), "remote_countries": {"en": ["Iceland"]}}
+    source = IndeedEsSource(with_settings(cfg))
+    source.fetch({"keywords": ["scrum master"], "locations": ["Remote"], "languages": ["en"]})
+    assert [(c["location"], c["country_indeed"]) for c in calls] == [(None, "spain")]
+    assert "no Indeed site for IS" in capsys.readouterr().out
+    assert [s["search"] for s in source.searches_not_fetched] == ["remote jobs in IS"]
