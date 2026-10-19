@@ -298,7 +298,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.38 | P413 | recruitee: Its searches have no time limit | Done | S18 |
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Open |  |
-|  | P504 | recruitee: Saves the day the ad was created, not the day it was published |  |  |
+|  | P504 | recruitee: Saves the day the ad was created, not the day it was published |  | Done |
 | S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
 | S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

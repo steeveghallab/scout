@@ -1,7 +1,8 @@
 """P193: a company whose list is not read (HTTP error, an answer with no list of offers) is printed and listed
 as not fetched; the other companies are kept; nothing is cached.
 P302: every company read marks the fetch complete; a failed company or a stop at max_jobs_per_source does not.
-P413: a company search past its time limit is stopped and printed. Fake site, no network."""
+P413: a company search past its time limit is stopped and printed.
+P504: the saved date is the day the offer was published, else the day it was created. Fake site, no network."""
 from conftest import with_settings
 from discovery import base
 from discovery.sources.passive import recruitee
@@ -86,3 +87,13 @@ def test_recruitee_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, cap
     assert "search company a stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
     assert make(tmp_path)._load_cache() is None
+
+
+def test_the_date_is_the_publication_date_else_the_creation_date(tmp_path):
+    source = make(tmp_path)
+    republished = {"id": 1, "title": "RevOps Specialist",
+                   "created_at": "2026-08-14 09:44:10 UTC", "published_at": "2026-10-06 12:42:12 UTC"}
+    assert source.normalize(republished)["date_posted"] == "2026-10-06"
+    not_published = {"id": 2, "title": "Job", "created_at": "2026-08-14 09:44:10 UTC", "published_at": None}
+    assert source.normalize(not_published)["date_posted"] == "2026-08-14"
+    assert source.normalize({"id": 3, "title": "Job"})["date_posted"] is None

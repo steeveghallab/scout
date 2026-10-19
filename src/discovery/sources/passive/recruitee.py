@@ -7,6 +7,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 
 SOURCE_NAME = "recruitee"
 SOURCE_TIER = "core"
@@ -84,7 +85,7 @@ class RecruiteeSource(BaseSource):
             "salary_max": salary.get("max"),
             "salary_currency": salary.get("currency"),
             "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": (raw.get("created_at") or "")[:10] or None,
+            "date_posted": date_value(raw.get("published_at") or raw.get("created_at")),
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []) + [
                 t for t in [
