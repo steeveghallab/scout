@@ -312,3 +312,27 @@ def test_a_card_listed_under_the_country_alone_keeps_its_place_date_and_salary(m
     assert {key: (job["location"], job["date_posted"], job["salary_min"], job["salary_max"]) for key, job in jobs.items()} == {
         "e5": ("España", "2026-10-19", 40000, 50000), "b6": ("Barcelona (hybrid)", "2026-10-15", 48000, 60000)}
     assert source._matches_profile(jobs["e5"], {"locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]})
+
+
+def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
+    """P246 (R11): the list pages, then each job page, on the same host: each request waits the source's
+    wait_seconds."""
+    from discovery import base
+    now = [1000.0]
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(now[0])
+        if url != tecnoempleo._SEARCH_URL:
+            return _Response(_JOB_PAGE)
+        return _page(["a1", "b2"] if params.get("pagina", 1) == 1 else [])
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(tecnoempleo.TecnoempleoSource, "_matches_profile", lambda self, job, profile: True)
+    source = tecnoempleo.TecnoempleoSource(with_settings({
+        "cache_dir": str(tmp_path), "sources": {"tecnoempleo": {"countries": {"value": ["ES"]}, "wait_seconds": 3}}}))
+    source.run({"_name": "SG_test", "keywords": ["a"], "languages": ["es"], "locations": ["Barcelona, Spain"]})
+
+    assert asked == [1000, 1003, 1006, 1009]

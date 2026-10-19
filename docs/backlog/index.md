@@ -250,7 +250,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P244 | tecnoempleo (1 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.48 | P423 | tecnoempleo: Its searches have no time limit | Done | S18 |
 |  | P247 | tecnoempleo: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
-|  | P246 | tecnoempleo: Does not respect the site's rate limit |  | S8 |
+|  | P246 | tecnoempleo: Does not respect the site's rate limit | Done | S8 |
 | S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code | Done | S12.0 |
 |  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
 |  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
