@@ -160,3 +160,15 @@ def test_push_needs_test_change(repo, case):
         assert all(line in reason for line in named)
     else:
         assert reason is None
+
+
+def test_the_tests_run_without_the_git_folder_of_the_push(tmp_path, monkeypatch):
+    """D94: a push from a worktree hands the hook GIT_DIR; the tests are run without git's own variables
+    (`git rev-parse --local-env-vars`), so their sample repos are never written into the pushed one."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_env.py").write_text(
+        "import os\n\ndef test_env():\n    assert 'GIT_DIR' not in os.environ and 'GIT_INDEX_FILE' not in os.environ\n",
+        encoding="utf-8")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "pushed.git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "index"))
+    assert ppc.failing_tests(tmp_path) == {}

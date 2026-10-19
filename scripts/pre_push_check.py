@@ -86,7 +86,11 @@ def failing_tests(folder: Path, report: Path | None = None) -> dict[str, str]:
     """Each failing test of `pytest tests/ -q` run in folder, on folder's own src/, with its failure message.
     pytest's report is written to report (default: folder/pytest_report.xml)."""
     report = report or folder / "pytest_report.xml"
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(folder / "src"), os.environ.get("PYTHONPATH")]))}
+    # Without git's own variables (GIT_DIR is set when the push is made from a worktree): the tests' sample
+    # repos would else be written into the pushed one.
+    git_vars = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True).stdout.split()
+    env = {k: v for k, v in os.environ.items() if k not in git_vars}
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(folder / "src"), os.environ.get("PYTHONPATH")]))
     result = subprocess.run([sys.executable, "-m", "pytest", "tests/", "-q", f"--junitxml={report}"], cwd=folder,
                             env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode not in (0, 1):

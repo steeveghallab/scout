@@ -158,3 +158,22 @@ def test_a_remote_country_without_an_indeed_site_is_reported_not_fetched(tmp_pat
     assert [(c["location"], c["country_indeed"]) for c in calls] == [(None, "spain")]
     assert "no Indeed site for IS" in capsys.readouterr().out
     assert [s["search"] for s in source.searches_not_fetched] == ["remote jobs in IS"]
+
+
+def test_only_a_job_of_indeed_spain_starts_as_spanish(tmp_path):
+    """P496: `posting_language` "es" only for a job of Indeed Spain (the Indeed site of config/sources.yaml
+    countries); None for a job of another Indeed site, so run() keeps the language it detects, or none."""
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    job = {"title": "Project Manager", "location": "Sint-Martens-Latem, VOV, Belgium", "description": "Projecten."}
+    assert source.normalize({**job, "job_url": "https://es.indeed.com/viewjob?jk=1"})["posting_language"] == "es"
+    assert source.normalize({**job, "job_url": "https://be.indeed.com/viewjob?jk=2"})["posting_language"] is None
+
+
+def test_a_job_with_no_place_gets_the_country_of_its_indeed_site(tmp_path):
+    """P500: a job Indeed gives no place is placed in the country of the Indeed site it was found on, as
+    JobSpy writes that country; not in Spain."""
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    job = {"title": "Project Manager", "location": None, "description": "Projecten."}
+    places = [source.normalize({**job, "job_url": f"https://{host}.indeed.com/viewjob?jk=1"})["location"]
+              for host in ("es", "be", "uk", "www")]
+    assert places == ["Spain", "Belgium", "UK", "USA"]
