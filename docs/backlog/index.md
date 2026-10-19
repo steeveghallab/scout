@@ -183,7 +183,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S36 and S32 (shared code the 
 |  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Done |  |
 |  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config | Done |  |
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 | Done | S2 |
-|  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch |  |  |
+|  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch | Done |  |
+|  | S38 | shared (no plugin), `language.py`: German "das" counts as Portuguese only |  |  |
 |  | S29 | shared (no plugin), `places.py`: A job listed under "España" or "Cataluña" is read as a town of that name in Latin America, so an on-site job in Spain is dropped | Done |  |
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |

@@ -62,6 +62,14 @@ def test_detect_language_real_ads(source, text, expected):
     assert source._detect_language(text) == expected
 
 
+def test_detect_language_dutch(source):
+    # Real ad (indeed_es, be.indeed.com): "de" and "en" alone tied Spanish, French and Catalan
+    text = ("Project Manager\nVoor wie graag verantwoordelijkheid neemt en projecten vooruit laat gaan. Bij VMA "
+            "zoeken we projectmanagers die structuur brengen, het overzicht bewaren en tegelijk dicht bij hun "
+            "teams en klanten staan. Word jij ook een maker die met ons meebouwt aan de wereld van morgen?")
+    assert source._detect_language(text) == "nl"
+
+
 def test_detect_language_too_little_text(source):
     assert source._detect_language("") is None
     assert source._detect_language(None) is None
