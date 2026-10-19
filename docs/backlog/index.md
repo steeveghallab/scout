@@ -230,7 +230,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | P119 | jobfluent: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D8 | P290 | jobfluent: Does not use the profile's last-run date | Done | S5 |
 |  | P118 | jobfluent: Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P492 | jobfluent: Jobs older than the last run are read on every run |  |  |
+|  | P492 | jobfluent: Jobs older than the last run are read on every run | Done |  |
 | S18.23 | P398 | jobfluent: Its searches have no time limit | Done | S18 |
 |  | P121 | jobfluent: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P120 | jobfluent: Does not respect the site's rate limit |  | S8 |

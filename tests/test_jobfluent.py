@@ -12,6 +12,8 @@ from discovery.sources.passive.jobfluent import JobfluentSource
 # The lists the fake site has; any other place shows the Barcelona list, as Jobfluent does.
 SITE_LISTS = {"/jobs-barcelona": "Barcelona", "/jobs-madrid": "Madrid", "/jobs-remote": "Remote"}
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
+# Its list cards show a date for jobs up to 14 days old (config/sources.yaml dated_cards_days).
+FACTS = {"jobfluent": {"dated_cards_days": {"value": 14}}}
 
 
 class Resp:
@@ -40,7 +42,8 @@ def site(monkeypatch):
 
 
 def make(tmp_path):
-    return JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
+    return JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                          "sources": FACTS}))
 
 
 def lists(calls):
@@ -74,7 +77,7 @@ def test_a_place_the_site_does_not_have_is_skipped_and_said(tmp_path, monkeypatc
 def test_a_spanish_city_with_no_list_is_listed_as_not_fetched(tmp_path, monkeypatch, capsys):
     site(monkeypatch)
     src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
-                                         "sources": {"jobfluent": {"countries": {"value": ["ES"]}}}}))
+                                         "sources": {"jobfluent": {**FACTS["jobfluent"], "countries": {"value": ["ES"]}}}}))
     recs = src.fetch({"locations": ["Sevilla, Spain", "Madrid, Spain"]})
     assert ids(recs) == {"madrid-1", "madrid-2"}
     assert [(s["search"], s["reason"]) for s in src.searches_not_fetched] == [
@@ -224,10 +227,26 @@ def test_paging_stops_at_the_first_job_older_than_the_last_run(tmp_path, monkeyp
     assert src.fetch_completed
 
 
-def test_a_card_without_a_date_does_not_stop_the_paging(tmp_path, monkeypatch):
+def test_an_undated_card_after_a_dated_one_stops_the_paging(tmp_path, monkeypatch):
+    # cards are dated up to 14 days back, the last run is 7 days back: an undated card is older than it
     pages = dated_site(monkeypatch, [[1, None], [None, 30]])
     _, recs = fetch_since(tmp_path, date.today() - timedelta(days=7))
+    assert pages == [1]
+    assert len(recs) == 1
+
+
+def test_an_undated_card_does_not_stop_the_paging_past_the_dated_days(tmp_path, monkeypatch):
+    # the last run is 20 days back: an undated card (over 14 days) can be newer than it
+    pages = dated_site(monkeypatch, [[1, None], [None, 30]])
+    _, recs = fetch_since(tmp_path, date.today() - timedelta(days=20))
     assert pages == [1, 2]
+    assert len(recs) == 3
+
+
+def test_a_list_with_no_dated_card_is_read_to_the_end(tmp_path, monkeypatch):
+    pages = dated_site(monkeypatch, [[None, None], [None]])
+    _, recs = fetch_since(tmp_path, date.today() - timedelta(days=7))
+    assert pages == [1, 2, 3]
     assert len(recs) == 3
 
 
@@ -242,7 +261,7 @@ def test_the_first_run_goes_thirty_days_back(tmp_path, monkeypatch, capsys):
 def test_the_fetch_is_not_complete_when_the_page_limit_is_reached(tmp_path, monkeypatch):
     pages = dated_site(monkeypatch, [[1], [2], [3], [4]])
     src = JobfluentSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2},
-                                         "waits": {"pause_between_requests_seconds": 0}}))
+                                         "waits": {"pause_between_requests_seconds": 0}, "sources": FACTS}))
     src.since_date = date.today() - timedelta(days=7)
     src.fetch({"locations": ["Barcelona, Spain"]})
     assert pages == [1, 2] and src.page_limit_reached and not src.fetch_completed

@@ -343,9 +343,11 @@ def run(name, profile, monkeypatch, tmp_path):
     if name == "remote_es_list":   # its spellings of a keyword: test_remote_es_list.py
         monkeypatch.setattr(module, "_spellings", lambda keyword: [keyword])
     monkeypatch.setattr(cls, "_matches_profile", lambda self, job, profile: "keep" in job["title"])
-    # teamtailor.companies of config/settings.yaml: real companies, not this test's pages
+    # teamtailor.companies of config/settings.yaml: real companies, not this test's pages;
+    # jobfluent's dated_cards_days: config/sources.yaml
     source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 3},
-                                "waits": {"pause_between_requests_seconds": 0}, "teamtailor": {"companies": []}}))
+                                "waits": {"pause_between_requests_seconds": 0}, "teamtailor": {"companies": []},
+                                "sources": {"jobfluent": {"dated_cards_days": {"value": 14}}}}))
     return requests_made, source.run({**profile, **PROFILE_OF.get(name, {})})
 
 

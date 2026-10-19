@@ -19,7 +19,9 @@ date saved yet has its page loaded for it once (`_needs_page_for_date`); a saved
 card's count is the date only when neither the page nor a saved date gives one.
 The site has no "published since" filter: a list is read newest first and stops at the first card whose
 date is older than fetch_since(); the card's count is one day too late, so an older card is an older job.
-A card with no date does not stop the list.
+Cards are dated only up to `dated_cards_days` (config/sources.yaml) back, and every undated card comes
+after the dated ones: once a dated card was seen, an undated card stops the list when fetch_since() is
+within those days (it is an older job); further back, it can be newer, and the list goes on.
 posting_language = "es".
 """
 
@@ -187,9 +189,13 @@ class JobfluentSource(BaseSource):
 
     def _read_list(self, place: str, by_id: dict[str, dict], since: str, found: list[dict]) -> list[dict]:
         """The jobs of one list, read page by page into `found`, each with `lists` = [place]. Stops at an
-        empty page, at the first card older than `since`, or once enough jobs are found with those of `by_id`.
+        empty page, at the first card older than `since`, at an undated card after a dated one when `since` is
+        within the days cards are dated, or once enough jobs are found with those of `by_id`.
         A failed request raises."""
         ids: set[str] = set()
+        dated_days = self.config["sources"][SOURCE_NAME]["dated_cards_days"]["value"]
+        undated_is_older = since >= relative_date(f"added {dated_days} days ago")   # the oldest dated card's day
+        dated_seen = False
         for page in range(1, self.max_pages + 1):
             url = _list_url(place)
             with self.site_request(url):
@@ -209,9 +215,10 @@ class JobfluentSource(BaseSource):
             new, older = {}, False
             for r in cards:
                 posted = relative_date(r["date_raw"])
-                if posted and posted < since:
+                if (posted and posted < since) or (not posted and dated_seen and undated_is_older):
                     older = True    # newest first: every card after this one is older too
                     break
+                dated_seen = dated_seen or bool(posted)
                 r["lists"] = [place]
                 new[r["external_id"]] = r
             found += new.values()

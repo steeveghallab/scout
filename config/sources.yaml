@@ -1,4 +1,4 @@
-# Scout — each source: its countries, market, posting languages, limits and wait (committed to git).
+# Scout — each source: its countries, market, posting languages, dated cards, limits and wait (committed to git).
 # One entry per plugin of src/discovery/sources/passive/, named as its SOURCE_NAME.
 #
 # countries     ISO country codes of the jobs it lists; [] = international
@@ -10,6 +10,7 @@
 #   published     what the site's own pages say: a rate limit, a paid quota, a cap set by the site;
 #                 or value "not published" with `checked`: the pages read
 #   seen_in_runs  what our runs saw: a 429, a block, an error
+# dated_cards_days  how many days back its list cards show a date (jobfluent)
 # wait_seconds  seconds between two requests of the source to the same host;
 #               absent = waits.pause_between_requests_seconds (config/settings.yaml)
 #
@@ -551,6 +552,11 @@ sources:
           quote: "Migma.ai transforms email creation from a multi-day process into an instant task."
         - url: https://www.jobfluent.com/jobs/backend-developer-php-madrid-8fea2e
           quote: "CHECK24 es el mayor comparador de precios de Europa"
+    dated_cards_days:
+      value: 14
+      proof:
+        - backlog: P492
+          quote: 'the oldest dated card says "added 14 days ago"'
     limits:
       published:
         value: not published
