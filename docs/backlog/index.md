@@ -185,7 +185,7 @@ S24, S25, S27, S2, S12.0, S23, S29, S30 and S31 (shared code the plugin lines be
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 | Done | S2 |
 |  | S29 | shared (no plugin), `places.py`: A job listed under "España" or "Cataluña" is read as a town of that name in Latin America, so an on-site job in Spain is dropped | Done |  |
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
-|  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is |  | Done |
+|  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.13 | manfred: no countries, market, languages or limits | Done | F7.1 |
