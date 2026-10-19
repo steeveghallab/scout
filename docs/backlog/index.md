@@ -112,6 +112,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D28 | `.pre-commit-config.yaml`, `scripts/pre_push_check.py`: The pre-commit hooks check only secrets (`block-secrets`) and the database dump (`db-dump`); tests, pull and pushed files are not checked; the repo has no GitHub checks | Done | D29 |
 |  | D30 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`: Nothing checks it | Done | D28 |
 |  | D90 | `requirements.txt`: `pip install -r requirements.txt` fails: `requests==2.32.5` while `convex==0.8.1` needs `requests>=2.33.0` | Done |  |
+|  | D94 | `scripts/pre_push_check.py`: A push from a worktree turns the repo bare and stages a sample file | Done |  |
 
 ## Phase 3 — Claude checked while it works
 
@@ -257,7 +258,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P500 | tecnoempleo: A job listed under the country alone is saved in "Spain", written in the code, with no date or salary | Done |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |
 | S12.6 | P498 | indeed_es: A config read has a fallback written in the code | Done | S12.0 |
-|  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected |  | P446 |
+|  | P496 | indeed_es: A job from another country's Indeed site is saved as Spanish when its language is not detected | Done | P446 |
+|  | P501 | indeed_es: A job Indeed gives no place is placed in Spain, whichever Indeed site it was found on | Done |  |
 |  | P092 | indeed_es: Does not use the profile's keywords | Done |  |
 |  | P093 | indeed_es: Does not use the profile's places | Done |  |
 |  | P312 | indeed_es: Does not say when it stops at the page limit | Done |  |

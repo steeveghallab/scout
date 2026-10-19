@@ -17,6 +17,7 @@ keeps Barcelona, remote and hybrid jobs.
 import math
 import re
 from datetime import date
+from urllib.parse import urlsplit
 
 from discovery.base import BaseSource
 from discovery.places import city_name, remote_country_codes
@@ -98,10 +99,17 @@ class IndeedEsSource(BaseSource):
         return raw_list
 
     def normalize(self, raw: dict) -> dict:
+        from jobspy.model import Location
+
         title = raw.get("title") or ""
         company = raw.get("company") or ""
-        location = raw.get("location") or "Spain"
         url = raw.get("job_url") or ""
+        site = _indeed_site_of(url)
+        # A job Indeed gives no place: the country of the Indeed site it was found on, as JobSpy writes it.
+        location = raw.get("location") or (Location(country=site).display_location() if site else "")
+        # Spanish only for a job of the Indeed site of config/sources.yaml countries; another Indeed
+        # site's job has the language run() detects, or none.
+        home = site is not None and site.indeed_domain_value[1] == str(self.config["sources"][SOURCE_NAME]["countries"]["value"][0]).upper()
 
         salary_min = raw.get("min_amount")
         salary_max = raw.get("max_amount")
@@ -135,7 +143,7 @@ class IndeedEsSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": "es",
+            "posting_language": "es" if home else None,
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [mode] if mode else [],
@@ -155,6 +163,18 @@ def _indeed_country(code: str) -> str | None:
 
     names = {c.indeed_domain_value[1]: c.value[0].split(",")[0] for c in Country}
     return names.get(str(code).upper())
+
+
+def _indeed_site_of(url: str):
+    """JobSpy's Indeed site (a `Country`) of a job link, read from its host (be.indeed.com → BELGIUM,
+    www.indeed.com → USA); None for an address that is no Indeed site of JobSpy."""
+    from jobspy.model import Country
+
+    host = urlsplit(url).hostname or ""
+    if not host.endswith(".indeed.com"):
+        return None
+    sub = host.removesuffix(".indeed.com")
+    return next((c for c in Country if c.indeed_domain_value[0] == sub and c.indeed_domain_value[1] != "WWW"), None)
 
 
 def _sanitize(record: dict) -> dict:
