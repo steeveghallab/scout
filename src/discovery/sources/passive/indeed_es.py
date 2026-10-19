@@ -39,6 +39,7 @@ class IndeedEsSource(BaseSource):
             return cached
 
         from jobspy import scrape_jobs
+        from jobspy.indeed import jobs_per_page
 
         keywords = profile.get("keywords") or []
         if not keywords:
@@ -78,14 +79,15 @@ class IndeedEsSource(BaseSource):
                         search_term=f'"{keyword}"',
                         location=place,
                         country_indeed=site,
-                        results_wanted=self.max_pages * 100,  # JobSpy reads Indeed 100 jobs per page
+                        # Every page up to the page limit, at JobSpy's Indeed page size; no total cap
+                        results_wanted=self.max_pages * jobs_per_page,
                         hours_old=72,
                     )
                 except Exception as e:
                     where = place or f"all of {site}"
                     print(f"  WARN [{SOURCE_NAME}]: JobSpy error for '{keyword}' in {where} — {e}")
                     continue
-                if len(df) >= self.max_pages * 100 and not self.page_limit_reached:
+                if len(df) >= self.max_pages * jobs_per_page and not self.page_limit_reached:
                     self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
                 for r in df.to_dict("records"):
                     rec = _sanitize(r)

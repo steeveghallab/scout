@@ -268,7 +268,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P328 | indeed_es: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P446 | indeed_es: Remote jobs on other Indeed country sites are not searched | Done |  |
 |  | P448 | indeed_es: Its docstring says Indeed's remote filter cannot be used | Done |  |
-|  | P094 | indeed_es: Caps the results of the profile's searches |  |  |
+|  | P094 | indeed_es: Caps the results of the profile's searches | Done |  |
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date |  | S5 |
 |  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.19 | P394 | indeed_es: Its searches have no time limit |  | S18 |

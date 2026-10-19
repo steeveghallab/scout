@@ -177,3 +177,18 @@ def test_a_job_with_no_place_gets_the_country_of_its_indeed_site(tmp_path):
     places = [source.normalize({**job, "job_url": f"https://{host}.indeed.com/viewjob?jk=1"})["location"]
               for host in ("es", "be", "uk", "www")]
     assert places == ["Spain", "Belgium", "UK", "USA"]
+
+
+def test_no_total_cap_on_results(tmp_path, monkeypatch):
+    """P094: each search asks JobSpy for every page up to limits.max_pages_per_source, at JobSpy's own
+    Indeed page size; no total is shared across the searches, every job they return is kept."""
+    import jobspy.indeed
+
+    def scrape_jobs(**kw):
+        return pd.DataFrame({"id": [f"{kw['search_term']}-{kw['location']}-{i}" for i in range(kw["results_wanted"])]})
+
+    monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+    monkeypatch.setattr(jobspy.indeed, "jobs_per_page", 7)
+    source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 2}}))
+    jobs = source.fetch({"keywords": ["secretaria", "recepcionista"], "locations": ["Madrid, Spain", "Remote"]})
+    assert len(jobs) == 2 * 2 * 2 * 7
