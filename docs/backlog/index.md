@@ -174,7 +174,7 @@ label (`F1`) or a subtask label (`S4.A1`); the page counts the lines and shows #
 
 ## Phase 0 — Spain plugins first
 
-S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
+S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -190,6 +190,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | S30 | shared (no plugin), `run_jobs.py`: A source whose searches all failed ends PARTIAL with 0 jobs, not ERR | Done |  |
 |  | S31 | shared (no plugin), `places.py`: A place written "City - District, City" is not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S39 | shared (no plugin), `places.py`: A place that is a region or a province is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
+|  | S40 | shared (no plugin), `places.py`: A place written "Sta." for "Santa" is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
 |  | S36 | shared (no plugin), `work_mode.py`: A hybrid job whose place is not found is kept though its location names only another country | Done |  |
 |  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
@@ -253,7 +254,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S36 and S32 (shared code
 |  | P246 | tecnoempleo: Does not respect the site's rate limit | Done | S8 |
 | S12.3 | P474 | tecnoempleo: A config read has a fallback written in the code | Done | S12.0 |
 |  | P490 | tecnoempleo: A remote job's city is lost | Done |  |
-|  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only |  |  |
+|  | P491 | tecnoempleo: "and other places" is dropped, a job is judged by its first place only | Done |  |
 |  | P497 | tecnoempleo: Keeps the card's date when the job page has a later one | Done |  |
 |  | P500 | tecnoempleo: A job listed under the country alone is saved in "Spain", written in the code, with no date or salary | Done |  |
 | S2.7 | P455 | indeed_es: Not checked whether its jobs' language is detected |  | S2 |

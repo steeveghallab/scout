@@ -75,6 +75,7 @@ _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "
 # A location is cut into parts at these marks; the words below are taken out of each part.
 _PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
+_SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
 _FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|within"
                      r"|in|the|hq|candidates?|residents?|must be)\b")
 
@@ -446,8 +447,10 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 def _found(text: str) -> tuple[tuple[float, float], ...]:
     """The places a location can mean; an area name not found is read as its place
-    ("Greater Barcelona Metropolitan Area" → Barcelona)."""
+    ("Greater Barcelona Metropolitan Area" → Barcelona); "Sta." not found is read as "Santa"."""
     found = _candidates(text)
+    if not found and _SANTA.search(text):
+        found = _candidates(_SANTA.sub("Santa ", text))
     if not found:
         place, *rest = text.split(",")
         area = _AREA.sub("", place.strip())
@@ -489,14 +492,15 @@ def distance_km(location: str | None, cities: list[tuple[float, float]]) -> floa
     """Distance from the job's place to the nearest of the cities; None when the place is not found
     (a country, an unknown name) or there is no city. "(hybrid)" and the like are ignored; an
     area name not found is read as its place; a place not found that holds " - " is read from each side
-    of it ("Bruxelles - Saint-Gilles, Bruxelles", "Madrid - Barcelona"); a region or a province is read as
-    its places with people or a seat (`_area`)."""
+    of it ("Bruxelles - Saint-Gilles, Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a
+    province is read as its places with people or a seat (`_area`)."""
     text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
     if not cities or not text:
         return None
     found = _found(text)
     if not found and " - " in text:
-        found = tuple(p for side in text.split(" - ") if side.strip() for p in _found(side.strip()))
+        found = tuple(p for side in text.split(" - ") if side.strip()
+                      for p in _found(side.strip()) or _area(side.strip()))
     if not found:
         found = _area(text)
     if not found:

@@ -336,3 +336,36 @@ def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tm
     source.run({"_name": "SG_test", "keywords": ["a"], "languages": ["es"], "locations": ["Barcelona, Spain"]})
 
     assert asked == [1000, 1003, 1006, 1009]
+
+
+def test_a_job_listed_under_several_places_keeps_every_one(monkeypatch, tmp_path):
+    """P491 (R13, §3): a card "<b>Madrid</b> (Híbrido) y otras" keeps "y otras" in its raw record; the list does not
+    drop it by its first place, its job page is loaded and its "Otras Provincias" row gives the other places; the job
+    is kept when one of them is within reach. A card with one far place is dropped without loading its page."""
+    def card(job_id, place):
+        return (f'<div><h3><a href="https://www.tecnoempleo.com/job/rf-{job_id}">job {job_id}</a></h3>'
+                f'<span class="d-block d-lg-none"><b>Madrid</b> (Híbrido){place} - 12/10/2026</span></div>')
+    others = ('<html><script type="application/ld+json">{"@type": "JobPosting", "description": "ad"}</script>'
+              '<ul><li><span class="float-end"> Sevilla, Girona y Sabadell </span><div class="badge"></div>'
+              '<span class="d-inline-block px-2">Otras Provincias</span></li></ul></html>')
+    loaded = []
+
+    def fake_get(url, params=None, **kwargs):
+        if url != tecnoempleo._SEARCH_URL:
+            loaded.append(url)
+            return _Response(others)
+        return _Response(f"<html><body>{card('a1', ' y otras')}{card('b2', '')}</body></html>")\
+            if params.get("pagina", 1) == 1 else _page([])
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = tecnoempleo.TecnoempleoSource(with_settings({
+        "cache_dir": str(tmp_path), "sources": {"tecnoempleo": {"countries": {"value": ["ES"]}}},
+        "waits": {"pause_between_requests_seconds": 0}}))
+    jobs = source.run({"_name": "SG_test", "keywords": ["a"], "languages": ["es"], "locations": ["Barcelona, Spain"],
+                       "nearby_km": 30})
+
+    assert loaded == ["https://www.tecnoempleo.com/job/rf-a1"]
+    assert [(job["external_id"], job["location"], job["tags"]) for job in jobs] == [
+        ("a1", "Madrid (hybrid) - Sevilla - Girona - Sabadell", ["hybrid"])]
+    assert jobs[0]["raw_data"]["location"] == "Madrid (Híbrido) y otras"
+    assert jobs[0]["raw_data"]["detail"]["other_places"] == ["Sevilla", "Girona", "Sabadell"]

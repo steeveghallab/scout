@@ -4,8 +4,12 @@ No RSS or public JSON API exists. Server-rendered HTML returns 200 OK.
 Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
 Job URLs end with /rf-[hex]; the company link is `a.link-muted` (href `/<company>-trabajo`, older
 cards `/re-[digits]`).
-Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Salary</span>; a job listed under the
-country alone has no <b>: "España - Date", its place the text before the date.
+Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) y otras - Date<br/>Salary</span>; a job listed under
+the country alone has no <b>: "España - Date". The text before the date is kept as the site writes it ("Valencia
+(Híbrido) y otras"). "y otras": the job is also in other provinces, named by its job page's "Otras Provincias" row
+(kept in raw_data["detail"]["other_places"]) and listed after its place, "Valencia (hybrid) - Granada - Sevilla", so
+the keep filter reads every one; until the page is read the place ends "y otras" and the list does not drop the job
+by its first place.
 The card's place and modality ("(Híbrido)", "(Presencial)"; a fully remote card shows "100% remoto" and no city)
 and the title are read by `work_mode`: hybrid → tag "hybrid", "(hybrid)" after the place; remote → "(remote)" after
 the place, or after the city of the job page loaded for the description (page_work_place, kept in
@@ -43,6 +47,8 @@ _COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
 _SALARY_RE = re.compile(r"[\d.]+\s*€(?:\s*-\s*[\d.]+\s*€)?\s*b/a")
 _DATE_RE = re.compile(r"\d{2}/\d{2}/\d{4}")
 _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
+_OTHERS_RE = re.compile(r"\s+y otras$")   # "<b>Barcelona</b> y otras": also in other provinces
+_LIST_SPLIT_RE = re.compile(r",\s*|\s+y\s+")   # "Granada, Sevilla y Tarragona"
 _DESCRIPTION_SELECTOR = "div.fs--16.text-gray-800"   # the ad text of a job page without a JSON-LD description
 
 
@@ -118,8 +124,8 @@ class TecnoempleoSource(BaseSource):
                 comp_a = container.find("a", href=_COMPANY_HREF_RE)
                 company_name = comp_a.get_text(strip=True) if comp_a else ""
 
-                # Location, date and salary: <span.d-block.d-lg-none>, the place in <b> or, listed under the country
-                # alone, the text before the date
+                # Location, date and salary: <span.d-block.d-lg-none>, the place the text before the date (before
+                # the salary when there is no date), as the site writes it
                 location = ""
                 date_str = None
                 salary_text = None
@@ -127,20 +133,10 @@ class TecnoempleoSource(BaseSource):
                 if span:
                     span_text = span.get_text(" ", strip=True)
                     when = _DATE_RE.search(span_text)
-                    b = span.find("b")
-                    if b:
-                        location = b.get_text(strip=True)
-                        # Append modality if present (text after the <b>)
-                        rest = span_text[len(location):].strip()
-                        if rest.startswith("("):
-                            paren_end = rest.find(")")
-                            if paren_end != -1:
-                                modality = rest[:paren_end + 1]
-                                location = f"{location} {modality}"
-                    elif when:
-                        location = span_text[:when.start()].strip(" -")
-                    date_str = date_value(when.group(0)) if when else None
                     sal = _SALARY_RE.search(span_text)
+                    end = when or sal
+                    location = (span_text[:end.start()] if end else span_text).strip(" -")
+                    date_str = date_value(when.group(0)) if when else None
                     salary_text = sal.group(0) if sal else None
 
                 found.append({
@@ -162,16 +158,20 @@ class TecnoempleoSource(BaseSource):
         return found
 
     def _load_job_page(self, url: str):
-        """The job page, its work place kept for normalize."""
+        """The job page, its work place and its other provinces kept for normalize."""
         resp = super()._load_job_page(url)
         if resp is not None:
             self._places[url] = page_work_place(resp.text)
+            others = _other_places(resp.text)
+            if others:
+                self._places[url]["other_places"] = others
         return resp
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
-        card = raw.get("location") or ""
+        listed_elsewhere = bool(_OTHERS_RE.search(raw.get("location") or ""))
+        card = _OTHERS_RE.sub("", raw.get("location") or "")
         place = card.split("(")[0].strip()   # "Barcelona (Híbrido)" → "Barcelona"
         mode = work_mode(title, card)
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
@@ -184,10 +184,14 @@ class TecnoempleoSource(BaseSource):
         if mode == "remote":
             city = (detail or {}).get("city") if work_mode(place, "") == "remote" else place   # "100% remoto": no city
             location = f"{city} (remote)" if city else card
-            if (detail or {}).get("countries"):   # where applicants must live: read by the keep filter
-                location += ", " + ", ".join(detail["countries"])
         else:
             location = f"{place} (hybrid)" if mode == "hybrid" else card
+        if (detail or {}).get("other_places"):   # every place read by the keep filter
+            location += " - " + " - ".join(detail["other_places"])
+        elif listed_elsewhere:   # its other places not read yet: not judged by the first one
+            location += " y otras"
+        if mode == "remote" and (detail or {}).get("countries"):   # where applicants must live: read by the keep filter
+            location += ", " + ", ".join(detail["countries"])
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -211,3 +215,13 @@ class TecnoempleoSource(BaseSource):
             "contact_phone": None,
             "raw_data": {**raw, "detail": detail} if detail is not None else raw,
         }
+
+
+def _other_places(html: str) -> list[str]:
+    """The provinces of the job page's "Otras Provincias" row ("Granada, Sevilla y Tarragona" → its three names);
+    [] without the row."""
+    for label in BeautifulSoup(html, "lxml").select("li > span.d-inline-block"):
+        value = label.parent.select_one("span.float-end")
+        if label.get_text(strip=True) == "Otras Provincias" and value:
+            return [p for p in _LIST_SPLIT_RE.split(value.get_text(" ", strip=True)) if p]
+    return []

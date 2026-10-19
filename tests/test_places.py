@@ -253,6 +253,23 @@ def test_a_job_placed_by_its_region_or_province_is_near_when_one_of_its_towns_is
     assert source._matches_profile({"remote": False, "location": location}, SG) is expected
 
 
+def test_a_region_or_province_in_a_list_of_places_is_read(source):
+    """P491 (§3): a location listing several places ("Madrid - Bizkaia") is near when one of them is, a region or a
+    province among them read as its places with people or a seat."""
+    bilbao = {"locations": ["Bilbao, Spain"], "nearby_km": 30}
+    assert source._matches_profile({"remote": False, "location": "Madrid (hybrid) - Bizkaia"}, bilbao) is True
+    assert source._matches_profile({"remote": False, "location": "Madrid (hybrid) - Asturias"}, bilbao) is False
+
+
+@pytest.mark.parametrize("profile, expected", [
+    (SG, False),                                                       # Tenerife, 2,200 km away
+    ({"locations": ["Santa Cruz de Tenerife, Canary Islands, Spain"], "nearby_km": 30}, True),
+])
+def test_a_place_written_with_sta_for_santa_is_found(source, profile, expected):
+    """S40 (§3): tecnoempleo writes the province "Sta. Cruz de Tenerife": read as Santa Cruz de Tenerife."""
+    assert source._matches_profile({"remote": False, "location": "Sta. Cruz de Tenerife"}, profile) is expected
+
+
 def test_a_region_or_province_is_not_found_with_place_data_built_before(source, tmp_path, monkeypatch):
     """S39: data built by an older version, kept when its refresh failed, has no provinces: a region or a province
     is not found, as before, and nothing fails."""
