@@ -29,7 +29,7 @@ SAN_DIEGO = {"locations": ["San Diego, California, United States"], "nearby_km":
     (SG, "Madrid", False, False),
     (SG, "Zürich, Switzerland", False, False),
     (SG, "Seattle, WA", True, True),                          # remote: never checked for distance
-    (SG, "Catalonia, Spain", False, True),                    # a region: not found, kept
+    (SG, "Catalonia, Spain", False, True),                    # a region holding Barcelona: kept
     (SG, "Spain", False, True),                               # a country only: kept
     (SG, "Greater Barcelona Metropolitan Area", False, True),  # an area name: read as Barcelona
     (PARIS, "Saint-Denis, Île-de-France, France", False, True),   # the one 9 km away
@@ -235,3 +235,39 @@ def test_reach_countries_are_the_cities_countries_then_the_remote_countries():
     profile = {"locations": ["Barcelona, Spain", "Paris, France", "Remote"], "languages": ["en"]}
     assert places.city_countries(profile) == [("Barcelona", "ES"), ("Paris", "FR")]
     assert places.reach_countries(profile, EN_COUNTRIES) == ["ES", "FR", "BE", "LU", "SA", "AE", "QA"]
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Bizkaia", False),                  # a province, Bilbao 470 km away
+    ("Vizcaya (hybrid)", False),         # the province in Spanish
+    ("Bizkaia, Spain", False),
+    ("Asturias", False),                 # a region, Oviedo 690 km away
+    ("Catalonia", True),                 # a region holding Barcelona
+    ("Bizkaia, Barcelona", True),        # other parts not countries (a list of places): not found, kept
+    ("Spain", True),                     # a country only: not found, kept
+])
+def test_a_job_placed_by_its_region_or_province_is_near_when_one_of_its_towns_is(source, location, expected):
+    """S39 (§3): a job whose place is a region or a province is near when one of its places with people or a
+    seat is within nearby_km of the profile's cities, else dropped."""
+    assert source._matches_profile({"remote": False, "location": location, "tags": ["hybrid"]}, SG) is expected
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
+
+
+def test_a_region_or_province_is_not_found_with_place_data_built_before(source, tmp_path, monkeypatch):
+    """S39: data built by an older version, kept when its refresh failed, has no provinces: a region or a province
+    is not found, as before, and nothing fails."""
+    db = tmp_path / "places.sqlite"
+    shutil.copy(places.PLACES_DB, db)
+    with places.sqlite3.connect(db) as con:
+        con.executescript("DROP TABLE province; DROP TABLE seat;")
+    con.close()
+    monkeypatch.setattr(places, "PLACES_DB", db)
+    for cached in (places._db, places._candidates, places._resolve, places._area):
+        cached.cache_clear()
+    try:
+        assert places.within_reach("Bizkaia", SG) is None
+        assert source._matches_profile({"remote": False, "location": "Asturias"}, SG) is True
+    finally:
+        places._db().close()
+        for cached in (places._db, places._candidates, places._resolve, places._area):
+            cached.cache_clear()

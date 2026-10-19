@@ -182,3 +182,42 @@ def test_a_tecnoempleo_fetch_is_complete_only_when_every_page_was_read(monkeypat
     assert not fetched({("many", 1): _page(["e1"]), ("many", 2): _page(["e2"])}, ["many"], max_pages=2)
     assert not fetched(site, ["administrativa", "recursos humanos"], enough=lambda records: bool(records))
     assert not fetched({("a", 1): _page(["a1"]), ("a", 2): _Answer(403)}, ["a", "b"])
+
+
+def test_the_work_mode_is_read_by_the_shared_reader(monkeypatch, tmp_path):
+    """P244 (R9): the card's work mode ("100% remoto", "(Híbrido)", "(Presencial)") and the title are read by the shared
+    work_mode(), and the shared keep filter decides: a hybrid or on-site job far from the profile's cities is dropped,
+    a remote job is kept. A title saying remote makes the job remote, its list place then its city."""
+    page = _Response('<html><script type="application/ld+json">{"@type": "JobPosting", "description": "ad"}</script></html>')
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: page)
+    source = _source(tmp_path)
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]}
+    cards = {"bcn": ("job", "Barcelona (Híbrido)"), "mad": ("job", "Madrid (Híbrido)"), "remote": ("job", "100% remoto"),
+             "onsite": ("job", "Madrid (Presencial)"), "title": ("Full Stack Developer (Remoto)", "Madrid (Híbrido)")}
+    jobs = {key: source.normalize({"title": title, "location": location, "url": f"https://www.tecnoempleo.com/job/rf-{key}"})
+            for key, (title, location) in cards.items()}
+
+    assert {key: (job["remote"], job["tags"], job["location"]) for key, job in jobs.items()} == {
+        "bcn": (False, ["hybrid"], "Barcelona (hybrid)"), "mad": (False, ["hybrid"], "Madrid (hybrid)"),
+        "remote": (True, ["remote"], "100% remoto"), "onsite": (False, [], "Madrid (Presencial)"),
+        "title": (True, ["remote"], "Madrid (remote)")}
+    assert {key for key, job in jobs.items() if source._matches_profile(job, profile)} == {"bcn", "remote", "title"}
+
+
+def test_a_remote_job_is_kept_or_dropped_by_the_countries_its_job_page_requires(monkeypatch, tmp_path):
+    """P244 (R9, §3): the job page names the countries applicants must live in (applicantLocationRequirements); they
+    follow the remote job's place, so the shared keep filter keeps a job open to Spain and drops one for Portugal only."""
+    def page(countries):
+        need = ", ".join(f'{{"@type": "Country", "name": "{c}"}}' for c in countries)
+        return _Response('<html><script type="application/ld+json">{"@type": "JobPosting", "description": "ad",'
+                         ' "jobLocationType": "TELECOMMUTE", "applicantLocationRequirements": [' + need + '],'
+                         ' "jobLocation": {"@type": "Place", "address": {"addressLocality": "Madrid"}}}</script></html>')
+    pages = {"https://www.tecnoempleo.com/job/rf-es": page(["Spain"]), "https://www.tecnoempleo.com/job/rf-pt": page(["Portugal"]),
+             "https://www.tecnoempleo.com/job/rf-none": page([])}
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: pages[url])
+    source = _source(tmp_path)
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]}
+    jobs = {url: source.normalize({"title": "job", "location": "100% remoto", "url": url}) for url in pages}
+
+    assert [job["location"] for job in jobs.values()] == ["Madrid (remote), Spain", "Madrid (remote), Portugal", "Madrid (remote)"]
+    assert [source._matches_profile(job, profile) for job in jobs.values()] == [True, False, True]

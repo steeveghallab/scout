@@ -259,7 +259,6 @@ KNOWN_OWN_COPIES = {
         "swissdevjobs_ch.py": '"remote" in a "+" tag; own regex on the title and slug',
         "talent_com_fr.py": "own regex on the location, passed to work_mode as the site's flag",
         "teamtailor.py": '"remote", "telecommute", "anywhere" in the title and location',
-        "tecnoempleo.py": "own word list on the location; own híbrido regex",
         "themuse.py": '"remote" in the location and job name',
     },
     "job pages": {

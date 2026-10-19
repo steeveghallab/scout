@@ -49,5 +49,5 @@ def place_data(tmp_path_factory):
     places.build_places(data / "geonames_sample.txt", data / "admin1CodesASCII.txt", data / "countryInfo.txt",
                         data / "alternateNamesV2_sample.txt", db)
     places.PLACES_DB = db
-    for cached in (places._db, places._candidates, places._resolve):
+    for cached in (places._db, places._candidates, places._resolve, places._area):
         cached.cache_clear()

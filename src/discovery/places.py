@@ -9,8 +9,9 @@ its state or region ("CA", "Catalonia", "Cataluña") and its country ("Spain", "
 they narrow the places that share the name. A profile city must then name one place with people or an administrative seat,
 else the run stops and asks for the region or country ("San Diego, California, United States"), never
 guesses. A job's place shared by several places is the one closest to the profile's cities. An area
-name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that is a
-country, a region or an unknown name is not found.
+name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that names no
+place but a region or a province ("Asturias", "Bizkaia") is read as its places with people or a seat, the
+nearest one counting. A job's place that is a country or an unknown name is not found.
 
 The profile's country is its first city's. A remote job is open to it when its location or title names
 that country, a region containing it (`_REGIONS`), one of the profile's `remote_countries` or the whole
@@ -34,7 +35,7 @@ PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
 DEFAULT_NEARBY_KM = 30
 _DUMP_URL = "https://download.geonames.org/export/dump/"
 # Raised when the place database is built differently: update_places then rebuilds an older one.
-_DATA_VERSION = 2
+_DATA_VERSION = 3
 # Feature codes of a place that is an administrative seat (capital, region seat…): never a hamlet.
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
@@ -90,9 +91,11 @@ def _fold(text: str | None) -> str:
 def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_names: Path, db_path: Path) -> None:
     """Build the place database from the four GeoNames files (allCountries.zip or its .txt,
     admin1CodesASCII.txt, countryInfo.txt, alternateNamesV2.zip or its .txt). Only populated places
-    (feature class P) are kept, each under its name and its other names written in Latin letters. A
-    country or region is kept under its English name, its codes and its names in the country's own
-    languages (countryInfo's Languages), neither historic nor colloquial."""
+    (feature class P) are kept, each under its name and its other names written in Latin letters; those
+    with people or a seat also once with their region and province (`seat`). A country or region is kept
+    under its English name, its codes and its names in the country's own languages (countryInfo's
+    Languages), neither historic nor colloquial; a province (ADM2) under its name and its names in those
+    languages."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = db_path.with_suffix(".building")
     tmp.unlink(missing_ok=True)
@@ -101,6 +104,8 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
         CREATE TABLE place (gid INTEGER, name TEXT, lat REAL, lon REAL, cc TEXT, admin1 TEXT, big INTEGER, pop INTEGER);
         CREATE TABLE region (name TEXT, cc TEXT, admin1 TEXT, pop INTEGER);
         CREATE TABLE country (name TEXT, cc TEXT, pop INTEGER);
+        CREATE TABLE province (name TEXT, cc TEXT, admin1 TEXT, admin2 TEXT);
+        CREATE TABLE seat (cc TEXT, admin1 TEXT, admin2 TEXT, lat REAL, lon REAL);
     """)
     # geonameid of each country and region → (its table, its codes and population, the country's own languages)
     languages, named, region_names = {}, {}, {}
@@ -120,10 +125,10 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
     if all_countries.suffix == ".zip":
         with zipfile.ZipFile(all_countries) as z:
             with z.open(z.namelist()[0]) as fh:
-                _load_places(con, io.TextIOWrapper(fh, encoding="utf-8"), named)
+                _load_places(con, io.TextIOWrapper(fh, encoding="utf-8"), named, languages)
     else:
         with all_countries.open(encoding="utf-8") as fh:
-            _load_places(con, fh, named)
+            _load_places(con, fh, named, languages)
     for gid, names in region_names.items():
         con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", [(n, *named[gid][1]) for n in names])
     if alternate_names.suffix == ".zip":
@@ -137,6 +142,8 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
         CREATE INDEX place_name ON place (name);
         CREATE INDEX region_name ON region (name);
         CREATE INDEX country_name ON country (name);
+        CREATE INDEX province_name ON province (name);
+        CREATE INDEX seat_area ON seat (cc, admin1, admin2);
     """)
     con.execute(f"PRAGMA user_version = {_DATA_VERSION}")
     con.commit()
@@ -144,20 +151,28 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
     _db.cache_clear()
     _candidates.cache_clear()
     _resolve.cache_clear()
+    _area.cache_clear()
     os.replace(tmp, db_path)
 
 
-def _load_places(con: sqlite3.Connection, lines, named: dict) -> None:
-    """The populated places into their table; the population of each region of `named` into its codes."""
-    batch = []
+def _load_places(con: sqlite3.Connection, lines, named: dict, languages: dict) -> None:
+    """The populated places into their table, those with people or a seat also into `seat`; each province
+    (ADM2) under its names, and into `named` for its names in its country's own languages; the population
+    of each region of `named` into its codes."""
+    batch, seats, provinces = [], [], []
     for line in lines:
         p = line.rstrip("\n").split("\t")
         if len(p) >= 15 and p[0] in named and named[p[0]][0] == "region":
             named[p[0]][1][2] = int(p[14] or 0)
+        if len(p) >= 15 and p[6] == "A" and p[7] == "ADM2":
+            named[p[0]] = ("province", [p[8], p[10], p[11]], languages.get(p[8], set()))
+            provinces += [(n, p[8], p[10], p[11]) for n in {_fold(p[1]), _fold(p[2])} - {""}]
         if len(p) < 15 or p[6] != "P":
             continue
         pop = int(p[14] or 0)
         big = int(pop > 0 or p[7] in _SEATS)
+        if big:
+            seats.append((p[8], p[10], p[11], float(p[4]), float(p[5])))
         names = {_fold(n) for n in [p[1], p[2], *p[3].split(",")] if n}
         for name in names:
             if name and name.isascii():
@@ -166,11 +181,13 @@ def _load_places(con: sqlite3.Connection, lines, named: dict) -> None:
             con.executemany("INSERT INTO place VALUES (?, ?, ?, ?, ?, ?, ?, ?)", batch)
             batch = []
     con.executemany("INSERT INTO place VALUES (?, ?, ?, ?, ?, ?, ?, ?)", batch)
+    con.executemany("INSERT INTO seat VALUES (?, ?, ?, ?, ?)", seats)
+    con.executemany("INSERT INTO province VALUES (?, ?, ?, ?)", provinces)
 
 
 def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
-    """Each country's and region's alternate names in its country's own languages, into its table."""
-    rows = {"country": set(), "region": set()}
+    """Each country's, region's and province's alternate names in its country's own languages, into its table."""
+    rows = {"country": set(), "region": set(), "province": set()}
     for line in lines:
         # alternateNameId, geonameid, isolanguage, name, isPreferredName, isShortName, isColloquial, isHistoric…
         p = line.rstrip("\n").split("\t")
@@ -181,6 +198,7 @@ def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
             rows[table].add((_fold(p[3]), *codes))
     con.executemany("INSERT INTO country VALUES (?, ?, ?)", rows["country"])
     con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", rows["region"])
+    con.executemany("INSERT INTO province VALUES (?, ?, ?, ?)", rows["province"])
 
 
 def _built_version() -> int:
@@ -438,17 +456,49 @@ def _found(text: str) -> tuple[tuple[float, float], ...]:
     return found
 
 
+@lru_cache(maxsize=1024)
+def _area(text: str) -> tuple[tuple[float, float], ...]:
+    """(latitude, longitude) of each place with people or a seat inside the regions and provinces the
+    location's first part names ("Asturias", "Bizkaia, Spain"), narrowed by the countries its other parts
+    name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
+    parts that are not all countries ("Paris, Berlin, Milan, Barcelona" lists cities: not the province of
+    Paris); () with data built by an older version (kept when its refresh failed), which has no provinces."""
+    place, *rest = [p.strip() for p in text.split(",")]
+    folded = _fold(place)
+    if (not folded or folded.isdigit() or _db().execute("SELECT 1 FROM country WHERE name = ?", (folded,)).fetchone()
+            or any(not _named([part])[0] for part in rest)):
+        return ()
+    if not _db().execute("SELECT 1 FROM sqlite_master WHERE name = 'province'").fetchone():
+        return ()
+    countries = _named(rest)[0]
+    areas = ({(cc, admin1, None) for cc, admin1 in _db().execute("SELECT cc, admin1 FROM region WHERE name = ?", (folded,))}
+             | set(_db().execute("SELECT cc, admin1, admin2 FROM province WHERE name = ?", (folded,))))
+    points = []
+    for cc, admin1, admin2 in areas:
+        if countries and cc not in countries:
+            continue
+        if admin2 is None:
+            points += _db().execute("SELECT lat, lon FROM seat WHERE cc = ? AND admin1 = ?", (cc, admin1)).fetchall()
+        else:
+            points += _db().execute("SELECT lat, lon FROM seat WHERE cc = ? AND admin1 = ? AND admin2 = ?",
+                                    (cc, admin1, admin2)).fetchall()
+    return tuple(points)
+
+
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
     """Distance from the job's place to the nearest of the cities; None when the place is not found
-    (a country, a region, an unknown name) or there is no city. "(hybrid)" and the like are ignored; an
+    (a country, an unknown name) or there is no city. "(hybrid)" and the like are ignored; an
     area name not found is read as its place; a place not found that holds " - " is read from each side
-    of it ("Bruxelles - Saint-Gilles, Bruxelles", "Madrid - Barcelona")."""
+    of it ("Bruxelles - Saint-Gilles, Bruxelles", "Madrid - Barcelona"); a region or a province is read as
+    its places with people or a seat (`_area`)."""
     text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
     if not cities or not text:
         return None
     found = _found(text)
     if not found and " - " in text:
         found = tuple(p for side in text.split(" - ") if side.strip() for p in _found(side.strip()))
+    if not found:
+        found = _area(text)
     if not found:
         return None
     return min(_km(p, c) for p in found for c in cities)

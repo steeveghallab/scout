@@ -896,3 +896,6 @@
 13061048	Saint-Gilles	Saint-Gilles		46.51001	-71.36585	P	PPL	CA		10	12	33035		0		127	America/Toronto	2024-09-11
 3578438	Saint-Gilles	Saint-Gilles		15.98333	-61.63333	P	PPL	GP		GP	971	9711	97132	0		248	America/Guadeloupe	2016-06-22
 1710222	Jetafe	Jetafe	Getafe,Jetafe,Jetape	10.14722	124.15389	P	PPLA3	PH		07	11	071226000		33485		7	Asia/Manila	2025-09-29
+3104469	Bizkaia	Bizkaia	Biscay,Bizkaia,Vizcaya	43.25	-2.91667	A	ADM2	ES		59	BI			1159443				
+3128026	Bilbao	Bilbao		43.26271	-2.92528	P	PPLA2	ES		59	BI			345821				
+3114711	Oviedo	Oviedo		43.36029	-5.84476	P	PPLA	ES		34	O			220020				

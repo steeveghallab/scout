@@ -5,10 +5,12 @@ Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
 Job URLs end with /rf-[hex]; the company link is `a.link-muted` (href `/<company>-trabajo`, older
 cards `/re-[digits]`).
 Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) - Date<br/>Salary</span>.
-Modality "(100% remoto)" → remote; "(Híbrido)" → tag "hybrid", "(hybrid)" after the location, kept
-like an on-site job; "(Presencial)" → on-site. Salary "48.000€ - 60.000€ b/a"
-(yearly gross) → salary fields. A fully remote card shows "100% remoto" and no city: the city comes from the
-job page loaded for the description (page_work_place, kept in raw_data["detail"]), "Madrid (remote)".
+The card's place and modality ("(Híbrido)", "(Presencial)"; a fully remote card shows "100% remoto" and no city)
+and the title are read by `work_mode`: hybrid → tag "hybrid", "(hybrid)" after the place; remote → "(remote)" after
+the place, or after the city of the job page loaded for the description (page_work_place, kept in
+raw_data["detail"]) when the card names none, "Madrid (remote)"; then the countries the job page says applicants
+must live in (applicantLocationRequirements), "Madrid (remote), Spain", read by the keep filter. Salary "48.000€ - 60.000€ b/a"
+(yearly gross) → salary fields.
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
 past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
 any other error answer stops that search only (run_search).
@@ -25,6 +27,7 @@ from datetime import date
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 from discovery.dates import page_work_place
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "tecnoempleo"
 SOURCE_TIER = "experimental"
@@ -38,7 +41,6 @@ _COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
 _SALARY_RE = re.compile(r"[\d.]+\s*€(?:\s*-\s*[\d.]+\s*€)?\s*b/a")
 _DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
 _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
-_REMOTE_ONLY_RE = re.compile(r"(?:100\s*%\s*)?(?:remoto|teletrabajo|remote)", re.I)   # a list place with no city
 
 
 def _parse_date(text: str) -> str | None:
@@ -140,19 +142,12 @@ class TecnoempleoSource(BaseSource):
                         salary_text = sal.group(0) if sal else None
                         break
 
-                loc_lower = (location or "").lower()
-                is_remote = any(
-                    w in loc_lower
-                    for w in ("remoto", "teletrabajo", "remote")
-                )
-
                 found.append({
                     "external_id": external_id,
                     "title": title,
                     "company_name": company_name,
                     "url": href,  # already a full URL
                     "location": location,
-                    "remote": is_remote,
                     "date_str": date_str,
                     "salary_text": salary_text,
                     "keyword": keyword,
@@ -196,11 +191,9 @@ class TecnoempleoSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
-        location = raw.get("location") or "Spain"
-        hybrid = not raw.get("remote") and bool(re.search(r"h[íi]brido", location, re.I))
-        tags = ["remote"] if raw.get("remote") else ["hybrid"] if hybrid else []
-        if hybrid:
-            location = re.sub(r"\s*\(h[íi]brido\)", "", location, flags=re.I) + " (hybrid)"
+        card = raw.get("location") or ""
+        place = card.split("(")[0].strip()   # "Barcelona (Híbrido)" → "Barcelona"
+        mode = work_mode(title, card)
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
         description = self._fetch_description(url)
         # Read after the job page: kept from it now, else saved by an earlier run. Not while the keep filter
@@ -208,8 +201,13 @@ class TecnoempleoSource(BaseSource):
         detail = None
         if not self._defer_details:
             detail = self._places[url] if url in self._places else (self._known_job(url) or {}).get("detail")
-        if raw.get("remote") and _REMOTE_ONLY_RE.fullmatch(location) and (detail or {}).get("city"):
-            location = f"{detail['city']} (remote)"
+        if mode == "remote":
+            city = (detail or {}).get("city") if work_mode(place, "") == "remote" else place   # "100% remoto": no city
+            location = f"{city} (remote)" if city else card
+            if (detail or {}).get("countries"):   # where applicants must live: read by the keep filter
+                location += ", " + ", ".join(detail["countries"])
+        else:
+            location = f"{place} (hybrid)" if mode == "hybrid" else card or "Spain"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -218,14 +216,14 @@ class TecnoempleoSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location,
-            "remote": raw.get("remote", False),
+            "remote": mode == "remote",
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": "es",
             "date_posted": raw.get("date_str"),
             "date_found": date.today().isoformat(),
-            "tags": tags,
+            "tags": ["remote"] if mode == "remote" else ["hybrid"] if mode == "hybrid" else [],
             "description": description,
             "apply_url": None,
             "contact_email": None,
