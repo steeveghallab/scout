@@ -11,6 +11,8 @@ the place, or after the city of the job page loaded for the description (page_wo
 raw_data["detail"]) when the card names none, "Madrid (remote)"; then the countries the job page says applicants
 must live in (applicantLocationRequirements), "Madrid (remote), Spain", read by the keep filter. Salary "48.000€ - 60.000€ b/a"
 (yearly gross) → salary fields.
+The job page is loaded on every run (DATE_FROM_DETAIL): its JSON-LD gives the description, the work place and its
+datePosted; date_posted is the later of the card's date and the page's.
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
 past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
 any other error answer stops that search only (run_search).
@@ -19,14 +21,13 @@ No date filter: the site's only one, ?ult_24h=1, does not follow the cards' date
 blocks each newest first, so every page is read; the fetch is complete when every search reached its last page.
 """
 
-import json
 import re
 import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
-from discovery.dates import page_work_place
+from discovery.dates import date_value, page_work_place
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "tecnoempleo"
@@ -39,19 +40,14 @@ _SEARCH_URL = "https://www.tecnoempleo.com/ofertas-trabajo/"
 _JOB_HREF_RE = re.compile(r"/rf-[0-9a-f]+$")
 _COMPANY_HREF_RE = re.compile(r"/re-\d+$|-trabajo$")
 _SALARY_RE = re.compile(r"[\d.]+\s*€(?:\s*-\s*[\d.]+\s*€)?\s*b/a")
-_DATE_RE = re.compile(r"(\d{2}/\d{2}/\d{4})")
+_DATE_RE = re.compile(r"\d{2}/\d{2}/\d{4}")
 _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
-
-
-def _parse_date(text: str) -> str | None:
-    m = _DATE_RE.search(text)
-    if not m:
-        return None
-    d, mo, y = m.group(1).split("/")
-    return f"{y}-{mo}-{d}"
+_DESCRIPTION_SELECTOR = "div.fs--16.text-gray-800"   # the ad text of a job page without a JSON-LD description
 
 
 class TecnoempleoSource(BaseSource):
+    DATE_FROM_DETAIL = True        # the job page's datePosted can be later than the card's date
+    DESCRIPTION_FROM_JSONLD = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -137,7 +133,8 @@ class TecnoempleoSource(BaseSource):
                             if paren_end != -1:
                                 modality = rest[:paren_end + 1]
                                 location = f"{location} {modality}"
-                        date_str = _parse_date(span_text)
+                        when = _DATE_RE.search(span_text)
+                        date_str = date_value(when.group(0)) if when else None
                         sal = _SALARY_RE.search(span_text)
                         salary_text = sal.group(0) if sal else None
                         break
@@ -160,33 +157,12 @@ class TecnoempleoSource(BaseSource):
                 self.mark_page_limit_reached()
         return found
 
-    def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
-        """Each detail page embeds a schema.org JobPosting JSON block with the full description;
-        the generic CSS selectors of the base class find nothing on this site."""
-        try:
-            resp = requests.get(url, headers={"User-Agent": self.identify_as},
-                                timeout=self.timeout_scraper)
-            resp.raise_for_status()
+    def _load_job_page(self, url: str):
+        """The job page, its work place kept for normalize."""
+        resp = super()._load_job_page(url)
+        if resp is not None:
             self._places[url] = page_work_place(resp.text)
-            for tag in BeautifulSoup(resp.text, "lxml").find_all("script", type="application/ld+json"):
-                try:
-                    data = json.loads(tag.string or "")
-                except ValueError:
-                    continue
-                for item in data if isinstance(data, list) else [data]:
-                    if isinstance(item, dict) and item.get("@type") == "JobPosting" and item.get("description"):
-                        return self._clean_description(item["description"])
-        except Exception as exc:
-            print(f"  WARN [tecnoempleo] description fetch failed for {url}: {exc}")
-            return None
-        # Pages without the JSON block hold the text in this container
-        return super()._fetch_description_uncached(url, selector or "div.fs--16.text-gray-800")
-
-    def _known_description(self, url: str) -> str | None:
-        """A description saved by an earlier run is reused only with the work place saved from its job page
-        (raw_data["detail"]): a job saved without it has its page loaded once more."""
-        known = self._known_job(url) or {}
-        return (known.get("description") or None) if known.get("detail") is not None else None
+        return resp
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
@@ -195,7 +171,7 @@ class TecnoempleoSource(BaseSource):
         place = card.split("(")[0].strip()   # "Barcelona (Híbrido)" → "Barcelona"
         mode = work_mode(title, card)
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
-        description = self._fetch_description(url)
+        description = self._fetch_description(url, _DESCRIPTION_SELECTOR)
         # Read after the job page: kept from it now, else saved by an earlier run. Not while the keep filter
         # decides from the list (no job page then), so the decision is the same on every run.
         detail = None
@@ -221,7 +197,7 @@ class TecnoempleoSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": "es",
-            "date_posted": raw.get("date_str"),
+            "date_posted": max(filter(None, (raw.get("date_str"), self._detail_dates.get(url))), default=None),
             "date_found": date.today().isoformat(),
             "tags": ["remote"] if mode == "remote" else ["hybrid"] if mode == "hybrid" else [],
             "description": description,

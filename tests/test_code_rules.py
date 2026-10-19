@@ -234,7 +234,6 @@ KNOWN_OWN_COPIES = {
         "lennys_jobs.py": "own _parse_age counts back from today",
         "lever.py": "Unix milliseconds converted itself (fromtimestamp, local time)",
         "remote_es_list.py": "own _parse_relative_date counts back from today",
-        "tecnoempleo.py": "own _parse_date splits dd/mm/yyyy",
         "wellfound.py": "Unix time converted itself (fromtimestamp)",
         "weworkremotely.py": "own _parse_rss_date converts the RFC 2822 date (parsedate_to_datetime)",
     },
@@ -266,7 +265,6 @@ KNOWN_OWN_COPIES = {
         "germantechjobs_de.py": "own _fetch_description_uncached",
         "reed.py": "own _fetch_description_uncached",
         "swissdevjobs_ch.py": "own _fetch_description_uncached",
-        "tecnoempleo.py": "own _fetch_description_uncached",
     },
     "browser": {
         "dynamite_jobs.py": "starts Playwright itself to read the search credentials (_search_credentials)",

@@ -10,6 +10,7 @@ from discovery.sources.passive import tecnoempleo
 
 class _Response:
     status_code = 200
+    headers = {"Content-Type": "text/html; charset=utf-8"}
 
     def __init__(self, text):
         self.text = text
@@ -105,15 +106,17 @@ def test_a_tecnoempleo_search_over_its_time_limit_is_stopped_and_the_next_one_ru
     assert "search 'slow' stopped after 300s" in capsys.readouterr().out
 
 
+_AD = "The full ad: the tasks, the team, the salary and how to apply."
 _JOB_PAGE = ('<html><script type="application/ld+json">{"@type": "JobPosting", "title": "job",'
-             ' "description": "<p>The full ad</p>", "jobLocationType": "TELECOMMUTE", "jobLocation": {"@type": "Place",'
+             f' "description": "<p>{_AD}</p>",'
+             ' "jobLocationType": "TELECOMMUTE", "jobLocation": {"@type": "Place",'
              ' "address": {"addressLocality": "Madrid", "addressCountry": "ES"}}}</script></html>')
 
 
 def test_a_remote_tecnoempleo_job_gets_the_city_of_its_job_page(monkeypatch, tmp_path):
     """P490 (R13): the list shows "100% remoto" with no city; the job page loaded for the description gives it (no
-    extra request), kept in raw_data["detail"]. A job saved by an earlier run without that detail has its page
-    loaded again; one saved with it is not. A hybrid job keeps its list place."""
+    extra request), kept in raw_data["detail"]. The page is loaded on every run (P497), so a job saved by an earlier
+    run, with or without that detail, gets it from the page again. A hybrid job keeps its list place."""
     new, old, known, hybrid = (f"https://www.tecnoempleo.com/job/rf-{i}" for i in ("a1", "b2", "c3", "d4"))
     saved = tmp_path / "jobs_master.json"
     saved.write_text(json.dumps([{"url": old, "description": "saved ad", "raw_data": {}},
@@ -125,16 +128,17 @@ def test_a_remote_tecnoempleo_job_gets_the_city_of_its_job_page(monkeypatch, tmp
         return _Response(_JOB_PAGE)
 
     monkeypatch.setattr(requests, "get", fake_get)
-    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "known_jobs_files": [str(saved)]}))
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "known_jobs_files": [str(saved)],
+                                                          "waits": {"pause_between_requests_seconds": 0}}))
     remote = {"title": "job", "location": "100% remoto", "remote": True}
     jobs = {url: source.normalize({**remote, "url": url}) for url in (new, old, known)}
     jobs[hybrid] = source.normalize({"title": "job", "location": "Barcelona (Híbrido)", "remote": False, "url": hybrid})
 
-    assert loaded == [new, old, hybrid]
+    assert loaded == [new, old, known, hybrid]
     assert [jobs[u]["location"] for u in (new, old, known, hybrid)] == [
-        "Madrid (remote)", "Madrid (remote)", "Sevilla (remote)", "Barcelona (hybrid)"]
+        "Madrid (remote)", "Madrid (remote)", "Madrid (remote)", "Barcelona (hybrid)"]
     assert jobs[new]["raw_data"]["detail"]["city"] == "Madrid"
-    assert jobs[new]["description"] == "The full ad"
+    assert jobs[new]["description"] == _AD
 
 
 def test_a_tecnoempleo_search_stopped_by_the_page_limit_says_so(monkeypatch, tmp_path, capsys):
@@ -221,3 +225,69 @@ def test_a_remote_job_is_kept_or_dropped_by_the_countries_its_job_page_requires(
 
     assert [job["location"] for job in jobs.values()] == ["Madrid (remote), Spain", "Madrid (remote), Portugal", "Madrid (remote)"]
     assert [source._matches_profile(job, profile) for job in jobs.values()] == [True, False, True]
+
+
+def test_a_job_page_is_loaded_by_the_shared_loader(monkeypatch, tmp_path):
+    """P247 (shared code): the job page is loaded by the shared loader: a 429 is waited for and the page loaded once
+    more, its description and place read; a page with no JSON-LD block is loaded once, its text read from the site's
+    container."""
+    from discovery import base
+    monkeypatch.setattr(base.time, "sleep", lambda seconds: None)
+    throttled, plain = "https://www.tecnoempleo.com/job/rf-a1", "https://www.tecnoempleo.com/job/rf-b2"
+    text = "Texto completo de la oferta, con las tareas y el salario."
+    answers = {throttled: [_Answer(429), _Response(_JOB_PAGE)],
+               plain: [_Response(f'<html><div class="fs--16 text-gray-800"><p>{text}</p></div></html>')]}
+    loaded = []
+
+    def fake_get(url, **kwargs):
+        loaded.append(url)
+        return answers[url].pop(0)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = _source(tmp_path)
+    jobs = [source.normalize({"title": "job", "location": "100% remoto", "url": url}) for url in (throttled, plain)]
+
+    assert loaded == [throttled, throttled, plain]
+    assert (jobs[0]["description"], jobs[0]["location"]) == (_AD, "Madrid (remote)")
+    assert jobs[1]["description"] == text
+
+
+def _card(job_id, when):
+    return (f'<div><h3><a href="https://www.tecnoempleo.com/job/rf-{job_id}">job {job_id}</a></h3>'
+            f'<span class="d-block d-lg-none"><b>Barcelona</b> (Híbrido) - {when}<br/>48.000€ - 60.000€ b/a</span></div>')
+
+
+def test_the_card_date_is_read_by_the_shared_date_reader(monkeypatch, tmp_path):
+    """P247 (shared code): the card's dd/mm/yyyy is read by the shared date_value; an impossible date gives none."""
+    site = {("a", 1): _Response(f"<html><body>{_card('d1', '15/10/2026')}{_card('d2', '31/02/2026')}</body></html>")}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: site.get((params["te"], params.get("pagina", 1)),
+                                                                                  _page([])))
+    records = _source(tmp_path).fetch({"_name": "SG_test", "keywords": ["a"]})
+
+    assert {r["external_id"]: r["date_str"] for r in records} == {"d1": "2026-10-15", "d2": None}
+
+
+def test_a_job_page_with_a_later_date_than_its_card_gives_the_job_its_date(monkeypatch, tmp_path):
+    """P497 (Dates): date_posted is the later of the card's date and the job page's datePosted. The page is loaded on
+    every run, also for a job saved by an earlier run with its description and detail."""
+    def page(posted):
+        return _Response('<html><script type="application/ld+json">{"@type": "JobPosting",'
+                         f' "description": "<p>{_AD}</p>", "datePosted": "{posted}"}}</script></html>')
+    later, earlier = "https://www.tecnoempleo.com/job/rf-e1", "https://www.tecnoempleo.com/job/rf-e2"
+    pages = {later: page("2026-10-19T08:00:00+02:00"), earlier: page("2026-10-10")}
+    saved = tmp_path / "jobs_master.json"
+    saved.write_text(json.dumps([{"url": later, "description": "saved ad", "raw_data": {"detail": {}}}]))
+    loaded = []
+
+    def fake_get(url, **kwargs):
+        loaded.append(url)
+        return pages[url]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = tecnoempleo.TecnoempleoSource(with_settings({"cache_dir": str(tmp_path), "known_jobs_files": [str(saved)],
+                                                          "waits": {"pause_between_requests_seconds": 0}}))
+    jobs = [source.normalize({"title": "job", "location": "Barcelona (Híbrido)", "url": url, "date_str": card})
+            for url, card in ((later, "2026-10-16"), (earlier, "2026-10-15"))]
+
+    assert loaded == [later, earlier]
+    assert [job["date_posted"] for job in jobs] == ["2026-10-19", "2026-10-15"]
