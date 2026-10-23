@@ -34,6 +34,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D84 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Nothing says a ticket's work goes on a branch named after its ID or that its commit messages start with it; worktree sessions create branches with random names | Done |  |
 |  | D85 | `.claude/skills/fix-item/SKILL.md`: Step 3 writes a unit test only when the line names one; a code fix whose line has `—` is written without a test and the push check refuses it | Done | D30 |
 |  | D87 | `docs/backlog/index.md`: The lines of the Spain plugins are spread over the bugs backlog | Done |  |
+|  | D97 | `docs/backlog/index.md`: P505's index line holds its status in the depends-on cell; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 
 ## Done
 
@@ -279,7 +280,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P098 | indeed_es: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P511 | indeed_es: Turns a pay that is not yearly into a yearly amount with its own copy | Done |  |
 |  | P097 | indeed_es: Does not respect the site's rate limit | Done | S8 |
-|  | P505 | indeed_es: The proof of its languages is not found |  | Done |
+|  | P505 | indeed_es: The proof of its languages is not found | Done |  |
 | S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.16 | remote_es_list: no countries, market, languages or limits | Done | F7.1 |
 |  | P201 | remote_es_list: Does not use the profile's keywords | Done |  |
