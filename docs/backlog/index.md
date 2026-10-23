@@ -276,7 +276,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S4.B3 | P095 | indeed_es: Does not use the profile's last-run date | Done | S5 |
 |  | P096 | indeed_es (1 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.19 | P394 | indeed_es: Its searches have no time limit | Done | S18 |
-|  | P098 | indeed_es: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P098 | indeed_es: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
+|  | P511 | indeed_es: Turns a pay that is not yearly into a yearly amount with its own copy | Done |  |
 |  | P097 | indeed_es: Does not respect the site's rate limit | Done | S8 |
 |  | P505 | indeed_es: The proof of its languages is not found |  |  |
 | S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |

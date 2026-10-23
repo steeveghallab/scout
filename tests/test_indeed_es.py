@@ -370,3 +370,38 @@ def test_each_indeed_page_waits_for_the_site(tmp_path, monkeypatch):
     source.fetch({"keywords": ["Scrum Master"], "locations": ["Remote"]})
     assert len(sent) == 2
     assert sent[1][0] - sent[0][0] >= 0.3
+
+
+def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
+    """P098: date_posted is dates.date_value of JobSpy's date, not the plugin's own copy."""
+    from datetime import date
+    from discovery.sources.passive import indeed_es
+
+    seen = []
+    monkeypatch.setattr(indeed_es, "date_value", lambda v: seen.append(v) or "2026-10-20")
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    job = source.normalize({"title": "Administrativa", "description": "Tareas.", "date_posted": date(2026, 10, 20),
+                            "job_url": "https://es.indeed.com/viewjob?jk=1"})
+    assert seen == [date(2026, 10, 20)]
+    assert job["date_posted"] == "2026-10-20"
+    assert not hasattr(indeed_es, "_parse_date")
+
+
+def test_a_pay_that_is_not_yearly_is_a_tag(tmp_path):
+    """P511: the shared _salary_by_period sorts JobSpy's pay: a yearly pay in the salary fields, any other
+    period as a tag ("EUR 1200–1400 per month"), not turned into a yearly amount."""
+    from discovery.sources.passive import indeed_es
+
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+
+    def pay(interval, low, high):
+        job = source.normalize({"title": "Administrativa", "description": "Tareas.", "min_amount": low, "max_amount": high,
+                                "currency": "EUR", "interval": interval, "job_url": "https://es.indeed.com/viewjob?jk=1"})
+        return job["salary_min"], job["salary_max"], job["salary_currency"], job["tags"]
+
+    assert pay("yearly", 24000, 28000) == (24000, 28000, "EUR", [])
+    assert pay("monthly", 1200, 1400) == (None, None, None, ["EUR 1200–1400 per month"])
+    assert pay("hourly", 10.5, 10.5) == (None, None, None, ["EUR 10.5 per hour"])
+    assert pay("daily", 80, 100) == (None, None, None, ["EUR 80–100 per day"])
+    assert pay(None, None, None) == (None, None, None, [])
+    assert not hasattr(indeed_es, "_annualize")

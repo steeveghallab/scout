@@ -223,7 +223,6 @@ KNOWN_OWN_COPIES = {
         "findwork.py": "own _parse_relative_date counts back from today",
         "fourday_week.py": "Unix time converted itself (fromtimestamp)",
         "himalayas.py": "Unix time converted itself (fromtimestamp, local time)",
-        "indeed_es.py": "own _parse_date keeps the first 10 characters",
         "indeed_fr.py": "own _parse_date keeps the first 10 characters",
         "infojobs_api.py": "own _published keeps the first 10 characters",
         "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",

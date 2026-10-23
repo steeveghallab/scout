@@ -26,6 +26,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.places import city_name, remote_country_codes
 from discovery.work_mode import wants_remote, work_mode
 
@@ -33,6 +34,9 @@ SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
+
+# JobSpy's pay interval → the period of _salary_by_period
+_PAY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}
 
 
 class IndeedEsSource(BaseSource):
@@ -156,14 +160,11 @@ class IndeedEsSource(BaseSource):
         # site's job has the language run() detects, or none.
         home = site is not None and site.indeed_domain_value[1] == str(self.config["sources"][SOURCE_NAME]["countries"]["value"][0]).upper()
 
-        salary_min = raw.get("min_amount")
-        salary_max = raw.get("max_amount")
-        salary_currency = raw.get("currency") or None
-        interval = raw.get("interval") or ""
-        if salary_min is not None and interval:
-            salary_min, salary_max = _annualize(salary_min, salary_max, interval)
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {"min": raw.get("min_amount"), "max": raw.get("max_amount"), "currency": raw.get("currency"),
+             "unit": _PAY_PERIOD.get(raw.get("interval"))})
 
-        date_posted = _parse_date(raw.get("date_posted"))
+        date_posted = date_value(raw.get("date_posted"))
 
         desc_raw = raw.get("description") or ""
         description = self._clean_description(desc_raw) if desc_raw else self._fetch_description(url)
@@ -190,7 +191,7 @@ class IndeedEsSource(BaseSource):
             "posting_language": "es" if home else None,
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [mode] if mode else [],
+            "tags": [t for t in (mode, salary_tag) if t],
             "description": description,
             "apply_url": url,
             "contact_email": contact_email,
@@ -273,31 +274,6 @@ def _indeed_site_of(url: str):
 def _sanitize(record: dict) -> dict:
     """Replace pandas NaN with None in a DataFrame record dict."""
     return {k: None if isinstance(v, float) and math.isnan(v) else v for k, v in record.items()}
-
-
-def _annualize(salary_min, salary_max, interval: str):
-    interval_l = interval.lower()
-    if "hour" in interval_l:
-        factor = 2080
-    elif "month" in interval_l:
-        factor = 12
-    elif "week" in interval_l:
-        factor = 52
-    else:
-        return salary_min, salary_max
-    new_min = int(salary_min * factor) if salary_min is not None else None
-    new_max = int(salary_max * factor) if salary_max is not None else None
-    return new_min, new_max
-
-
-def _parse_date(dp) -> str | None:
-    if dp is None:
-        return None
-    try:
-        return dp.isoformat()[:10]
-    except AttributeError:
-        s = str(dp)[:10]
-        return s if len(s) == 10 else None
 
 
 def _first_email(emails) -> str | None:
