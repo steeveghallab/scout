@@ -58,3 +58,22 @@ def test_page_work_place_returns_the_region():
             '{"addressLocality": "Pozuelo", "addressRegion": "Madrid", "addressCountry": "ES"}}}</script>')
     assert page_work_place(html)["region"] == "Madrid"
     assert page_work_place(html)["city"] == "Pozuelo"
+
+
+class Opened(Listed):
+    """A source whose two jobs each load their job page."""
+
+    def fetch(self, profile):
+        return [{"url": "https://listed.com/job/gone"}, {"url": "https://listed.com/job/broken"}]
+
+    def normalize(self, raw):
+        return {"source": "listed", "external_id": raw["url"], "title": "Job", "company_name": "C",
+                "url": raw["url"], "location": None, "remote": True, "tags": [],
+                "description": self._fetch_description(raw["url"])}
+
+
+def test_a_job_whose_page_is_gone_is_dropped(monkeypatch, capsys):
+    monkeypatch.setattr(requests, "get", lambda url, **k: Page(404 if url.endswith("gone") else 500))
+    jobs = Opened(CONFIG).run({"locations": ["Barcelona, Spain", "Remote"]})
+    assert [(j["url"], j["description"]) for j in jobs] == [("https://listed.com/job/broken", None)]
+    assert "job page gone (404), job dropped: https://listed.com/job/gone" in capsys.readouterr().out

@@ -79,6 +79,7 @@ class BaseSource(ABC):
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
         self._republished: set[str] = set()       # urls whose page says the ad was published again
+        self._gone: set[str] = set()              # urls whose job page answers 404 or 410: the job is dropped
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
         self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
         self._detail_loaded = 0
@@ -265,11 +266,14 @@ class BaseSource(ABC):
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, keep filter again, language,
-        tags, dedup hash); None when it is dropped (keep filter, or a detected language not in the profile's)."""
+        tags, dedup hash); None when it is dropped (keep filter, its job page gone, or a detected language not in
+        the profile's)."""
         # A job dropped from the list's own data never needs its job page (one request saved per job).
         if self._passes_from_list(raw, profile) is None:
             return None
         normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
+        if (normalized.get("url") or "") in self._gone:
+            return None
         # The job page can change the work mode or the place ("Hybrid model" in the ad of a remote job).
         if not self._matches_profile(normalized, profile):
             return None
@@ -525,7 +529,7 @@ class BaseSource(ABC):
         """The loaded job page (requests response) of `url`: waits for the site, retries once after a
         429, fixes a charset the page does not declare. None when the site keeps answering 429 (after
         `limits.detail_429s_in_a_row` in a row, no more job pages this run) or job pages are paused.
-        Raises on an error answer or a timeout."""
+        Raises on an error answer or a timeout; a page that answers 404 or 410 is gone: its job is dropped."""
         import requests
 
         if self._details_paused:
@@ -552,6 +556,9 @@ class BaseSource(ABC):
                           f"description and get one on a later run")
                 return None
         self._throttled_in_a_row = 0
+        if resp.status_code in (404, 410):
+            self._gone.add(url)
+            print(f"  [{self._src_name()}] job page gone ({resp.status_code}), job dropped: {url}")
         resp.raise_for_status()
         # A page that declares no charset is decoded as Latin-1 by requests ("nÃ¤chst…" for
         # "nächst…"); take UTF-8 when the bytes are valid UTF-8.
@@ -613,7 +620,8 @@ class BaseSource(ABC):
             # A full-body dump at this point is just site chrome (nav/menus), not the job text.
             return None
         except Exception as exc:
-            print(f"  WARN [{self._src_name()}] description fetch failed for {url}: {exc}")
+            if url not in self._gone:   # a gone page is printed once, by _load_job_page
+                print(f"  WARN [{self._src_name()}] description fetch failed for {url}: {exc}")
             return None
 
     _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR"}

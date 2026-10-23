@@ -290,7 +290,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P203 | remote_es_list: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P202 | remote_es_list: Does not read every page of the profile's searches | Done |  |
 | S4.D12 | P303 | remote_es_list: Does not use the profile's last-run date | Done | S5 |
-|  | P445 | remote_es_list: A job whose page no longer exists is saved |  |  |
+|  | P445 | remote_es_list: A job whose page no longer exists is saved | Done |  |
+|  | P512 | shared (no plugin), `places.py`; `remote_es_list`: A remote job whose place is a village in another country is kept |  |  |
 | S18.40 | P415 | remote_es_list: Its searches have no time limit | Done | S18 |
 |  | P205 | remote_es_list: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P204 | remote_es_list: Does not respect the site's rate limit | Done | S8 |

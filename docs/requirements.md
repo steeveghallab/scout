@@ -53,6 +53,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |
 | Language cannot be detected | Kept |
+| Its job page answers "not found" or "gone" (404, 410) | Dropped |
 
 ---
 
