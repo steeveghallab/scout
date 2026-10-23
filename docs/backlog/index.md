@@ -114,6 +114,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D90 | `requirements.txt`: `pip install -r requirements.txt` fails: `requests==2.32.5` while `convex==0.8.1` needs `requests>=2.33.0` | Done |  |
 |  | D94 | `scripts/pre_push_check.py`: A push from a worktree turns the repo bare and stages a sample file | Done |  |
 |  | D95 | `scripts/pre_push_check.py`: Each push runs the tests, also on files that already passed | Done |  |
+|  | D96 | `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`: `pytest tests/` runs twice in a row on the same files, and a failure of the second run comes after the merge into `main` | Done |  |
 
 ## Phase 3 — Claude checked while it works
 

@@ -39,7 +39,8 @@ Every message that presents the item (step 2) starts with this section:
    - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
-     backlog line. It changes no behavior; `pytest tests/` proves it. `—` when there is none.
+     backlog line. It changes no behavior; the push's `pytest tests/` proves it. `—` when there is
+     none.
 3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
@@ -61,11 +62,15 @@ Every message that presents the item (step 2) starts with this section:
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
    commit message: the same facts, no history. The user's OK means: commit the files by name in the
-   worktree; in the main folder, `git merge --ff-only $ARGUMENTS`, `git push`,
+   worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`; in the main folder,
+   `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
+   failure; nothing is merged; the user chooses what follows. Then, in the main folder,
+   `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
    branch `git branch --merged main` lists, except `main`. If the worktree folder is still there after
    `git worktree remove`, run `rmdir` on it from the main folder and say so in the report.
    A branch another worktree uses stays:
    never `-D`. A backlog line added while fixing is committed in the same go, under its own ID. If
-   `--ff-only` refuses because `main` moved, rebase the branch on `main`, then merge.
+   `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the rebase
+   and the branch's push again.
 9. End the report, and each message after it, with: next: `/clear`.

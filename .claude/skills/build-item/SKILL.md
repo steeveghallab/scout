@@ -42,8 +42,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
-     backlog line. It changes no behavior; `pytest tests/` and `npm test` prove it. `—` when there
-     is none.
+     backlog line. It changes no behavior; `npm test` and the push's `pytest tests/` prove it. `—`
+     when there is none.
    - **What it stops doing.**
    - **Cost:** each free-plan limit the change uses (Convex, Vercel), read now from the official
      limits page.
@@ -75,8 +75,12 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     `python scripts/make_backlog_html.py backlog-vercel`.
 11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK
-    means: commit the files by name in the worktree; in the main folder,
-    `git merge --ff-only $ARGUMENTS`, `git push`, `git worktree remove .claude/worktrees/$ARGUMENTS`,
-    `git worktree prune`, then `git branch -d` each branch `git branch --merged main` lists, except
-    `main`. A branch another worktree uses stays: never `-D`.
+    means: commit the files by name in the worktree, then `git rebase main` in it; in the main folder,
+    `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
+    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
+    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
+    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
+    branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays: never
+    `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
+    rebase and the branch's push again.
 12. End the report, and each message after it, with: next: `/clear`.
