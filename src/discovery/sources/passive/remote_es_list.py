@@ -11,20 +11,23 @@ is the date, the card's "x ago" only when the page has none. The job page is loa
 run (DATE_FROM_DETAIL), so the place and date are always the page's. The pay is the page's JSON-LD baseSalary
 (the employer's own currency), the card's when the page has none: a yearly pay in the salary fields, any other
 period as a tag ("GBP 14 per hour").
-Search: ?q=<keyword>&page=N — stop when hasMore=False. The search matches the exact capital letters,
-so each keyword is searched as written, in lower case and with each word capitalised.
+Search: ?q=<keyword>&page=N, newest first. The search matches the exact capital letters, so each keyword is
+searched as written, in lower case and with each word capitalised. A search stops when hasMore=False, at an
+empty page, or at the first card older than fetch_since() (the card's "1 month ago" is rounded down: an older
+card is an older job); still going at limits.max_pages_per_source: reported (mark_page_limit_reached).
+The site has no date filter. The fetch is complete when no search stopped at the page limit.
 ~12 articles per page. A job found by several searches is kept once.
 All jobs on this board are remote (chip-green present on every card).
 """
 
 import re
-from datetime import date, timedelta
+from datetime import date
 
 import requests
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-from discovery.dates import page_salary
+from discovery.dates import page_salary, relative_date
 
 SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
@@ -42,28 +45,7 @@ _HEADERS = {
     ),
     "Accept": "application/json",
 }
-_RELATIVE_DATE_RE = re.compile(r"(\d+)\s+(hour|day|week|month)", re.I)
 _SLUG_ID_RE = re.compile(r"-(\d+)$")
-
-
-def _parse_relative_date(text: str) -> str | None:
-    m = _RELATIVE_DATE_RE.search(text or "")
-    if not m:
-        if re.search(r"today|ahora|now", text or "", re.I):
-            return date.today().isoformat()
-        if re.search(r"yesterday|ayer", text or "", re.I):
-            return (date.today() - timedelta(days=1)).isoformat()
-        return None
-    n, unit = int(m.group(1)), m.group(2).lower()
-    if unit == "hour":
-        return date.today().isoformat()
-    if unit == "day":
-        return (date.today() - timedelta(days=n)).isoformat()
-    if unit == "week":
-        return (date.today() - timedelta(weeks=n)).isoformat()
-    if unit == "month":
-        return (date.today() - timedelta(days=n * 30)).isoformat()
-    return None
 
 
 def _parse_articles(html: str) -> list[dict]:
@@ -147,6 +129,7 @@ class RemoteEsListSource(BaseSource):
         if cached is not None:
             return cached
 
+        since = self.fetch_since().isoformat()
         searches = [s for keyword in profile.get("keywords", []) for s in _spellings(keyword)]
         records = []
         seen_ids: set[str] = set()
@@ -154,18 +137,22 @@ class RemoteEsListSource(BaseSource):
         # as not fetched, the jobs of its pages read kept; the next search still runs, and nothing is cached.
         for keyword in searches:
             read: list[dict] = []
-            found = self.run_search(f"'{keyword}'", lambda: self._search(keyword, seen_ids, records, read),
+            found = self.run_search(f"'{keyword}'", lambda: self._search(keyword, since, seen_ids, records, read),
                                     jobs_of=lambda f: f, read=read)
             records += found or []
             if self.enough_jobs(records):
                 break
 
         self._save_cache(records)   # not saved when a search was not fetched
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()   # not when a search was not fetched (search_not_fetched)
         return records
 
-    def _search(self, keyword: str, seen_ids: set[str], records: list[dict], found: list[dict]) -> list[dict]:
-        """The new jobs of one search, read page by page into `found`, until the site says it has no more or
-        enough jobs with those of `records`. An error answer, a timeout or an answer that is not JSON raises."""
+    def _search(self, keyword: str, since: str, seen_ids: set[str], records: list[dict],
+                found: list[dict]) -> list[dict]:
+        """The new jobs of one search, read page by page into `found`, until the site says it has no more, an
+        empty page, the first card older than `since` or enough jobs with those of `records`; still going at the
+        page limit: reported. An error answer, a timeout or an answer that is not JSON raises."""
         for page in range(1, self.max_pages + 1):
             with self.site_request(_API_URL):
                 resp = requests.get(_API_URL, params={"q": keyword, "page": page}, headers=_HEADERS,
@@ -173,13 +160,24 @@ class RemoteEsListSource(BaseSource):
             resp.raise_for_status()
             data = resp.json()
 
-            for record in _parse_articles(data.get("html", "")):
+            cards = _parse_articles(data.get("html", ""))
+            if not cards:
+                break
+            older = False
+            for record in cards:
+                posted = relative_date(record["date_text"])
+                if posted and posted < since:
+                    older = True    # newest first: every card after this one is older too
+                    break
                 if record["external_id"] not in seen_ids:
                     seen_ids.add(record["external_id"])
                     found.append(record)
 
-            if not data.get("hasMore", False) or self.enough_jobs(records + found):
+            if older or not data.get("hasMore", False) or self.enough_jobs(records + found):
                 break
+        else:
+            if not self.page_limit_reached:
+                self.mark_page_limit_reached()
         return found
 
     def normalize(self, raw: dict) -> dict:
@@ -204,7 +202,7 @@ class RemoteEsListSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": self._detail_dates.get(url) or _parse_relative_date(raw.get("date_text", "")),
+            "date_posted": self._detail_dates.get(url) or relative_date(raw.get("date_text", "")),
             "date_found": date.today().isoformat(),
             "tags": [salary_tag] if salary_tag else [],
             "description": description,

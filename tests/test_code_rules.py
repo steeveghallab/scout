@@ -228,7 +228,6 @@ KNOWN_OWN_COPIES = {
         "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",
         "lennys_jobs.py": "own _parse_age counts back from today",
         "lever.py": "Unix milliseconds converted itself (fromtimestamp, local time)",
-        "remote_es_list.py": "own _parse_relative_date counts back from today",
         "wellfound.py": "Unix time converted itself (fromtimestamp)",
         "weworkremotely.py": "own _parse_rss_date converts the RFC 2822 date (parsedate_to_datetime)",
     },

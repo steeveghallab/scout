@@ -281,3 +281,92 @@ def test_a_job_whose_page_names_a_town_in_another_country_is_dropped(monkeypatch
                                   "languages": ["en"]})
 
     assert [(job["url"], job["location"]) for job in jobs] == [("https://remote.es/job-2", "Madrid")]
+
+
+def _dated_page(cards, has_more):
+    """A list page of (job id, card date) cards."""
+    html = "".join(f'<article class="job-row" data-href="/job-{i}"><h3>Job {i}</h3><span class="posted">{when}</span>'
+                   f'</article>' for i, when in cards)
+    return _Response({"html": html, "hasMore": has_more})
+
+
+def test_a_search_still_going_at_the_page_limit_is_reported(monkeypatch, tmp_path, capsys):
+    """P202 (R5): the site still says it has more at limits.max_pages_per_source: each search stops there, the run
+    is told once ("page limit reached") and the fetch is not complete."""
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append((params["q"], params["page"]))
+        return _page([ord(params["q"]) * 10 + params["page"]], True)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = remote_es_list.RemoteEsListSource(with_settings({
+        "cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2}, "waits": {"pause_between_requests_seconds": 0}}))
+    source.fetch({"_name": "SG_test", "keywords": ["a", "b"]})
+
+    assert asked == [("a", 1), ("a", 2), ("b", 1), ("b", 2)]
+    assert source.page_limit_reached
+    assert capsys.readouterr().out.count("stopped at the page limit") == 1
+    assert not source.fetch_completed
+
+
+def test_reading_stops_on_an_empty_page(monkeypatch, tmp_path, capsys):
+    """P202 (R5): a page with no job ends the search, even when the site says it has more; no page limit reached,
+    the fetch is complete."""
+    asked = []
+    site = {1: _page([1, 2], True), 2: _page([], True), 3: _page([3], False)}
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(params["page"])
+        return site[params["page"]]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["a"]})
+
+    assert asked == [1, 2]
+    assert [r["external_id"] for r in records] == ["1", "2"]
+    assert not source.page_limit_reached and "page limit" not in capsys.readouterr().out
+    assert source.fetch_completed
+
+
+def test_paging_stops_at_the_first_card_older_than_the_last_run(monkeypatch, tmp_path, capsys):
+    """P303 (R7): a search lists its jobs newest first; it stops at the first card older than the last complete
+    run (that day included), without the older cards; an undated card does not stop it. The run prints the date
+    asked for, and the fetch is complete."""
+    from datetime import date, timedelta
+    asked = []
+    site = {1: _dated_page([(1, "2 days ago"), (2, ""), (3, "1 week ago")], True),
+            2: _dated_page([(4, "10 days ago"), (5, "11 days ago"), (6, "1 month ago")], True),
+            3: _dated_page([(7, "1 month ago")], False)}
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(params["page"])
+        return site[params["page"]]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = _source(tmp_path)
+    source.since_date = date.today() - timedelta(days=10)
+    records = source.fetch({"_name": "SG_test", "keywords": ["a"]})
+
+    assert asked == [1, 2]
+    assert [r["external_id"] for r in records] == ["1", "2", "3", "4"]
+    assert f"jobs from {source.since_date.isoformat()} (last complete run)" in capsys.readouterr().out
+    assert source.fetch_completed
+
+
+def test_the_card_date_comes_from_the_shared_relative_date(monkeypatch, tmp_path):
+    """P205: a job page with no date: date_posted is dates.relative_date of the card's "x ago", not the plugin's
+    own copy."""
+    seen = []
+    monkeypatch.setattr(remote_es_list, "relative_date", lambda text: seen.append(text) or "2026-09-23")
+    monkeypatch.setattr(remote_es_list.RemoteEsListSource, "_fetch_description", lambda self, url: None)
+    job = _source(tmp_path).normalize({"external_id": "1", "title": "Job", "url": "https://remote.es/job-1",
+                                       "date_text": "1 month ago"})
+
+    assert seen == ["1 month ago"]
+    assert job["date_posted"] == "2026-09-23"
+    assert not hasattr(remote_es_list, "_parse_relative_date")
