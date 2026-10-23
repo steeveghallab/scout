@@ -259,7 +259,7 @@ def test_indeed_is_asked_newest_first_for_the_hours_of_the_piece():
     from jobspy.model import Country, ScraperInput
     from discovery.sources.passive.indeed_es import _newest_first
 
-    scraper_class = _newest_first(jobspy.Indeed)
+    scraper_class = _newest_first(jobspy.Indeed, None)   # no request sent: no source needed
     scraper = scraper_class()
     scraper.scraper_input = ScraperInput(search_term='"secretaria"', country=Country.SPAIN, hours_old=744)
     scraper_class.end = 336
@@ -273,7 +273,7 @@ def test_indeed_is_asked_newest_first_for_the_hours_of_the_piece():
         def _build_query(self, filters, cursor):
             return "sort: SOMETHING_ELSE"
 
-    changed = _newest_first(ChangedJobSpy)
+    changed = _newest_first(ChangedJobSpy, None)
     with pytest.raises(RuntimeError):
         changed()._build_query("", None)
     assert "sort: RELEVANCE" in changed.failure   # JobSpy only logs the error: the fetch sees it here
@@ -299,3 +299,74 @@ def test_remote_is_indeeds_own_flag(tmp_path):
     assert (not_flagged["remote"], not_flagged["tags"]) == (False, [])
     assert (flagged["remote"], flagged["tags"]) == (True, ["remote"])
     assert (hybrid["remote"], hybrid["tags"], hybrid["location"]) == (False, ["hybrid"], "En remoto, Spain (hybrid)")
+
+
+def _indeed_answers(monkeypatch, pages_of, sent):
+    """JobSpy's real Indeed scraper over a fake connection: `pages_of(query)` gives the job keys of the
+    page asked and whether another page follows; the monotonic time and query of each request go to `sent`."""
+    import time
+    import jobspy.indeed
+
+    def job(key):
+        return {"key": key, "title": "Scrum Master", "sourceEmployerName": "Acme", "datePublished": 1791959496184,
+                "dateOnIndeed": 1791959496184, "description": {"html": "<p>Scrum.</p>"},
+                "location": {"countryCode": "ES", "city": "Barcelona", "admin1Code": "CT",
+                             "formatted": {"short": "Barcelona", "long": "Barcelona"}},
+                "compensation": {"baseSalary": None, "estimated": None, "currencyCode": None},
+                "attributes": [], "employer": None, "recruit": {"viewJobUrl": f"https://es.indeed.com/viewjob?jk={key}"}}
+
+    class Answer:
+        status_code = 200
+
+        def __init__(self, keys, more):
+            self.keys, self.more = keys, more
+
+        def json(self):
+            return {"data": {"jobSearch": {"pageInfo": {"nextCursor": "next" if self.more else None},
+                                           "results": [{"job": job(k)} for k in self.keys]}}}
+
+    class Session:
+        def post(self, *args, json=None, **kwargs):
+            sent.append((time.monotonic(), json["query"]))
+            return Answer(*pages_of(json["query"]))
+
+    monkeypatch.setattr(jobspy.indeed, "create_session", lambda *a, **kw: Session())
+
+
+def test_a_search_over_its_time_limit_is_stopped_and_the_next_runs(tmp_path, monkeypatch, capsys):
+    """P394: a search (one keyword in one place) still running after limits.stop_search_after_seconds is
+    stopped at its next Indeed page, printed and listed as not fetched; the next search runs and keeps its
+    jobs, and the fetch is not complete."""
+    import time
+
+    sent = []
+
+    def pages_of(query):
+        if "Agile Coach" in query:   # a list of 5 pages, each slower than the time limit
+            time.sleep(0.2)
+            return [f"agile{len(sent)}"], sum("Agile Coach" in q for _, q in sent) < 5
+        return ["scrum1"], False
+
+    _indeed_answers(monkeypatch, pages_of, sent)
+    source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 50,
+                                                                          "stop_search_after_seconds": 0.1},
+                                           "waits": {"pause_between_requests_seconds": 0}}))
+    raw = source.fetch({"keywords": ["Agile Coach", "Scrum Master"], "locations": ["Remote"]})
+    assert [r["id"] for r in raw] == ["in-scrum1"]
+    assert sum("Agile Coach" in q for _, q in sent) == 1
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Agile Coach' in all of spain"]
+    assert "time limit" in source.searches_not_fetched[0]["reason"]
+    assert "search 'Agile Coach' in all of spain stopped" in capsys.readouterr().out
+    assert source.fetch_completed is False
+
+
+def test_each_indeed_page_waits_for_the_site(tmp_path, monkeypatch):
+    """P097: two requests to Indeed are at least the site's wait apart (waits.pause_between_requests_seconds,
+    indeed_es has no wait_seconds), counted from the end of the previous one."""
+    sent = []
+    _indeed_answers(monkeypatch, lambda query: ([f"job{len(sent)}"], len(sent) < 2), sent)
+    source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 50},
+                                           "waits": {"pause_between_requests_seconds": 0.3}}))
+    source.fetch({"keywords": ["Scrum Master"], "locations": ["Remote"]})
+    assert len(sent) == 2
+    assert sent[1][0] - sent[0][0] >= 0.3
