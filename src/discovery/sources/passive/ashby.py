@@ -1,12 +1,17 @@
 """Ashby ATS pattern — E1 unauthenticated JSON per company token.
 
 Add tokens to config/settings.yaml under ashby.tokens or extend DEFAULT_TOKENS.
+
+The job's work type (workplaceType: Remote, Hybrid, OnSite) decides remote, hybrid or on-site; its remote flag
+(isRemote, set on hybrid jobs too) only when the work type is empty; the ad's words (`work_mode`) only when both
+are empty. Its location is every place of the job (location, secondaryLocations), joined by ";".
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "ashby"
 SOURCE_TIER = "core"
@@ -14,6 +19,7 @@ MIN_EXPECTED_RESULTS = 0
 NEEDS_BROWSER = False
 
 _API_URL = "https://api.ashbyhq.com/posting-api/job-board/{token}"
+_WORK_TYPES = {"Remote": "remote", "Hybrid": "hybrid", "OnSite": None}
 
 DEFAULT_TOKENS: dict[str, str] = {
     "perk": "TravelPerk",
@@ -69,11 +75,17 @@ class AshbySource(BaseSource):
         return jobs
 
     def normalize(self, raw: dict) -> dict:
-        workplace_type = (raw.get("workplaceType") or "").lower()
-        is_remote = bool(raw.get("isRemote")) or workplace_type == "remote"
-        # A remote job's applicants may live in any of its places (the job page's applicantLocationRequirements).
-        places = [raw.get("location") or ""] + [p.get("location") for p in raw.get("secondaryLocations") or [] if p.get("location")]
-        location = " - ".join(p for p in places if p) if is_remote else raw.get("location", "")
+        description = self._clean_description(raw.get("descriptionHtml") or raw.get("descriptionPlain", ""))
+        if raw.get("workplaceType") in _WORK_TYPES:
+            mode = _WORK_TYPES[raw["workplaceType"]]
+        elif raw.get("isRemote") is not None:
+            mode = "remote" if raw["isRemote"] else None
+        else:
+            mode = work_mode(raw.get("title", ""), description)
+        places = [raw.get("location")] + [p.get("location") for p in raw.get("secondaryLocations") or []]
+        location = "; ".join(dict.fromkeys(p for p in places if p))
+        if location and mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
@@ -82,15 +94,16 @@ class AshbySource(BaseSource):
             "company_domain": None,
             "url": raw.get("jobUrl", ""),
             "location": location,
-            "remote": is_remote,
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("publishedAt") or "")[:10] or None,
             "date_found": date.today().isoformat(),
-            "tags": [t for t in [raw.get("department"), raw.get("team"), raw.get("employmentType")] if t],
-            "description": self._clean_description(raw.get("descriptionHtml") or raw.get("descriptionPlain", "")),
+            "tags": [t for t in [raw.get("department"), raw.get("team"), raw.get("employmentType"),
+                                 "hybrid" if mode == "hybrid" else None] if t],
+            "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,
             "contact_name": None,

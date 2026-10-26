@@ -80,7 +80,8 @@ _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "
 _PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
-_FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|within"
+_WHOLE = re.compile(r"^\s*(?:anywhere\s+in|all)\s+", re.I)   # "Anywhere in Québec", "All France" (ashby)
+_FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
                      r"|in|the|hq|candidates?|residents?|must be)\b")
 # Work-mode words: a location made only of them and the words above names no place ("Remote" is not Remote, Oregon).
 _WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office|" + "|".join(sorted(_WORLD)) + r")\b")
@@ -530,12 +531,16 @@ def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
     """The places a location can mean, as `_candidates` gives them: an area name not found is read as its
     place; a place not found that holds " - " is read from each side of it ("Bruxelles - Saint-Gilles,
     Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a province is read as its places with
-    people or a seat (`_area`). () when the place is not found (a country, an unknown name)."""
+    people or a seat (`_area`); a place not found is read again without a leading "anywhere in" or "all"
+    ("Anywhere in Québec"). () when the place is not found (a country, an unknown name)."""
     found = _found(text)
     if not found and " - " in text:
         found = tuple(p for side in text.split(" - ") if side.strip()
                       for p in _found(side.strip()) or _area(side.strip()))
-    return found or _area(text)
+    found = found or _area(text)
+    if not found and _WHOLE.match(text):
+        return _places(_WHOLE.sub("", text))
+    return found
 
 
 def _no_place(text: str) -> bool:

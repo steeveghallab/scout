@@ -195,6 +195,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | S39 | shared (no plugin), `places.py`: A place that is a region or a province is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
 |  | S40 | shared (no plugin), `places.py`: A place written "Sta." for "Santa" is not found, so an on-site or hybrid job there is kept wherever it is | Done |  |
 |  | S41 | shared (no plugin), `places.py`, `base.py`; `remote_es_list`: A remote job whose place is a town in another country is kept, though remote.es's place says where the person must live | Done |  |
+|  | S42 | shared (no plugin), `places.py`: A whole country or region written "All France" or "Anywhere in Québec" is not read, so an on-site or hybrid job there is kept wherever it is | Done |  |
 |  | S36 | shared (no plugin), `work_mode.py`: A hybrid job whose place is not found is kept though its location names only another country | Done |  |
 |  | S32 | shared (no plugin), `work_mode.py`: "fullremote" written as one word is not read as full remote | Done |  |
 | S2.1 | P449 | manfred: Not checked whether its jobs' language is detected | Done | S2 |
@@ -313,7 +314,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E1 | P280 | ashby: Never marks its fetch complete | Done | S5 |
-|  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P021 | ashby (2 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.6 | P381 | ashby: Its searches have no time limit | Done | S18 |
 |  | P023 | ashby: Does not respect the site's rate limit | Done | S8 |
 |  | P510 | ashby: A remote job listed only in towns of other countries is kept |  | S41 |

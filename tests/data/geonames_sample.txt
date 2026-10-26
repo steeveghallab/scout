@@ -905,3 +905,5 @@
 3625549	Valencia	Valencia		10.16153	-68.00044	P	PPL	VE		07				1619470				
 5747996	Remote	Remote		43.00595	-123.89259	P	PPL	US		OR				0				
 2517117	Granada	Granada		37.18817	-3.60667	P	PPL	ES		51				233532				
+6325494	quebec	quebec		46.81228	-71.21454	P	PPLA	CA		10				531902				
+4839292	quebec	quebec		41.66121	-72.77954	P	PPL	US		CT				72808				

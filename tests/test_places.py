@@ -111,6 +111,17 @@ def test_onsite_job_under_another_country_or_far_area_is_dropped(source, locatio
 
 
 @pytest.mark.parametrize("location, expected", [
+    ("All France (remote) (hybrid)", False),          # ashby, 26 Oct
+    ("Anywhere in Québec", False),
+    ("Anywhere in Spain (hybrid)", True),
+    ("All Spain", True),
+])
+def test_a_whole_country_or_region_written_all_or_anywhere_in_is_read(source, location, expected):
+    """S42: "All France" is France, "Anywhere in Québec" is Québec (5,674 km from Barcelona)."""
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
     ("Bruxelles - Saint-Gilles, Bruxelles", False),
     ("Madrid - Getafe, Madrid", False),
     ("Barcelona - Badalona, Barcelona", True),

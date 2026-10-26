@@ -1,5 +1,8 @@
 """P350 (R9, §3): a remote job's applicants may live in its place and in each of its other places (the job page's
-applicantLocationRequirements); the shared keep filter reads them all. Fake answer, no network."""
+applicantLocationRequirements); the shared keep filter reads them all. P021 (R9): the site's work type (workplaceType)
+decides remote, hybrid or on-site; its remote flag (isRemote, set on hybrid jobs too) only when the work type is empty;
+the ad's words only when both are empty; every place of a job is in its location. Jobs from the live boards
+(2026-10-26). Fake answer, no network."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import ashby
@@ -19,8 +22,50 @@ def test_a_remote_job_is_kept_when_one_of_its_places_is_open_to_the_profile(tmp_
             source.normalize(_job("Germany", ["Spain"], workplace="OnSite"))]
 
     assert [job["location"] for job in jobs] == [
-        "Germany (remote) - Portugal (remote) - Spain (remote)", "Germany (remote) - Portugal (remote)", "Germany"]
+        "Germany (remote); Portugal (remote); Spain (remote)", "Germany (remote); Portugal (remote)", "Germany; Spain"]
     assert [source._matches_profile(job, PROFILE) for job in jobs[:2]] == [True, False]
+
+
+def _live(title, location, others, is_remote, workplace, ad=""):
+    job = {"id": title, "title": title, "location": location, "isRemote": is_remote, "workplaceType": workplace,
+           "secondaryLocations": [{"location": o} for o in others], "descriptionPlain": ad}
+    return {key: value for key, value in job.items() if value is not None}
+
+
+def test_the_sites_work_type_decides_the_work_mode(tmp_path):
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    us_only = ("Partner Consultant, Accounting", "Remote (US)",
+               ["Remote (Canada)", "San Francisco, CA", "New York, NY (HQ)"])
+    toronto = ("Account Executive - Canada", "Toronto, ON, Canada", [])
+    jobs = [
+        _live("VP of Data", "London", [], True, "Hybrid"),                                         # TravelPerk
+        _live(*us_only, True, "Remote"),                                                          # Ramp
+        _live("Staff Engineer (100% Remote within Spain)", "Spain", [], True, "Remote"),          # Docplanner
+        _live(*toronto, False, "OnSite"),                                                         # Alan
+        _live("Fullstack Software Engineer (x/f/m) - Global Architecture", "Anywhere in France, Belgium, Spain", [],
+              None, None, "Amazing office space at our HQ, sponsored co-working hubs or a full-remote experience "
+                          "with home office equipment sponsorship"),                              # Alan
+        _live("Senior Data Product Partner - London", "London", [], None, None,
+              "Forward it to security [at] perk .com, and we will confirm whether it is legitimate.\n\n#LI-Hybrid"),
+        _live(*us_only, True, None),     # the flag alone (work type empty)
+        _live(*toronto, False, None),
+    ]
+    normalized = [source.normalize(job) for job in jobs]
+
+    assert [(job["remote"], "hybrid" in job["tags"]) for job in normalized] == [
+        (False, True), (True, False), (True, False), (False, False), (True, False), (False, True), (True, False),
+        (False, False)]
+    assert normalized[0]["location"] == "London (hybrid)"
+    assert [source._matches_profile(job, PROFILE) for job in normalized] == [
+        False, False, True, False, True, False, False, False]
+
+
+def test_every_place_of_a_job_is_in_its_location(tmp_path):
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_live("Staff Product Designer", "London", ["Kyiv", "Barcelona"], True, "Hybrid"))  # Preply
+
+    assert job["location"] == "London; Kyiv; Barcelona (hybrid)"
+    assert source._matches_profile(job, PROFILE)
 
 
 BOARDS = {"a": "A", "b": "B", "c": "C"}
