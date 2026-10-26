@@ -308,3 +308,19 @@ def test_a_remote_job_whose_place_is_only_in_other_countries_is_dropped(tmp_path
     source = Source(with_settings({"cache_dir": str(tmp_path)}))
     job = {"remote": True, "title": "Product Manager", "location": location}
     assert source._matches_profile(job, {**SG, "languages": ["en"]}) is expected
+
+
+@pytest.mark.parametrize("location, residence, expected", [
+    ("Llay, Wrexham", True, False),    # its only Llay: a place in GB with no people or seat
+    ("Valencia", True, True),
+    ("Llay, Wrexham", False, True),    # a source whose place is not where the person must live: kept
+])
+def test_a_residence_place_with_only_small_places_in_other_countries_drops_the_job(tmp_path, location, residence,
+                                                                                   expected):
+    """P512 (§3): on a source whose remote job's place is where the person must live, a place that names no place
+    with people or a seat is read from its places without them: all in other countries drops the job."""
+    class Source(TecnoempleoSource):
+        REMOTE_PLACE_IS_RESIDENCE = residence
+    source = Source(with_settings({"cache_dir": str(tmp_path)}))
+    job = {"remote": True, "title": "Accounts Clerk", "location": location}
+    assert source._matches_profile(job, SG) is expected

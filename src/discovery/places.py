@@ -18,7 +18,7 @@ that country, a region containing it (`_REGIONS`), one of the profile's `remote_
 world; it is limited to other countries when it names only others ("Remote – US only"); a city, or
 nothing, says nothing, except on a source whose remote job's place is where the person must live
 (`REMOTE_PLACE_IS_RESIDENCE`): there a place in one of those countries opens it, a place only in others
-("Remote · Manchester") limits it.
+("Remote · Manchester") limits it; a place with no people or seat counts when the name has no other.
 """
 
 import io
@@ -418,9 +418,10 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
     `also` (remote_countries), a region containing one of them or the whole world, or its place is within
     reach of the profile's cities; False when it names only other countries or regions ("Remote – US only");
     None when it names no country (a city, nothing) or the profile has no city. `place_is_residence` (the job's
-    place is where the person must live): a location that names no country but places with people or a seat is
-    True when one of them is in those countries ("Remote · Valencia"), False when none is ("Remote · Manchester":
-    England and New Hampshire)."""
+    place is where the person must live): a location that names no country but places with people or a seat, or
+    only places without them, is True when one of them is in those countries ("Remote · Valencia"), False when
+    none is ("Remote · Manchester": England and New Hampshire; "Remote · Llay, Wrexham": a place in GB with no
+    people)."""
     country = profile_country(profile)
     if not country:
         return None
@@ -440,11 +441,13 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
 
 
 def _place_countries(location: str | None) -> set[str]:
-    """Countries of the places with people or a seat a location names, its words like "remote", "only" or
-    "based" left out ("Remote · Manchester" → {"GB", "US"}); empty when it names none."""
+    """Countries of the places with people or a seat a location names, else of its places without them, its
+    words like "remote", "only" or "based" left out ("Remote · Manchester" → {"GB", "US"}, "Llay, Wrexham" →
+    {"GB"}); empty when it names none."""
     parts = (" ".join(_FILLER.sub(" ", part).split()) for part in _PART_SPLIT.split(_fold(location)))
     text = ", ".join(part for part in parts if part)
-    return {p[2] for p in _places(text) if p[3]} if text else set()
+    found = _places(text) if text else ()
+    return {p[2] for p in found if p[3]} or {p[2] for p in found}
 
 
 def outside_country(location: str | None, profile: dict | None) -> bool:
