@@ -4,13 +4,17 @@ Add tokens to config/settings.yaml under ashby.tokens or extend DEFAULT_TOKENS.
 
 The job's work type (workplaceType: Remote, Hybrid, OnSite) decides remote, hybrid or on-site; its remote flag
 (isRemote, set on hybrid jobs too) only when the work type is empty; the ad's words (`work_mode`) only when both
-are empty. Its location is every place of the job (location, secondaryLocations), joined by ";".
+are empty. Its location is every place of the job (location, secondaryLocations), joined by ";", each written
+with the country the site gives it (address.postalAddress.addressCountry) unless it names one. A remote job's
+applicants must live in the countries of its places (the job page's applicantLocationRequirements: Preply "Kyiv",
+Ukraine): REMOTE_PLACE_IS_RESIDENCE.
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.places import with_country
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "ashby"
@@ -37,6 +41,7 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 
 class AshbySource(BaseSource):
+    REMOTE_PLACE_IS_RESIDENCE = True   # the job page's applicantLocationRequirements are its places' countries
 
     def _tokens(self) -> dict[str, str]:
         extra = self.config.get("ashby", {}).get("tokens", {})
@@ -82,7 +87,8 @@ class AshbySource(BaseSource):
             mode = "remote" if raw["isRemote"] else None
         else:
             mode = work_mode(raw.get("title", ""), description)
-        places = [raw.get("location")] + [p.get("location") for p in raw.get("secondaryLocations") or []]
+        places = [with_country(p.get("location"), ((p.get("address") or {}).get("postalAddress") or {}).get(
+            "addressCountry")) for p in [raw] + (raw.get("secondaryLocations") or [])]
         location = "; ".join(dict.fromkeys(p for p in places if p))
         if location and mode == "hybrid":
             location += " (hybrid)"

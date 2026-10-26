@@ -68,6 +68,33 @@ def test_every_place_of_a_job_is_in_its_location(tmp_path):
     assert source._matches_profile(job, PROFILE)
 
 
+
+def _placed(title, places, workplace="Remote"):
+    """A job whose places (location, secondaryLocations) each have the country the site gives it."""
+    (location, country), *others = places
+    address = lambda c: {"postalAddress": {"addressCountry": c}} if c else {}
+    return {"id": title, "title": title, "location": location, "address": address(country), "workplaceType": workplace,
+            "secondaryLocations": [{"location": o, "address": address(c)} for o, c in others]}
+
+
+def test_a_remote_job_listed_only_in_towns_of_other_countries_is_dropped(tmp_path):
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [source.normalize(job) for job in [
+        _placed("Senior Product Manager", [("Kyiv", "Ukraine")]),                                         # Preply
+        _placed("Partner Consultant", [("New York, NY (HQ)", "USA"), ("Remote (US)", "United States")]),  # Ramp
+        _placed("Product Designer", [("Kyiv", "Ukraine"), ("Barcelona", "Spain")]),                       # Preply
+        _placed("Backend Engineer", [("Barcelona", "Spain")]),                                            # Docplanner
+        _placed("Sales Executive", [("Paris, France; Barcelona, Spain", "European Union")]),              # Alan
+        _placed("Data Analyst", [("London", None)]),                                                      # no country
+        _placed("Account Manager", [("Kyiv", "Ukraine")], workplace="Hybrid"),
+    ]]
+
+    assert [job["location"] for job in jobs] == [
+        "Kyiv, Ukraine", "New York, NY (HQ), USA; Remote (US)", "Kyiv, Ukraine; Barcelona, Spain", "Barcelona, Spain",
+        "Paris, France; Barcelona, Spain", "London", "Kyiv, Ukraine (hybrid)"]
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, False, True, True, True, False, False]
+
+
 BOARDS = {"a": "A", "b": "B", "c": "C"}
 
 

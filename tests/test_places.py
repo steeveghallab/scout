@@ -387,3 +387,18 @@ def test_a_residence_place_with_only_small_places_in_other_countries_drops_the_j
     source = Source(with_settings({"cache_dir": str(tmp_path)}))
     job = {"remote": True, "title": "Accounts Clerk", "location": location}
     assert source._matches_profile(job, SG) is expected
+
+
+@pytest.mark.parametrize("place, country, expected", [
+    ("Kyiv", "Ukraine", "Kyiv, Ukraine"),
+    ("Remote", "France", "Remote, France"),
+    ("New York, NY (HQ)", "USA", "New York, NY (HQ), USA"),
+    ("Remote (US)", "United States", "Remote (US)"),                                     # names its country
+    ("Paris, France; Barcelona, Spain", "European Union", "Paris, France; Barcelona, Spain"),
+    ("Remote · Worldwide", "USA", "Remote · Worldwide"),                                 # names the whole world
+    ("Tbilisi", None, "Tbilisi"),
+])
+def test_a_place_is_written_with_the_country_the_site_gives_it(place, country, expected):
+    """P510 (R9): a place is written with its site's country unless it already names a country, a region or the
+    whole world."""
+    assert places.with_country(place, country) == expected

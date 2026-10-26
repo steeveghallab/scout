@@ -477,6 +477,14 @@ def outside_country(location: str | None, profile: dict | None) -> bool:
     return bool(country and named and country not in named)
 
 
+def with_country(place: str | None, country: str | None) -> str | None:
+    """A place written with the country a site gives it ("Kyiv" + "Ukraine" → "Kyiv, Ukraine"); unchanged when
+    it already names a country, a region or the whole world ("Remote (US)", "Paris, France; Barcelona, Spain")."""
+    if place and country and _countries_named(place) == set():
+        return f"{place}, {country}"
+    return place
+
+
 def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
