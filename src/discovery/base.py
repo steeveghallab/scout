@@ -11,8 +11,8 @@ from urllib.parse import urlparse
 
 from discovery.dates import page_description, page_posted_date
 from discovery.language import detect_language, profile_languages
-from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_open_to,
-                              within_reach)
+from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
+                              remote_open_to, within_reach)
 from discovery.work_mode import names_place, wants_remote
 
 
@@ -715,14 +715,15 @@ class BaseSource(ABC):
         return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """Keep filter: keep if remote=True, the profile's `locations` include "Remote" and the job is
+        """Keep filter: keep if remote=True or the location says only "Remote", the profile's `locations` include "Remote" and the job is
         not limited to other countries than the profile's and its `remote_countries` ("Remote – US only"; on a source with
         REMOTE_PLACE_IS_RESIDENCE, also "Remote · Manchester"); else keep a job within
         the profile's `nearby_km` of one of its cities (on-site or hybrid, e.g. Sabadell for Barcelona)
         or whose place cannot be found, unless its location names only other countries than the profile's
         ("United Arab Emirates"). Any other remote job is kept only when its location names one of the
         profile's cities ("Barcelona or Remote")."""
-        if normalized.get("remote") and wants_remote(profile) and remote_open_to(
+        remote = normalized.get("remote") or remote_only(normalized.get("location"))
+        if remote and wants_remote(profile) and remote_open_to(
                 normalized, profile, remote_countries(profile, self.config), self.REMOTE_PLACE_IS_RESIDENCE) is not False:
             return True
         location = normalized.get("location") or ""
@@ -730,6 +731,6 @@ class BaseSource(ABC):
         if near is not None:
             return near
         cities = [city_name(c) for c in profile.get("locations") or [] if c.strip().lower() != "remote"]
-        if normalized.get("remote"):
+        if remote:
             return names_place(location, cities)
         return bool(profile_cities(profile)) and not outside_country(location, profile)

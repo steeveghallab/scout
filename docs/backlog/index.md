@@ -301,7 +301,10 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E5 | P302 | recruitee: Never marks its fetch complete | Done | S5 |
-|  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P192 | recruitee (2 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P513 | shared (no plugin), `places.py`; `recruitee`: A job offered in several places is read as one place | Done |  |
+|  | P514 | shared (no plugin), `places.py`: A country written otherwise than the place data's names is not recognised | Done |  |
+|  | P515 | shared (no plugin), `places.py`: The word "Remote" alone is read as a place | Done |  |
 | S18.38 | P413 | recruitee: Its searches have no time limit | Done | S18 |
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Open |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |

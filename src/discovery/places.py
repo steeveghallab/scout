@@ -32,12 +32,14 @@ import zipfile
 from functools import lru_cache
 from pathlib import Path
 
+from discovery.language import _LANGS
+
 PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
                  or Path(__file__).resolve().parents[2] / "cache" / "places" / "places.sqlite")
 DEFAULT_NEARBY_KM = 30
 _DUMP_URL = "https://download.geonames.org/export/dump/"
 # Raised when the place database is built differently: update_places then rebuilds an older one.
-_DATA_VERSION = 3
+_DATA_VERSION = 4
 # Feature codes of a place that is an administrative seat (capital, region seat…): never a hamlet.
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
@@ -80,6 +82,8 @@ _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
 _FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|within"
                      r"|in|the|hq|candidates?|residents?|must be)\b")
+# Work-mode words: a location made only of them and the words above names no place ("Remote" is not Remote, Oregon).
+_WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office|" + "|".join(sorted(_WORLD)) + r")\b")
 
 
 def _fold(text: str | None) -> str:
@@ -97,7 +101,8 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
     (feature class P) are kept, each under its name and its other names written in Latin letters; those
     with people or a seat also once with their region and province (`seat`). A country or region is kept
     under its English name, its codes and its names in the country's own languages (countryInfo's
-    Languages), neither historic nor colloquial; a province (ADM2) under its name and its names in those
+    Languages), a country also under its names in the languages Scout reads (`_LANGS`: "Netherlands",
+    "Países Bajos") that no place with people has, neither historic nor colloquial; a province (ADM2) under its name and its names in those
     languages."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = db_path.with_suffix(".building")
@@ -189,16 +194,29 @@ def _load_places(con: sqlite3.Connection, lines, named: dict, languages: dict) -
 
 
 def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
-    """Each country's, region's and province's alternate names in its country's own languages, into its table."""
+    """Each country's, region's and province's alternate names in its country's own languages, into its table; a
+    country's also in the languages Scout reads, unless a place with people has that name (Spanish "Granada" for
+    Grenada is the town in Spain). The places must be loaded first."""
     rows = {"country": set(), "region": set(), "province": set()}
+    foreign = set()   # a country's names in the languages Scout reads, not its own
     for line in lines:
         # alternateNameId, geonameid, isolanguage, name, isPreferredName, isShortName, isColloquial, isHistoric…
         p = line.rstrip("\n").split("\t")
-        if len(p) < 8 or p[1] not in named or p[6] == "1" or p[7] == "1":
+        if len(p) < 8 or p[1] not in named or p[6] == "1" or p[7] == "1" or not _fold(p[3]):
             continue
         table, codes, own = named[p[1]]
-        if p[2].split("-")[0] in own and _fold(p[3]):
+        language = p[2].split("-")[0]
+        if language in own:
             rows[table].add((_fold(p[3]), *codes))
+        elif table == "country" and language in _LANGS:
+            foreign.add((_fold(p[3]), *codes))
+    names = sorted({name for name, *_ in foreign})
+    towns = set()
+    for i in range(0, len(names), 500):
+        chunk = names[i:i + 500]
+        towns |= {r[0] for r in con.execute(
+            f"SELECT DISTINCT name FROM place WHERE pop > 0 AND name IN ({','.join('?' * len(chunk))})", chunk)}
+    rows["country"] |= {row for row in foreign if row[0] not in towns}
     con.executemany("INSERT INTO country VALUES (?, ?, ?)", rows["country"])
     con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", rows["region"])
     con.executemany("INSERT INTO province VALUES (?, ?, ?, ?)", rows["province"])
@@ -520,11 +538,22 @@ def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
     return found or _area(text)
 
 
+def _no_place(text: str) -> bool:
+    """True when the text holds only filler and work-mode words ("Remote", "Flexible / Remote"): it names no place."""
+    return not _PART_SPLIT.sub(" ", _WORK_MODE.sub(" ", _FILLER.sub(" ", _fold(text)))).strip()
+
+
+def remote_only(location: str | None) -> bool:
+    """True when the location says only that the job is remote ("Remote", "Flexible / Remote", "Worldwide")."""
+    return bool(re.search(r"\bremote|\b(?:" + "|".join(sorted(_WORLD)) + r")\b", _fold(location))) and _no_place(location or "")
+
+
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
     """Distance from the job's place (`_places`) to the nearest of the cities; None when the place is not
-    found or there is no city. "(hybrid)" and the like are ignored."""
+    found or there is no city. "(hybrid)" and the like are ignored; a text of work-mode words only ("Remote",
+    "Flexible / Remote") names no place."""
     text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
-    if not cities or not text:
+    if not cities or _no_place(text):
         return None
     found = _places(text)
     if not found:
@@ -534,7 +563,13 @@ def distance_km(location: str | None, cities: list[tuple[float, float]]) -> floa
 
 def within_reach(location: str | None, profile: dict | None) -> bool | None:
     """True when the job's place is within the profile's `nearby_km` of one of its cities, False when
-    farther, None when the place is not found."""
+    farther, None when the place is not found. A location listing several places ("Madrid, Spain; Barcelona,
+    Spain") is True when one of them is, False when each is found and farther, else None."""
+    if ";" in (location or ""):
+        each = [within_reach(part, profile) for part in location.split(";") if part.strip()]
+        if True in each:
+            return True
+        return False if each and None not in each else None
     km = distance_km(location, profile_cities(profile))
     if km is None:
         return None

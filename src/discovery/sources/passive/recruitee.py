@@ -1,6 +1,9 @@
 """Recruitee ATS pattern — E1 unauthenticated JSON per company subdomain token.
 
 Add tokens to config/settings.yaml under recruitee.tokens: {token: "Company Name"}
+An offer can have several work models at once (remote, hybrid, on_site): each is offered. The ad's words decide
+(`work_mode`); when they say nothing, remote when it is offered, else hybrid. Its location is every place of
+`locations`, joined by ";".
 """
 
 import requests
@@ -8,6 +11,7 @@ from datetime import date
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "recruitee"
 SOURCE_TIER = "core"
@@ -63,15 +67,18 @@ class RecruiteeSource(BaseSource):
         return offers
 
     def normalize(self, raw: dict) -> dict:
-        city = raw.get("city") or ""
-        country = raw.get("country") or ""
-        location = ", ".join(filter(None, [city, country]))
         salary = raw.get("salary") or {}
         description = self._clean_description(
             "\n\n".join(
                 p for p in [raw.get("description"), raw.get("requirements")] if p
             ) or raw.get("sharing_description", "")
         )
+        mode = (work_mode(raw.get("title", ""), description, site_says_remote=bool(raw.get("remote")))
+                or ("hybrid" if raw.get("hybrid") else None))
+        places = (", ".join(filter(None, [p.get("city"), p.get("country")])) for p in raw.get("locations") or [raw])
+        location = "; ".join(dict.fromkeys(p for p in places if p))
+        if location and mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
@@ -80,7 +87,7 @@ class RecruiteeSource(BaseSource):
             "company_domain": None,
             "url": raw.get("url") or raw.get("careers_url", ""),
             "location": location,
-            "remote": bool(raw.get("remote")),
+            "remote": mode == "remote",
             "salary_min": salary.get("min"),
             "salary_max": salary.get("max"),
             "salary_currency": salary.get("currency"),
@@ -93,7 +100,7 @@ class RecruiteeSource(BaseSource):
                     raw.get("employment_type_code"),
                     raw.get("experience_code"),
                     raw.get("category_code"),
-                    "hybrid" if raw.get("hybrid") else None,
+                    "hybrid" if mode == "hybrid" else None,
                 ] if t
             ],
             "description": description,

@@ -44,6 +44,57 @@ def test_nearby_km(source, profile, location, remote, expected):
 
 
 @pytest.mark.parametrize("location, expected", [
+    ("Madrid, Spain; Barcelona, Spain", True),                         # one of the places is near
+    ("Paris, France; Lyon, France; Barcelona, Spain (hybrid)", True),
+    ("Madrid, Spain; Berlin, Germany", False),                         # every place found, all far
+    ("Madrid, Spain; Atlantis", None),                                 # a place not found, none near
+])
+def test_a_location_listing_several_places_is_near_when_one_of_them_is(location, expected):
+    """P513: a job offered in several places ("Madrid, Spain; Barcelona, Spain") is near when one of them is."""
+    assert places.within_reach(location, SG) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Rotterdam, Netherlands", True),          # GeoNames' English name is "The Netherlands"
+    ("Netherlands", True),
+    ("Países Bajos", True),                    # Spanish, a language Scout reads
+    ("Nederland", True),                       # the country's own language, as before
+    ("Spain", False),
+    ("Granada", False),                        # Spanish for Grenada, but the town in Spain has people
+])
+def test_a_country_is_found_under_its_names_in_the_languages_scout_reads(location, expected):
+    """P514: a country is also known under its names in English and the languages Scout reads, not only under
+    GeoNames' English name and its own languages' names; never a name a place with people has."""
+    assert places.outside_country(location, SG) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Remote", None),                          # not Remote, Oregon
+    ("Hybrid (Remote)", None),
+    ("Flexible / Remote", None),
+    ("Berlin; Munich; Remote", None),          # Berlin and Munich far, "Remote" no place
+    ("Barcelona; Remote", True),
+])
+def test_a_work_mode_word_alone_is_not_a_place(location, expected):
+    """P515: "Remote", "Hybrid", "Flexible" alone name no place: not found, never Remote in Oregon."""
+    assert places.within_reach(location, SG) is expected
+
+
+@pytest.mark.parametrize("profile, title, location, expected", [
+    (SG, "Senior Sales Engineer - North America", "Remote", False),   # a remote job for another region
+    (SG, "Strategic Account Executive - Turkey", "Remote", False),
+    (SG, "Product Manager", "Remote", True),                           # restriction unknown: kept
+    (SG, "Product Manager", "Flexible / Remote", True),
+    (SG, "Product Manager", "Hybrid", True),                           # not remote: no place, kept as before
+    (PARIS, "Product Manager", "Remote", False),                       # the profile takes no remote job
+])
+def test_a_job_whose_location_is_only_remote_is_a_remote_job(source, profile, title, location, expected):
+    """P515: a job the site does not mark remote whose location says only "Remote" is kept or dropped as a remote
+    job: its title's countries count."""
+    assert source._matches_profile({"remote": False, "title": title, "location": location}, profile) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
     ("United Arab Emirates", False),                  # another country only
     ("Brussels Region, Belgium (hybrid)", False),
     ("Riyadh Region", False),                         # an area around a far place
@@ -197,7 +248,8 @@ def test_a_country_or_region_in_its_own_language_is_not_read_as_a_far_town(sourc
         assert source._matches_profile({"remote": False, "location": location}, SG) is False, location
     assert distance_km("Madrid, Philippines", profile_cities(SG)) > 10000      # the country written wins
     assert places._countries_named("España") == {"ES"}
-    assert places._countries_named("Hispania") == places._countries_named("Spanien") == set()
+    assert places._countries_named("Hispania") == set()                   # historic
+    assert places._countries_named("Spanien") == {"ES"}                    # P514: German, a language Scout reads
     assert places._countries_named("Granada") == set()
     assert source._matches_profile({"remote": True, "title": "Product Ops", "location": "Remote, Deutschland"}, SG) is False
     import requests

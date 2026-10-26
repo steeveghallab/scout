@@ -9,3 +9,7 @@
 9	2510769	link	https://en.wikipedia.org/wiki/Spain						
 11761544	3577934	fr	Charlotte						
 12	3104469	es	Vizcaya						
+1559975	2750405	es	Países Bajos	1					
+20674454	2750405	en	Netherlands						
+20674455	2750405	en	Holland						
+1245782	2750405	nl	Nederland	1					
