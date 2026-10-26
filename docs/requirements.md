@@ -142,8 +142,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R10 — No silent failure
 
-- An error, a 429, a block or an empty answer prints a clear line and ends `ERR` / `SUSPECT` —
-  never `OK` with fewer jobs. A partial fetch is reported.
+- An error, a 429 or a block prints a clear line and ends `PARTIAL` (`ERR` when no job is kept); an
+  empty answer ends `SUSPECT` — never `OK` with fewer jobs.
   `except Exception: return []` without a printed reason fails. A source error never stops the run.
 - Cache first: the cache is checked before fetching. Only an `OK` response with ≥ 1 record is
   cached; a partial fetch is not cached as complete. Exception: a test run does not use the cache,
@@ -193,7 +193,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 11. A person exports their own jobs to Excel.
 12. It works on a phone.
 13. A "last run" panel, admin only, shows each profile's last run and each source's result
-    (`OK` / `ERR` / `SUSPECT`).
+    (`OK` / `PARTIAL` / `ERR` / `SUSPECT`).
 
 **Fetch**
 
