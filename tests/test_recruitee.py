@@ -1,10 +1,14 @@
-"""P193: a company whose list is not read (HTTP error, an answer with no list of offers) is printed and listed
+"""P193: a company whose list is not read (HTTP error, a careers page with no list of offers) is printed and listed
 as not fetched; the other companies are kept; nothing is cached.
 P302: every company read marks the fetch complete; a failed company or a stop at max_jobs_per_source does not.
 P413: a company search past its time limit is stopped and printed.
-P504: the saved date is the day the offer was published, else the day it was created.
 P192: the ad's words decide the work mode first; when they say nothing, the site's work models do.
-P513: every place of an offer is in its location; it is near when one of them is. Fake site, no network."""
+P513: every place of an offer is in its location; it is near when one of them is.
+P503: the jobs are read from the company's careers site (no token); the date from each job's page. Fake site, no
+network."""
+import html
+import json
+
 from conftest import with_settings
 from discovery import base
 from discovery.sources.passive import recruitee
@@ -14,30 +18,45 @@ SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 
 
 class Resp:
-    def __init__(self, data=None, status_code=200):
-        self._data, self.status_code, self.headers = data, status_code, {}
+    def __init__(self, text="", status_code=200, url=""):
+        self.text, self.status_code, self.url = text, status_code, url
+        self.content, self.headers = text.encode("utf-8"), {"Content-Type": "text/html; charset=utf-8"}
 
     def raise_for_status(self):
         if self.status_code >= 400:
             raise recruitee.requests.exceptions.HTTPError(f"{self.status_code} Client Error")
 
-    def json(self):
-        return self._data
+
+def offer(i, title, lang="en", **fields):
+    """One offer as a careers page lists it: its texts per language, its places by id."""
+    texts = {"title": title, "descriptionHtml": "<p>Join our team.</p>", "country": "Spain"}
+    return {"id": 9000 + i, "externalId": i, "slug": f"job-{i}", "guid": f"g{i}", "primaryLangCode": lang,
+            "translations": {lang: texts}, **fields}
 
 
-def _offers(token):
-    return Resp({"offers": [{"id": f"{token}.{i}", "title": f"Job {token}.{i}"} for i in range(2)]})
+def careers_page(token, offers, locations=(), departments=()):
+    props = {"appConfig": {"site": {"host": f"{token}.recruitee.com", "subdomain": token, "primaryLangCode": "en"},
+                           "offers": offers, "locations": list(locations), "departments": list(departments)}}
+    return Resp(f'<div data-component="PublicApp" data-props="{html.escape(json.dumps(props))}"></div>')
 
 
-def site(monkeypatch, answers=None):
-    """A fake service: companies a, b and c; `answers` {token: Resp} replaces a company's answer."""
+def job_page(posted):
+    ld = json.dumps({"@context": "https://schema.org", "@type": "JobPosting", "datePosted": posted})
+    return Resp(f'<script type="application/ld+json">{ld}</script><main>An ad long enough to be read as one.</main>')
+
+
+def site(monkeypatch, answers=None, posted="2026-10-06"):
+    """A fake service: companies a, b and c, each listing two offers; `answers` {token: Resp} replaces a company's
+    careers page. Every job page gives `posted` as its date."""
     monkeypatch.setattr(recruitee, "DEFAULT_TOKENS", {"a": "A", "b": "B", "c": "C"})
     asked = []
 
     def fake_get(url, **kwargs):
         token = url.split("//")[1].split(".")[0]
+        if "/o/" in url:
+            return job_page(posted)
         asked.append(token)
-        return (answers or {}).get(token) or _offers(token)
+        return (answers or {}).get(token) or careers_page(token, [offer(i, f"Job {token}.{i}") for i in range(2)])
 
     monkeypatch.setattr(recruitee.requests, "get", fake_get)
     return asked
@@ -49,8 +68,16 @@ def make(tmp_path, config=None):
                                                      **(config or {})}))
 
 
+def read(tmp_path, monkeypatch, *offers, locations=()):
+    """The jobs of company a's careers page listing `offers`, normalized with their job pages loaded."""
+    site(monkeypatch, {"a": careers_page("a", list(offers), locations)})
+    monkeypatch.setattr(recruitee, "DEFAULT_TOKENS", {"a": "A"})
+    source = make(tmp_path)
+    return source, [source.normalize(raw) for raw in source.fetch({})]
+
+
 def test_a_failed_company_is_reported_and_not_saved(tmp_path, monkeypatch, capsys):
-    site(monkeypatch, {"a": Resp(status_code=404), "b": Resp({"error": "no such company"})})
+    site(monkeypatch, {"a": Resp(status_code=404), "b": Resp("<html>No such careers site</html>")})
     source = make(tmp_path)
     recs = source.fetch({})
     assert [r["_token"] for r in recs] == ["c", "c"]
@@ -94,55 +121,79 @@ def test_recruitee_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, cap
     assert make(tmp_path)._load_cache() is None
 
 
-def test_the_date_is_the_publication_date_else_the_creation_date(tmp_path):
+def test_the_jobs_are_read_from_the_companys_careers_site(tmp_path, monkeypatch):
+    barcelona = {"id": 7, "translations": {"en": {"city": "Barcelona", "country": "Spain"}}}
+    ops = offer(1, "Product Ops Manager", locationIds=[7], hybrid=True, departmentId=3, tags=["JR1"],
+                employmentType="fulltime_permanent", experience="mid_level", category="internet",
+                salary={"min": 50000.0, "max": 60000.0, "currency": "EUR", "period": "year"})
+    ops["translations"]["en"]["requirementsHtml"] = "<ul><li>Jira</li></ul>"
+    ops["translations"]["de"] = {"title": "Product Ops Manager (m/w/d)", "descriptionHtml": "<p>Komm zu uns.</p>"}
+    site(monkeypatch, {"a": careers_page("a", [ops], [barcelona],
+                                         [{"id": 3, "translations": {"en": {"name": "Operations"}}}])})
+    monkeypatch.setattr(recruitee, "DEFAULT_TOKENS", {"a": "A"})
     source = make(tmp_path)
-    republished = {"id": 1, "title": "RevOps Specialist",
-                   "created_at": "2026-08-14 09:44:10 UTC", "published_at": "2026-10-06 12:42:12 UTC"}
-    assert source.normalize(republished)["date_posted"] == "2026-10-06"
-    not_published = {"id": 2, "title": "Job", "created_at": "2026-08-14 09:44:10 UTC", "published_at": None}
-    assert source.normalize(not_published)["date_posted"] == "2026-08-14"
-    assert source.normalize({"id": 3, "title": "Job"})["date_posted"] is None
+    [raw] = source.fetch({})
+    job = source.normalize(raw)
+    assert job["external_id"] == "1"                              # the offer's id, as the feed gave it
+    assert job["title"] == "Product Ops Manager"                  # the site's language when the offer has it
+    assert job["description"] == "Join our team.\n\nJira"
+    assert (job["location"], job["remote"]) == ("Barcelona, Spain (hybrid)", False)
+    assert job["url"] == "https://a.recruitee.com/o/job-1"
+    assert job["apply_url"] == "https://a.recruitee.com/o/job-1/c/new"
+    assert job["contact_email"] == "job.g1@a.recruitee.com"
+    assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (50000.0, 60000.0, "EUR")
+    assert job["tags"] == ["JR1", "Operations", "fulltime_permanent", "mid_level", "internet", "hybrid"]
+    assert job["date_posted"] == "2026-10-06"                     # from the job page
+    assert job["raw_data"] is raw
+
+    only_spanish = offer(2, "Ejecutivo de ventas", lang="es")    # the offer's own language otherwise
+    _, [job] = read(tmp_path / "es", monkeypatch, only_spanish)
+    assert (job["title"], job["location"]) == ("Ejecutivo de ventas", "Spain")
 
 
-def test_the_ads_words_and_the_sites_work_model_decide_the_work_mode(tmp_path):
-    source = make(tmp_path)
+def test_the_ads_words_and_the_sites_work_model_decide_the_work_mode(tmp_path, monkeypatch):
+    runs = iter(range(10))
 
     def job(city, country, ad, **models):
-        return source.normalize({"id": 1, "title": "Product Ops Manager", "city": city, "country": country,
-                                 "description": ad, **models})
+        o = offer(1, "Product Ops Manager", locationIds=[7], **models)
+        o["translations"]["en"]["descriptionHtml"] = ad
+        place = {"id": 7, "translations": {"en": {"city": city, "country": country}}}
+        source, [normalized] = read(tmp_path / str(next(runs)), monkeypatch, o, locations=[place])
+        return source, normalized
 
-    hybrid_ad = job("Madrid", "Spain", "Hybrid work: two days a week in our Madrid office.", remote=True)
+    source, hybrid_ad = job("Madrid", "Spain", "Hybrid work: two days a week in our Madrid office.", remote=True)
     assert (hybrid_ad["remote"], hybrid_ad["location"]) == (False, "Madrid, Spain (hybrid)")
     assert "hybrid" in hybrid_ad["tags"]
     assert source._matches_profile(hybrid_ad, SG) is False      # marked remote, the ad says hybrid, far away
 
-    hybrid = job("Barcelona", "Spain", "Join our team.", hybrid=True)
+    source, hybrid = job("Barcelona", "Spain", "Join our team.", hybrid=True)
     assert (hybrid["remote"], hybrid["location"]) == (False, "Barcelona, Spain (hybrid)")
     assert source._matches_profile(hybrid, SG) is True
 
-    either = job("Madrid", "Spain", "Join our team.", remote=True, hybrid=True)   # several models: remote offered
+    source, either = job("Madrid", "Spain", "Join our team.", remote=True, hybrid=True)   # several models: remote
     assert (either["remote"], "hybrid" in either["tags"]) == (True, False)
     assert source._matches_profile(either, SG) is True
 
-    remote_ad = job("Berlin", "Germany", "This is a 100% remote position.", on_site=True)
+    source, remote_ad = job("Berlin", "Germany", "This is a 100% remote position.", onSite=True)
     assert remote_ad["remote"] is True
     assert source._matches_profile(remote_ad, SG) is False      # remote in Germany only
 
-    on_site = job("Barcelona", "Spain", "Join our team.", on_site=True)
+    source, on_site = job("Barcelona", "Spain", "Join our team.", onSite=True)
     assert (on_site["remote"], on_site["location"], on_site["tags"]) == (False, "Barcelona, Spain", [])
 
 
-def test_every_place_of_an_offer_is_in_its_location(tmp_path):
-    source = make(tmp_path)
+def test_every_place_of_an_offer_is_in_its_location(tmp_path, monkeypatch):
+    def place(i, city, country):
+        return {"id": i, "translations": {"en": {"city": city, "country": country}}}
 
-    def job(*places):
-        return source.normalize({"id": 1, "title": "Product Ops Manager", "hybrid": True,
-                                 "city": places[0][0], "country": places[0][1],
-                                 "locations": [{"city": city, "country": country} for city, country in places]})
-
-    near = job(("Madrid", "Spain"), ("Barcelona", "Spain"), ("Barcelona", "Spain"))
+    places = [place(1, "Madrid", "Spain"), place(2, "Barcelona", "Spain"), place(3, "Barcelona", "Spain"),
+              place(4, "Berlin", "Germany")]
+    source, [near, far] = read(tmp_path, monkeypatch,
+                               offer(1, "Product Ops Manager", hybrid=True, locationIds=[1, 2, 3]),
+                               offer(2, "Product Ops Manager", hybrid=True, locationIds=[1, 4]),
+                               locations=places)
     assert near["location"] == "Madrid, Spain; Barcelona, Spain (hybrid)"
     assert source._matches_profile(near, SG) is True
-    far = job(("Madrid", "Spain"), ("Berlin", "Germany"))
     assert source._matches_profile(far, SG) is False
-    assert source.normalize({"id": 2, "title": "Job", "city": "Barcelona", "country": "Spain"})["location"] ==         "Barcelona, Spain"                                       # no list of places: the offer's own
+    _, [own] = read(tmp_path / "own", monkeypatch, offer(3, "Job", city="Barcelona"))
+    assert own["location"] == "Barcelona, Spain"                 # no list of places: the offer's own

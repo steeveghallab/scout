@@ -1,16 +1,19 @@
-"""Recruitee ATS pattern — E1 unauthenticated JSON per company subdomain token.
+"""Recruitee ATS pattern — each company's careers site (https://{token}.recruitee.com/, or the company's own domain
+it redirects to) lists every offer in its page data; no token needed (the JSON API needs one from 10 February 2027).
 
 Add tokens to config/settings.yaml under recruitee.tokens: {token: "Company Name"}
-An offer can have several work models at once (remote, hybrid, on_site): each is offered. The ad's words decide
-(`work_mode`); when they say nothing, remote when it is offered, else hybrid. Its location is every place of
-`locations`, joined by ";".
+An offer's texts are in the site's language when the offer has it, else in the offer's own. Its date is only on its
+job page (JSON-LD datePosted). An offer can have several work models at once (remote, hybrid, onSite): each is
+offered. The ad's words decide (`work_mode`); when they say nothing, remote when it is offered, else hybrid. Its
+location is every place of `locationIds`, joined by ";".
 """
 
+import json
 import requests
+from bs4 import BeautifulSoup
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.dates import date_value
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "recruitee"
@@ -18,7 +21,7 @@ SOURCE_TIER = "core"
 MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
-_API_URL = "https://{token}.recruitee.com/api/offers/"
+_CAREERS_URL = "https://{token}.recruitee.com/"
 
 DEFAULT_TOKENS: dict[str, str] = {
     "holded": "Holded",
@@ -26,6 +29,7 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 
 class RecruiteeSource(BaseSource):
+    DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
 
     def _tokens(self) -> dict[str, str]:
         extra = self.config.get("recruitee", {}).get("tokens", {})
@@ -52,60 +56,81 @@ class RecruiteeSource(BaseSource):
         return records
 
     def _offers(self, token: str, company_name: str) -> list[dict]:
-        """One company's search: every offer it lists, in one answer."""
-        url = _API_URL.format(token=token)
+        """One company's search: every offer its careers page lists, with the page's places and departments."""
+        url = _CAREERS_URL.format(token=token)
         with self.site_request(url):
-            resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
+            resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_scraper)
         resp.raise_for_status()
-        answer = resp.json()
-        offers = answer.get("offers") if isinstance(answer, dict) else None
+        # html.parser: lxml finds no element at all in some careers pages (trustedshops.recruitee.com).
+        app = BeautifulSoup(resp.text, "html.parser").find(attrs={"data-component": "PublicApp", "data-props": True})
+        app = json.loads(app["data-props"]).get("appConfig") or {} if app else {}
+        offers = app.get("offers")
         if not isinstance(offers, list):
-            raise RuntimeError(f"no list of offers in the answer ({url}): {str(answer)[:200]}")
+            raise RuntimeError(f"no list of offers in the careers page ({url}): {resp.text[:200]}")
+        site = app.get("site") or {}
+        locations = {loc.get("id"): loc for loc in app.get("locations") or []}
+        departments = {dep.get("id"): dep for dep in app.get("departments") or []}
         for job in offers:
+            texts = job.get("translations") or {}
+            job["_lang"] = site.get("primaryLangCode") if site.get("primaryLangCode") in texts else job.get(
+                "primaryLangCode")
+            job["_locations"] = [locations[i] for i in job.get("locationIds") or [] if i in locations]
+            job["_department"] = departments.get(job.get("departmentId"))
+            job["_url"] = f"https://{site.get('host')}/o/{job.get('slug')}"
+            job["_mailbox_email"] = f"job.{job.get('guid')}@{site.get('subdomain')}.recruitee.com"
             job["_company_name"] = company_name
             job["_token"] = token
         return offers
 
     def normalize(self, raw: dict) -> dict:
+        lang = raw.get("_lang")
+
+        def in_lang(record: dict | None) -> dict:
+            return ((record or {}).get("translations") or {}).get(lang) or {}
+
+        text = in_lang(raw)
+        url = raw.get("_url", "")
+        self._fetch_description(url)   # loads the job page for its date; the ad is in the careers page
         salary = raw.get("salary") or {}
         description = self._clean_description(
             "\n\n".join(
-                p for p in [raw.get("description"), raw.get("requirements")] if p
-            ) or raw.get("sharing_description", "")
+                p for p in [text.get("descriptionHtml"), text.get("requirementsHtml")] if p
+            ) or text.get("sharingDescription", "")
         )
-        mode = (work_mode(raw.get("title", ""), description, site_says_remote=bool(raw.get("remote")))
+        mode = (work_mode(text.get("title", ""), description, site_says_remote=bool(raw.get("remote")))
                 or ("hybrid" if raw.get("hybrid") else None))
-        places = (", ".join(filter(None, [p.get("city"), p.get("country")])) for p in raw.get("locations") or [raw])
-        location = "; ".join(dict.fromkeys(p for p in places if p))
+        places = ([(in_lang(p).get("city"), in_lang(p).get("country")) for p in raw.get("_locations") or []]
+                  or [(raw.get("city"), text.get("country"))])
+        location = "; ".join(dict.fromkeys(p for p in (", ".join(filter(None, p)) for p in places) if p))
         if location and mode == "hybrid":
             location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
-            "external_id": str(raw.get("id", "")),
-            "title": raw.get("title", ""),
+            "external_id": str(raw.get("externalId") or ""),   # the offer's id in Recruitee (its page's own is "id")
+            "title": text.get("title", ""),
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
-            "url": raw.get("url") or raw.get("careers_url", ""),
+            "url": url,
             "location": location,
             "remote": mode == "remote",
             "salary_min": salary.get("min"),
             "salary_max": salary.get("max"),
             "salary_currency": salary.get("currency"),
-            "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": date_value(raw.get("published_at") or raw.get("created_at")),
+            "posting_language": self._detect_language(text.get("title", "")),
+            "date_posted": self._detail_dates.get(url),
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []) + [
                 t for t in [
-                    raw.get("department"),
-                    raw.get("employment_type_code"),
-                    raw.get("experience_code"),
-                    raw.get("category_code"),
+                    in_lang(raw.get("_department")).get("name"),
+                    raw.get("employmentType"),
+                    raw.get("experience"),
+                    raw.get("category"),
                     "hybrid" if mode == "hybrid" else None,
                 ] if t
             ],
             "description": description,
-            "apply_url": raw.get("careers_apply_url"),
-            "contact_email": raw.get("mailbox_email"),
+            "apply_url": f"{url}/c/new" if url else None,
+            "contact_email": raw.get("_mailbox_email"),
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,

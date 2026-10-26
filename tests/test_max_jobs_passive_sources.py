@@ -1,5 +1,6 @@
 """V4.9, V10.1, V10.2, V10.3, V10.4, V10.5, V10.6, V10.7, V10.8, V10.9: passive sources stop at the profile's `max_jobs_per_source` kept jobs.
 Fake site of 3 pages (an ATS: 3 companies), 3 kept jobs each; no network, no browser."""
+import html
 import json
 
 import pytest
@@ -58,7 +59,10 @@ def _personio_page(n):
 
 
 def _recruitee_page(n):
-    return _Response({"offers": [{"id": f"{n}.{i}", "title": f"keep {n}.{i}"} for i in range(3)]})
+    offers = [{"externalId": f"{n}.{i}", "slug": f"{n}-{i}", "primaryLangCode": "en",
+               "translations": {"en": {"title": f"keep {n}.{i}"}}} for i in range(3)]
+    props = html.escape(json.dumps({"appConfig": {"site": {"host": "a.recruitee.com"}, "offers": offers}}))
+    return _Response(text=f'<div data-component="PublicApp" data-props="{props}"></div>')
 
 
 def _smartrecruiters_page(n):
@@ -308,6 +312,7 @@ JOB_PAGES = {
     "jobup_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
     "jobs_ch": (lambda url: "/detail/" in url, lambda url: _Response()),
     "pagepersonnel_fr": (lambda url: "/ref/" in url, lambda url: _Response()),
+    "recruitee": (lambda url: "/o/" in url, lambda url: _Response()),
     "reed": (lambda url: "/jobs/keep/" in url, lambda url: _Response()),
     "remote_es_list": (lambda url: "/api/jobs" not in url, lambda url: _Response()),
     "talent_com_fr": (lambda url: "/view?id=" in url, lambda url: _Response()),
