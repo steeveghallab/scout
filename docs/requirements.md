@@ -72,6 +72,8 @@ Their rules are backlog lines L1 and L2.
 
 Holds **per profile**: a plugin that passes for one profile can fail for another.
 
+The model to copy for a new plugin: `remote_es_list` (`src/discovery/sources/passive/remote_es_list.py`).
+
 ### R1 — Keywords: all of them, from the profile
 
 - Every search term comes from the profile's keywords. No search term, category, tag, role slug

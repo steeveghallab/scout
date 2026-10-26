@@ -20,7 +20,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D39 | `tests/test_code_rules.py`: The rule only in prose | Done | D46 |
 |  | D36 | `tests/test_code_rules.py`: Not checked | Done |  |
 |  | D35 | `tests/test_code_rules.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Done |  |
-|  | D17 | `docs/requirements.md`: None named; every plugin has open lines | Open | P192, P193, P302 |
+|  | D17 | `docs/requirements.md`: None named; every plugin has open lines | Done | P192, P193, P302 |
 |  | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Open | D17 |
 |  | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
