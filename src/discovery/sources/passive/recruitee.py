@@ -92,6 +92,8 @@ class RecruiteeSource(BaseSource):
         url = raw.get("_url", "")
         self._fetch_description(url)   # loads the job page for its date; the ad is in the careers page
         salary = raw.get("salary") or {}
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {**salary, "unit": salary.get("period")})
         description = self._clean_description(
             "\n\n".join(
                 p for p in [text.get("descriptionHtml"), text.get("requirementsHtml")] if p
@@ -113,9 +115,9 @@ class RecruiteeSource(BaseSource):
             "url": url,
             "location": location,
             "remote": mode == "remote",
-            "salary_min": salary.get("min"),
-            "salary_max": salary.get("max"),
-            "salary_currency": salary.get("currency"),
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(text.get("title", "")),
             "date_posted": self._detail_dates.get(url),
             "date_found": date.today().isoformat(),
@@ -126,6 +128,7 @@ class RecruiteeSource(BaseSource):
                     raw.get("experience"),
                     raw.get("category"),
                     "hybrid" if mode == "hybrid" else None,
+                    salary_tag,
                 ] if t
             ],
             "description": description,

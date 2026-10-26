@@ -4,8 +4,8 @@ P302: every company read marks the fetch complete; a failed company or a stop at
 P413: a company search past its time limit is stopped and printed.
 P192: the ad's words decide the work mode first; when they say nothing, the site's work models do.
 P513: every place of an offer is in its location; it is near when one of them is.
-P503: the jobs are read from the company's careers site (no token); the date from each job's page. Fake site, no
-network."""
+P503: the jobs are read from the company's careers site (no token); the date from each job's page.
+P516: a salary not per year is a tag. Fake site, no network."""
 import html
 import json
 
@@ -197,3 +197,14 @@ def test_every_place_of_an_offer_is_in_its_location(tmp_path, monkeypatch):
     assert source._matches_profile(far, SG) is False
     _, [own] = read(tmp_path / "own", monkeypatch, offer(3, "Job", city="Barcelona"))
     assert own["location"] == "Barcelona, Spain"                 # no list of places: the offer's own
+
+
+def test_a_salary_not_per_year_is_a_tag(tmp_path, monkeypatch):
+    _, [yearly, monthly] = read(tmp_path, monkeypatch,
+                                offer(1, "Job", salary={"min": 50000.0, "max": 60000.0, "currency": "EUR",
+                                                        "period": "year"}),
+                                offer(2, "Job", salary={"min": 5500.0, "max": 9000.0, "currency": "EUR",
+                                                        "period": "month"}))
+    assert (yearly["salary_min"], yearly["salary_max"], yearly["salary_currency"]) == (50000.0, 60000.0, "EUR")
+    assert (monthly["salary_min"], monthly["salary_max"], monthly["salary_currency"]) == (None, None, None)
+    assert "EUR 5500–9000 per month" in monthly["tags"]
