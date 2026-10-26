@@ -1052,11 +1052,26 @@ sources:
       published: unknown
       seen_in_runs: unknown
   workable:
-    countries: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://www.workable.com/about
+          quote: "100+ countries"
     market: unknown
-    languages: unknown
+    languages:
+      value: [en, da, nl, fr, de, el, pt, es]
+      proof:
+        - url: https://help.workable.com/hc/en-us/articles/360042634954-Language-Kit-overview
+          quote: "The following languages are offered: Danish Dutch French French (Canada) German Greek Portuguese Spanish Spanish (Latin America)"
     limits:
-      published: unknown
+      published:
+        value: not published
+        checked:
+          - https://jobs.workable.com/terms
+          - https://www.workable.com/terms
+          - https://jobs.workable.com/robots.txt
+          - https://apply.workable.com/robots.txt
+          - https://workable.readme.io/reference/rate-limits
       seen_in_runs: unknown
   working_nomads:
     countries: unknown
