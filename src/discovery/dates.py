@@ -10,6 +10,7 @@
 - `page_description(html)` — the ad text of the same JSON-LD JobPosting (the job-page loader's last
   resort for pages that render their text with JavaScript).
 - `page_salary(html)` — the pay of the same JSON-LD JobPosting (`baseSalary`).
+- `page_job_data(html)` — the job's own data on its page, whole: that JobPosting, else its microdata element.
 """
 
 import json
@@ -168,6 +169,17 @@ def page_salary(html: str | None) -> dict:
         return {"min": value.get("minValue"), "max": value.get("maxValue"), "currency": salary.get("currency"),
                 "unit": value.get("unitText")}
     return {}
+
+
+def page_job_data(html: str | None) -> dict | str | None:
+    """The job's own data on its page, as the page writes it: its first JSON-LD JobPosting, else the HTML of its
+    schema.org JobPosting microdata element (jobfluent); None when the page has neither."""
+    for posting in _job_postings(html or ""):
+        return posting
+    from bs4 import BeautifulSoup
+
+    element = BeautifulSoup(html or "", "lxml").find(attrs={"itemtype": lambda t: t and "schema.org/JobPosting" in t})
+    return str(element) if element else None
 
 
 def page_posted_date(html: str | None, fields: tuple[str, ...] = ()) -> str | None:

@@ -149,3 +149,18 @@ def test_a_success_resets_the_throttle_counter(monkeypatch):
     assert s._throttled_in_a_row == 1
     assert s._fetch_description("https://a/2")            # 200
     assert s._throttled_in_a_row == 0
+
+
+def test_a_saved_job_without_its_job_page_data_loads_its_page_once(tmp_path):
+    """D81: a source that keeps its job page's data (KEEPS_JOB_PAGE) loads the page of a job saved without it; a job
+    saved with it is reused, its data kept in raw_data["job_page"]."""
+    s = make(tmp_path, [
+        {"url": "https://a/1", "description": "saved", "raw_data": {"id": 1}},
+        {"url": "https://a/2", "description": "saved", "raw_data": {"id": 2, "job_page": {"title": "T"}}},
+    ])
+    s.KEEPS_JOB_PAGE = True
+    s._fetch_description("https://a/1")
+    assert s._fetch_description("https://a/2") == "saved"
+    assert s.requests == ["https://a/1"]
+    assert s._with_job_page({"id": 2}, "https://a/2") == {"id": 2, "job_page": {"title": "T"}}
+    assert s._with_job_page({"id": 1}, "https://a/1") == {"id": 1}

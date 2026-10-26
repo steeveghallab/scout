@@ -22,6 +22,7 @@ One search per profile keyword (?te=<keyword>), paged via &pagina=N until an emp
 past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
 any other error answer stops that search only (run_search).
 A job found by several keywords is kept once.
+The card (div.p-3.border.rounded) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 No date filter: the site's only one, ?ult_24h=1, does not follow the cards' dates, and a search lists several
 blocks each newest first, so every page is read; the fetch is complete when every search reached its last page.
 """
@@ -55,6 +56,7 @@ _DESCRIPTION_SELECTOR = "div.fs--16.text-gray-800"   # the ad text of a job page
 class TecnoempleoSource(BaseSource):
     DATE_FROM_DETAIL = True        # the job page's datePosted can be later than the card's date
     DESCRIPTION_FROM_JSONLD = True
+    KEEPS_JOB_PAGE = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -148,6 +150,7 @@ class TecnoempleoSource(BaseSource):
                     "date_str": date_str,
                     "salary_text": salary_text,
                     "keyword": keyword,
+                    "card": str(_card(a) or container),
                 })
 
             if self.enough_jobs(records + found):
@@ -213,8 +216,14 @@ class TecnoempleoSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": {**raw, "detail": detail} if detail is not None else raw,
+            "raw_data": self._with_job_page({**raw, "detail": detail} if detail is not None else raw, url),
         }
+
+
+def _card(a):
+    """The job's card on the list page: the box (div.p-3.border.rounded) around its title link; None outside one."""
+    return next((p for p in a.parents if p.name == "div" and {"p-3", "border", "rounded"} <= set(p.get("class") or [])),
+                None)
 
 
 def _other_places(html: str) -> list[str]:

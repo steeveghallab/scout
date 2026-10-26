@@ -143,5 +143,5 @@ def test_paradigma_digital_loads_job_pages_with_the_shared_loader(tmp_path, monk
     monkeypatch.setattr(base.time, "sleep", slept.append)
     recs = make(tmp_path).fetch({})
     assert answers["n"] == 2 and slept == [make(tmp_path).retry_wait_seconds()]
-    assert [(r["title"], r["location"], r["remote"], r["date_posted"][:10]) for r in recs] == [
+    assert [(d["title"], d["location"], d["remote"], d["date_posted"][:10]) for d in (r["detail"] for r in recs)] == [
         ("Systems Cloud Engineer", "Pozuelo, Madrid", False, "2026-05-01")]

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
-from discovery.dates import page_description, page_posted_date
+from discovery.dates import page_description, page_job_data, page_posted_date
 from discovery.language import detect_language, profile_languages
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
                               remote_open_to, within_reach)
@@ -63,6 +63,9 @@ class BaseSource(ABC):
     # True when the job page's JSON-LD holds the full ad and its visible text is cut or cluttered:
     # the JSON-LD description is taken first.
     DESCRIPTION_FROM_JSONLD: bool = False
+    # True for a source that keeps its job page's own data in raw_data["job_page"] (_with_job_page): a job saved
+    # without it has its page loaded once.
+    KEEPS_JOB_PAGE: bool = False
 
     def __init__(self, config: dict):
         check_settings(config)
@@ -78,6 +81,7 @@ class BaseSource(ABC):
         self.first_run_days = config["first_run"]["days_back"]
         self._description_cache: dict[str, str | None] = {}
         self._detail_dates: dict[str, str] = {}   # url → publication date read from the job page
+        self._job_pages: dict[str, dict | str | None] = {}   # url → page_job_data() of its job page loaded this run
         self._republished: set[str] = set()       # urls whose page says the ad was published again
         self._gone: set[str] = set()              # urls whose job page answers 404 or 410: the job is dropped
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
@@ -468,7 +472,7 @@ class BaseSource(ABC):
             return self._description_cache[url]
         # A job collected on an earlier run keeps its description: no request for it.
         known = self._known_description(url)
-        if known and not self._needs_page_for_date(url):
+        if known and not self._needs_page_for_date(url) and not self._needs_page_for_data(url):
             self._count_detail(reused=True)
             self._description_cache[url] = known
             return known
@@ -479,8 +483,9 @@ class BaseSource(ABC):
 
     def _known_job(self, url: str) -> dict | None:
         """What an earlier run saved for this url, from `config['known_jobs_files']`
-        (jobs_master.json and today's file, set by run_jobs.py): {"description", "detail"}.
-        `detail` is the `raw_data["detail"]` a plugin stored when it loaded the detail page."""
+        (jobs_master.json and today's file, set by run_jobs.py): {"description", "detail", "date_posted",
+        "job_page_saved", "job_page"}. `detail` is the `raw_data["detail"]` a plugin stored when it loaded the
+        detail page; `job_page` its `raw_data["job_page"]` (_with_job_page), `job_page_saved` True when it has one."""
         if self._known_jobs is None:
             self._known_jobs = {}
             for path in self.config.get("known_jobs_files") or []:
@@ -497,6 +502,8 @@ class BaseSource(ABC):
                         "description": (job.get("description") or "").strip(),
                         "detail": raw.get("detail") if isinstance(raw, dict) else None,
                         "date_posted": job.get("date_posted"),
+                        "job_page_saved": isinstance(raw, dict) and "job_page" in raw,
+                        "job_page": raw.get("job_page") if isinstance(raw, dict) else None,
                     }
         return self._known_jobs.get(url)
 
@@ -504,6 +511,19 @@ class BaseSource(ABC):
         """True when the job page must be loaded for its date: the source has it only there. Loaded
         on every run, so a re-published ad's later date is seen (the latest date wins in the merge)."""
         return self.DATE_FROM_DETAIL
+
+    def _needs_page_for_data(self, url: str) -> bool:
+        """True when the job page must be loaded for its own data: the source keeps it (KEEPS_JOB_PAGE) and the
+        job was saved without it."""
+        return self.KEEPS_JOB_PAGE and not (self._known_job(url) or {}).get("job_page_saved")
+
+    def _with_job_page(self, raw: dict, url: str) -> dict:
+        """`raw` with its job page's own data (page_job_data) in "job_page": the page loaded this run, else the
+        data saved with the job by an earlier run; `raw` unchanged when neither has it."""
+        if url in self._job_pages:
+            return {**raw, "job_page": self._job_pages[url]}
+        known = self._known_job(url) or {}
+        return {**raw, "job_page": known["job_page"]} if known.get("job_page_saved") else raw
 
     def _known_description(self, url: str) -> str | None:
         """Non-empty description already saved for this url; a job with none is fetched again."""
@@ -568,6 +588,8 @@ class BaseSource(ABC):
                 resp.encoding = "utf-8"
             except UnicodeDecodeError:
                 pass
+        if self.KEEPS_JOB_PAGE:
+            self._job_pages[url] = page_job_data(resp.text)
         return resp
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:

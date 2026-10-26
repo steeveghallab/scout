@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from config import _merge
+from test_raw_data_complete import SOURCES as REPLAYED
 
 ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
@@ -29,10 +30,10 @@ KNOWN_MISSING_KEYS = {
     "infojobs.apify_max_items": "used when the profile has no apify_max_items",
 }
 
-# R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed.
+# R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
+# test_raw_data_complete (REPLAYED) are checked there, on the site's saved answers, not here.
 KNOWN_TRIMS = {
     "fourday_week.py": "record is 9 fields built from the API job; the rest of the JSON is lost",
-    "paradigma_digital.py": "record copies 5 fields of the page's JobPosting data",
     "wellfound.py": "record drops the __typename key",
 }
 
@@ -339,7 +340,8 @@ def _trims(source):
 
 
 def test_raw_data_not_trimmed():
-    found = {p.name: _trims(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _trims(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))
+             if p.stem not in REPLAYED}
     found = {name: trims for name, trims in found.items() if trims}
     new = [f"{name}:{t}" for name, trims in found.items() if name not in KNOWN_TRIMS for t in trims]
     assert not new, "raw_data trimmed (requirements.md R13):\n" + "\n".join(new)

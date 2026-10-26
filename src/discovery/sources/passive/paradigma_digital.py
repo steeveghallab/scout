@@ -20,6 +20,7 @@ on most pages, invalid per strict JSON — the shared reader (`dates._job_postin
 `description` field is itself a truncated intro ending in "…"; the real full-text body is
 client-side JS, not in the server-rendered HTML, so the snippet is kept as-is, same as
 Adzuna/Careerjet.
+The job page's whole JobPosting is kept in raw_data["job_page"]; what Scout reads from the page in raw_data["detail"].
 """
 
 import html
@@ -50,6 +51,7 @@ _HEADERS = {
 
 
 class ParadigmaDigitalSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -82,14 +84,10 @@ class ParadigmaDigitalSource(BaseSource):
             slug = url.rstrip("/").split("/")[-1]
             records.append({
                 "external_id": slug,
-                "title": detail["title"],
                 "company_name": "Paradigma Digital",
                 "company_domain": "paradigmadigital.com",
                 "url": url,
-                "location": detail.get("location"),
-                "remote": detail.get("remote", False),
-                "description": detail.get("description"),
-                "date_posted": detail.get("date_posted"),
+                "detail": detail,
             })
             if self.enough_jobs(records):
                 cut_short = True   # max_jobs_per_source: the other job pages were not read
@@ -124,10 +122,10 @@ class ParadigmaDigitalSource(BaseSource):
 
     def _detail(self, url: str) -> dict:
         """JobPosting JSON-LD from the detail page: location, remote signal, description, date.
-        Reused from an earlier run's raw_data when the same url was kept before, else loaded once
-        per run."""
+        Reused from an earlier run's raw_data when the same url was kept before with its job page's data,
+        else loaded once per run."""
         known = (self._known_job(url) or {}).get("detail")
-        if known is not None:
+        if known is not None and not self._needs_page_for_data(url):
             self._count_detail(reused=True)
             return known
         if url in self._detail_cache:
@@ -167,18 +165,12 @@ class ParadigmaDigitalSource(BaseSource):
         return detail
 
     def normalize(self, raw: dict) -> dict:
-        title = raw.get("title", "")
+        detail = raw.get("detail") or {}
+        title = detail.get("title") or ""
         url = raw.get("url") or ""
         date_posted = None
-        if raw.get("date_posted"):
-            date_posted = raw["date_posted"][:10]  # ISO datetime -> date
-        detail = {
-            "title": title,
-            "location": raw.get("location"),
-            "remote": raw.get("remote", False),
-            "description": raw.get("description"),
-            "date_posted": raw.get("date_posted"),
-        }
+        if detail.get("date_posted"):
+            date_posted = detail["date_posted"][:10]  # ISO datetime -> date
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -186,8 +178,8 @@ class ParadigmaDigitalSource(BaseSource):
             "company_name": raw.get("company_name", "Paradigma Digital"),
             "company_domain": raw.get("company_domain"),
             "url": url,
-            "location": raw.get("location") or "Spain",
-            "remote": bool(raw.get("remote")),
+            "location": detail.get("location") or "Spain",
+            "remote": bool(detail.get("remote")),
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
@@ -195,10 +187,10 @@ class ParadigmaDigitalSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [],
-            "description": self._clean_description(raw.get("description")) or self._fetch_description(url),
+            "description": self._clean_description(detail.get("description")) or self._fetch_description(url),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": {**raw, "detail": detail},
+            "raw_data": self._with_job_page(raw, url),
         }

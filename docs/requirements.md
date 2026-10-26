@@ -168,6 +168,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 ### R13 — Full raw data
 
 - Every external record keeps its full raw data in `raw_data`, never trimmed.
+- A job read from a web page keeps its card's HTML (`raw_data["card"]`) and its job page's own data, the JSON-LD
+  JobPosting or its microdata element (`raw_data["job_page"]`). A JobSpy source keeps JobSpy's row.
 
 ---
 

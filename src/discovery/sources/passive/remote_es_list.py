@@ -18,6 +18,7 @@ card is an older job); still going at limits.max_pages_per_source: reported (mar
 The site has no date filter. The fetch is complete when no search stopped at the page limit.
 ~12 articles per page. A job found by several searches is kept once.
 All jobs on this board are remote (chip-green present on every card).
+The card is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 """
 
 import re
@@ -78,6 +79,7 @@ def _parse_articles(html: str) -> list[dict]:
             "url": url,
             "remote": is_remote,
             "date_text": date_text,
+            "card": str(article),
         }
         salary_el = article.select_one("span.salary")
         if salary_el:
@@ -111,6 +113,7 @@ def _page_place(html: str) -> str | None:
 class RemoteEsListSource(BaseSource):
     DATE_FROM_DETAIL = True
     REMOTE_PLACE_IS_RESIDENCE = True   # the page's chip "Remote · Manchester" says where applicants must be
+    KEEPS_JOB_PAGE = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -188,6 +191,7 @@ class RemoteEsListSource(BaseSource):
         read = not self._defer_details and url in self._places
         place = self._places[url] if read else None
         page_pay = self._salaries[url] if read else {}
+        detail = {"place": place, **({"salary": page_pay} if page_pay else {})}
         salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(page_pay or raw.get("salary") or {})
         return {
             "source": SOURCE_NAME,
@@ -210,6 +214,5 @@ class RemoteEsListSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": ({**raw, "detail": {"place": place, **({"salary": page_pay} if page_pay else {})}}
-                         if read else raw),
+            "raw_data": self._with_job_page({**raw, "detail": detail} if read else raw, url),
         }

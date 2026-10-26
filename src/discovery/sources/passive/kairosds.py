@@ -5,6 +5,7 @@ then each field after its icon (category la-tag, place la-map-marker, date la-cl
 missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
 Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
 "Remoto" being the site's remote flag. posting_language = "es".
+The card (div.kt-widget4__item) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 The list page is the plugin's one search (run_search): a list stopped at its time limit or not read ends
 kairosds in error with its reason, nothing cached, fetch not complete.
 """
@@ -39,6 +40,7 @@ _SITE_MODE_RE = re.compile(r"\s*\((?:h[ií]brido|remoto|presencial)\)", re.I)
 
 
 class KairosDsSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -76,6 +78,7 @@ class KairosDsSource(BaseSource):
 
             # Card metadata: div.kt-widget4__info is the card container
             card = a.find_parent("div", class_=lambda c: c and "kt-widget4__info" in c)
+            item = a.find_parent("div", class_=lambda c: c and "kt-widget4__item" in c)
             if card is None:
                 continue
             title = a.get_text(" ", strip=True)
@@ -89,6 +92,7 @@ class KairosDsSource(BaseSource):
                 "company_domain": "kairosds.com",
                 "url": _BASE_URL + href,
                 **{field: _field(card, icon) for field, icon in _FIELD_ICONS.items()},
+                "card": str(item or card),
             })
         return records
 
@@ -122,7 +126,7 @@ class KairosDsSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }
 
 

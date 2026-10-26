@@ -22,6 +22,8 @@ date is older than fetch_since(); the card's count is one day too late, so an ol
 Cards are dated only up to `dated_cards_days` (config/sources.yaml) back, and every undated card comes
 after the dated ones: once a dated card was seen, an undated card stops the list when fetch_since() is
 within those days (it is an older job); further back, it can be newer, and the list goes on.
+The card (div.panel-offer) is kept whole in raw_data["card"], the job page's JobPosting microdata in
+raw_data["job_page"].
 posting_language = "es".
 """
 
@@ -90,6 +92,7 @@ def _parse_page(html: str) -> list[dict]:
             "url": _BASE_URL + href if href.startswith("/") else href,
             "salary_text": salary_span.get_text(strip=True) if salary_span else "",
             "date_raw": date_text,
+            "card": str(h3.find_parent("div", class_="panel-offer") or parent_div),
         })
     return records
 
@@ -129,6 +132,7 @@ def _page_place(html: str) -> dict:
 
 
 class JobfluentSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -248,5 +252,5 @@ class JobfluentSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": {**raw, "detail": detail} if detail else raw,
+            "raw_data": self._with_job_page({**raw, "detail": detail} if detail else raw, url),
         }
