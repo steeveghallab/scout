@@ -1,11 +1,175 @@
+from datetime import date, timedelta
+
+import requests
+
 from conftest import with_settings
+import discovery.base as base
+from discovery.sources.passive import workable
 from discovery.sources.passive.workable import WorkableSource
+
+
+def make(tmp_path, **config):
+    return WorkableSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                         **config}))
 
 
 def test_the_city_is_searched_without_its_country(tmp_path, monkeypatch):
     """P332: "Madrid, Spain" is searched as "Madrid"."""
-    source = WorkableSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = make(tmp_path)
     searches = []
     monkeypatch.setattr(source, "_get", lambda params: searches.append(params) or {"jobs": []})
     source._fetch_search({"keywords": ["scrum"], "locations": ["Madrid, Spain", "Remote"]})
     assert [s.get("location") for s in searches] == [None, "Madrid"]
+
+
+class Resp:
+    def __init__(self, status=200, body=None):
+        self.status_code, self._body = status, body or {}
+
+    def json(self):
+        return self._body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code} Client Error")
+
+
+def _search_site(monkeypatch, codes=None, jobs_by_query=None):
+    """jobs.workable.com/api/v1/jobs: each query answers its code in `codes` (default 200) with one job,
+    unless listed in `jobs_by_query`. Every call's params recorded."""
+    calls = []
+
+    def get(url, params=None, headers=None, timeout=None):
+        calls.append(params)
+        query = params["query"]
+        code = (codes or {}).get(query, 200)
+        if jobs_by_query is not None:
+            jobs = jobs_by_query.get(query, [])
+        else:
+            jobs = [{"id": f"{query}-1", "title": query}]
+        return Resp(code, {"jobs": jobs, "nextPageToken": None, "totalSize": len(jobs)})
+
+    monkeypatch.setattr(requests, "get", get)
+    return calls
+
+
+def _board_site(monkeypatch, codes=None):
+    """apply.workable.com board requests: each token answers its code in `codes` (default 200) with one job."""
+    asked = []
+
+    def post(url, json=None, headers=None, timeout=None):
+        token = url.rsplit("/", 2)[-2]
+        asked.append(token)
+        code = (codes or {}).get(token, 200)
+        return Resp(code, {"results": [{"shortcode": token, "title": "Product Ops"}]})
+
+    monkeypatch.setattr(requests, "post", post)
+    return asked
+
+
+PROFILE = {"keywords": ["scrum"], "locations": ["Remote"]}
+
+
+def test_a_failed_search_is_reported_and_the_others_still_run(tmp_path, monkeypatch, capsys):
+    """P272 (R10): a search that answers 403, 404 or 429 (after its retry) is printed and listed as not
+    fetched; the other searches still run, and the partial result is not cached."""
+    _search_site(monkeypatch, codes={"scrum": 403, "tech lead": 200})
+    monkeypatch.setattr(requests, "post", lambda *a, **kw: Resp(200, {"results": []}))
+    source = make(tmp_path, workable={"tokens": {}})
+    monkeypatch.setattr(source, "_tokens", lambda: {})
+    records = source.fetch({"keywords": ["scrum", "tech lead"], "locations": ["Remote"]})
+
+    assert [r["id"] for r in records] == ["tech lead-1"]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'scrum' {'workplace': 'remote'}", "error: 403 Client Error")]
+    assert "search 'scrum' {'workplace': 'remote'} failed" in capsys.readouterr().out
+    assert source._load_cache() is None
+    assert source.fetch_completed is False
+
+
+def test_a_404_company_board_is_reported_like_any_other_error(tmp_path, monkeypatch, capsys):
+    """P272 (R10): a company board that answers 404 is printed and listed as not fetched, not skipped
+    silently; the other boards are still read."""
+    _search_site(monkeypatch, jobs_by_query={})
+    asked = _board_site(monkeypatch, codes={"b": 404})
+    source = make(tmp_path, workable={"tokens": {"a": "A", "b": "B"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    records = source.fetch({"keywords": [], "locations": []})
+
+    assert asked == ["a", "b"]
+    assert [r["_token"] for r in records] == ["a"]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("company board 'b'", "error: 404 Client Error")]
+    assert "search company board 'b' failed" in capsys.readouterr().out
+    assert source._load_cache() is None
+
+
+def test_each_request_waits_the_pause_between_requests(tmp_path, monkeypatch):
+    """P273 (R11): workable has no published rate limit, so the shared default wait applies between
+    two requests to the same host — the search's (jobs.workable.com) and the boards' (apply.workable.com)."""
+    now, slept = [1000.0], []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+    _search_site(monkeypatch)
+    _board_site(monkeypatch)
+    source = make(tmp_path, waits={"pause_between_requests_seconds": 2}, workable={"tokens": {"a": "A", "b": "B"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    source.fetch({"keywords": ["scrum", "lead"], "locations": ["Remote"]})
+
+    assert slept.count(2) == 2   # one between the 2 search requests, one between the 2 board requests
+
+
+def test_the_search_asks_for_jobs_since_the_last_complete_run(tmp_path, monkeypatch):
+    """P270 (R7): the search sends day_range, the days back to the last complete run (checked live
+    2026-10-27: Workable's day_range takes any number of days, not fixed buckets)."""
+    calls = _search_site(monkeypatch)
+    _board_site(monkeypatch)
+    source = make(tmp_path, workable={"tokens": {}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    source.since_date = date.today() - timedelta(days=5)
+    source.fetch(PROFILE)
+
+    assert all(c["day_range"] == 6 for c in calls)   # that day included
+
+
+def test_a_first_run_asks_one_month_back(tmp_path, monkeypatch):
+    """P270 (R7): no last complete run yet: day_range is config's first_run.days_back."""
+    calls = _search_site(monkeypatch)
+    _board_site(monkeypatch)
+    source = make(tmp_path, workable={"tokens": {}}, first_run={"days_back": 30})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    source.fetch(PROFILE)
+
+    assert all(c["day_range"] == 31 for c in calls)   # that day included
+
+
+def test_the_fetch_is_complete_only_when_every_search_and_board_ran(tmp_path, monkeypatch):
+    """P270/P272 (R7): every search and board read: the fetch is complete, so the last-run date can
+    advance; one failed, or the profile's cap stopped a part early: not complete."""
+    _search_site(monkeypatch)
+    _board_site(monkeypatch)
+    source = make(tmp_path, workable={"tokens": {"a": "A"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    source.fetch(PROFILE)
+    assert source.fetch_completed is True
+
+    _search_site(monkeypatch, codes={"scrum": 500})
+    _board_site(monkeypatch)
+    source = make(tmp_path / "failed", workable={"tokens": {"a": "A"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    source.fetch(PROFILE)
+    assert source.fetch_completed is False
+
+    _search_site(monkeypatch)
+    _board_site(monkeypatch)
+    source = make(tmp_path / "cap", workable={"tokens": {"a": "A", "b": "B"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    monkeypatch.setattr(source, "_passes_from_list", lambda raw, profile: raw)
+    source._profile = {**PROFILE, "max_jobs_per_source": 1}
+    source.fetch({**PROFILE, "max_jobs_per_source": 1})
+    assert source.fetch_completed is False

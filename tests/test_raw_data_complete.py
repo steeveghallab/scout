@@ -271,7 +271,12 @@ def _run(name, monkeypatch, tmp_path):
         monkeypatch.setattr(module, "_search_credentials", lambda *args, **kwargs: (app_id, ""))
     source = getattr(module, class_name)(with_settings({"cache_dir": str(tmp_path), "sources": facts,
                                                         "limits": {"max_pages_per_source": 1}}))
-    source.since_date = date.today() - timedelta(days=1) if name == "indeed_es" else date(2000, 1, 1)
+    if name == "indeed_es":
+        source.since_date = date.today() - timedelta(days=1)
+    elif name == "workable":   # a fixed days-back date, so day_range (sent in the request) stays constant
+        source.since_date = date.today() - timedelta(days=9)
+    else:
+        source.since_date = date(2000, 1, 1)
     records = source.fetch({"_name": "SG_test", **profile})
     jobs = [source.normalize(raw) for raw in records[:JOBS_CHECKED]]
     assert jobs, f"{name}: no job in the saved answers"

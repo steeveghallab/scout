@@ -2,11 +2,22 @@
 
 1. Search across every company on Workable: `GET https://jobs.workable.com/api/v1/jobs` (the API
    behind jobs.workable.com; not in Workable's published docs). Params: `query`, `workplace=remote`,
-   `location` (a city or country name), `pageToken` (from the previous answer's `nextPageToken`),
-   20 jobs per page. Per profile keyword: one remote query, plus one query per non-remote profile
-   location. The list answer carries the full description, requirements and benefits.
+   `location` (a city or country name), `day_range` (days back; any integer, checked live
+   2026-10-27: day_range=1 → 4 remote "Scrum Master" jobs, day_range=0 and no param both → 77, the
+   site's full list — so 0 is sent as no filter and is never sent), `pageToken` (from the previous
+   answer's `nextPageToken`), 20 jobs per page. Per profile keyword: one remote query, plus one query
+   per non-remote profile location. `day_range` is the profile's last complete run (`days_since()`,
+   first run one month back). The list answer carries the full description, requirements and benefits.
 2. Company boards: `POST https://apply.workable.com/api/v3/accounts/{token}/jobs` for each token in
-   `DEFAULT_TOKENS` + config `workable.tokens: {token: "Company Name"}`.
+   `DEFAULT_TOKENS` + config `workable.tokens: {token: "Company Name"}`. No date filter in its body.
+
+One keyword+place search, and one company board, is one search (run_search): a failed request — a
+429, a timeout, a 403/404/other error — is printed and the search listed as not fetched, the jobs of
+the pages already read kept; the next search still runs, and the fetch is neither complete nor
+cached (_save_cache guards on search_stopped). The fetch is marked complete only when every search
+and every board ran, with none stopped early by max_jobs_per_source (R7: the last-run date advances
+only then). Every request waits for the site as site_wait_seconds says (no published rate limit, so
+the shared default wait applies).
 """
 
 import time
@@ -45,20 +56,23 @@ class WorkableSource(BaseSource):
         if cached is not None:
             return cached
 
-        records, complete = self._fetch_search(profile)
-        if not self.enough_jobs(records):
-            records += self._fetch_company_boards(records)
+        records, cut_short = self._fetch_search(profile)
+        if not cut_short and not self.enough_jobs(records):
+            boards, cut_short = self._fetch_company_boards(records)
+            records += boards
 
-        if complete:
-            self._save_cache(records)
+        if not cut_short:
+            self.mark_fetch_complete()   # every search and board ran (not when one failed or the cap stopped a part early)
+        self._save_cache(records)
         return records
 
     def _get(self, params: dict) -> dict:
         """One search page; one retry after a 429, a timeout or a 5xx."""
         for attempt in (1, 2):
             try:
-                resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as, **_HEADERS},
-                                    timeout=self.timeout_api)
+                with self.site_request(_SEARCH_URL):
+                    resp = requests.get(_SEARCH_URL, params=params, headers={"User-Agent": self.identify_as, **_HEADERS},
+                                        timeout=self.timeout_api)
             except requests.Timeout:
                 if attempt == 2:
                     raise
@@ -72,64 +86,86 @@ class WorkableSource(BaseSource):
             return resp.json()
 
     def _fetch_search(self, profile: dict) -> tuple[list[dict], bool]:
+        """Every keyword in every place (or remote), since the last complete run. Returns the records
+        and whether a search stopped early at the profile's max_jobs_per_source (then not every
+        keyword+place was searched: the fetch is not complete)."""
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
         cities = [city_name(loc) for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
         filters = [{"workplace": "remote"}] + [{"location": c} for c in cities]
+        day_range = self.days_since()   # R7: jobs since the last complete run (first run: one month back)
 
-        records, seen, complete = [], set(), True
+        records, seen = [], set()
         for kw in keywords:
             for flt in filters:
-                token = None
-                for page in range(1, self.max_pages + 1):
-                    params = {"query": kw, **flt}
-                    if token:
-                        params["pageToken"] = token
-                    try:
-                        data = self._get(params)
-                    except (requests.RequestException, ValueError) as exc:
-                        print(f"  WARN [workable search {kw!r} {flt} p{page}]: {exc} — keeping what was "
-                              f"fetched, not cached")
-                        complete = False
-                        break
-                    new = [j for j in data.get("jobs", []) if j.get("id") not in seen]
-                    for j in new:
-                        seen.add(j.get("id"))
-                        j["_via"] = "search"
-                    records.extend(new)
-                    if self.enough_jobs(records):
-                        return records, complete
-                    token = data.get("nextPageToken")
-                    if not new or not token:
-                        break
-                else:
-                    print(f"  WARN [workable search {kw!r} {flt}]: stopped at the page ceiling "
-                          f"(limits.max_pages_per_source={self.max_pages}); "
-                          f"{data.get('totalSize')} jobs listed")
-        return records, complete
+                read: list[dict] = []
+                found = self.run_search(
+                    f"{kw!r} {flt}",
+                    lambda kw=kw, flt=flt, read=read: self._search(kw, flt, day_range, seen, records, read),
+                    jobs_of=lambda f: f, read=read)
+                records += found or []
+                if self.enough_jobs(records):
+                    return records, True
+        return records, False
 
-    def _fetch_company_boards(self, found: list[dict]) -> list[dict]:
-        """`found`: the search's records, counted with the boards' for `max_jobs_per_source`."""
+    def _search(self, kw: str, flt: dict, day_range: int, seen: set, records: list[dict],
+                found: list[dict]) -> list[dict]:
+        """The new jobs of one keyword+place search, read page by page into `found`, until the site has
+        no more, an empty page, or enough jobs with those of `records`; still going at the page limit:
+        reported. A failed request raises (run_search lists the search as not fetched, the jobs of the
+        pages already read kept)."""
+        token = None
+        for page in range(1, self.max_pages + 1):
+            params = {"query": kw, **flt}
+            if day_range:
+                params["day_range"] = day_range
+            if token:
+                params["pageToken"] = token
+            data = self._get(params)
+            new = [j for j in data.get("jobs", []) if j.get("id") not in seen]
+            for j in new:
+                seen.add(j.get("id"))
+                j["_via"] = "search"
+            found.extend(new)
+            if self.enough_jobs(records + found):
+                break
+            token = data.get("nextPageToken")
+            if not new or not token:
+                break
+        else:
+            print(f"  WARN [workable search {kw!r} {flt}]: stopped at the page ceiling "
+                  f"(limits.max_pages_per_source={self.max_pages}); {data.get('totalSize')} jobs listed")
+        return found
+
+    def _fetch_company_boards(self, found: list[dict]) -> tuple[list[dict], bool]:
+        """`found`: the search's records, counted with the boards' for `max_jobs_per_source`. Each board
+        is one search (run_search): a failed request — 403, 404, 429 or any other error — is printed and
+        the search listed as not fetched; the next board still runs. Returns the records and whether a
+        board was left unread because the cap was already reached."""
         records = []
         for token, company_name in self._tokens().items():
-            try:
-                resp = requests.post(
-                    _API_URL.format(token=token),
-                    json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
-                    headers={"User-Agent": self.identify_as, **_HEADERS, "Content-Type": "application/json"},
-                    timeout=self.timeout_api,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                for job in resp.json().get("results", []):
-                    job["_company_name"] = company_name
-                    job["_token"] = token
-                    records.append(job)
-            except Exception as exc:
-                print(f"  WARN [workable/{token}]: {exc}")
+            records += self.run_search(
+                f"company board {token!r}",
+                lambda token=token, company_name=company_name: self._board(token, company_name)) or []
             if self.enough_jobs(found + records):
-                break
-        return records
+                return records, True
+        return records, False
+
+    def _board(self, token: str, company_name: str) -> list[dict]:
+        """One company's whole board (one request); a 404 (no such board) raises like any other error."""
+        url = _API_URL.format(token=token)
+        with self.site_request(url):
+            resp = requests.post(
+                url,
+                json={"query": "", "location": [], "department": [], "worktype": [], "remote": []},
+                headers={"User-Agent": self.identify_as, **_HEADERS, "Content-Type": "application/json"},
+                timeout=self.timeout_api,
+            )
+        resp.raise_for_status()
+        jobs = resp.json().get("results", [])
+        for job in jobs:
+            job["_company_name"] = company_name
+            job["_token"] = token
+        return jobs
 
     def normalize(self, raw: dict) -> dict:
         if raw.get("_via") == "search":
