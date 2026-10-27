@@ -196,6 +196,21 @@ def test_remote_country_reach(source, title, location, expected):
     assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
 
 
+@pytest.mark.parametrize("title, location, expected", [
+    ("Product Manager", "Remote, Trinidad and Tobago", False),
+    ("Product Manager", "Remote, Bosnia and Herzegovina", False),
+    ("Product Manager", "Remote - Saint Vincent and the Grenadines", False),
+    ("Product Manager", "Remote: Bosnia and Herzegovina, Europe", True),       # Europe is named too
+    ("Product Manager", "Remote, Spain and Portugal", True),                  # still read as two countries
+    ("Sales and Marketing Manager", "Remote", True),                         # "and" in the title names no country
+])
+def test_a_country_whose_own_name_holds_and_is_read_whole(source, title, location, expected):
+    """P517: "Bosnia and Herzegovina" is cut at "and" into "Bosnia" and "Herzegovina", neither a country: the
+    restriction was read as unknown and the job kept for every profile. The whole piece is now checked against
+    the country list before being cut at "and"."""
+    assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
+
+
 def test_remote_country_reach_printed():
     assert residence(SG) == ("lives in Barcelona, Spain; remote jobs kept when open to "
                              "Spain, EU, Europe, EMEA, Schengen, EEA, Iberia or worldwide")

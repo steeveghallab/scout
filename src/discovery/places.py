@@ -79,6 +79,14 @@ _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "
                     "uae": "AE", "ksa": "SA"}
 # A location is cut into parts at these marks; the words below are taken out of each part.
 _PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
+# Like _PART_SPLIT, but leaves "and" alone, so a country whose own name holds it ("Bosnia and
+# Herzegovina") can be checked whole before being cut; _AND_SPLIT then cuts what isn't one.
+_PART_SPLIT_KEEP_AND = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b")
+_AND_SPLIT = re.compile(r"\band\b")
+# Like _FILLER, but leaves "the" alone: a country's own name can hold it ("Saint Vincent and the
+# Grenadines").
+_FILLER_NO_THE = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
+                            r"|in|hq|candidates?|residents?|must be)\b")
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
 _WHOLE = re.compile(r"^\s*(?:anywhere\s+in|all)\s+", re.I)   # "Anywhere in Québec", "All France" (ashby)
@@ -405,31 +413,38 @@ def reach_countries(profile: dict | None, settings: dict) -> list[str]:
 
 def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     """Countries a location or title names ("Remote: CA, US" → {"CA", "US"}); None when it names the
-    whole world. Each part is read whole: "Sales Manager Germany" names nothing. A two-letter code next
-    to a place name that is not a country or a region is a state ("Charlotte, NC"), not a country. In a
-    title, codes are the job's words ("AI/ML Engineer", "(gn)"): only US, USA and UK count."""
+    whole world. Each part is read whole: "Sales Manager Germany" names nothing, and a country whose own
+    name holds "and" ("Bosnia and Herzegovina") is read as one country before being cut at "and"; "Spain
+    and Portugal" is not a country whole, so it is still cut into two. A two-letter code next to a place
+    name that is not a country or a region is a state ("Charlotte, NC"), not a country. In a title, codes
+    are the job's words ("AI/ML Engineer", "(gn)"): only US, USA and UK count."""
     named, codes, other_name = set(), set(), False
-    for part in _PART_SPLIT.split(_fold(text)):
-        part = " ".join(_FILLER.sub(" ", part).split())
-        if not part:
-            continue
-        if part in _WORLD:
-            return None
-        if part in _COUNTRY_ALIASES:
-            named.add(_COUNTRY_ALIASES[part])
-            continue
-        region = [countries for countries, names in _REGIONS.values() if part in names]
-        if region:
-            named |= region[0]
-            continue
-        if in_title and len(part) <= 3:
-            continue
-        found = {r[0] for r in _db().execute("SELECT cc FROM country WHERE name = ?", (part,))}
-        if len(part) == 2:
-            codes |= found
-        else:
-            named |= found
-            other_name = other_name or not found
+    for outer in _PART_SPLIT_KEEP_AND.split(_fold(text)):
+        whole = " ".join(_FILLER_NO_THE.sub(" ", outer).split())
+        is_country = bool(whole) and bool(_db().execute("SELECT 1 FROM country WHERE name = ?", (whole,)).fetchone())
+        parts = [whole] if is_country else _AND_SPLIT.split(outer)
+        for part in parts:
+            if not is_country:
+                part = " ".join(_FILLER.sub(" ", part).split())
+            if not part:
+                continue
+            if part in _WORLD:
+                return None
+            if part in _COUNTRY_ALIASES:
+                named.add(_COUNTRY_ALIASES[part])
+                continue
+            region = [countries for countries, names in _REGIONS.values() if part in names]
+            if region:
+                named |= region[0]
+                continue
+            if in_title and len(part) <= 3:
+                continue
+            found = {r[0] for r in _db().execute("SELECT cc FROM country WHERE name = ?", (part,))}
+            if len(part) == 2:
+                codes |= found
+            else:
+                named |= found
+                other_name = other_name or not found
     return named if other_name else named | codes
 
 
