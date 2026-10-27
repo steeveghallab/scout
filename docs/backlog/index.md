@@ -311,6 +311,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P514 | shared (no plugin), `places.py`: A country written otherwise than the place data's names is not recognised | Done |  |
 |  | P515 | shared (no plugin), `places.py`: The word "Remote" alone is read as a place | Done |  |
 |  | P517 | shared (no plugin), `places.py`: A country whose name holds "and" is not recognised |  |  |
+|  | P520 | shared (no plugin), `places.py`: A country written as a common abbreviation ("UAE", "KSA") is not recognised |  |  |
 | S18.38 | P413 | recruitee: Its searches have no time limit | Done | S18 |
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Done |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |
@@ -333,7 +334,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.53 | P428 | workable: Its searches have no time limit |  | S18 |
 |  | P273 | workable: Does not respect the site's rate limit |  | S8 |
 | S2.12 | P460 | greenhouse: Not checked whether its jobs' language is detected |  | S2 |
-| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
 |  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
