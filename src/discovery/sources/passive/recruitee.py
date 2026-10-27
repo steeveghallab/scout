@@ -6,6 +6,7 @@ An offer's texts are in the site's language when the offer has it, else in the o
 job page (JSON-LD datePosted). An offer can have several work models at once (remote, hybrid, onSite): each is
 offered. The ad's words decide (`work_mode`); when they say nothing, remote when it is offered, else hybrid. Its
 location is every place of `locationIds`, joined by ";".
+The job page's JSON-LD JobPosting is kept in raw_data["job_page"].
 """
 
 import json
@@ -30,6 +31,7 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 class RecruiteeSource(BaseSource):
     DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
+    KEEPS_JOB_PAGE = True
 
     def _tokens(self) -> dict[str, str]:
         extra = self.config.get("recruitee", {}).get("tokens", {})
@@ -136,5 +138,5 @@ class RecruiteeSource(BaseSource):
             "contact_email": raw.get("_mailbox_email"),
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }

@@ -13,6 +13,8 @@ description is the longest `div.col-12.pr-md-5.pl-md-5` block on the page that d
 The same page's JSON-LD gives the work place (`jobLocationType` TELECOMMUTE → remote; the list's
 location is often empty): saved in `raw_data["detail"]` and reused with the description.
 The job list is cached only when every search page answered.
+The card (div[id^='job-']) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in
+raw_data["job_page"].
 """
 
 import re
@@ -22,7 +24,7 @@ from datetime import date, timedelta
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-from discovery.dates import page_work_place
+from discovery.dates import page_job_data, page_work_place
 
 SOURCE_NAME = "findwork"
 SOURCE_TIER = "best_effort"
@@ -54,6 +56,7 @@ def _parse_relative_date(text: str) -> str | None:
 
 
 class FindworkSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -95,6 +98,7 @@ class FindworkSource(BaseSource):
                     break
 
                 for card in card_divs:
+                    card_html = str(card)   # before the title is read: that takes the company out of the card
                     job_id = card.get("id", "").replace("job-", "")
                     if not job_id or job_id in seen_ids:
                         continue
@@ -150,6 +154,7 @@ class FindworkSource(BaseSource):
                         "remote": is_remote,
                         "keywords": tags,
                         "date_posted": _parse_relative_date(date_text),
+                        "card": card_html,
                     })
 
                 enough = self.enough_jobs(records)
@@ -166,6 +171,7 @@ class FindworkSource(BaseSource):
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()
             self._places[url] = page_work_place(resp.text)
+            self._job_pages[url] = page_job_data(resp.text)
             soup = BeautifulSoup(resp.text, "lxml")
             blocks = [b for b in soup.select("div.col-12.pr-md-5.pl-md-5")
                       if not b.get_text(strip=True).startswith("Keywords")]
@@ -185,7 +191,7 @@ class FindworkSource(BaseSource):
         keywords_list = raw.get("keywords") or []
         is_remote = bool(raw.get("remote")) or "remote" in (title + location_str).lower()
         url = raw.get("url", "")
-        description = self._clean_description(raw.get("text") or "") or self._fetch_description(url)
+        description = self._fetch_description(url)
         place = None
         if not self._defer_details:
             place = self._places.get(url) or (self._known_job(url) or {}).get("detail") or {}
@@ -215,5 +221,5 @@ class FindworkSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": {**raw, "detail": place} if place else raw,
+            "raw_data": self._with_job_page({**raw, "detail": place} if place else raw, url),
         }

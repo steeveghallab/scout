@@ -144,7 +144,8 @@ def test_the_jobs_are_read_from_the_companys_careers_site(tmp_path, monkeypatch)
     assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (50000.0, 60000.0, "EUR")
     assert job["tags"] == ["JR1", "Operations", "fulltime_permanent", "mid_level", "internet", "hybrid"]
     assert job["date_posted"] == "2026-10-06"                     # from the job page
-    assert job["raw_data"] is raw
+    assert job["raw_data"] == {**raw, "job_page": {"@context": "https://schema.org", "@type": "JobPosting",
+                                                   "datePosted": "2026-10-06"}}   # the offer whole, its page's JSON-LD
 
     only_spanish = offer(2, "Ejecutivo de ventas", lang="es")    # the offer's own language otherwise
     _, [job] = read(tmp_path / "es", monkeypatch, only_spanish)

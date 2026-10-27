@@ -32,9 +32,7 @@ KNOWN_MISSING_KEYS = {
 
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
 # test_raw_data_complete (REPLAYED) are checked there, on the site's saved answers, not here.
-KNOWN_TRIMS = {
-    "wellfound.py": "record drops the __typename key",
-}
+KNOWN_TRIMS = {}
 
 # R10: plugins with an `except Exception` that prints no reason today, each with what it hides. Remove a plugin once fixed.
 KNOWN_SILENT = {

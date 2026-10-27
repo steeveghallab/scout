@@ -13,7 +13,7 @@ text (checked 2026-09-25), and there is no JobPosting JSON. What it does show is
 the real company name (`.dj-company-card__name`). Those go into `tags` / `company_name`, and the
 parsed values are kept in `raw_data["detail"]` so later runs reuse them instead of loading the
 page again. `description` is the few-sentence summary the job card shows (`p.lst-card__summary`),
-when it has one.
+when it has one. The card (article.lst-card) is kept whole in raw_data["card"].
 """
 
 import time
@@ -136,6 +136,7 @@ class DailyremoteSource(BaseSource):
                         "location": location or "Remote",
                         "date_text": date_text,
                         "summary": summary,
+                        "card": str(card),
                     })
 
                 enough = self.enough_jobs(records)

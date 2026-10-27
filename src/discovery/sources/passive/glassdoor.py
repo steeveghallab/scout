@@ -2,6 +2,8 @@
 
 Server-rendered HTML returns the same li[data-jobid] cards that Playwright used
 to wait for — plain HTTP works; no browser required.
+The card (li[data-jobid]) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in
+raw_data["job_page"].
 """
 
 import re
@@ -44,6 +46,7 @@ _JL_RE = re.compile(r"[?&]jl=(\d+)")
 
 class GlassdoorSource(BaseSource):
     DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -124,7 +127,7 @@ class GlassdoorSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }
 
 
@@ -158,4 +161,5 @@ def _parse_card(card) -> dict:
         "_salary_text": salary_text,
         "_desc_snippet": desc_snippet,
         "url": url,
+        "card": str(card),
     }

@@ -58,8 +58,7 @@ def _jobs_from_page(html: str, role: str) -> list[dict] | None:
         if not key.startswith("JobListingSearchResult:"):
             continue
         company = company_of.get(key, {})
-        jobs.append({**{k: v for k, v in entry.items() if k != "__typename"},
-                     "_company": company.get("name"), "_company_slug": company.get("slug")})
+        jobs.append({**entry, "_company": company.get("name"), "_company_slug": company.get("slug")})
     return jobs
 
 

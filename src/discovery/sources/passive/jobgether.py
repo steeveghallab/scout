@@ -3,6 +3,7 @@
 Server-rendered. 107 job cards per page. Cards are div.group with data-hk attribute.
 Job offer links: <a href="/offer/[hex-id]-[slug]">. Company: p.text-muted-foreground sibling.
 Location tags: <a href="/remote-jobs/[location]">. Pagination: "Load more" JS only — one page.
+The card (div.group) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in raw_data["job_page"].
 """
 
 import requests
@@ -29,6 +30,7 @@ _HEADERS = {
 
 class JobgetherSource(BaseSource):
     DATE_FROM_DETAIL = True   # publication date only on the job page (JSON-LD datePosted)
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -89,6 +91,7 @@ class JobgetherSource(BaseSource):
                 "company_name": company_name,
                 "url": _BASE_URL + href,
                 "location": location,
+                "card": str(card),
             })
 
         self._save_cache(records)
@@ -118,5 +121,5 @@ class JobgetherSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }

@@ -9,6 +9,8 @@ its link text), a title link to the job's own ATS/apply page (external — ashby
 google careers, etc., each with lennysjobs utm tracking already on the URL), a location line,
 and a relative "posted N days ago" line. No salary or description in the card; the target URL
 is itself the original job posting, so no separate detail-page fetch needed.
+The card (div.p-4) is kept whole in raw_data["card"], the job page's own data (JSON-LD JobPosting, else its
+microdata element) in raw_data["job_page"].
 """
 
 import re
@@ -43,6 +45,7 @@ def _parse_age(text: str) -> str | None:
 
 
 class LennysJobsSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -97,6 +100,7 @@ class LennysJobsSource(BaseSource):
                 "_company": company,
                 "_location": location,
                 "_age_text": age_text,
+                "card": str(card),
             })
 
         self._save_cache(records)
@@ -126,5 +130,5 @@ class LennysJobsSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, raw.get("_url", "")),
         }

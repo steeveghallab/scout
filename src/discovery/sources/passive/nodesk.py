@@ -3,6 +3,7 @@
 RSS feeds all return 404. The /remote-jobs/ page serves 49 jobs in the initial HTML
 (featured: li.bt.bg-indigo-050, regular: li.bt.bg-white). More load via Supabase JS.
 Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
+The card (li.bt) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in raw_data["job_page"].
 """
 
 import re
@@ -28,7 +29,6 @@ _HEADERS = {
     ),
     "Accept": "text/html,application/xhtml+xml,*/*",
 }
-_SALARY_RE = re.compile(r"\$(\d+(?:\.\d+)?)[Kk]?\s*(?:–|-)\s*\$(\d+(?:\.\d+)?)[Kk]?|^\$(\d+(?:\.\d+)?)[Kk]?$")
 _DATE_PATTERN = re.compile(r"^(\d+[dw]|Today|Yesterday)$", re.IGNORECASE)
 
 
@@ -51,6 +51,7 @@ def _parse_annual_salary(text: str) -> tuple[int | None, int | None]:
 
 class NodeskSource(BaseSource):
     DATE_FROM_DETAIL = True   # featured jobs show no date on the list; the job page has datePosted
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -115,6 +116,7 @@ class NodeskSource(BaseSource):
                 "salary_max": salary_max,
                 "salary_text": salary_text,
                 "date_raw": date_raw,
+                "card": str(li),
             })
 
         self._save_cache(records)
@@ -148,5 +150,5 @@ class NodeskSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }

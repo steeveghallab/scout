@@ -30,7 +30,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Done |  |
 |  | D81 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `docs/requirements.md`, `src/discovery/base.py`, `src/discovery/dates.py`, `src/discovery/sources/passive/jobfluent.py`, `src/discovery/sources/passive/kairosds.py`, `src/discovery/sources/passive/paradigma_digital.py`, `src/discovery/sources/passive/remote_es_list.py`, `src/discovery/sources/passive/tecnoempleo.py`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Done | D37 |
 |  | D98 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the API, feed and JobSpy sources with no key or quota | Done | D81 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, the plugins of the list: the web-page sources with no key or quota keep the fields they parsed, not their card or job page's data | Open | D81 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D82 | `tests/test_code_rules.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Done | D78 |
@@ -39,6 +39,22 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D85 | `.claude/skills/fix-item/SKILL.md`: Step 3 writes a unit test only when the line names one; a code fix whose line has `—` is written without a test and the push check refuses it | Done | D30 |
 |  | D87 | `docs/backlog/index.md`: The lines of the Spain plugins are spread over the bugs backlog | Done |  |
 |  | D97 | `docs/backlog/index.md`: P505's index line holds its status in the depends-on cell; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
+
+### D99 subtasks — one web-page source each
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | D99.1 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/ageelink.py`: `test_raw_data_not_trimmed` reads code only for ageelink | Open | D99 |
+|  | D99.2 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/france_travail.py`: `test_raw_data_not_trimmed` reads code only for france_travail | Open | D99 |
+|  | D99.3 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/hellowork.py`: `test_raw_data_not_trimmed` reads code only for hellowork | Open | D99 |
+|  | D99.4 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/pagepersonnel_fr.py`: `test_raw_data_not_trimmed` reads code only for pagepersonnel_fr | Open | D99 |
+|  | D99.5 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/remotefr.py`: `test_raw_data_not_trimmed` reads code only for remotefr | Open | D99 |
+|  | D99.6 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/talent_com_fr.py`: `test_raw_data_not_trimmed` reads code only for talent_com_fr | Open | D99 |
+|  | D99.7 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/jobup_ch.py`: `test_raw_data_not_trimmed` reads code only for jobup_ch | Open | D99 |
+|  | D99.8 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/reed.py`: `test_raw_data_not_trimmed` reads code only for reed | Open | D99 |
+|  | D99.9 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/collective_work.py`: `test_raw_data_not_trimmed` reads code only for collective_work | Open | D99 |
+|  | D99.10 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/germantechjobs_de.py`: `test_raw_data_not_trimmed` reads code only for germantechjobs_de | Open | D99 |
+|  | D99.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D99 |
 
 ## Done
 

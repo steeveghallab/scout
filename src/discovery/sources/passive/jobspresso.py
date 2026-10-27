@@ -4,6 +4,8 @@ RSS feed is dead (0 items). WP REST API times out from client machine.
 The /remote-jobs/ page is server-rendered via WP Job Manager with 20 listings.
 "Load more" uses AJAX — no static pagination beyond the initial 20.
 Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
+The card (li.job_listing) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in
+raw_data["job_page"].
 """
 
 import re
@@ -38,6 +40,7 @@ def _parse_relative_date(text: str) -> str | None:
 
 
 class JobspressoSource(BaseSource):
+    KEEPS_JOB_PAGE = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -94,6 +97,7 @@ class JobspressoSource(BaseSource):
                 "location": location,
                 "date_raw": date_raw,
                 "tag": tag,
+                "card": str(li),
             })
 
         self._save_cache(records)
@@ -125,5 +129,5 @@ class JobspressoSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }

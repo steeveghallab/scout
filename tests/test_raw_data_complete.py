@@ -29,21 +29,29 @@ JOBS_CHECKED = 2   # the first jobs of fetch() normalized: their job pages are i
 SOURCES = {
     "arbeitnow": ("ArbeitnowSource", {"keywords": ["engineer"]}),
     "ashby": ("AshbySource", {"keywords": ["product manager"]}),
+    "dailyremote": ("DailyremoteSource", {"keywords": ["engineer"]}),
     "dynamite_jobs": ("DynamiteJobsSource", {"keywords": ["engineer"]}),
+    "findwork": ("FindworkSource", {"keywords": ["engineer"]}),
     "fourday_week": ("FourDayWeekSource", {"keywords": ["engineer"]}),
+    "glassdoor": ("GlassdoorSource", {"keywords": ["product manager"]}),
     "greenhouse": ("GreenhouseSource", {"keywords": ["product manager"]}),
     "himalayas": ("HimalayasSource", {"keywords": ["engineer"]}),
     "indeed_es": ("IndeedEsSource", {"keywords": ["analista"], "locations": ["Barcelona, Spain"]}),
     "indeed_fr": ("IndeedFrSource", {"keywords": ["product owner"]}),
     "job_room_swiss": ("JobRoomSwissSource", {"keywords": ["engineer"]}),
     "jobfluent": ("JobfluentSource", {"locations": ["Barcelona, Spain"]}),
+    "jobgether": ("JobgetherSource", {}),
     "jobicy": ("JobicySource", {"keywords": ["engineer"]}),
     "jobs_ch": ("JobsChSource", {"keywords": ["scrum master"]}),
+    "jobspresso": ("JobspressoSource", {}),
     "kairosds": ("KairosDsSource", {}),
     "landing_jobs": ("LandingJobsSource", {"keywords": ["engineer"]}),
+    "lennys_jobs": ("LennysJobsSource", {}),
     "lever": ("LeverSource", {"keywords": ["product manager"]}),
     "manfred": ("ManfredSource", {}),
+    "nodesk": ("NodeskSource", {}),
     "paradigma_digital": ("ParadigmaDigitalSource", {}),
+    "recruitee": ("RecruiteeSource", {}),
     "remote_es_list": ("RemoteEsListSource", {"keywords": ["engineer"]}),
     "remoteok": ("RemoteOKSource", {"keywords": ["engineer"]}),
     "remotive": ("RemotiveSource", {"keywords": ["engineer"]}),
@@ -52,6 +60,7 @@ SOURCES = {
     "tecnoempleo": ("TecnoempleoSource", {"keywords": ["jira"]}),
     "themuse": ("TheMuseSource", {"keywords": ["engineer"]}),
     "usajobs": ("UsaJobsSource", {"keywords": ["engineer"]}),
+    "wellfound": ("WellfoundSource", {"keywords": ["product manager"]}),
     "weworkremotely": ("WeworkremotelySource", {"keywords": ["engineer"]}),
     "workable": ("WorkableSource", {"keywords": ["product manager"], "locations": ["Barcelona, Spain"]}),
     "working_nomads": ("WorkingNomadsSource", {"keywords": ["engineer"]}),
@@ -66,15 +75,22 @@ SMALLER = {
 }
 # A job's card on the site's list pages, as the site writes it: kept whole in raw_data["card"].
 CARDS = {
+    "dailyremote": "article.lst-card",
+    "findwork": "div[id^='job-']",
+    "glassdoor": "li[data-jobid]",
     "jobfluent": "div.panel-offer",
+    "jobgether": "div.group",
+    "jobspresso": "li.job_listing",
     "kairosds": "div.kt-widget4__item",
+    "lennys_jobs": "div.p-4",
+    "nodesk": "li.bt",
     "remote_es_list": "article.job-row",
     "tecnoempleo": "div.p-3.border.rounded",
 }
 # Where each source's jobs are in its site's answers, as the site wrote them: the key that identifies a job (a path
-# for a nested key), then each (path to a job list in a JSON answer, path in a list item to the job). A JSON answer
-# that is one job (its own address) is matched by that key too. A JobSpy source's jobs are JobSpy's rows, a feed
-# source's the feed's entries.
+# for a nested key), then each (path to a job list in a JSON answer, path in a list item to the job); a path to a
+# dict gives each of its values. A JSON answer that is one job (its own address) is matched by that key too. A
+# JobSpy source's jobs are JobSpy's rows, a feed source's the feed's entries.
 SENT = {
     "arbeitnow": ("slug", [(("data",), ())]),
     "ashby": ("id", [(("jobs",), ())]),
@@ -90,23 +106,32 @@ SENT = {
     "landing_jobs": ("id", [((), ())]),
     "lever": ("id", [((), ())]),
     "manfred": ("id", [((), ())]),
+    "recruitee": ("id", [(("appConfig", "offers"), ())]),
     "remoteok": ("id", [((), ())]),
     "remotive": ("id", [(("jobs",), ())]),
     "smartrecruiters": ("id", [(("content",), ())]),
     "teamtailor": ("id", [(("items",), ())]),
     "themuse": ("id", [(("results",), ())]),
     "usajobs": ("DocumentID", [(("Jobs",), ())]),
+    "wellfound": ("id", [(("props", "pageProps", "apolloState", "data"), ())]),
     "weworkremotely": ("id", []),
     "workable": ("id", [(("jobs",), ()), (("results",), ())]),
     "working_nomads": ("id", [(("hits", "hits"), ("_source",))]),
 }
 # Sources that lose part of what their site sent today, each with its backlog item. Remove a source once fixed.
 KNOWN_LOSSES = {"fourday_week": "P518", "smartrecruiters": "P519"}
+# Sources whose JSON is inside an HTML answer: (CSS selector of its element, its attribute holding the JSON, None
+# for the element's text).
+EMBEDDED = {
+    "recruitee": ("[data-component=PublicApp][data-props]", "data-props"),
+    "wellfound": ("script#__NEXT_DATA__", None),
+}
 JOBSPY = {"indeed_es", "indeed_fr"}
 FEEDS = {"weworkremotely"}
 # Sources whose job page carries the job's own data (JSON-LD JobPosting, or schema.org microdata): kept whole in
 # raw_data["job_page"].
-JOB_PAGES = {"jobfluent", "kairosds", "paradigma_digital", "remote_es_list", "tecnoempleo"}
+JOB_PAGES = {"findwork", "glassdoor", "jobfluent", "jobgether", "jobspresso", "kairosds", "lennys_jobs", "nodesk",
+             "paradigma_digital", "recruitee", "remote_es_list", "tecnoempleo"}
 
 
 def _saved(name):
@@ -144,7 +169,7 @@ class _Answer:
 
 def _replay(monkeypatch, saved):
     """requests.get, requests.post, requests.Session.get, urllib.request.urlopen and JobSpy's scrape_jobs answer
-    from the saved answers; a request not saved fails."""
+    from the saved answers; a request not saved fails. A page read in a browser is answered in _run."""
     answers = {_key(a["url"], a["params"], a.get("json")): a for a in saved["requests"]}
 
     def get(url, params=None, **kwargs):
@@ -180,6 +205,18 @@ def _at(data, path):
     return data
 
 
+def _json(name, body):
+    """The JSON of an answer: the answer itself, else the JSON inside its HTML (EMBEDDED); None when it has none."""
+    try:
+        return json.loads(body)
+    except ValueError:
+        if name not in EMBEDDED:
+            return None
+    selector, attribute = EMBEDDED[name]
+    element = BeautifulSoup(body, "html.parser").select_one(selector)
+    return json.loads(element.get(attribute) if attribute else element.string) if element else None
+
+
 def _site_jobs(name, saved):
     """Each job the site sent in the saved answers, as the site wrote it."""
     if name in JOBSPY:
@@ -190,14 +227,14 @@ def _site_jobs(name, saved):
         if name in FEEDS:
             yield from (dict(entry) for entry in feedparser.parse(body).entries)
             continue
-        try:
-            data = json.loads(body)
-        except ValueError:
+        data = _json(name, body)
+        if data is None:
             continue
         if lists and isinstance(data, dict) and _at(data, key) is not None:
             yield data
         for list_path, job_path in lists:
-            for item in _at(data, list_path) if isinstance(_at(data, list_path), list) else []:
+            items = _at(data, list_path)
+            for item in items.values() if isinstance(items, dict) else items if isinstance(items, list) else []:
                 if isinstance(_at(item, job_path), dict):
                     yield _at(item, job_path)
 
@@ -227,6 +264,8 @@ def _run(name, monkeypatch, tmp_path):
     module = importlib.import_module(f"discovery.sources.passive.{name}")
     for attr, value in SMALLER.get(name, {}).items():
         monkeypatch.setattr(module, attr, value)
+    if hasattr(module, "fetch_rendered"):   # a page read in a browser: its saved HTML
+        monkeypatch.setattr(module, "fetch_rendered", lambda url, *args, **kwargs: requests.get(url).text)
     if name == "dynamite_jobs":   # its search key is read in a browser: the saved answers' search address names it
         app_id = saved["requests"][0]["url"].split("//")[1].split("-dsn")[0]
         monkeypatch.setattr(module, "_search_credentials", lambda *args, **kwargs: (app_id, ""))
