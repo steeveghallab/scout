@@ -309,6 +309,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P513 | shared (no plugin), `places.py`; `recruitee`: A job offered in several places is read as one place | Done |  |
 |  | P514 | shared (no plugin), `places.py`: A country written otherwise than the place data's names is not recognised | Done |  |
 |  | P515 | shared (no plugin), `places.py`: The word "Remote" alone is read as a place | Done |  |
+|  | P517 | shared (no plugin), `places.py`: A country whose name holds "and" is not recognised |  |  |
 | S18.38 | P413 | recruitee: Its searches have no time limit | Done | S18 |
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Done |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |
@@ -324,7 +325,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Done | F7.1 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.2 | P342 | workable: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date |  | S5 |
 |  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
