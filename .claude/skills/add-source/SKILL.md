@@ -80,9 +80,9 @@ Every message that presents the item (step 3 below) starts with this section:
    the case of the item's **Unit test** cell, plus one test per requirement of step 6 that could fail
    silently (each keyword searched, paging, the date filter, a failed request, the rate-limit wait).
 10. Test. `Done` = the unit test passes, and the live test (the item's **Test live** cell, run on
-   `SG_test` as `testing.md` rules 5–11 say: `--refresh`, `max_jobs_per_source: 5` unless the case
+   `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches **Expected behavior**; 2–3 saved jobs checked against the live page
-   (`testing.md` rule 9). Not proven = not done: leave the item open.
+   (`testing.md` rule 10). Not proven = not done: leave the item open.
 11. In `docs/backlog/<ID>.md`, set its **Unit test** cell to the test's name and **Status** to
     `Done`; in its index line, **Status** to `Done`; run
     `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).

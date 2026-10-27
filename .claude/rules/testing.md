@@ -40,6 +40,11 @@ paths:
 7. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
    check the real database got no test write.
 8. **Before and after.** Run the same live test before and after the change.
+9. **Three-minute check-in.** A live command (a test, or any setup it needs: a places-data build,
+   a download) still running after 3 minutes, with no visible progress, is reported to the user —
+   what it is doing, why it may be slow, no guessed ETA — before any further wait. The user decides
+   whether to keep waiting, kill it, or use a different way. A command is never left to run in the
+   background unwatched past that point.
 
 ## Checking results
 
