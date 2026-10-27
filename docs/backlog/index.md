@@ -311,7 +311,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P514 | shared (no plugin), `places.py`: A country written otherwise than the place data's names is not recognised | Done |  |
 |  | P515 | shared (no plugin), `places.py`: The word "Remote" alone is read as a place | Done |  |
 |  | P517 | shared (no plugin), `places.py`: A country whose name holds "and" is not recognised |  |  |
-|  | P520 | shared (no plugin), `places.py`: A country written as a common abbreviation ("UAE", "KSA") is not recognised |  |  |
+|  | P520 | shared (no plugin), `places.py`: A country written as a common abbreviation ("UAE", "KSA") is not recognised | Done |  |
 | S18.38 | P413 | recruitee: Its searches have no time limit | Done | S18 |
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Done |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |

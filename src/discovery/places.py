@@ -75,7 +75,8 @@ _REGIONS = {
 _WORLD = {"worldwide", "world", "global", "globally", "anywhere", "international", "earth"}
 # Names a job writes for a country that GeoNames does not list.
 _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "US", "u.s": "US", "u.s.a.": "US", "america": "US",
-                    "england": "GB", "scotland": "GB", "wales": "GB", "great britain": "GB", "britain": "GB"}
+                    "england": "GB", "scotland": "GB", "wales": "GB", "great britain": "GB", "britain": "GB",
+                    "uae": "AE", "ksa": "SA"}
 # A location is cut into parts at these marks; the words below are taken out of each part.
 _PART_SPLIT = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|(?<=\bremote)-|\bor\b|\band\b")
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)

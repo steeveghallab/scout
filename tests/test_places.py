@@ -189,6 +189,8 @@ def test_a_hybrid_job_in_another_country_is_dropped(tmp_path, plugin, location, 
     ("Technical Recruiter (gn)", "Berlin", True),
     ("Enterprise Account Manager - Benelux", "Barcelona", True),   # the job is in the profile's city
     ("Head of Demand Generation (Remote, United Kingdom)", "Remote", False),
+    ("Product Manager", "Remote, UAE", False),                # P520: a common abbreviation, not GeoNames' name
+    ("Product Manager", "Remote, KSA; Remote, UAE", False),
 ])
 def test_remote_country_reach(source, title, location, expected):
     assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
