@@ -1,29 +1,34 @@
 ---
 name: add-source
-description: Add a new job website as a Scout source plugin (src/discovery/sources/passive/), by its backlog Issue ID (e.g. P042).
+description: Add a new job website as a Scout source plugin (src/discovery/sources/passive/), by the site's name or address (e.g. jobteaser, www.jobteaser.com).
 disable-model-invocation: true
 ---
 
-Add the source of backlog item $ARGUMENTS. Only this item.
+Add the job website $ARGUMENTS. Only this site.
+
+`<site>` = the site's name from $ARGUMENTS, lowercase, without `https://`, `www.` or the domain
+ending, words joined by `_` (`www.jobteaser.com` → `jobteaser`). `<ID>` = the ID of its backlog item.
 
 ## Read only this
 
-1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
-   the ID), and its backlog `<name>`: the last line above it in `grep -n "<!-- " docs/backlog/index.md`
-   (`<!-- <name> -->`).
-2. The item's line: `docs/backlog/$ARGUMENTS.md`.
-3. The index line of each item in its **Depends on** cell (same grep, one per ID).
-4. `docs/requirements.md` §5 "Requirements for every plugin" (R1–R13), and the model plugin it
+1. `docs/dead-sources.md`: `grep -n -i "<site>" docs/dead-sources.md`.
+2. The site's index line, if one exists: `grep -n -i "<site>" docs/backlog/index.md`, and its
+   backlog `<name>`: the last line above it in `grep -n "<!-- " docs/backlog/index.md`
+   (`<!-- <name> -->`). With no index line: the header of the `backlog` section of
+   `docs/backlog/index.md` (the fields of a line and where a new one goes).
+3. The item's line: `docs/backlog/<ID>.md`.
+4. The index line of each item in its **Depends on** cell (`grep -n "| <ID> |"`, one per ID).
+5. `docs/requirements.md` §5 "Requirements for every plugin" (R1–R13), and the model plugin it
    names: `src/discovery/sources/passive/remote_es_list.py`.
-5. `docs/architecture.md` — the shared helper for every need a plugin has.
-6. `.claude/rules/testing.md`.
-7. `config/sources.yaml`'s header comment (the fact format) and its own entry if one already exists
+6. `docs/architecture.md` — the shared helper for every need a plugin has.
+7. `.claude/rules/testing.md`.
+8. `config/sources.yaml`'s header comment (the fact format) and its own entry if one already exists
    for this source.
-8. `config/settings.yaml` (`test_rotation_sources`) and `config/profiles.yaml` (`SG_test`).
+9. `config/settings.yaml` (`test_rotation_sources`) and `config/profiles.yaml` (`SG_test`).
 
 ## What it is about
 
-Every message that presents the item (step 2 below) starts with this section:
+Every message that presents the item (step 3 below) starts with this section:
 - Written for someone who doesn't know the code.
 - Says what things are in everyday words ("job website", not "source" or "plugin").
 - Short bullets, one idea each.
@@ -32,19 +37,26 @@ Every message that presents the item (step 2 below) starts with this section:
 
 ## Steps
 
-1. If a line in **Depends on** is not `Done`, stop and tell the user.
-2. Present in plain words, then wait for the user's yes:
+1. If `docs/dead-sources.md` lists the site, show the user its line (why the site does not work)
+   and stop.
+2. If a line in **Depends on** is not `Done`, stop and tell the user.
+3. Present in plain words, then wait for the user's yes:
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the item's cells, explained.
    - **Side effects:** anything else that changes or can break.
-3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
-   `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
-   and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets. Every run of
+   - With no backlog line for the site: the new line, every field filled as the `backlog`
+     section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
+     `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, in the
+     worktree, and committed with the site.
+4. From `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
+   `config/secrets.yaml` into `.claude/worktrees/<ID>/config/`. From here on, every read, edit
+   and test happens inside `.claude/worktrees/<ID>`, with its `cd` in brackets. Every run of
    Scout in it sets `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute
-   path), so the place data is never downloaded again.
-4. Probe the site live: find its job list (a public API, or an HTML list page) and one job's detail
+   path), so the place data is never downloaded again. A new backlog line of step 3 is written
+   now: `docs/backlog/<ID>.md` and its index line.
+5. Probe the site live: find its job list (a public API, or an HTML list page) and one job's detail
    page. No login, no account, no key of the user's unless the item's line says to use one.
-5. Write `src/discovery/sources/passive/<name>.py`, in the shape of `remote_es_list.py`:
+6. Write `src/discovery/sources/passive/<site>.py`, in the shape of `remote_es_list.py`:
    - A module docstring, in the same words as `remote_es_list.py`'s: what was probed and found (the
      request, the list and detail page structure, where the date, place and salary live, what each
      search stops at), marking anything not checked live.
@@ -58,31 +70,31 @@ Every message that presents the item (step 2 below) starts with this section:
      `wait_for_site` before it, `request_ended` after).
    - No `except Exception: return []` without a printed reason (R10); a per-search error goes
      through `run_search`.
-6. Add the source's countries, market, languages and limits to `config/sources.yaml`: each fact
+7. Add the source's countries, market, languages and limits to `config/sources.yaml`: each fact
    `unknown`, or `value` + `proof` (the exact quote, and its `url`, `backlog` or `commit`), as the
-   file's header comment says. Check with `python scripts/check_source_facts.py --source <name>`.
-7. List `<name>` in `config/settings.yaml`'s `test_rotation_sources` when every profile may run it;
+   file's header comment says. Check with `python scripts/check_source_facts.py --source <site>`.
+8. List `<site>` in `config/settings.yaml`'s `test_rotation_sources` when every profile may run it;
    otherwise add it to the one profile's own `sources:` list in `config/profiles.yaml` instead (like
    `remote_es_list` for SG_es).
-8. Write the unit test at `tests/test_<name>.py`, fake site, no network, as `testing.md` rule 2 says:
-   the case of the item's **Unit test** cell, plus one test per requirement of step 5 that could fail
+9. Write the unit test at `tests/test_<site>.py`, fake site, no network, as `testing.md` rule 2 says:
+   the case of the item's **Unit test** cell, plus one test per requirement of step 6 that could fail
    silently (each keyword searched, paging, the date filter, a failed request, the rate-limit wait).
-9. Test. `Done` = the unit test passes, and the live test (the item's **Test live** cell, run on
+10. Test. `Done` = the unit test passes, and the live test (the item's **Test live** cell, run on
    `SG_test` as `testing.md` rules 5–11 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches **Expected behavior**; 2–3 saved jobs checked against the live page
    (`testing.md` rule 9). Not proven = not done: leave the item open.
-10. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name and **Status** to
+11. In `docs/backlog/<ID>.md`, set its **Unit test** cell to the test's name and **Status** to
     `Done`; in its index line, **Status** to `Done`; run
     `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
-11. Report in plain words, facts only: what Scout now searches that it did not before; then the
+12. Report in plain words, facts only: what Scout now searches that it did not before; then the
     evidence (`testing.md` item 15): the command run, before → after job counts, the jobs compared.
     Propose the commit message, starting with the ID. The user's OK means: commit the files by name
-    in the worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`; in the main folder,
-    `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
+    in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`; in the main folder,
+    `git push origin <ID>`: its hook runs `pytest tests/`. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
-    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
-    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d`
+    `git merge --ff-only <ID>`, `git push`, `git push origin --delete <ID>`,
+    `git worktree remove .claude/worktrees/<ID>`, `git worktree prune`, then `git branch -d`
     each branch `git branch --merged main` lists, except `main`. A branch another worktree uses
     stays: never `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete
-    $ARGUMENTS`, then the rebase and the branch's push again.
-12. End the report, and each message after it, with: next: `/clear`.
+    <ID>`, then the rebase and the branch's push again.
+13. End the report, and each message after it, with: next: `/clear`.

@@ -22,8 +22,8 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D35 | `tests/test_code_rules.py`: Only in prose; `src/discovery/base.py` has defaults such as `config.get("cache_dir", "cache/passive")` | Done |  |
 |  | D17 | `docs/requirements.md`: None named; every plugin has open lines | Done | P192, P193, P302 |
 |  | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Done | D17 |
-|  | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Open | D18 |
-|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Open | D18 |
+|  | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Done | D18 |
+|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
 |  | D41 | `tests/test_code_rules.py`: `CLAUDE.md` points to each script's docstring; not checked | Done |  |
 |  | D43 | `docs/backlog/`, `tests/test_docs_consistency.py`, `tests/test_code_rules.py`: Header of backlog `backlog-docs`: "Every unit test is in `tests/test_docs.py`" | Done | D45 |
 |  | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Needs answer |  |
