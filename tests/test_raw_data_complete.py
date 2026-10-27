@@ -1,7 +1,8 @@
-"""D81 (requirements.md R13): each Spanish source with no key or quota keeps its full raw data in raw_data. Its saved
+"""requirements.md R13: each source with no key or quota keeps its full raw data in raw_data. Its saved
 real answers (tests/data/raw_complete/<source>.json.gz: every request of one fetch() and of the normalize() of its
 first jobs) are replayed, no network."""
 import base64
+import feedparser
 import gzip
 import importlib
 import json
@@ -26,13 +27,42 @@ JOBS_CHECKED = 2   # the first jobs of fetch() normalized: their job pages are i
 
 # Each source: its class and the profile its answers were saved with.
 SOURCES = {
+    "arbeitnow": ("ArbeitnowSource", {"keywords": ["engineer"]}),
+    "ashby": ("AshbySource", {"keywords": ["product manager"]}),
+    "dynamite_jobs": ("DynamiteJobsSource", {"keywords": ["engineer"]}),
+    "fourday_week": ("FourDayWeekSource", {"keywords": ["engineer"]}),
+    "greenhouse": ("GreenhouseSource", {"keywords": ["product manager"]}),
+    "himalayas": ("HimalayasSource", {"keywords": ["engineer"]}),
     "indeed_es": ("IndeedEsSource", {"keywords": ["analista"], "locations": ["Barcelona, Spain"]}),
+    "indeed_fr": ("IndeedFrSource", {"keywords": ["product owner"]}),
+    "job_room_swiss": ("JobRoomSwissSource", {"keywords": ["engineer"]}),
     "jobfluent": ("JobfluentSource", {"locations": ["Barcelona, Spain"]}),
+    "jobicy": ("JobicySource", {"keywords": ["engineer"]}),
+    "jobs_ch": ("JobsChSource", {"keywords": ["scrum master"]}),
     "kairosds": ("KairosDsSource", {}),
+    "landing_jobs": ("LandingJobsSource", {"keywords": ["engineer"]}),
+    "lever": ("LeverSource", {"keywords": ["product manager"]}),
     "manfred": ("ManfredSource", {}),
     "paradigma_digital": ("ParadigmaDigitalSource", {}),
     "remote_es_list": ("RemoteEsListSource", {"keywords": ["engineer"]}),
+    "remoteok": ("RemoteOKSource", {"keywords": ["engineer"]}),
+    "remotive": ("RemotiveSource", {"keywords": ["engineer"]}),
+    "smartrecruiters": ("SmartRecruitersSource", {"keywords": ["product manager"]}),
+    "teamtailor": ("TeamtailorSource", {"keywords": ["product manager"]}),
     "tecnoempleo": ("TecnoempleoSource", {"keywords": ["jira"]}),
+    "themuse": ("TheMuseSource", {"keywords": ["engineer"]}),
+    "usajobs": ("UsaJobsSource", {"keywords": ["engineer"]}),
+    "weworkremotely": ("WeworkremotelySource", {"keywords": ["engineer"]}),
+    "workable": ("WorkableSource", {"keywords": ["product manager"], "locations": ["Barcelona, Spain"]}),
+    "working_nomads": ("WorkingNomadsSource", {"keywords": ["engineer"]}),
+}
+# A plugin's own limits made smaller for its saved answers: dynamite_jobs reads 1000 jobs per request, a company
+# board source every job of each company of its list.
+SMALLER = {
+    "ashby": {"DEFAULT_TOKENS": {"sorare": "Sorare"}},
+    "dynamite_jobs": {"_MAX_HITS": 20},
+    "greenhouse": {"DEFAULT_TOKENS": {"typeform": "Typeform"}},
+    "lever": {"DEFAULT_TOKENS": {"contentsquare": "Contentsquare"}},
 }
 # A job's card on the site's list pages, as the site writes it: kept whole in raw_data["card"].
 CARDS = {
@@ -41,6 +71,39 @@ CARDS = {
     "remote_es_list": "article.job-row",
     "tecnoempleo": "div.p-3.border.rounded",
 }
+# Where each source's jobs are in its site's answers, as the site wrote them: the key that identifies a job (a path
+# for a nested key), then each (path to a job list in a JSON answer, path in a list item to the job). A JSON answer
+# that is one job (its own address) is matched by that key too. A JobSpy source's jobs are JobSpy's rows, a feed
+# source's the feed's entries.
+SENT = {
+    "arbeitnow": ("slug", [(("data",), ())]),
+    "ashby": ("id", [(("jobs",), ())]),
+    "dynamite_jobs": ("objectID", [(("results", 0, "hits"), ())]),
+    "fourday_week": ("id", [(("jobs",), ())]),
+    "greenhouse": ("id", [(("jobs",), ())]),
+    "himalayas": ("guid", [(("jobs",), ())]),
+    "indeed_es": ("job_url", []),
+    "indeed_fr": ("job_url", []),
+    "job_room_swiss": (("jobAdvertisement", "id"), [((), ())]),
+    "jobicy": ("id", [(("jobs",), ())]),
+    "jobs_ch": ("id", [(("documents",), ())]),
+    "landing_jobs": ("id", [((), ())]),
+    "lever": ("id", [((), ())]),
+    "manfred": ("id", [((), ())]),
+    "remoteok": ("id", [((), ())]),
+    "remotive": ("id", [(("jobs",), ())]),
+    "smartrecruiters": ("id", [(("content",), ())]),
+    "teamtailor": ("id", [(("items",), ())]),
+    "themuse": ("id", [(("results",), ())]),
+    "usajobs": ("DocumentID", [(("Jobs",), ())]),
+    "weworkremotely": ("id", []),
+    "workable": ("id", [(("jobs",), ()), (("results",), ())]),
+    "working_nomads": ("id", [(("hits", "hits"), ("_source",))]),
+}
+# Sources that lose part of what their site sent today, each with its backlog item. Remove a source once fixed.
+KNOWN_LOSSES = {"fourday_week": "P518", "smartrecruiters": "P519"}
+JOBSPY = {"indeed_es", "indeed_fr"}
+FEEDS = {"weworkremotely"}
 # Sources whose job page carries the job's own data (JSON-LD JobPosting, or schema.org microdata): kept whole in
 # raw_data["job_page"].
 JOB_PAGES = {"jobfluent", "kairosds", "paradigma_digital", "remote_es_list", "tecnoempleo"}
@@ -50,8 +113,9 @@ def _saved(name):
     return json.loads(gzip.decompress((SAVED / f"{name}.json.gz").read_bytes()))
 
 
-def _key(url, params):
-    return json.dumps([url, params or None], sort_keys=True)
+def _key(url, params, body=None):
+    """A request: its url, params and, for a POST, its JSON body."""
+    return json.dumps([url, params or None] + ([body] if body is not None else []), sort_keys=True)
 
 
 def _response(answer):
@@ -79,13 +143,18 @@ class _Answer:
 
 
 def _replay(monkeypatch, saved):
-    """requests.get, urllib.request.urlopen and JobSpy's scrape_jobs answer from the saved answers; a request
-    not saved fails."""
-    answers = {_key(a["url"], a["params"]): a for a in saved["requests"]}
+    """requests.get, requests.post, requests.Session.get, urllib.request.urlopen and JobSpy's scrape_jobs answer
+    from the saved answers; a request not saved fails."""
+    answers = {_key(a["url"], a["params"], a.get("json")): a for a in saved["requests"]}
 
     def get(url, params=None, **kwargs):
         assert _key(url, params) in answers, f"not in the saved answers: {url} {params}"
         return _response(answers[_key(url, params)])
+
+    def post(url, data=None, json=None, **kwargs):
+        key = _key(url, kwargs.get("params"), json)
+        assert data is None and key in answers, f"not in the saved answers: POST {url} {json}"
+        return _response(answers[key])
 
     def urlopen(req, *args, **kwargs):
         url = getattr(req, "full_url", req)
@@ -94,9 +163,43 @@ def _replay(monkeypatch, saved):
 
     frames = iter(saved["jobspy"])
     monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.setattr(requests.Session, "get", lambda session, url, params=None, **kwargs: get(url, params))
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     jobspy = pytest.importorskip("jobspy")
     monkeypatch.setattr(jobspy, "scrape_jobs", lambda **kwargs: pd.DataFrame(next(frames)))
+
+
+def _at(data, path):
+    """The value at path (keys and list indexes) in data; None when it is not there."""
+    for step in path if isinstance(path, tuple) else (path,):
+        try:
+            data = data[step]
+        except (KeyError, IndexError, TypeError):
+            return None
+    return data
+
+
+def _site_jobs(name, saved):
+    """Each job the site sent in the saved answers, as the site wrote it."""
+    if name in JOBSPY:
+        yield from (row for frame in saved["jobspy"] for row in frame)
+    key, lists = SENT[name]
+    for answer in saved["requests"]:
+        body = base64.b64decode(answer["body"])
+        if name in FEEDS:
+            yield from (dict(entry) for entry in feedparser.parse(body).entries)
+            continue
+        try:
+            data = json.loads(body)
+        except ValueError:
+            continue
+        if lists and isinstance(data, dict) and _at(data, key) is not None:
+            yield data
+        for list_path, job_path in lists:
+            for item in _at(data, list_path) if isinstance(_at(data, list_path), list) else []:
+                if isinstance(_at(item, job_path), dict):
+                    yield _at(item, job_path)
 
 
 def _pages(saved):
@@ -122,6 +225,11 @@ def _run(name, monkeypatch, tmp_path):
         entry["wait_seconds"] = 0
     class_name, profile = SOURCES[name]
     module = importlib.import_module(f"discovery.sources.passive.{name}")
+    for attr, value in SMALLER.get(name, {}).items():
+        monkeypatch.setattr(module, attr, value)
+    if name == "dynamite_jobs":   # its search key is read in a browser: the saved answers' search address names it
+        app_id = saved["requests"][0]["url"].split("//")[1].split("-dsn")[0]
+        monkeypatch.setattr(module, "_search_credentials", lambda *args, **kwargs: (app_id, ""))
     source = getattr(module, class_name)(with_settings({"cache_dir": str(tmp_path), "sources": facts,
                                                         "limits": {"max_pages_per_source": 1}}))
     source.since_date = date.today() - timedelta(days=1) if name == "indeed_es" else date(2000, 1, 1)
@@ -132,7 +240,9 @@ def _run(name, monkeypatch, tmp_path):
     return saved, records, jobs
 
 
-@pytest.mark.parametrize("name", sorted(SOURCES))
+@pytest.mark.parametrize("name", [
+    pytest.param(name, marks=pytest.mark.xfail(strict=True, reason=KNOWN_LOSSES[name])) if name in KNOWN_LOSSES
+    else name for name in sorted(SOURCES)])
 def test_raw_data_complete(name, monkeypatch, tmp_path):
     saved, records, jobs = _run(name, monkeypatch, tmp_path)
     pages = list(_pages(saved))
@@ -149,10 +259,10 @@ def test_raw_data_complete(name, monkeypatch, tmp_path):
             sent = page_job_data(page) if page else None
             if sent is None or raw.get("job_page") != sent:
                 lost.append(f"{url}: its job page's own data")
-        if name == "manfred":
-            sent = next(o for o in json.loads(base64.b64decode(saved["requests"][0]["body"])) if o["id"] == raw["id"])
-            lost += [f"{url}: {k}" for k, v in sent.items() if raw.get(k) != v]
-        if name == "indeed_es":
-            sent = next(r for frame in saved["jobspy"] for r in frame if r["job_url"] == url)
-            lost += [f"{url}: {k}" for k, v in sent.items() if raw.get(k) != v]
+        if name in SENT:
+            key = SENT[name][0]
+            sent = [job for job in _site_jobs(name, saved) if _at(raw, key) is not None and _at(job, key) == _at(raw, key)]
+            if not sent:
+                lost.append(f"{url}: no job of the site's answers has its {key}")
+            lost += [f"{url}: {k}" for job in sent for k, v in job.items() if raw.get(k) != v]
     assert not lost, f"{name}: what the site sent, missing from raw_data (requirements.md R13):\n" + "\n".join(lost)

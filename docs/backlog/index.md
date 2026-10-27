@@ -29,9 +29,10 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Done |  |
 |  | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Done |  |
 |  | D81 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `docs/requirements.md`, `src/discovery/base.py`, `src/discovery/dates.py`, `src/discovery/sources/passive/jobfluent.py`, `src/discovery/sources/passive/kairosds.py`, `src/discovery/sources/passive/paradigma_digital.py`, `src/discovery/sources/passive/remote_es_list.py`, `src/discovery/sources/passive/tecnoempleo.py`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Done | D37 |
-|  | D98 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the API, feed and JobSpy sources with no key or quota | Open | D81 |
+|  | D98 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the API, feed and JobSpy sources with no key or quota | Done | D81 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, the plugins of the list: the web-page sources with no key or quota keep the fields they parsed, not their card or job page's data | Open | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
+|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D82 | `tests/test_code_rules.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Done | D78 |
 |  | D83 | `docs/backlog/`, `tests/test_docs_consistency.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Done |  |
 |  | D84 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Nothing says a ticket's work goes on a branch named after its ID or that its commit messages start with it; worktree sessions create branches with random names | Done |  |
@@ -350,6 +351,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 | S2.14 | P462 | smartrecruiters: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.20 | smartrecruiters: no countries, market, languages or limits | Open | F7.1 |
+|  | P519 | smartrecruiters: The job's own data is not kept in the raw data |  |  |
 |  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
 |  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
@@ -649,6 +651,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P028 | collective_work (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P029 | collective_work (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P518 | fourday_week: The site's job is not kept in the raw data |  |  |
 |  | P048 | fourday_week (5 fixes): Does not use the profile's keywords |  |  |
 |  | P049 | fourday_week (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P051 | fourday_week (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

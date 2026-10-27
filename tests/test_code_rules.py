@@ -33,7 +33,6 @@ KNOWN_MISSING_KEYS = {
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
 # test_raw_data_complete (REPLAYED) are checked there, on the site's saved answers, not here.
 KNOWN_TRIMS = {
-    "fourday_week.py": "record is 9 fields built from the API job; the rest of the JSON is lost",
     "wellfound.py": "record drops the __typename key",
 }
 
