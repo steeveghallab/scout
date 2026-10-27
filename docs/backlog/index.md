@@ -351,12 +351,13 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P273 | workable: Does not respect the site's rate limit |  | S8 |
 | S2.12 | P460 | greenhouse: Not checked whether its jobs' language is detected |  | S2 |
 | S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
-|  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-| S4.E2 | P287 | greenhouse: Never marks its fetch complete |  | S5 |
+|  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
+| S4.E2 | P287 | greenhouse: Never marks its fetch complete | Done | S5 |
 |  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.16 | P391 | greenhouse: Its searches have no time limit |  | S18 |
+| S18.16 | P391 | greenhouse: Its searches have no time limit | Done | S18 |
 |  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P077 | greenhouse: Does not respect the site's rate limit |  | S8 |
+|  | P077 | greenhouse: Does not respect the site's rate limit | Done | S8 |
+|  | P521 | greenhouse: Remote.com's board (token `remotecom`) answers 404 live; its jobs are gone from every run |  |  |
 | S2.13 | P461 | lever: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.19 | lever: no countries, market, languages or limits | Open | F7.1 |
 | S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |

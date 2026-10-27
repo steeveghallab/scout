@@ -1,0 +1,105 @@
+"""P076 (R10): a board that answers an error (404, 403, 429, 5xx) is printed and listed as not fetched, the
+other boards are read, nothing is cached. P287 (R7): the fetch is marked complete when every board was read.
+P077 (R11): each request goes through site_request. P391 (R12, S18): each board runs under
+limits.stop_search_after_seconds. Fake answer, no network."""
+from conftest import with_settings
+import discovery.base as base
+from discovery.sources.passive import greenhouse
+
+BOARDS = {"a": "A", "b": "B", "c": "C"}
+
+
+class Resp:
+    def __init__(self, status_code=200, jobs=()):
+        self.status_code, self._jobs = status_code, list(jobs)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise greenhouse.requests.exceptions.HTTPError(f"{self.status_code} Client Error")
+
+    def json(self):
+        return {"jobs": self._jobs}
+
+
+def _site(monkeypatch, codes=None):
+    """Boards a, b, c: each answers its code in `codes` (default 200) with one job; every url asked is recorded."""
+    asked = []
+
+    def get(url, **kwargs):
+        asked.append(url)
+        token = url.rsplit("/", 2)[-2]
+        return Resp((codes or {}).get(token, 200), [{"id": token, "title": "Product Ops"}])
+
+    monkeypatch.setattr(greenhouse, "DEFAULT_TOKENS", BOARDS)
+    monkeypatch.setattr(greenhouse.requests, "get", get)
+    return asked
+
+
+def _make(tmp_path, **config):
+    return greenhouse.GreenhouseSource(with_settings({"cache_dir": str(tmp_path),
+                                                        "waits": {"pause_between_requests_seconds": 0}, **config}))
+
+
+def test_a_board_that_fails_is_reported(monkeypatch, tmp_path, capsys):
+    """P076 (R10): a board that answers 404 or 500 is printed and listed as not fetched; the other boards are
+    read; the partial result is not cached."""
+    _site(monkeypatch, {"b": 404, "c": 500})
+    source = _make(tmp_path)
+    records = source.fetch({})
+    assert [r["_token"] for r in records] == ["a"]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("board b", "error: 404 Client Error"), ("board c", "error: 500 Client Error")]
+    out = capsys.readouterr().out
+    assert "search board b failed" in out and "search board c failed" in out
+    assert not list(tmp_path.glob("greenhouse*.json"))
+
+
+def test_the_fetch_is_complete_only_when_every_board_was_read(monkeypatch, tmp_path):
+    """P287 (R7): every board read: the fetch is complete; a board failed or the profile's max_jobs_per_source
+    reached before the last board: not complete."""
+    _site(monkeypatch)
+    source = _make(tmp_path)
+    source.fetch({})
+    assert source.fetch_completed is True
+
+    _site(monkeypatch, {"c": 429})
+    source = _make(tmp_path / "failed")
+    source.fetch({})
+    assert source.fetch_completed is False
+
+    _site(monkeypatch)
+    source = _make(tmp_path / "cap")
+    source._profile = {"locations": ["Remote"], "languages": ["en"], "max_jobs_per_source": 1}
+    monkeypatch.setattr(source, "_passes_from_list", lambda raw, profile: raw)
+    assert len(source.fetch({})) == 1
+    assert source.fetch_completed is False
+
+
+def test_each_board_waits_the_pause_between_requests(monkeypatch, tmp_path):
+    """P077 (R11): the boards are on one host: each request after the first waits
+    waits.pause_between_requests_seconds."""
+    now, slept = [1000.0], []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+    _site(monkeypatch)
+    _make(tmp_path, waits={"pause_between_requests_seconds": 2}).fetch({})
+    assert slept == [2, 2]
+
+
+def test_a_board_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, capsys):
+    """P391 (R12, S18): each board is one search; past limits.stop_search_after_seconds before its request, no
+    request is sent, the board is printed and listed as not fetched, and the next board is tried."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = _site(monkeypatch)
+    source = _make(tmp_path, limits={"stop_search_after_seconds": 300})
+    assert source.fetch({}) == []
+    assert asked == []
+    assert [s["search"] for s in source.searches_not_fetched] == ["board a", "board b", "board c"]
+    assert "search board a stopped after 300s" in capsys.readouterr().out
+    assert source.fetch_completed is False

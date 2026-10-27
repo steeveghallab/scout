@@ -41,30 +41,33 @@ class GreenhouseSource(BaseSource):
         if cached is not None:
             return cached
 
+        # Each board is one search (run_search): a board that fails or is over its time limit is printed and
+        # listed as not fetched, the next board still runs, and the fetch is neither complete nor cached.
         records = []
-        headers = {"User-Agent": self.identify_as}
+        cut_short = False
         for token, company_name in self._tokens().items():
-            try:
-                resp = requests.get(
-                    _API_URL.format(token=token),
-                    params={"content": "true"},
-                    headers=headers,
-                    timeout=self.timeout_api,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                for job in resp.json().get("jobs", []):
-                    job["_company_name"] = company_name
-                    job["_token"] = token
-                    records.append(job)
-            except Exception as exc:
-                print(f"  WARN [greenhouse/{token}]: {exc}")
+            records += self.run_search(f"board {token}", lambda: self._board(token, company_name)) or []
             if self.enough_jobs(records):
+                cut_short = True   # max_jobs_per_source: the other boards were not read
                 break
 
+        if not cut_short:
+            self.mark_fetch_complete()   # every board was read (not when one failed: search_not_fetched)
         self._save_cache(records)
         return records
+
+    def _board(self, token: str, company_name: str) -> list[dict]:
+        """One company's whole board (one request): every job, with its company name and token."""
+        url = _API_URL.format(token=token)
+        with self.site_request(url):
+            resp = requests.get(url, params={"content": "true"}, headers={"User-Agent": self.identify_as},
+                                 timeout=self.timeout_api)
+        resp.raise_for_status()
+        jobs = resp.json().get("jobs", [])
+        for job in jobs:
+            job["_company_name"] = company_name
+            job["_token"] = token
+        return jobs
 
     def normalize(self, raw: dict) -> dict:
         location = (raw.get("location") or {}).get("name", "")
