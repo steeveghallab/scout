@@ -143,3 +143,9 @@ def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
     job = source.normalize(_raw("Support Engineer", "Berlin, Germany", first_published="2026-09-07T10:51:15Z"))
     assert seen == ["2026-09-07T10:51:15Z"]
     assert job["date_posted"] == "2026-10-20"
+
+
+def test_remotecom_is_not_watched_any_more():
+    """P521: Remote.com's board (token remotecom) answers 404 live; it is dropped from DEFAULT_TOKENS
+    so greenhouse no longer reports PARTIAL because of it."""
+    assert "remotecom" not in greenhouse.DEFAULT_TOKENS

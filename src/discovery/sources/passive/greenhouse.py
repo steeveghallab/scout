@@ -29,7 +29,6 @@ DEFAULT_TOKENS: dict[str, str] = {
     "wallapop": "Wallapop",
     "newrelic": "New Relic",
     "gitlab": "GitLab",
-    "remotecom": "Remote.com",
     "n26": "N26",
     "dataiku": "Dataiku",
     "doctolib": "Doctolib",
