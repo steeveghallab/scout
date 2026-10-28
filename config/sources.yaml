@@ -765,11 +765,19 @@ sources:
       published: unknown
       seen_in_runs: unknown
   lever:
-    countries: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://github.com/lever/postings-api
+          quote: "An ISO 3166-1 alpha-2 code for a country / territory (or null to indicate an unknown country). This is not filterable."
     market: unknown
     languages: unknown
     limits:
-      published: unknown
+      published:
+        value: crawl delay 1 s
+        proof:
+          - url: https://api.lever.co/robots.txt
+            quote: "Crawl-delay: 1"
       seen_in_runs: unknown
   linkedin:
     countries:

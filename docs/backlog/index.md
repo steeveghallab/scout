@@ -359,7 +359,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P077 | greenhouse: Does not respect the site's rate limit | Done | S8 |
 |  | P521 | greenhouse: Remote.com's board (token `remotecom`) answers 404 live; its jobs are gone from every run |  |  |
 | S2.13 | P461 | lever: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.19 | lever: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.19 | lever: no countries, market, languages or limits | Done | F7.1 |
 | S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
