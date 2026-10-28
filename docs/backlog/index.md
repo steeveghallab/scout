@@ -369,7 +369,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 | S2.14 | P462 | smartrecruiters: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.20 | smartrecruiters: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.20 | smartrecruiters: no countries, market, languages or limits | Done | F7.1 |
 |  | P519 | smartrecruiters: The job's own data is not kept in the raw data |  |  |
 |  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
 |  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |

@@ -985,11 +985,27 @@ sources:
       published: unknown
       seen_in_runs: unknown
   smartrecruiters:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://assets.smartrecruiters.com/recruiting-software/smartrecruit/
+          quote: "SmartRecruiters customers have posted jobs in 170+ countries."
+    market:
+      value: 3
+      proof:
+        - url: https://assets.smartrecruiters.com/recruiting-software/smartrecruit/
+          quote: "SmartRecruiters customers have posted jobs in 170+ countries."
+    languages:
+      value: []
+      proof:
+        - url: https://assets.smartrecruiters.com/recruiting-software/smartrecruit/
+          quote: "Yes, SmartRecruit is available in 37 languages"
     limits:
-      published: unknown
+      published:
+        value: 10 requests per second
+        proof:
+          - url: https://developers.smartrecruiters.com/docs/rate-limiting
+            quote: "For most endpoints, SmartAPIs allow up to 10 requests per second"
       seen_in_runs: unknown
   swissdevjobs_ch:
     countries: unknown
