@@ -13,6 +13,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "greenhouse"
@@ -95,7 +96,7 @@ class GreenhouseSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": raw.get("language") or self._detect_language(title),
-            "date_posted": (raw.get("first_published") or raw.get("updated_at") or "")[:10] or None,
+            "date_posted": date_value(raw.get("first_published") or raw.get("updated_at")),
             "date_found": date.today().isoformat(),
             "tags": [d.get("name", "") for d in (raw.get("departments") or []) if d.get("name")]
             + [o.get("name", "") for o in (raw.get("offices") or []) if o.get("name")]

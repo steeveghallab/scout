@@ -132,3 +132,14 @@ def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path):
         (False, False, "Berlin, Germany"),
     ]
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, True, False]
+
+
+def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
+    """P078: date_posted is dates.date_value of the board's own date, not the plugin's own copy
+    (keeping the first 10 characters)."""
+    seen = []
+    monkeypatch.setattr(greenhouse, "date_value", lambda v: seen.append(v) or "2026-10-20")
+    source = greenhouse.GreenhouseSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_raw("Support Engineer", "Berlin, Germany", first_published="2026-09-07T10:51:15Z"))
+    assert seen == ["2026-09-07T10:51:15Z"]
+    assert job["date_posted"] == "2026-10-20"
