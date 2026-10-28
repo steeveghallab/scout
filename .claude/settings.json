@@ -8,6 +8,19 @@
       "Bash(python scripts/make_backlog_html.py backlog-tooling)",
       "Bash(echo \"exit=$?\")"
     ]
-    }
+    },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .claude/hooks/block_full_pytest.py"
+          }
+        ]
+      }
+    ]
+  }
 }
 
