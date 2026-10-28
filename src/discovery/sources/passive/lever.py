@@ -1,12 +1,17 @@
 """Lever ATS pattern — E1 unauthenticated JSON per company token.
 
 Add tokens to config/settings.yaml under lever.tokens or extend DEFAULT_TOKENS.
+
+The location is written with the job's own country code (`country`) unless it already names one.
+A remote job's applicant must live in that location's country (a Contentsquare "Madrid" posting:
+"As an Account Executive based in Madrid, you will join our remote sales team"): REMOTE_PLACE_IS_RESIDENCE.
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.places import with_country
 
 SOURCE_NAME = "lever"
 SOURCE_TIER = "core"
@@ -30,6 +35,7 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 
 class LeverSource(BaseSource):
+    REMOTE_PLACE_IS_RESIDENCE = True   # the location is where the applicant must live, not just an office
 
     def _tokens(self) -> dict[str, str]:
         extra = self.config.get("lever", {}).get("tokens", {})
@@ -71,6 +77,7 @@ class LeverSource(BaseSource):
         cats = raw.get("categories") or {}
         all_locations = cats.get("allLocations") or []
         location = ", ".join(all_locations) if len(all_locations) > 1 else cats.get("location", "")
+        location = with_country(location, raw.get("country")) or ""
         workplace_type = (raw.get("workplaceType") or "").lower()
         is_remote = workplace_type == "remote" or "remote" in location.lower()
         description = self._clean_description(

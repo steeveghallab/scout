@@ -1,10 +1,14 @@
 """P160 (R10): a token that answers an error (404, 403, 429, 5xx) is printed and listed as not fetched, the
-other tokens are read, nothing is cached. Fake answer, no network."""
+other tokens are read, nothing is cached. Fake answer, no network.
+P354 (R9, S41): a remote job's location names no country but Lever's own country code, so it is appended
+to it when the location does not already name one; a bare place then means where the person must live
+(REMOTE_PLACE_IS_RESIDENCE). Jobs from the live boards (2026-10-28). Fake answer, no network."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import lever
 
 TOKENS = {"a": "A", "b": "B", "c": "C"}
+PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
 
 
 class Resp:
@@ -63,3 +67,33 @@ def test_the_fetch_is_complete_only_when_every_token_was_read(monkeypatch, tmp_p
     source = _make(tmp_path / "failed")
     source.fetch({})
     assert source.fetch_completed is False
+
+
+def _raw(title, location, country, workplace="remote", all_locations=None):
+    return {"id": title, "text": title, "country": country, "workplaceType": workplace,
+            "categories": {"location": location, "allLocations": all_locations or ([location] if location else [])}}
+
+
+def test_the_jobs_own_country_code_is_appended_when_its_location_names_none(tmp_path):
+    """P354 (R9): Lever's country code (categories has no per-city country) is attached to a bare place
+    ("Madrid" + "ES" → "Madrid, ES"); a location that already names a country is unchanged ("France Remote")."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [source.normalize(_raw("Account Executive, Iberia", "Madrid", "ES")),       # Contentsquare
+            source.normalize(_raw("Senior Data Engineer", "France Remote", "FR")),      # Aircall
+            source.normalize(_raw("EPM Consultant - DACH", "Remote", "DE")),            # Pigment
+            source.normalize(_raw("No location", "", "US"))]
+
+    assert [job["location"] for job in jobs] == ["Madrid, ES", "France Remote", "Remote, DE", ""]
+
+
+def test_a_remote_job_listed_only_in_a_town_of_another_country_is_dropped(tmp_path):
+    """P354 (R9, S41): a lever remote job's location is where the applicant must live; a town only in
+    other countries drops it, one in the profile's country keeps it."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [source.normalize(_raw("AMER Solutions Consultant", "Austin, Texas", "US")),          # Pigment
+            source.normalize(_raw("Enterprise Account Executive, Iberia", "Madrid", "ES")),      # Pigment
+            source.normalize(_raw("Senior Data Engineer", "Lyon", "FR")),                        # Agicap
+            source.normalize(_raw("Backend Engineer, Hybrid", "Munich", "DE", workplace="hybrid")),
+            source.normalize(_raw("Remote Engineer", "Lyon", None))]                             # no country given
+
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, True, False, False, False]
