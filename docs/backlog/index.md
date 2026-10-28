@@ -353,7 +353,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P076 | greenhouse (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E2 | P287 | greenhouse: Never marks its fetch complete | Done | S5 |
-|  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P075 | greenhouse (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.16 | P391 | greenhouse: Its searches have no time limit | Done | S18 |
 |  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P077 | greenhouse: Does not respect the site's rate limit | Done | S8 |

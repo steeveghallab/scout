@@ -89,9 +89,9 @@ profiles:
 
   SG_test:                   # Test profile for live tests
     keywords:
+      - "Jira Administrator"
       - "Product Ops"
-      - "Agile Coach"
-      - "Scrum Master"
+      - "Atlassian Consultant"
     languages:
       - en
       - fr

@@ -1,12 +1,19 @@
 """P076 (R10): a board that answers an error (404, 403, 429, 5xx) is printed and listed as not fetched, the
 other boards are read, nothing is cached. P287 (R7): the fetch is marked complete when every board was read.
 P077 (R11): each request goes through site_request. P391 (R12, S18): each board runs under
-limits.stop_search_after_seconds. Fake answer, no network."""
+limits.stop_search_after_seconds. P075 (R9): remote / hybrid / on-site comes from the ad's own words
+(title + description), the location text only when the ad says nothing; a hybrid job is tagged "(hybrid)".
+Fake answer, no network."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import greenhouse
 
 BOARDS = {"a": "A", "b": "B", "c": "C"}
+PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
+
+
+def _raw(title, location, content="", **extra):
+    return {"id": title, "title": title, "location": {"name": location}, "content": content, **extra}
 
 
 class Resp:
@@ -103,3 +110,25 @@ def test_a_board_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, cap
     assert [s["search"] for s in source.searches_not_fetched] == ["board a", "board b", "board c"]
     assert "search board a stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
+
+
+def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path):
+    """P075 (R9): a job whose location names no city and whose ad says it is fully remote is remote, even
+    when the location text itself does not say "remote" (before: dropped as on-site outside the profile's
+    country). A job whose ad says it is hybrid is tagged "(hybrid)" and kept like an on-site job, even when
+    its location text says "Remote" (before: kept as plain remote, mislabeled)."""
+    source = greenhouse.GreenhouseSource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [
+        source.normalize(_raw("Account Manager", "San Francisco, CA",
+                               "This is a fully remote position, work from anywhere.")),
+        source.normalize(_raw("Platform Engineer", "Remote",
+                               "This hybrid role requires 2 days per week in our Berlin office.")),
+        source.normalize(_raw("Support Engineer", "Berlin, Germany", "Join our growing team.")),
+    ]
+
+    assert [(job["remote"], "hybrid" in job["tags"], job["location"]) for job in jobs] == [
+        (True, False, "San Francisco, CA"),
+        (False, True, "Remote (hybrid)"),
+        (False, False, "Berlin, Germany"),
+    ]
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, True, False]

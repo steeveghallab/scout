@@ -2,12 +2,18 @@
 
 Covers all companies using Greenhouse. Add tokens to config/settings.yaml under
 greenhouse.tokens or extend DEFAULT_TOKENS below.
+
+The board gives no work-type field, so remote / hybrid / on-site comes from the ad's own words
+(title + description, `work_mode`), the location text only when the ad says nothing. A hybrid job
+is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-site job
+(`BaseSource._matches_profile`).
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "greenhouse"
 SOURCE_TIER = "core"
@@ -71,24 +77,30 @@ class GreenhouseSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         location = (raw.get("location") or {}).get("name", "")
+        title = raw.get("title", "")
+        description = self._clean_description(raw.get("content", ""))
+        mode = work_mode(title, description, site_says_remote="remote" in location.lower())
+        if location and mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
-            "title": raw.get("title", ""),
+            "title": title,
             "company_name": raw.get("_company_name", raw.get("_token", "")),
             "company_domain": None,
             "url": raw.get("absolute_url", ""),
             "location": location,
-            "remote": "remote" in location.lower(),
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": raw.get("language") or self._detect_language(raw.get("title", "")),
+            "posting_language": raw.get("language") or self._detect_language(title),
             "date_posted": (raw.get("first_published") or raw.get("updated_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": [d.get("name", "") for d in (raw.get("departments") or []) if d.get("name")]
-            + [o.get("name", "") for o in (raw.get("offices") or []) if o.get("name")],
-            "description": self._clean_description(raw.get("content", "")),
+            + [o.get("name", "") for o in (raw.get("offices") or []) if o.get("name")]
+            + (["hybrid"] if mode == "hybrid" else []),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
