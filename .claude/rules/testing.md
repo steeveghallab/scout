@@ -13,7 +13,10 @@ paths:
 1. **Backlog line first.** Every change starts from its backlog line (`docs/backlog/<ID>.md`):
    Requirement, Expected behavior, Test live, Unit test. A change with no line gets one first.
 2. **Unit test first.** Every change to a `.py` file of `src/` or `scripts/` comes with the line's pytest test,
-   in the same commit; it fails before the change and passes after. Every change to a `.ts` file of
+   in the same commit; it fails before the change and passes after. This order is natural, not proven
+   twice: the test is written and run once against the code as it is (it fails), the fix is written, the
+   test is run once more (it passes). The fix is never reverted afterward just to re-show the test failing
+   — that repeats work for no new information. Every change to a `.ts` file of
    `convex/` (not `convex/_generated/`) comes the same way with the line's `convex-test` test, in
    `convex/<file>.test.ts`.
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
@@ -39,7 +42,9 @@ paths:
    `limits.sources_at_once` is their number. Other live checks of the same change run at the same time.
 7. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
    check the real database got no test write.
-8. **Before and after.** Run the same live test before and after the change.
+8. **Once, after.** Run the live test once, with the fix in place, and check its result against
+   Expected behavior. The unit test already proves the bug and the fix (rule 2); the live test is not
+   run again against the unfixed code to re-show the same thing — no toggling the fix off and back on.
 9. **Three-minute check-in.** A live command (a test, or any setup it needs: a places-data build,
    a download) still running after 3 minutes, with no visible progress, is reported to the user —
    what it is doing, why it may be slow, no guessed ETA — before any further wait. The user decides
@@ -65,5 +70,5 @@ paths:
 
 ## Reporting
 
-15. **Report evidence.** The command run, before → after numbers, the jobs compared (title + URL),
-    and which parts were tested live and which only by unit test.
+15. **Report evidence.** The command run, its result against Expected behavior, the jobs compared
+    (title + URL), and which parts were tested live and which only by unit test.
