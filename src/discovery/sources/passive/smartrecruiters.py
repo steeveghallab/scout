@@ -1,6 +1,8 @@
 """SmartRecruiters ATS pattern — E1 unauthenticated JSON per company token.
 
 Add tokens to config/settings.yaml under smartrecruiters.tokens or extend DEFAULT_TOKENS.
+
+Each job's own answer (/postings/<id>) is kept whole in raw_data["detail"].
 """
 
 import requests
@@ -119,5 +121,5 @@ class SmartRecruitersSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": {**raw, "detail": detail},
         }

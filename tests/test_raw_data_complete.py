@@ -119,7 +119,10 @@ SENT = {
     "working_nomads": ("id", [(("hits", "hits"), ("_source",))]),
 }
 # Sources that lose part of what their site sent today, each with its backlog item. Remove a source once fixed.
-KNOWN_LOSSES = {"fourday_week": "P518", "smartrecruiters": "P519"}
+KNOWN_LOSSES = {"fourday_week": "P518"}
+# A source whose own per-job detail answer (matched by SENT's key, as the whole answer rather than from a list)
+# is kept nested in raw_data instead of flattened onto it: the raw_data key holding it.
+NESTED_DETAIL = {"smartrecruiters": "detail"}
 # Sources whose JSON is inside an HTML answer: (CSS selector of its element, its attribute holding the JSON, None
 # for the element's text).
 EMBEDDED = {
@@ -218,25 +221,27 @@ def _json(name, body):
 
 
 def _site_jobs(name, saved):
-    """Each job the site sent in the saved answers, as the site wrote it."""
+    """Each job the site sent in the saved answers, as the site wrote it: (job, from_detail) — from_detail is
+    True only for a job matched as the whole answer (its own per-job detail answer; NESTED_DETAIL sources keep
+    it nested in raw_data instead of flattened onto it), False for one read from a list."""
     if name in JOBSPY:
-        yield from (row for frame in saved["jobspy"] for row in frame)
+        yield from ((row, False) for frame in saved["jobspy"] for row in frame)
     key, lists = SENT[name]
     for answer in saved["requests"]:
         body = base64.b64decode(answer["body"])
         if name in FEEDS:
-            yield from (dict(entry) for entry in feedparser.parse(body).entries)
+            yield from ((dict(entry), False) for entry in feedparser.parse(body).entries)
             continue
         data = _json(name, body)
         if data is None:
             continue
         if lists and isinstance(data, dict) and _at(data, key) is not None:
-            yield data
+            yield data, True
         for list_path, job_path in lists:
             items = _at(data, list_path)
             for item in items.values() if isinstance(items, dict) else items if isinstance(items, list) else []:
                 if isinstance(_at(item, job_path), dict):
-                    yield _at(item, job_path)
+                    yield _at(item, job_path), False
 
 
 def _pages(saved):
@@ -305,8 +310,11 @@ def test_raw_data_complete(name, monkeypatch, tmp_path):
                 lost.append(f"{url}: its job page's own data")
         if name in SENT:
             key = SENT[name][0]
-            sent = [job for job in _site_jobs(name, saved) if _at(raw, key) is not None and _at(job, key) == _at(raw, key)]
+            sent = [(site_job, from_detail) for site_job, from_detail in _site_jobs(name, saved)
+                    if _at(raw, key) is not None and _at(site_job, key) == _at(raw, key)]
             if not sent:
                 lost.append(f"{url}: no job of the site's answers has its {key}")
-            lost += [f"{url}: {k}" for job in sent for k, v in job.items() if raw.get(k) != v]
+            for site_job, from_detail in sent:
+                target = raw.get(NESTED_DETAIL[name], {}) if from_detail and name in NESTED_DETAIL else raw
+                lost += [f"{url}: {k}" for k, v in site_job.items() if target.get(k) != v]
     assert not lost, f"{name}: what the site sent, missing from raw_data (requirements.md R13):\n" + "\n".join(lost)
