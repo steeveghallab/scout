@@ -40,29 +40,32 @@ class LeverSource(BaseSource):
         if cached is not None:
             return cached
 
+        # Each token is one search (run_search): a token that fails is printed and listed as not fetched,
+        # the next token still runs, and the fetch is neither complete nor cached.
         records = []
-        headers = {"User-Agent": self.identify_as}
+        cut_short = False
         for token, company_name in self._tokens().items():
-            try:
-                resp = requests.get(
-                    _API_URL.format(token=token),
-                    headers=headers,
-                    timeout=self.timeout_api,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                for job in resp.json():
-                    job["_company_name"] = company_name
-                    job["_token"] = token
-                    records.append(job)
-            except Exception as exc:
-                print(f"  WARN [lever/{token}]: {exc}")
+            records += self.run_search(f"token {token}", lambda: self._postings(token, company_name)) or []
             if self.enough_jobs(records):
+                cut_short = True   # max_jobs_per_source: the other tokens were not read
                 break
 
+        if not cut_short:
+            self.mark_fetch_complete()   # every token was read (not when one failed: search_not_fetched)
         self._save_cache(records)
         return records
+
+    def _postings(self, token: str, company_name: str) -> list[dict]:
+        """One company's whole board (one request): every job, with its company name and token."""
+        url = _API_URL.format(token=token)
+        with self.site_request(url):
+            resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
+        resp.raise_for_status()
+        jobs = resp.json()
+        for job in jobs:
+            job["_company_name"] = company_name
+            job["_token"] = token
+        return jobs
 
     def normalize(self, raw: dict) -> dict:
         cats = raw.get("categories") or {}
