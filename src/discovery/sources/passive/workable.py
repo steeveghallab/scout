@@ -18,6 +18,11 @@ cached (_save_cache guards on search_stopped). The fetch is marked complete only
 and every board ran, with none stopped early by max_jobs_per_source (R7: the last-run date advances
 only then). Every request waits for the site as site_wait_seconds says (no published rate limit, so
 the shared default wait applies).
+
+Remote / hybrid and the location come from the ad's own words (work_mode on title + description),
+not only from the site's workplace dropdown or the board's own city/state/country: a job the site
+flags remote whose ad describes partial home office, or a board job restricted to a country the
+board itself never names, is read from the ad (R9).
 """
 
 import time
@@ -28,6 +33,7 @@ import requests
 
 from discovery.base import BaseSource
 from discovery.places import city_name
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "workable"
 SOURCE_TIER = "best_effort"
@@ -174,7 +180,7 @@ class WorkableSource(BaseSource):
 
     def _normalize_search(self, raw: dict) -> dict:
         loc = raw.get("location") or {}
-        remote = raw.get("workplace") == "remote" or "TELECOMMUTE" in (raw.get("locations") or [])
+        site_remote = raw.get("workplace") == "remote" or "TELECOMMUTE" in (raw.get("locations") or [])
         location = ", ".join(p for p in (loc.get("city"), loc.get("subregion"), loc.get("countryName")) if p)
         company = raw.get("company") or {}
         website = company.get("website") or ""
@@ -183,6 +189,12 @@ class WorkableSource(BaseSource):
         body = "\n".join(s for s in (raw.get("description"), raw.get("requirementsSection"),
                                      raw.get("benefitsSection")) if s)
         title = raw.get("title", "")
+        # The ad's own words win over the site's workplace dropdown (base.py: "Hybrid model" in the
+        # ad of a job the site flags remote).
+        mode = work_mode(title, body, site_remote)
+        remote = mode == "remote"
+        if mode == "hybrid" and location:
+            location += " (hybrid)"
         lang = raw.get("language")
         return {
             "source": SOURCE_NAME,
@@ -210,25 +222,34 @@ class WorkableSource(BaseSource):
 
     def _normalize_board(self, raw: dict) -> dict:
         location = ", ".join(filter(None, [raw.get("city"), raw.get("state"), raw.get("country")]))
-        is_remote = bool(raw.get("telecommuting")) or raw.get("workplace") == "remote" or bool(raw.get("remote"))
+        site_remote = bool(raw.get("telecommuting")) or raw.get("workplace") == "remote" or bool(raw.get("remote"))
         url = raw.get("url", "") or raw.get("shortlink", "")
+        title = raw.get("title", "")
+        description = self._fetch_description(url)
+        # The ad's own words win over the board's remote flags (base.py: "Hybrid model" in the ad of
+        # a job the board flags remote); no description yet (keep filter's first pass): the board's
+        # own flags decide, same as before.
+        mode = work_mode(title, description or "", site_remote)
+        remote = mode == "remote"
+        if mode == "hybrid" and location:
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("shortcode", ""),
-            "title": raw.get("title", ""),
+            "title": title,
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
             "url": url,
             "location": location,
-            "remote": is_remote,
+            "remote": remote,
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(raw.get("title", "")),
+            "posting_language": self._detect_language(title),
             "date_posted": (raw.get("published_on") or raw.get("created_at") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": [t for t in [raw.get("department"), raw.get("employment_type")] if t],
-            "description": self._fetch_description(url),
+            "description": description,
             "apply_url": raw.get("shortlink"),
             "contact_email": None,
             "contact_name": None,

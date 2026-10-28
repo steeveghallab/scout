@@ -148,6 +148,31 @@ def test_a_first_run_asks_one_month_back(tmp_path, monkeypatch):
     assert all(c["day_range"] == 31 for c in calls)   # that day included
 
 
+def test_a_board_job_is_dropped_by_its_own_hybrid_text_not_the_board_flag(tmp_path, monkeypatch):
+    """P271: a board job the board flags remote, whose ad says it is hybrid in a city outside the
+    profile's places, is read as hybrid from the ad (work_mode) and dropped like any other distant
+    on-site job -- not kept as an open remote job because the board's own flag said "remote"."""
+    source = make(tmp_path)
+    monkeypatch.setattr(source, "_fetch_description", lambda url: "This is a hybrid role: 3 days a week in our Milan office.")
+    raw = {"shortcode": "x1", "title": "Ops Manager", "city": "Milan", "country": "Italy",
+           "workplace": "remote", "url": "https://jobs.example/x1"}
+    normalized = source._normalize_board(raw)
+    assert normalized["remote"] is False
+    assert normalized["location"] == "Milan, Italy (hybrid)"
+
+
+def test_a_search_job_is_read_remote_only_when_the_ad_itself_says_so(tmp_path, monkeypatch):
+    """P271: a search job the site flags remote, whose ad describes a hybrid role, is read as hybrid
+    (work_mode on title + description) -- the ad's own words win over the site's workplace dropdown."""
+    source = make(tmp_path)
+    raw = {"id": "s1", "title": "Ops Manager", "workplace": "remote",
+           "location": {"city": "Milan", "subregion": None, "countryName": "Italy"},
+           "description": "This is a hybrid role: 3 days a week in our Milan office."}
+    normalized = source._normalize_search(raw)
+    assert normalized["remote"] is False
+    assert normalized["location"] == "Milan, Italy (hybrid)"
+
+
 def test_the_fetch_is_complete_only_when_every_search_and_board_ran(tmp_path, monkeypatch):
     """P270/P272 (R7): every search and board read: the fetch is complete, so the last-run date can
     advance; one failed, or the profile's cap stopped a part early: not complete."""
