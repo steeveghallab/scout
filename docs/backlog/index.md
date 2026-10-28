@@ -347,7 +347,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P272 | workable (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.C11 | P270 | workable: Does not use the profile's last-run date | Done | S5 |
 |  | P271 | workable (2 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S18.53 | P428 | workable: Its searches have no time limit |  | S18 |
+| S18.53 | P428 | workable: Its searches have no time limit | Done | S18 |
 |  | P273 | workable: Does not respect the site's rate limit | Done | S8 |
 | S2.12 | P460 | greenhouse: Not checked whether its jobs' language is detected |  | S2 |
 | S3.6 | P346 | greenhouse: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |

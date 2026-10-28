@@ -173,6 +173,25 @@ def test_a_search_job_is_read_remote_only_when_the_ad_itself_says_so(tmp_path, m
     assert normalized["location"] == "Milan, Italy (hybrid)"
 
 
+def test_a_search_over_its_time_limit_is_not_asked_for(tmp_path, monkeypatch, capsys):
+    """P428 (R12, S18): each keyword+place search is one search; past limits.stop_search_after_seconds
+    before its request, no request is sent, the search is printed and listed as not fetched, and the
+    next search is still tried."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    calls = _search_site(monkeypatch)
+    source = make(tmp_path, limits={"stop_search_after_seconds": 300}, workable={"tokens": {}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    records = source.fetch({"keywords": ["scrum", "lead"], "locations": ["Remote"]})
+
+    assert records == []
+    assert calls == []
+    assert [s["search"] for s in source.searches_not_fetched] == [
+        "'scrum' {'workplace': 'remote'}", "'lead' {'workplace': 'remote'}"]
+    assert "search 'scrum' {'workplace': 'remote'} stopped after 300s" in capsys.readouterr().out
+    assert source.fetch_completed is False
+
+
 def test_the_fetch_is_complete_only_when_every_search_and_board_ran(tmp_path, monkeypatch):
     """P270/P272 (R7): every search and board read: the fetch is complete, so the last-run date can
     advance; one failed, or the profile's cap stopped a part early: not complete."""
