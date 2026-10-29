@@ -8,6 +8,7 @@ from discovery.sources.passive.smartrecruiters import SmartRecruitersSource
 
 class Resp:
     status_code = 200
+    headers = {"Content-Type": "application/json; charset=utf-8"}
 
     def json(self):
         return {"content": []}
@@ -204,6 +205,47 @@ def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path, monkeypatch):
         (True, False, "Austin, United States"),
     ]
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, False, False, False]
+
+
+def test_the_decide_pass_asks_for_no_detail_page(tmp_path, monkeypatch):
+    """P226: the keep/drop pass decides from the job's own list data only; before: `_fetch_detail` had
+    no `_defer_details` guard, so the detail page was loaded here too, wastefully (and again for the
+    kept job, a second time)."""
+    calls = []
+    monkeypatch.setattr(sr.requests, "get", lambda *a, **k: calls.append(1) or Resp())
+    source = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    source._passes_from_list(_raw("Jira Administrator", "Barcelona", "es", "Spain"), PROFILE)
+    assert calls == []
+
+
+def test_a_throttled_detail_answer_is_retried_once_through_the_shared_rate_limit(tmp_path, monkeypatch):
+    """P226: the detail page is loaded through the shared `_load_job_page`, so a throttled (429)
+    answer is retried once; before: `_fetch_detail`'s own `requests.get` had no retry and silently
+    dropped the job's detail on any error, including a 429."""
+    calls = []
+
+    class ThrottledResp(Resp):
+        status_code = 429
+        headers = {}
+
+        def raise_for_status(self):
+            raise sr.requests.exceptions.HTTPError("429 Too Many Requests")
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            return ThrottledResp()
+        return type("DetailResp", (Resp,), {
+            "json": lambda self: {"jobAd": {"sections": {"jobDescription": {"text": "On-site role."}}}}
+        })()
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+    source = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_raw("Jira Administrator", "Barcelona", "es", "Spain"))
+
+    assert len(calls) == 2   # the throttled answer was retried once
+    assert job["description"] == "On-site role."
 
 
 def test_the_fetch_is_complete_only_when_every_company_was_searched(monkeypatch, tmp_path):

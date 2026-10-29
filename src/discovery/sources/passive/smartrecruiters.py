@@ -8,7 +8,9 @@ ceiling) and offset on top, until offset reaches the site's totalFound or a page
 still going at limits.max_pages_per_source: reported (mark_page_limit_reached). A job matching
 several keywords is kept once.
 
-Each job's own answer (/postings/<id>) is kept whole in raw_data["detail"].
+Each job's own answer (/postings/<id>) is loaded once, for a kept job only, through the shared
+`BaseSource._load_job_page` (R11 wait, 429 retry, no detail page during the keep/drop pass) and kept
+whole in raw_data["detail"].
 
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`), the
 site's own `remote`/`hybrid` location flags only when the ad says nothing: a job the site flags
@@ -43,6 +45,10 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 
 class SmartRecruitersSource(BaseSource):
+
+    def __init__(self, config: dict):
+        super().__init__(config)
+        self._details: dict[str, dict] = {}   # job url → its detail endpoint's full answer, loaded this run
 
     def _tokens(self) -> dict[str, str]:
         extra = self.config.get("smartrecruiters", {}).get("tokens", {})
@@ -112,26 +118,33 @@ class SmartRecruitersSource(BaseSource):
                 self.mark_page_limit_reached()
         return found
 
-    def _fetch_detail(self, token: str, posting_id: str) -> dict:
-        try:
-            resp = requests.get(
-                _DETAIL_URL.format(token=token, posting_id=posting_id),
-                headers={"User-Agent": self.identify_as},
-                timeout=self.timeout_api,
-            )
-            resp.raise_for_status()
-            return resp.json()
-        except Exception as exc:
-            print(f"  WARN [smartrecruiters/{token}] detail fetch failed for {posting_id}: {exc}")
+    def _detail_page_url(self, url: str) -> str:
+        """The company's postings/<id> endpoint for a job's own `https://jobs.smartrecruiters.com/<token>/<id>`
+        url, loaded through the shared `_load_job_page` (R11 wait, 429 retry, 404/410 drop)."""
+        token, posting_id = url.rsplit("/", 2)[-2:]
+        return _DETAIL_URL.format(token=token, posting_id=posting_id)
+
+    def _job_detail(self, url: str) -> dict:
+        """The detail endpoint's full answer for a job's own url, loaded once through the shared
+        `_load_job_page` (R11 wait, 429 retry, pause after repeated throttling); {} while the keep/drop
+        pass only decides (`_defer_details`: no detail request yet) or the site keeps answering 429."""
+        if self._defer_details:
             return {}
+        if url in self._details:
+            return self._details[url]
+        resp = self._load_job_page(url)
+        detail = resp.json() if resp is not None else {}
+        self._details[url] = detail
+        return detail
 
     def normalize(self, raw: dict) -> dict:
         location = raw.get("location") or {}
         full = location.get("fullLocation") or ", ".join(filter(None, [location.get("city"), location.get("country")]))
         loc_str = ", ".join(p for p in full.split(", ") if p)
         title = raw.get("name", "")
+        url = f"https://jobs.smartrecruiters.com/{raw.get('_token', '')}/{raw.get('id', '')}"
 
-        detail = self._fetch_detail(raw.get("_token", ""), raw.get("id", ""))
+        detail = self._job_detail(url)
         sections = ((detail.get("jobAd") or {}).get("sections")) or {}
         description = self._clean_description(
             "\n\n".join(
@@ -164,7 +177,7 @@ class SmartRecruitersSource(BaseSource):
             "title": title,
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
-            "url": f"https://jobs.smartrecruiters.com/{raw.get('_token', '')}/{raw.get('id', '')}",
+            "url": url,
             "location": loc_str,
             "remote": mode == "remote",
             "salary_min": None,
