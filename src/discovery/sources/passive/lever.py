@@ -5,13 +5,19 @@ Add tokens to config/settings.yaml under lever.tokens or extend DEFAULT_TOKENS.
 The location is written with the job's own country code (`country`) unless it already names one.
 A remote job's applicant must live in that location's country (a Contentsquare "Madrid" posting:
 "As an Account Executive based in Madrid, you will join our remote sales team"): REMOTE_PLACE_IS_RESIDENCE.
+
+Remote / hybrid comes from the ad's own words (title + description, `work_mode`), the site's own
+flag only when the ad says nothing. A hybrid job is tagged "(hybrid)" on its location and "hybrid"
+in its tags, kept like an on-site job (`BaseSource._matches_profile`).
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.places import with_country
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "lever"
 SOURCE_TIER = "core"
@@ -82,36 +88,34 @@ class LeverSource(BaseSource):
             location = "; ".join(all_locations)
         else:
             location = with_country(cats.get("location", ""), raw.get("country")) or ""
-        workplace_type = (raw.get("workplaceType") or "").lower()
-        is_remote = workplace_type == "remote" or "remote" in location.lower()
+        title = raw.get("text", "")
         description = self._clean_description(
             "\n\n".join(
                 p for p in [raw.get("opening"), raw.get("description"), raw.get("additional")] if p
             )
         )
-        created_at = raw.get("createdAt")
-        date_posted = None
-        if isinstance(created_at, (int, float)):
-            from datetime import datetime
-            date_posted = datetime.fromtimestamp(created_at / 1000).date().isoformat()
+        workplace_type = (raw.get("workplaceType") or "").lower()
+        mode = work_mode(title, description, site_says_remote=workplace_type == "remote" or "remote" in location.lower())
+        if location and mode == "hybrid":
+            location += " (hybrid)"
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
-            "title": raw.get("text", ""),
+            "title": title,
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
             "url": raw.get("hostedUrl", ""),
             "location": location,
-            "remote": is_remote,
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,
-            "posting_language": self._detect_language(raw.get("text", "")),
-            "date_posted": date_posted,
+            "posting_language": self._detect_language(title),
+            "date_posted": date_value(raw.get("createdAt")),
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []) + [
                 t for t in [cats.get("commitment"), cats.get("team"), cats.get("department")] if t
-            ],
+            ] + (["hybrid"] if mode == "hybrid" else []),
             "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,

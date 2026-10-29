@@ -96,9 +96,10 @@ def test_a_token_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, cap
     assert source.fetch_completed is False
 
 
-def _raw(title, location, country, workplace="remote", all_locations=None):
+def _raw(title, location, country, workplace="remote", all_locations=None, **extra):
     return {"id": title, "text": title, "country": country, "workplaceType": workplace,
-            "categories": {"location": location, "allLocations": all_locations or ([location] if location else [])}}
+            "categories": {"location": location, "allLocations": all_locations or ([location] if location else [])},
+            **extra}
 
 
 def test_the_jobs_own_country_code_is_appended_when_its_location_names_none(tmp_path):
@@ -152,3 +153,31 @@ def test_a_job_offered_in_several_places_keeps_no_appended_country(tmp_path):
 
     assert far["location"] == "Paris; London"
     assert source._matches_profile(far, PROFILE) is False
+
+
+def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path):
+    """P162: remote / hybrid comes from the ad's own words (work_mode.py), not the plugin's own
+    "remote" word test; a hybrid job is tagged "(hybrid)", even when its site flag or location
+    says "Remote"."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    raw_hybrid = _raw("Platform Engineer", "Remote", "DE", workplace="remote")
+    raw_hybrid["description"] = "This hybrid role requires 2 days per week in our Berlin office."
+    raw_onsite = _raw("Support Engineer", "Berlin", "DE", workplace="on-site")
+
+    hybrid = source.normalize(raw_hybrid)
+    onsite = source.normalize(raw_onsite)
+
+    assert (hybrid["remote"], "hybrid" in hybrid["tags"], hybrid["location"]) == (False, True, "Remote, DE (hybrid)")
+    assert (onsite["remote"], "hybrid" in onsite["tags"]) == (False, False)
+
+
+def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
+    """P162: date_posted is dates.date_value of the board's own createdAt, not the plugin's own
+    copy (Unix milliseconds in local time)."""
+    seen = []
+    monkeypatch.setattr(lever, "date_value", lambda v: seen.append(v) or "2026-10-20")
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_raw("Support Engineer", "Berlin", "DE", createdAt=1759312275000))
+
+    assert seen == [1759312275000]
+    assert job["date_posted"] == "2026-10-20"
