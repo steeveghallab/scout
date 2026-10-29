@@ -26,18 +26,47 @@ def asked_params(tmp_path, monkeypatch, since_date, keywords=("Jira",)):
 
 def test_each_company_is_asked_for_jobs_released_since_the_last_complete_run(tmp_path, monkeypatch):
     asked = asked_params(tmp_path, monkeypatch, date(2026, 9, 28))
-    assert asked == [{"releasedAfter": "2026-09-28T00:00:00.000Z", "q": "Jira"}] * len(sr.DEFAULT_TOKENS)
+    assert asked == [{"releasedAfter": "2026-09-28T00:00:00.000Z", "q": "Jira", "limit": 100, "offset": 0}
+                      ] * len(sr.DEFAULT_TOKENS)
 
 
 def test_a_first_run_asks_for_jobs_released_30_days_back(tmp_path, monkeypatch):
     asked = asked_params(tmp_path, monkeypatch, None)
     since = (date.today() - timedelta(days=30)).isoformat()
-    assert asked[0] == {"releasedAfter": f"{since}T00:00:00.000Z", "q": "Jira"}
+    assert asked[0] == {"releasedAfter": f"{since}T00:00:00.000Z", "q": "Jira", "limit": 100, "offset": 0}
 
 
 def test_each_profile_keyword_is_searched_once_per_company(tmp_path, monkeypatch):
     asked = asked_params(tmp_path, monkeypatch, date(2026, 9, 28), keywords=("Jira Administrator", "Product Ops"))
     assert [p["q"] for p in asked] == ["Jira Administrator", "Product Ops"] * len(sr.DEFAULT_TOKENS)
+
+
+def test_a_company_with_more_postings_than_one_page_is_paginated(monkeypatch, tmp_path):
+    """P221 (R6): no total cap — a company with more postings than one page's maximum (100) is read
+    page by page, with offset advancing by the site's own page size, until the site's totalFound is
+    reached."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A"})
+    pages = {0: [{"id": str(i)} for i in range(100)],
+              100: [{"id": str(i)} for i in range(100, 150)]}
+    asked = []
+
+    class PageResp(Resp):
+        def __init__(self, offset):
+            self.offset = offset
+
+        def json(self):
+            return {"content": pages[self.offset], "totalFound": 150}
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(params)
+        return PageResp(params["offset"])
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    src.since_date = date(2026, 9, 28)
+    records = src.fetch({"keywords": ["Jira"]})
+    assert [(p["limit"], p["offset"]) for p in asked] == [(100, 0), (100, 100)]
+    assert len(records) == 150
 
 
 def test_a_job_matching_several_keywords_is_kept_once(tmp_path, monkeypatch):

@@ -376,7 +376,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P519 | smartrecruiters: The job's own data is not kept in the raw data | Done |  |
 |  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords | Done |  |
 |  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
-|  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
+|  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches | Done |  |
 |  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
 | S4.E19 | P441 | smartrecruiters: Never marks its fetch complete |  | S5, P220, P224 |
 |  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |

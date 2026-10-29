@@ -3,8 +3,10 @@
 Add tokens to config/settings.yaml under smartrecruiters.tokens or extend DEFAULT_TOKENS.
 
 Each company is searched once per profile keyword (?q=<keyword>, the site's own full-text search
-on title and location), so a company with more postings than one request returns is not left
-mostly unseen. A job matching several keywords is kept once.
+on title and location), paged with the site's own maximum per page (limit=100, its documented
+ceiling) and offset on top, until offset reaches the site's totalFound or a page comes back short;
+still going at limits.max_pages_per_source: reported (mark_page_limit_reached). A job matching
+several keywords is kept once.
 
 Each job's own answer (/postings/<id>) is kept whole in raw_data["detail"].
 """
@@ -21,6 +23,7 @@ NEEDS_BROWSER = False
 
 _API_URL = "https://api.smartrecruiters.com/v1/companies/{token}/postings"
 _DETAIL_URL = "https://api.smartrecruiters.com/v1/companies/{token}/postings/{posting_id}"
+_PAGE_SIZE = 100   # developers.smartrecruiters.com/reference/getpostings-1: `limit`'s documented maximum
 
 DEFAULT_TOKENS: dict[str, str] = {
     "DeliveryHero": "Glovo / Delivery Hero",
@@ -47,9 +50,12 @@ class SmartRecruitersSource(BaseSource):
         for token, company_name in self._tokens().items():
             seen_ids: set[str] = set()
             for keyword in keywords:
+                read: list[dict] = []
                 found = self.run_search(
                     f"'{keyword}' at {token}",
-                    lambda: self._search(token, company_name, keyword, released_after, seen_ids),
+                    lambda token=token, company_name=company_name, keyword=keyword, seen_ids=seen_ids, read=read:
+                        self._search(token, company_name, keyword, released_after, seen_ids, records, read),
+                    jobs_of=lambda f: f, read=read,
                 ) or []
                 records += found
                 if self.enough_jobs(records):
@@ -58,30 +64,42 @@ class SmartRecruitersSource(BaseSource):
             if cut_short:
                 break
 
-        if not cut_short:
-            self.mark_fetch_complete()   # every company/keyword pair was searched
+        if not cut_short and not self.page_limit_reached:
+            self.mark_fetch_complete()   # every company/keyword pair was searched, every page read
         self._save_cache(records)
         return records
 
     def _search(self, token: str, company_name: str, keyword: str, released_after: str,
-                seen_ids: set) -> list[dict]:
-        """One company's postings for one keyword (one request): jobs not seen yet for this company,
-        with their company name and token."""
+                seen_ids: set, records: list[dict], found: list[dict]) -> list[dict]:
+        """One company's postings for one keyword, read page by page (the site's maximum per page,
+        offset on top) into `found`: jobs not seen yet for this company, with their company name and
+        token. Stops once offset reaches the site's totalFound, a page comes back short, or enough
+        jobs with those of `records`; still going at the page limit: reported."""
         url = _API_URL.format(token=token)
-        params = {"releasedAfter": released_after, "q": keyword}
-        with self.site_request(url):
-            resp = requests.get(url, params=params, headers={"User-Agent": self.identify_as},
-                                 timeout=self.timeout_api)
-        resp.raise_for_status()
-        jobs = []
-        for job in resp.json().get("content", []):
-            if job["id"] in seen_ids:
-                continue
-            seen_ids.add(job["id"])
-            job["_company_name"] = company_name
-            job["_token"] = token
-            jobs.append(job)
-        return jobs
+        for page in range(1, self.max_pages + 1):
+            offset = (page - 1) * _PAGE_SIZE
+            params = {"releasedAfter": released_after, "q": keyword, "limit": _PAGE_SIZE, "offset": offset}
+            with self.site_request(url):
+                resp = requests.get(url, params=params, headers={"User-Agent": self.identify_as},
+                                     timeout=self.timeout_api)
+            resp.raise_for_status()
+            data = resp.json()
+            content = data.get("content", [])
+            for job in content:
+                if job["id"] in seen_ids:
+                    continue
+                seen_ids.add(job["id"])
+                job["_company_name"] = company_name
+                job["_token"] = token
+                found.append(job)
+            if self.enough_jobs(records + found):
+                break
+            if len(content) < _PAGE_SIZE or offset + len(content) >= data.get("totalFound", 0):
+                break
+        else:
+            if not self.page_limit_reached:
+                self.mark_page_limit_reached()
+        return found
 
     def _fetch_detail(self, token: str, posting_id: str) -> dict:
         try:

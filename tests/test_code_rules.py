@@ -187,7 +187,10 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/remotefr.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/remoteok.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "src/discovery/sources/passive/remotive.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
-    "src/discovery/sources/passive/smartrecruiters.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
+    "src/discovery/sources/passive/smartrecruiters.py": {
+        "MIN_EXPECTED_RESULTS = 1": "S15",
+        "_PAGE_SIZE = 100": "P221",
+    },
     "src/discovery/sources/passive/swissdevjobs_ch.py": {
         "MIN_EXPECTED_RESULTS = 10": "S15",
         "_REPUBLISHED_AFTER_DAYS = 7": "S14",
