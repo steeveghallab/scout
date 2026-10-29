@@ -76,8 +76,12 @@ class LeverSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         cats = raw.get("categories") or {}
         all_locations = cats.get("allLocations") or []
-        location = "; ".join(all_locations) if len(all_locations) > 1 else cats.get("location", "")
-        location = with_country(location, raw.get("country")) or ""
+        # The company's own country is right only for a single bare place; attached to several, it
+        # would land on a place it does not name and make that place unresolvable instead of far.
+        if len(all_locations) > 1:
+            location = "; ".join(all_locations)
+        else:
+            location = with_country(cats.get("location", ""), raw.get("country")) or ""
         workplace_type = (raw.get("workplaceType") or "").lower()
         is_remote = workplace_type == "remote" or "remote" in location.lower()
         description = self._clean_description(

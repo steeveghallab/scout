@@ -3,7 +3,10 @@ other tokens are read, nothing is cached. Fake answer, no network.
 P354 (R9, S41): a remote job's location names no country but Lever's own country code, so it is appended
 to it when the location does not already name one; a bare place then means where the person must live
 (REMOTE_PLACE_IS_RESIDENCE). Jobs from the live boards (2026-10-28). Fake answer, no network.
-P522: a company that left Lever is not in DEFAULT_TOKENS. Fake answer, no network."""
+P522: a company that left Lever is not in DEFAULT_TOKENS. Fake answer, no network.
+P525: a job offered in several places gets no appended country (the company's own country is
+right for only one of them and would make another unresolvable); each bare place then resolves
+on its own name. Fake answer, no network."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import lever
@@ -118,3 +121,16 @@ def test_a_hybrid_job_offered_in_several_places_none_near_the_profile_is_dropped
     assert far["location"] == "Lyon; Munich"
     assert source._matches_profile(far, PROFILE) is False
     assert source._matches_profile(near, PROFILE) is True
+
+
+def test_a_job_offered_in_several_places_keeps_no_appended_country(tmp_path):
+    """P525: the company's own country (FR for Pigment) named only once is right for only one of
+    several places; attached to "London" too it would make "London, FR" unresolvable (no such
+    place) instead of far, so the whole job stayed kept. No country is appended when there are
+    several places; each bare place then resolves on its own name and the job is dropped."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    far = source.normalize(_raw("Senior Platform Engineer", "Paris", "FR", workplace="on-site",
+                                 all_locations=["Paris", "London"]))
+
+    assert far["location"] == "Paris; London"
+    assert source._matches_profile(far, PROFILE) is False
