@@ -86,12 +86,12 @@ _AND_SPLIT = re.compile(r"\band\b")
 # Like _FILLER, but leaves "the" alone: a country's own name can hold it ("Saint Vincent and the
 # Grenadines").
 _FILLER_NO_THE = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
-                            r"|in|hq|candidates?|residents?|must be)\b")
+                            r"|in|hq|offices?|candidates?|residents?|must be)\b")
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
 _WHOLE = re.compile(r"^\s*(?:anywhere\s+in|all)\s+", re.I)   # "Anywhere in Québec", "All France" (ashby)
 _FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
-                     r"|in|the|hq|candidates?|residents?|must be)\b")
+                     r"|in|the|hq|offices?|candidates?|residents?|must be)\b")
 # Work-mode words: a location made only of them and the words above names no place ("Remote" is not Remote, Oregon).
 _WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office|" + "|".join(sorted(_WORLD)) + r")\b")
 # A flag emoji: a pair of regional-indicator letters ("🇫🇷"), glued to a place name on some boards.
@@ -307,10 +307,11 @@ def _candidates(location: str) -> tuple[tuple[float, float], ...]:
     region means the one with more people: a town elsewhere with more people than it
     ("Charlotte": Charlotte, North Carolina, not the parish in Saint Vincent) is read as a town; else it
     is looked for inside it, among places with people or a seat only ("Madrid", "Zürich", "Luxembourg"):
-    "Spain", "España" or "Catalonia" alone find nothing. Each as (latitude, longitude, country code, 1 when it has
+    "Spain", "España" or "Catalonia" alone find nothing. A filler word glued to the place ("Berlin Office",
+    "Paris HQ") is taken out first. Each as (latitude, longitude, country code, 1 when it has
     people or a seat). () for a country, a region or an unknown name."""
     place, *rest = [p.strip() for p in location.split(",")]
-    folded = _fold(place)
+    folded = " ".join(_FILLER.sub(" ", _fold(place)).split())
     rows = {r[0]: r[1:] for r in _db().execute(
         "SELECT gid, lat, lon, cc, admin1, big, pop FROM place WHERE name = ?", (folded,))}
     found = list(rows.values())

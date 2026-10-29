@@ -111,6 +111,17 @@ def test_onsite_job_under_another_country_or_far_area_is_dropped(source, locatio
 
 
 @pytest.mark.parametrize("location, expected", [
+    ("Berlin Office, DE", False),          # lever: "Office" hides "Berlin" from the place lookup
+    ("Paris HQ, FR", False),               # "HQ" is already a filler word, but was never stripped here
+    ("Barcelona Office, ES", True),        # a filler word does not hide a place within reach
+])
+def test_a_filler_word_glued_to_a_place_does_not_hide_it(source, location, expected):
+    """P159: Lever writes a job's office as "<City> Office" (or "<City> HQ"); "Office"/"HQ" are stripped
+    like any other filler word before the place is looked up, so the job's own city and country are found."""
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
     ("All France (remote) (hybrid)", False),          # ashby, 26 Oct
     ("Anywhere in Québec", False),
     ("Anywhere in Spain (hybrid)", True),
