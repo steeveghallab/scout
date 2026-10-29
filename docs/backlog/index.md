@@ -382,7 +382,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P223 | smartrecruiters (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.44 | P419 | smartrecruiters: Its searches have no time limit | Done | S18 |
 |  | P226 | smartrecruiters (6 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
-|  | P225 | smartrecruiters: Does not respect the site's rate limit |  | S8 |
+|  | P225 | smartrecruiters: Does not respect the site's rate limit | Done | S8 |
 | S2.15 | P463 | dailyremote: Not checked whether its jobs' language is detected |  | S2 |
 |  | P032 | dailyremote (5 fixes): Does not use the profile's keywords | Done |  |
 | S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live | Done | S3 |

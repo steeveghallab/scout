@@ -248,6 +248,36 @@ def test_a_throttled_detail_answer_is_retried_once_through_the_shared_rate_limit
     assert job["description"] == "On-site role."
 
 
+def test_the_search_and_detail_requests_wait_between_them(tmp_path, monkeypatch):
+    """P225 (R11, S8): already wired in by P219 (search pages) and P226 (detail pages) — every
+    request to api.smartrecruiters.com, search or detail, shares one host-wide wait. No code
+    change; this proves it."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A"})
+    now = [1000.0]
+    slept = []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+
+    def fake_get(url, params=None, **kwargs):
+        if params is not None:
+            return type("PageResp", (Resp,), {
+                "json": lambda self: {"content": [{"id": "1"}], "totalFound": 1}})()
+        return type("DetailResp", (Resp,), {
+            "json": lambda self: {"jobAd": {"sections": {}}}})()
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    src.since_date = date(2026, 9, 28)
+    records = src.fetch({"keywords": ["Jira"]})
+    src.normalize(records[0])
+    assert slept == [2]   # waits.pause_between_requests_seconds, before the detail request
+
+
 def test_the_fetch_is_complete_only_when_every_company_was_searched(monkeypatch, tmp_path):
     """P224 (R10): every company searched: the fetch is complete; a company failed: not complete."""
     monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A", "b": "B"})
