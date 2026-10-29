@@ -389,7 +389,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.D6 | P283 | dailyremote: Does not use the profile's last-run date | Done | S5 |
-|  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.9 | P384 | dailyremote: Its searches have no time limit |  | S18 |
 |  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P036 | dailyremote: Does not respect the site's rate limit |  | S8 |

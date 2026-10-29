@@ -145,6 +145,30 @@ def test_dailyremote_asks_the_site_sorted_newest_first(tmp_path, monkeypatch):
     assert asked[0]["sort_by"] == "time"
 
 
+def test_dailyremote_keeps_or_drops_by_country_and_distance(tmp_path):
+    """P034 (R9): every job is remote (the board's own hybrid filter lists 0 jobs), and the country
+    or place pill the card shows (e.g. "United States") is kept in the job's location, so the shared
+    keep filter (S1/S3) already drops a job restricted to another country or too far from the
+    profile's cities, and keeps a Spain or Barcelona job — with no word test of its own in the plugin."""
+    source = make(tmp_path)
+    source._defer_details = True
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
+    cases = {
+        "us_only": {"external_id": "1", "title": "A", "company_name": "ACME", "url": "u1",
+                    "location": "United States", "date_text": "1 day ago", "summary": ""},
+        "spain": {"external_id": "2", "title": "B", "company_name": "ACME", "url": "u2",
+                  "location": "Spain", "date_text": "1 day ago", "summary": ""},
+        "barcelona": {"external_id": "3", "title": "C", "company_name": "ACME", "url": "u3",
+                      "location": "Barcelona", "date_text": "1 day ago", "summary": ""},
+        "too_far": {"external_id": "4", "title": "D", "company_name": "ACME", "url": "u4",
+                    "location": "Berlin, Germany", "date_text": "1 day ago", "summary": ""},
+    }
+    jobs = {name: source.normalize(raw) for name, raw in cases.items()}
+    assert all(job["remote"] for job in jobs.values())
+    assert {name: source._matches_profile(job, profile) for name, job in jobs.items()} == {
+        "us_only": False, "spain": True, "barcelona": True, "too_far": False}
+
+
 def test_dailyremote_saves_the_card_summary_as_the_description(tmp_path, monkeypatch):
     """The summary a job card shows is kept in the raw record and saved as the job's description; a card
     with no summary gives no description."""
