@@ -9,12 +9,23 @@ still going at limits.max_pages_per_source: reported (mark_page_limit_reached). 
 several keywords is kept once.
 
 Each job's own answer (/postings/<id>) is kept whole in raw_data["detail"].
+
+Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`), the
+site's own `remote`/`hybrid` location flags only when the ad says nothing: a job the site flags
+remote whose ad describes partial home office, or a job restricted to a country the site's location
+never names, is read from the ad (R9). A hybrid job is tagged "(hybrid)" on its location and
+"hybrid" in its tags, kept like an on-site job (`BaseSource._matches_profile`). The location is
+built from the site's own `fullLocation` (its country spelled out, "Barcelona, , Spain"), not its
+bare lowercase code (`country`): the shared place code reads a two-letter code next to an
+unresolved city as a US state, not a country, so the code alone never actually restricts a remote
+job to its country.
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "smartrecruiters"
 SOURCE_TIER = "core"
@@ -116,7 +127,9 @@ class SmartRecruitersSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         location = raw.get("location") or {}
-        loc_str = ", ".join(filter(None, [location.get("city"), location.get("country")]))
+        full = location.get("fullLocation") or ", ".join(filter(None, [location.get("city"), location.get("country")]))
+        loc_str = ", ".join(p for p in full.split(", ") if p)
+        title = raw.get("name", "")
 
         detail = self._fetch_detail(raw.get("_token", ""), raw.get("id", ""))
         sections = ((detail.get("jobAd") or {}).get("sections")) or {}
@@ -129,25 +142,31 @@ class SmartRecruitersSource(BaseSource):
         )
         apply_url = detail.get("applyUrl")
 
+        # The ad's own words win over the site's remote/hybrid flags (base.py: "Hybrid model" in the
+        # ad of a job the site flags remote).
+        mode = work_mode(title, description, site_says_remote=bool(location.get("remote") or location.get("hybrid")))
+        if mode == "hybrid" and loc_str:
+            loc_str += " (hybrid)"
+
         tags = [
             t for t in [
                 (raw.get("industry") or {}).get("label"),
                 (raw.get("function") or {}).get("label"),
                 (raw.get("typeOfEmployment") or {}).get("label"),
                 (raw.get("experienceLevel") or {}).get("label"),
-                "hybrid" if location.get("hybrid") else None,
+                "hybrid" if mode == "hybrid" else None,
             ] if t
         ]
 
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("id", ""),
-            "title": raw.get("name", ""),
+            "title": title,
             "company_name": raw.get("_company_name", ""),
             "company_domain": None,
             "url": f"https://jobs.smartrecruiters.com/{raw.get('_token', '')}/{raw.get('id', '')}",
             "location": loc_str,
-            "remote": bool(location.get("remote")),
+            "remote": mode == "remote",
             "salary_min": None,
             "salary_max": None,
             "salary_currency": None,

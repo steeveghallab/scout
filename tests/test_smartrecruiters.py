@@ -136,6 +136,55 @@ def test_a_company_that_fails_is_reported(monkeypatch, tmp_path, capsys):
     assert not list(tmp_path.glob("smartrecruiters*.json"))
 
 
+PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
+
+
+def _raw(name, city, cc=None, country_name=None, remote=False, hybrid=False):
+    full = ", ".join(filter(None, [city, "", country_name])) if country_name else city
+    return {"id": name, "name": name, "_token": "a", "_company_name": "A",
+            "location": {"city": city, "country": cc, "remote": remote, "hybrid": hybrid, "fullLocation": full}}
+
+
+def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path, monkeypatch):
+    """P223 (R9): a job whose site flags say neither remote nor hybrid, but whose ad text says it is
+    fully remote, is remote (before: kept on-site in the office's city/country). A job the site flags
+    remote whose ad describes partial home office is hybrid, tagged "(hybrid)" and kept or dropped
+    like an on-site job of that city (before: kept as plain remote, open to every country). A job
+    the site flags remote and whose own location names a country outside the profile's is dropped
+    (before: kept — the site's bare two-letter code, "us", was read as a US state next to an
+    unresolved city, never as a country)."""
+    descriptions = {
+        "Account Manager": "This is a fully remote position, work from anywhere.",
+        "Platform Engineer": "This hybrid role requires 2 days per week in our Berlin office.",
+        "Support Engineer": "Join our growing team.",
+        "Support Lead": "This is a fully remote position, US only.",
+    }
+
+    def fake_get(url, params=None, **kwargs):
+        name = url.rsplit("/", 1)[-1]
+        return type("DetailResp", (Resp,), {
+            "json": lambda self, name=name: {
+                "jobAd": {"sections": {"jobDescription": {"text": descriptions[name]}}}}
+        })()
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    source = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [
+        source.normalize(_raw("Account Manager", "San Francisco")),
+        source.normalize(_raw("Platform Engineer", "Berlin", "de", "Germany", remote=True)),
+        source.normalize(_raw("Support Engineer", "Berlin", "de", "Germany")),
+        source.normalize(_raw("Support Lead", "Austin", "us", "United States", remote=True)),
+    ]
+
+    assert [(job["remote"], "hybrid" in job["tags"], job["location"]) for job in jobs] == [
+        (True, False, "San Francisco"),
+        (False, True, "Berlin, Germany (hybrid)"),
+        (False, False, "Berlin, Germany"),
+        (True, False, "Austin, United States"),
+    ]
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, False, False, False]
+
+
 def test_the_fetch_is_complete_only_when_every_company_was_searched(monkeypatch, tmp_path):
     """P224 (R10): every company searched: the fetch is complete; a company failed: not complete."""
     monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A", "b": "B"})
