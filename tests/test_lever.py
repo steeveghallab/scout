@@ -6,7 +6,10 @@ to it when the location does not already name one; a bare place then means where
 P522: a company that left Lever is not in DEFAULT_TOKENS. Fake answer, no network.
 P525: a job offered in several places gets no appended country (the company's own country is
 right for only one of them and would make another unresolvable); each bare place then resolves
-on its own name. Fake answer, no network."""
+on its own name. Fake answer, no network.
+P407 (R12, S18): each token is one search; past limits.stop_search_after_seconds before its
+request, no request is sent, the token is printed and listed as not fetched, and the next token
+is tried."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import lever
@@ -75,6 +78,21 @@ def test_the_fetch_is_complete_only_when_every_token_was_read(monkeypatch, tmp_p
     _site(monkeypatch, {"c": 429})
     source = _make(tmp_path / "failed")
     source.fetch({})
+    assert source.fetch_completed is False
+
+
+def test_a_token_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, capsys):
+    """P407 (R12, S18): each token is one search; past limits.stop_search_after_seconds before its
+    request, no request is sent, the token is printed and listed as not fetched, and the next token
+    is tried."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = _site(monkeypatch)
+    source = _make(tmp_path, limits={"stop_search_after_seconds": 300})
+    assert source.fetch({}) == []
+    assert asked == []
+    assert [s["search"] for s in source.searches_not_fetched] == ["token a", "token b", "token c"]
+    assert "search token a stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
 
 

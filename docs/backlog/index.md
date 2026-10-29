@@ -368,7 +368,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P524 | lever: A job offered in several places joined by comma, not ";", is kept though none is near the profile | Done |  |
 |  | P525 | lever: A job's own country code, appended once to several joined places, lands on the last one only and can make the whole location unresolvable | Done |  |
-| S18.32 | P407 | lever: Its searches have no time limit |  | S18 |
+| S18.32 | P407 | lever: Its searches have no time limit | Done | S18 |
 |  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
 | S2.14 | P462 | smartrecruiters: Not checked whether its jobs' language is detected |  | S2 |
