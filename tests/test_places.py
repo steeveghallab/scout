@@ -419,3 +419,13 @@ def test_a_place_is_written_with_the_country_the_site_gives_it(place, country, e
     """P510 (R9): a place is written with its site's country unless it already names a country, a region or the
     whole world."""
     assert places.with_country(place, country) == expected
+
+
+def test_a_flag_emoji_glued_to_a_place_does_not_block_its_country():
+    """P523: a flag emoji glued to a place name ("Lyon 🇫🇷") is stripped before the place is resolved, so the
+    country code written next to it (Agicap's own `country` on lever) is still read, instead of the whole
+    job being kept for every profile."""
+    location = "Lyon \U0001F1EB\U0001F1F7, FR"
+    assert places._place_countries(location) == {"FR"}
+    job = {"remote": True, "title": "Account Manager", "location": location}
+    assert places.remote_open_to(job, SG, place_is_residence=True) is False

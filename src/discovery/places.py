@@ -94,13 +94,16 @@ _FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:
                      r"|in|the|hq|candidates?|residents?|must be)\b")
 # Work-mode words: a location made only of them and the words above names no place ("Remote" is not Remote, Oregon).
 _WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office|" + "|".join(sorted(_WORLD)) + r")\b")
+# A flag emoji: a pair of regional-indicator letters ("🇫🇷"), glued to a place name on some boards.
+_FLAG = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
 
 
 def _fold(text: str | None) -> str:
     """Lowercase, accents removed, curly apostrophe made straight ("Fiorenzuola d’Arda" →
-    "fiorenzuola d'arda")."""
+    "fiorenzuola d'arda"), a flag emoji removed ("Lyon 🇫🇷" → "lyon")."""
     decomposed = unicodedata.normalize("NFKD", (text or "").replace("’", "'"))
-    return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).lower().split())
+    stripped = _FLAG.sub("", decomposed)
+    return " ".join("".join(c for c in stripped if not unicodedata.combining(c)).lower().split())
 
 
 # ── building the data ─────────────────────────────────────────────────────────

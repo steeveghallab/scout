@@ -363,7 +363,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P522 | lever: Ledger's board (token `ledger`) answers 404 live; its jobs are gone from every run |  |  |
-|  | P523 | shared (no plugin), `places.py`; lever (agicap): A flag emoji glued to a place name blocks its country code from being read |  |  |
+|  | P523 | shared (no plugin), `places.py`; lever (agicap): A flag emoji glued to a place name blocks its country code from being read | Done |  |
 | S4.E3 | P296 | lever: Never marks its fetch complete |  | S5 |
 |  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.32 | P407 | lever: Its searches have no time limit |  | S18 |
