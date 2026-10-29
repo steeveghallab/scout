@@ -386,7 +386,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.15 | P463 | dailyremote: Not checked whether its jobs' language is detected |  | S2 |
 |  | P032 | dailyremote (5 fixes): Does not use the profile's keywords | Done |  |
 | S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live | Done | S3 |
-|  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
 |  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |

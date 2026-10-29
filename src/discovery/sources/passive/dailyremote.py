@@ -14,6 +14,10 @@ the real company name (`.dj-company-card__name`). Those go into `tags` / `compan
 parsed values are kept in `raw_data["detail"]` so later runs reuse them instead of loading the
 page again. `description` is the few-sentence summary the job card shows (`p.lst-card__summary`),
 when it has one. The card (article.lst-card) is kept whole in raw_data["card"].
+
+One search is one keyword, over all of its pages. A 403, 404, 429 or other error (run_search) is
+printed and lists that keyword not fetched; the jobs of its pages read so far are kept, the next
+keyword still runs, and the fetch is neither complete nor cached.
 """
 
 import time
@@ -58,25 +62,20 @@ class DailyremoteSource(BaseSource):
 
         scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records, seen = [], set()
-        enough = asked = False
+        asked = False
 
-        for keyword in keywords:
+        def search(keyword: str, read: list) -> list:
+            nonlocal asked
             for page in range(1, self.max_pages + 1):
                 if asked:
                     time.sleep(scraper_delay)
                 asked = True
-                try:
-                    resp = requests.get(
-                        _SEARCH_URL, params={"search": keyword, "page": page}, headers=_HEADERS,
-                        timeout=self.timeout_scraper, allow_redirects=False,
-                    )
-                except requests.exceptions.Timeout:
-                    import logging
-                    logging.warning("dailyremote: timeout on '%s' page %d", keyword, page)
-                    break
-
-                if resp.status_code in (403, 404):
-                    break
+                resp = requests.get(
+                    _SEARCH_URL, params={"search": keyword, "page": page}, headers=_HEADERS,
+                    timeout=self.timeout_scraper, allow_redirects=False,
+                )
+                if resp.status_code in (403, 404, 429):
+                    raise RuntimeError(f"HTTP {resp.status_code} on page {page}")
                 if 300 <= resp.status_code < 400:   # past the last page: the site sends back to page 1
                     break
                 resp.raise_for_status()
@@ -128,7 +127,7 @@ class DailyremoteSource(BaseSource):
                     if str(external_id) in seen:   # already found by an earlier keyword
                         continue
                     seen.add(str(external_id))
-                    records.append({
+                    record = {
                         "external_id": str(external_id),
                         "title": title,
                         "company_name": company_name,
@@ -137,17 +136,24 @@ class DailyremoteSource(BaseSource):
                         "date_text": date_text,
                         "summary": summary,
                         "card": str(card),
-                    })
+                    }
+                    read.append(record)
+                    records.append(record)
 
-                enough = self.enough_jobs(records)
-                if enough:
+                if self.enough_jobs(records):
                     break
             else:   # the page limit came before the site's last page: the search may have more
                 if not self.page_limit_reached:
                     self.mark_page_limit_reached()
-            if enough:
+            return read
+
+        for keyword in keywords:
+            read: list = []
+            self.run_search(f"'{keyword}'", lambda k=keyword, r=read: search(k, r), jobs_of=lambda f: f, read=read)
+            if self.enough_jobs(records):
                 break
 
+        self.mark_fetch_complete()
         self._save_cache(records)
         return records
 

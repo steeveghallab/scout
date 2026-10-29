@@ -18,7 +18,8 @@ class Resp:
                        f'<a href="/remote-job/job-{i}">Job {i}</a></h2></article>' for i in self.ids)
 
     def raise_for_status(self):
-        pass
+        if self.status_code >= 400:
+            raise dr.requests.exceptions.HTTPError(f"{self.status_code} Server Error")
 
 
 def test_dailyremote_searches_every_profile_keyword(tmp_path, monkeypatch):
@@ -77,6 +78,28 @@ def test_dailyremote_says_so_when_the_page_limit_stops_a_search(tmp_path, monkey
     assert [r["external_id"] for r in recs] == ["1", "2"]
     assert source.page_limit_reached
     assert "page limit" in capsys.readouterr().out
+
+
+def test_dailyremote_reports_an_error_without_caching_the_partial_result(tmp_path, monkeypatch, capsys):
+    """P035 (R10): a keyword that gets a 403, 404 or 429 is printed and listed as not fetched; the jobs
+    already found by the other keywords are kept, the next keyword still runs, and the partial
+    result is not cached."""
+    def fake_get(url, params=None, **kwargs):
+        if params["search"] == "Product Ops":
+            return Resp(status_code=403)
+        if params["page"] > 1:
+            return Resp(status_code=302)
+        return Resp([params["search"]])
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    source = make(tmp_path)
+    recs = source.fetch({"keywords": ["Jira Administrator", "Product Ops", "Atlassian Consultant"]})
+    assert [r["external_id"] for r in recs] == ["Jira Administrator", "Atlassian Consultant"]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'Product Ops'", "error: HTTP 403 on page 1")]
+    assert "search 'Product Ops' failed" in capsys.readouterr().out
+    assert not list(tmp_path.glob("dailyremote*.json"))
+    assert source.fetch_completed is False
 
 
 def test_dailyremote_saves_the_card_summary_as_the_description(tmp_path, monkeypatch):
