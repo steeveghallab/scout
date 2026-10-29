@@ -69,6 +69,27 @@ def test_a_company_with_more_postings_than_one_page_is_paginated(monkeypatch, tm
     assert len(records) == 150
 
 
+def test_the_page_limit_reached_is_reported(monkeypatch, tmp_path, capsys):
+    """P220 (R5): a company still with more postings past the page limit stops there and prints a
+    line saying so, instead of silently returning only the pages read."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A"})
+
+    def fake_get(url, params=None, **kwargs):
+        offset = params["offset"]
+        return type("PageResp", (Resp,), {
+            "json": lambda self, offset=offset: {
+                "content": [{"id": f"{offset}-{i}"} for i in range(100)], "totalFound": 1000}
+        })()
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 2}}))
+    src.since_date = date(2026, 9, 28)
+    records = src.fetch({"keywords": ["Jira"]})
+    assert len(records) == 200   # 2 pages of 100, the ceiling, with more still unread
+    assert src.page_limit_reached is True
+    assert "stopped at the page limit" in capsys.readouterr().out
+
+
 def test_a_job_matching_several_keywords_is_kept_once(tmp_path, monkeypatch):
     calls = []
 
