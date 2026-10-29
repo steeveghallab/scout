@@ -103,3 +103,18 @@ def test_a_remote_job_listed_only_in_a_town_of_another_country_is_dropped(tmp_pa
             source.normalize(_raw("Remote Engineer", "Lyon", None))]                             # no country given
 
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, True, False, False, False]
+
+
+def test_a_hybrid_job_offered_in_several_places_none_near_the_profile_is_dropped(tmp_path):
+    """P524: `allLocations` joined with "; " (not ", ") so the shared place reader sees several places,
+    not one city narrowed by a region or US state; a job far from the profile in all of them is dropped,
+    one offered in Barcelona among several places is kept."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    far = source.normalize(_raw("Spontaneous application", "Lyon", None, workplace="on-site",
+                                 all_locations=["Lyon", "Munich"]))
+    near = source.normalize(_raw("Account Executive", "Lyon", None, workplace="on-site",
+                                  all_locations=["Barcelona", "Lyon"]))
+
+    assert far["location"] == "Lyon; Munich"
+    assert source._matches_profile(far, PROFILE) is False
+    assert source._matches_profile(near, PROFILE) is True

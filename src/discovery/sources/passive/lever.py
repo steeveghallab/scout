@@ -76,7 +76,7 @@ class LeverSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         cats = raw.get("categories") or {}
         all_locations = cats.get("allLocations") or []
-        location = ", ".join(all_locations) if len(all_locations) > 1 else cats.get("location", "")
+        location = "; ".join(all_locations) if len(all_locations) > 1 else cats.get("location", "")
         location = with_country(location, raw.get("country")) or ""
         workplace_type = (raw.get("workplaceType") or "").lower()
         is_remote = workplace_type == "remote" or "remote" in location.lower()

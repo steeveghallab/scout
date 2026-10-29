@@ -366,7 +366,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P523 | shared (no plugin), `places.py`; lever (agicap): A flag emoji glued to a place name blocks its country code from being read | Done |  |
 | S4.E3 | P296 | lever: Never marks its fetch complete | Done | S5 |
 |  | P159 | lever (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P524 | lever: A job offered in several places joined by comma, not ";", is kept though none is near the profile |  |  |
+|  | P524 | lever: A job offered in several places joined by comma, not ";", is kept though none is near the profile | Done |  |
+|  | P525 | lever: A job's own country code, appended once to several joined places, lands on the last one only and can make the whole location unresolvable |  |  |
 | S18.32 | P407 | lever: Its searches have no time limit |  | S18 |
 |  | P162 | lever (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P161 | lever: Does not respect the site's rate limit |  | S8 |
