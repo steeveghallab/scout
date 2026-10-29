@@ -228,7 +228,6 @@ KNOWN_OWN_COPIES = {
         "infojobs_api.py": "own _published keeps the first 10 characters",
         "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",
         "lennys_jobs.py": "own _parse_age counts back from today",
-        "lever.py": "Unix milliseconds converted itself (fromtimestamp, local time)",
         "wellfound.py": "Unix time converted itself (fromtimestamp)",
         "weworkremotely.py": "own _parse_rss_date converts the RFC 2822 date (parsedate_to_datetime)",
     },
