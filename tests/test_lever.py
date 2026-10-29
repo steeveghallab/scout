@@ -9,7 +9,9 @@ right for only one of them and would make another unresolvable); each bare place
 on its own name. Fake answer, no network.
 P407 (R12, S18): each token is one search; past limits.stop_search_after_seconds before its
 request, no request is sent, the token is printed and listed as not fetched, and the next token
-is tried."""
+is tried.
+P161 (R11, S8): each token's request is on the same host; each one after the first waits
+waits.pause_between_requests_seconds."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import lever
@@ -79,6 +81,22 @@ def test_the_fetch_is_complete_only_when_every_token_was_read(monkeypatch, tmp_p
     source = _make(tmp_path / "failed")
     source.fetch({})
     assert source.fetch_completed is False
+
+
+def test_each_token_waits_the_pause_between_requests(monkeypatch, tmp_path):
+    """P161 (R11): the tokens are on one host: each request after the first waits
+    waits.pause_between_requests_seconds."""
+    now, slept = [1000.0], []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+    _site(monkeypatch)
+    _make(tmp_path, waits={"pause_between_requests_seconds": 2}).fetch({})
+    assert slept == [2, 2]
 
 
 def test_a_token_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, capsys):
