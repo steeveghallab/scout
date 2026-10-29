@@ -80,6 +80,7 @@ def test_dailyremote_says_so_when_the_page_limit_stops_a_search(tmp_path, monkey
     assert [r["external_id"] for r in recs] == ["1", "2"]
     assert source.page_limit_reached
     assert "page limit" in capsys.readouterr().out
+    assert not source.fetch_completed   # may have more, older, jobs past the page limit
 
 
 def test_dailyremote_reports_an_error_without_caching_the_partial_result(tmp_path, monkeypatch, capsys):

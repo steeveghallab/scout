@@ -165,7 +165,8 @@ class DailyremoteSource(BaseSource):
             if self.enough_jobs(records):
                 break
 
-        self.mark_fetch_complete()
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()   # not when a search stopped at the page limit (may have more, older, jobs)
         self._save_cache(records)
         return records
 
