@@ -60,3 +60,48 @@ def test_a_job_matching_several_keywords_is_kept_once(tmp_path, monkeypatch):
     records = src.fetch({"keywords": ["Jira Administrator", "Product Ops"]})
     kept_from_first_token = [r for r in records if r["_token"] == next(iter(sr.DEFAULT_TOKENS))]
     assert len(kept_from_first_token) == 1
+
+
+def test_a_company_that_fails_is_reported(monkeypatch, tmp_path, capsys):
+    """P224 (R10): a company search that fails (404, 500, ...) is printed and listed as not fetched;
+    the other company is still searched; the partial result is not cached."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A", "b": "B"})
+
+    class ErrResp(Resp):
+        def raise_for_status(self):
+            raise sr.requests.exceptions.HTTPError("404 Client Error")
+
+    def fake_get(url, **kwargs):
+        return ErrResp() if "/a/" in url else Resp()
+
+    monkeypatch.setattr(sr.requests, "get", fake_get)
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    src.since_date = date(2026, 9, 28)
+    records = src.fetch({"keywords": ["Jira"]})
+    assert records == []
+    assert [(s["search"], s["reason"]) for s in src.searches_not_fetched] == [
+        ("'Jira' at a", "error: 404 Client Error")]
+    out = capsys.readouterr().out
+    assert "search 'Jira' at a failed" in out
+    assert not list(tmp_path.glob("smartrecruiters*.json"))
+
+
+def test_the_fetch_is_complete_only_when_every_company_was_searched(monkeypatch, tmp_path):
+    """P224 (R10): every company searched: the fetch is complete; a company failed: not complete."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A", "b": "B"})
+    monkeypatch.setattr(sr.requests, "get", lambda *a, **k: Resp())
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    src.since_date = date(2026, 9, 28)
+    src.fetch({"keywords": ["Jira"]})
+    assert src.fetch_completed is True
+
+    def fail_b(url, **kwargs):
+        if "/b/" in url:
+            raise sr.requests.exceptions.HTTPError("500 Server Error")
+        return Resp()
+
+    monkeypatch.setattr(sr.requests, "get", fail_b)
+    src2 = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path / "failed")}))
+    src2.since_date = date(2026, 9, 28)
+    src2.fetch({"keywords": ["Jira"]})
+    assert src2.fetch_completed is False

@@ -40,40 +40,48 @@ class SmartRecruitersSource(BaseSource):
             return cached
 
         records = []
-        headers = {"User-Agent": self.identify_as}
         # The site's "released after" filter takes a UTC time; jobs from the start of fetch_since()'s day
         released_after = f"{self.fetch_since().isoformat()}T00:00:00.000Z"
         keywords = profile.get("keywords") or []
+        cut_short = False
         for token, company_name in self._tokens().items():
             seen_ids: set[str] = set()
             for keyword in keywords:
-                params = {"releasedAfter": released_after, "q": keyword}
-                try:
-                    resp = requests.get(
-                        _API_URL.format(token=token),
-                        params=params,
-                        headers=headers,
-                        timeout=self.timeout_api,
-                    )
-                    if resp.status_code == 404:
-                        break
-                    resp.raise_for_status()
-                    for job in resp.json().get("content", []):
-                        if job["id"] in seen_ids:
-                            continue
-                        seen_ids.add(job["id"])
-                        job["_company_name"] = company_name
-                        job["_token"] = token
-                        records.append(job)
-                except Exception as exc:
-                    print(f"  WARN [smartrecruiters/{token}]: search '{keyword}' failed: {exc}")
+                found = self.run_search(
+                    f"'{keyword}' at {token}",
+                    lambda: self._search(token, company_name, keyword, released_after, seen_ids),
+                ) or []
+                records += found
                 if self.enough_jobs(records):
+                    cut_short = True
                     break
-            if self.enough_jobs(records):
+            if cut_short:
                 break
 
+        if not cut_short:
+            self.mark_fetch_complete()   # every company/keyword pair was searched
         self._save_cache(records)
         return records
+
+    def _search(self, token: str, company_name: str, keyword: str, released_after: str,
+                seen_ids: set) -> list[dict]:
+        """One company's postings for one keyword (one request): jobs not seen yet for this company,
+        with their company name and token."""
+        url = _API_URL.format(token=token)
+        params = {"releasedAfter": released_after, "q": keyword}
+        with self.site_request(url):
+            resp = requests.get(url, params=params, headers={"User-Agent": self.identify_as},
+                                 timeout=self.timeout_api)
+        resp.raise_for_status()
+        jobs = []
+        for job in resp.json().get("content", []):
+            if job["id"] in seen_ids:
+                continue
+            seen_ids.add(job["id"])
+            job["_company_name"] = company_name
+            job["_token"] = token
+            jobs.append(job)
+        return jobs
 
     def _fetch_detail(self, token: str, posting_id: str) -> dict:
         try:
