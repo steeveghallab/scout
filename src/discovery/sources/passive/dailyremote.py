@@ -23,7 +23,6 @@ printed and lists that keyword not fetched; the jobs of its pages read so far ar
 keyword still runs, and the fetch is neither complete nor cached.
 """
 
-import time
 import requests
 from datetime import date
 
@@ -64,21 +63,16 @@ class DailyremoteSource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
-        scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         since = self.fetch_since().isoformat()
         records, seen = [], set()
-        asked = False
 
         def search(keyword: str, read: list) -> list:
-            nonlocal asked
             for page in range(1, self.max_pages + 1):
-                if asked:
-                    time.sleep(scraper_delay)
-                asked = True
-                resp = requests.get(
-                    _SEARCH_URL, params={"search": keyword, "sort_by": _SORT_BY_TIME, "page": page},
-                    headers=_HEADERS, timeout=self.timeout_scraper, allow_redirects=False,
-                )
+                with self.site_request(_SEARCH_URL):
+                    resp = requests.get(
+                        _SEARCH_URL, params={"search": keyword, "sort_by": _SORT_BY_TIME, "page": page},
+                        headers=_HEADERS, timeout=self.timeout_scraper, allow_redirects=False,
+                    )
                 if resp.status_code in (403, 404, 429):
                     raise RuntimeError(f"HTTP {resp.status_code} on page {page}")
                 if 300 <= resp.status_code < 400:   # past the last page: the site sends back to page 1

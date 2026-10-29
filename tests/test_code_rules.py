@@ -127,10 +127,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/ashby.py": {"MIN_EXPECTED_RESULTS = 0": "S15"},
     "src/discovery/sources/passive/careerjet.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/collective_work.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "timeout=25000": "S9"},
-    "src/discovery/sources/passive/dailyremote.py": {
-        "MIN_EXPECTED_RESULTS = 5": "S15",
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
-    },
+    "src/discovery/sources/passive/dailyremote.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/dynamite_jobs.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
         "_MAX_HITS = 1000": "S13",
@@ -272,7 +269,6 @@ KNOWN_OWN_COPIES = {
     "rate limit": {
         "ageelink.py": "own time.sleep between pages",
         "arbeitnow.py": "own time.sleep between pages and after a 429",
-        "dailyremote.py": "own time.sleep between pages",
         "hellowork.py": "own time.sleep between pages and after a block",
         "infojobs_api.py": "own time.sleep between pages and after a 429",
         "workable.py": "own time.sleep after a timeout and after a 429",

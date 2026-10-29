@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.dailyremote as dr
 from discovery.sources.passive.dailyremote import DailyremoteSource
 
@@ -167,6 +168,31 @@ def test_dailyremote_keeps_or_drops_by_country_and_distance(tmp_path):
     assert all(job["remote"] for job in jobs.values())
     assert {name: source._matches_profile(job, profile) for name, job in jobs.items()} == {
         "us_only": False, "spain": True, "barcelona": True, "too_far": False}
+
+
+def test_dailyremote_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, capsys):
+    """P384 (R12, S18): a search still paging after limits.stop_search_after_seconds stops at its next
+    page request; the jobs of the pages already read are kept, and the next keyword still runs."""
+    clock = iter([0, 100, 100, 100, 1000] + [1100] * 20)
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append((params["search"], params["page"]))
+        if params["page"] > 1:
+            return Resp(status_code=302)
+        return Resp([f"{params['search']}-1"])
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    source = DailyremoteSource(with_settings({"cache_dir": str(tmp_path),
+                                              "waits": {"pause_between_requests_seconds": 0},
+                                              "limits": {"stop_search_after_seconds": 300}}))
+    recs = source.fetch({"keywords": ["Product Ops", "Scrum Master"]})
+    assert asked == [("Product Ops", 1), ("Scrum Master", 1), ("Scrum Master", 2)]   # Product Ops page 2 never asked
+    assert [r["external_id"] for r in recs] == ["Product Ops-1", "Scrum Master-1"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops'"]
+    assert "search 'Product Ops' stopped after 300s" in capsys.readouterr().out
+    assert source.fetch_completed is False
 
 
 def test_dailyremote_saves_the_card_summary_as_the_description(tmp_path, monkeypatch):
