@@ -2,6 +2,10 @@
 
 Add tokens to config/settings.yaml under smartrecruiters.tokens or extend DEFAULT_TOKENS.
 
+Each company is searched once per profile keyword (?q=<keyword>, the site's own full-text search
+on title and location), so a company with more postings than one request returns is not left
+mostly unseen. A job matching several keywords is kept once.
+
 Each job's own answer (/postings/<id>) is kept whole in raw_data["detail"].
 """
 
@@ -38,24 +42,33 @@ class SmartRecruitersSource(BaseSource):
         records = []
         headers = {"User-Agent": self.identify_as}
         # The site's "released after" filter takes a UTC time; jobs from the start of fetch_since()'s day
-        params = {"releasedAfter": f"{self.fetch_since().isoformat()}T00:00:00.000Z"}
+        released_after = f"{self.fetch_since().isoformat()}T00:00:00.000Z"
+        keywords = profile.get("keywords") or []
         for token, company_name in self._tokens().items():
-            try:
-                resp = requests.get(
-                    _API_URL.format(token=token),
-                    params=params,
-                    headers=headers,
-                    timeout=self.timeout_api,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                for job in resp.json().get("content", []):
-                    job["_company_name"] = company_name
-                    job["_token"] = token
-                    records.append(job)
-            except Exception as exc:
-                print(f"  WARN [smartrecruiters/{token}]: {exc}")
+            seen_ids: set[str] = set()
+            for keyword in keywords:
+                params = {"releasedAfter": released_after, "q": keyword}
+                try:
+                    resp = requests.get(
+                        _API_URL.format(token=token),
+                        params=params,
+                        headers=headers,
+                        timeout=self.timeout_api,
+                    )
+                    if resp.status_code == 404:
+                        break
+                    resp.raise_for_status()
+                    for job in resp.json().get("content", []):
+                        if job["id"] in seen_ids:
+                            continue
+                        seen_ids.add(job["id"])
+                        job["_company_name"] = company_name
+                        job["_token"] = token
+                        records.append(job)
+                except Exception as exc:
+                    print(f"  WARN [smartrecruiters/{token}]: search '{keyword}' failed: {exc}")
+                if self.enough_jobs(records):
+                    break
             if self.enough_jobs(records):
                 break
 

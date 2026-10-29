@@ -372,7 +372,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.14 | P462 | smartrecruiters: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.20 | smartrecruiters: no countries, market, languages or limits | Done | F7.1 |
 |  | P519 | smartrecruiters: The job's own data is not kept in the raw data | Done |  |
-|  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords |  |  |
+|  | P219 | smartrecruiters (6 fixes): Does not use the profile's keywords | Done |  |
 |  | P224 | smartrecruiters (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P221 | smartrecruiters (6 fixes): Caps the results of the profile's searches |  |  |
 |  | P220 | smartrecruiters (6 fixes): Does not read every page of the profile's searches |  |  |
