@@ -2,7 +2,8 @@
 other tokens are read, nothing is cached. Fake answer, no network.
 P354 (R9, S41): a remote job's location names no country but Lever's own country code, so it is appended
 to it when the location does not already name one; a bare place then means where the person must live
-(REMOTE_PLACE_IS_RESIDENCE). Jobs from the live boards (2026-10-28). Fake answer, no network."""
+(REMOTE_PLACE_IS_RESIDENCE). Jobs from the live boards (2026-10-28). Fake answer, no network.
+P522: a company that left Lever is not in DEFAULT_TOKENS. Fake answer, no network."""
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import lever
@@ -40,6 +41,11 @@ def _site(monkeypatch, codes=None):
 def _make(tmp_path, **config):
     return lever.LeverSource(with_settings({"cache_dir": str(tmp_path),
                                              "waits": {"pause_between_requests_seconds": 0}, **config}))
+
+
+def test_ledger_is_not_a_default_token():
+    """P522: Ledger left Lever (own site at careers.ledger.com); its token is no longer checked."""
+    assert "ledger" not in lever.DEFAULT_TOKENS
 
 
 def test_a_token_that_fails_is_reported(monkeypatch, tmp_path, capsys):
