@@ -1,8 +1,11 @@
 """Daily Remote — Remote jobs board.
 
 One search per profile keyword, sent as the site's search box sends it (`listing.js` on
-dailyremote.com, checked 2026-10-17): the list of all remote jobs, `?search=<keyword>&page=<n>`.
-Asked for a page past the last one, the site redirects to page 1.
+dailyremote.com, checked 2026-10-17), sorted newest first: `?search=<keyword>&sort_by=time&page=<n>`
+(`sort_by=time` is the "Latest jobs" option of the page's own sort filter — the default, "relevance",
+does not come back newest first; checked 2026-10-29). Asked for a page past the last one, the site
+redirects to page 1. The list is read page by page and stops at the first ad older than
+`fetch_since()` (first run: one month back); every ad after it, sorted newest first, is older too.
 Server-rendered HTML. Job cards are <article class="lst-card">.
 Company names are often hidden ("Company hidden"). All jobs are remote: the site's own hybrid filter
 (`work_arrangement=hybrid`) lists 0 jobs in all (checked 2026-10-17).
@@ -35,6 +38,7 @@ NEEDS_BROWSER = False
 
 _BASE_URL = "https://dailyremote.com"
 _SEARCH_URL = "https://dailyremote.com/remote-jobs"
+_SORT_BY_TIME = "time"   # listing.js: data-sort="time" ("Latest jobs") → query param sort_by=time
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -61,6 +65,7 @@ class DailyremoteSource(BaseSource):
             return []
 
         scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
+        since = self.fetch_since().isoformat()
         records, seen = [], set()
         asked = False
 
@@ -71,8 +76,8 @@ class DailyremoteSource(BaseSource):
                     time.sleep(scraper_delay)
                 asked = True
                 resp = requests.get(
-                    _SEARCH_URL, params={"search": keyword, "page": page}, headers=_HEADERS,
-                    timeout=self.timeout_scraper, allow_redirects=False,
+                    _SEARCH_URL, params={"search": keyword, "sort_by": _SORT_BY_TIME, "page": page},
+                    headers=_HEADERS, timeout=self.timeout_scraper, allow_redirects=False,
                 )
                 if resp.status_code in (403, 404, 429):
                     raise RuntimeError(f"HTTP {resp.status_code} on page {page}")
@@ -85,6 +90,7 @@ class DailyremoteSource(BaseSource):
                 if not cards:
                     break
 
+                older = False
                 for card in cards:
                     title_h2 = card.find("h2", class_="lst-card__title")
                     if not title_h2:
@@ -113,6 +119,12 @@ class DailyremoteSource(BaseSource):
                         date_text = next((s.get_text(strip=True) for s in spans
                                           if relative_date(s.get_text(strip=True))), "")
 
+                    # Sorted newest first (sort_by=time): the first ad older than `since` ends the search.
+                    posted = relative_date(date_text)
+                    if posted and posted < since:
+                        older = True
+                        break
+
                     # Location: lst-pill spans in lst-card__meta
                     meta_div = card.find("div", class_="lst-card__meta")
                     location = ""
@@ -140,7 +152,7 @@ class DailyremoteSource(BaseSource):
                     read.append(record)
                     records.append(record)
 
-                if self.enough_jobs(records):
+                if older or self.enough_jobs(records):
                     break
             else:   # the page limit came before the site's last page: the search may have more
                 if not self.page_limit_reached:

@@ -388,7 +388,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S3.3 | P343 | dailyremote: Not checked whether the location of a remote job means where the person must live | Done | S3 |
 |  | P035 | dailyremote (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P033 | dailyremote (5 fixes): Does not read every page of the profile's searches | Done |  |
-| S4.D6 | P283 | dailyremote: Does not use the profile's last-run date |  | S5 |
+| S4.D6 | P283 | dailyremote: Does not use the profile's last-run date | Done | S5 |
 |  | P034 | dailyremote (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.9 | P384 | dailyremote: Its searches have no time limit |  | S18 |
 |  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |

@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from conftest import with_settings
 import discovery.sources.passive.dailyremote as dr
 from discovery.sources.passive.dailyremote import DailyremoteSource
@@ -100,6 +102,46 @@ def test_dailyremote_reports_an_error_without_caching_the_partial_result(tmp_pat
     assert "search 'Product Ops' failed" in capsys.readouterr().out
     assert not list(tmp_path.glob("dailyremote*.json"))
     assert source.fetch_completed is False
+
+
+def test_dailyremote_stops_paging_at_the_first_ad_older_than_the_last_run(tmp_path, monkeypatch, capsys):
+    """P283 (R7): the list is asked sorted newest first (`sort_by=time`) and paging stops at the first
+    ad older than the profile's last-run date; the ads kept are the ones since that date."""
+    card = ('<article class="lst-card" data-id="{id}"><h2 class="lst-card__title">'
+            '<a href="/remote-job/job-{id}">Job {id}</a></h2>'
+            '<div class="lst-card__byline"><span>Acme</span><span class="lst-card__dot">&middot;</span>'
+            '<span>{when}</span></div></article>')
+    pages = [[card.format(id=1, when="1 hour ago"), card.format(id=2, when="3 days ago")],
+             [card.format(id=3, when="10 days ago"), card.format(id=4, when="20 days ago")]]
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(params["page"])
+        n = params["page"] - 1
+        return Resp(status_code=302) if n >= len(pages) else Resp(html="".join(pages[n]))
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    source = make(tmp_path)
+    source.since_date = date.today() - timedelta(days=7)
+    recs = source.fetch({"keywords": ["Product Ops"]})
+    assert [r["external_id"] for r in recs] == ["1", "2"]
+    assert asked == [1, 2]           # paging stops once an older ad is met, no third page
+    assert source.fetch_completed
+    assert f"jobs from {source.since_date.isoformat()} (last complete run)" in capsys.readouterr().out
+
+
+def test_dailyremote_asks_the_site_sorted_newest_first(tmp_path, monkeypatch):
+    """The "Latest jobs" sort (`sort_by=time`) is sent on every request, so the list is read newest
+    first and paging can stop at the last-run date."""
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(dict(params or {}))
+        return Resp(status_code=302) if params["page"] > 1 else Resp(["1"])
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    make(tmp_path).fetch({"keywords": ["Product Ops"]})
+    assert asked[0]["sort_by"] == "time"
 
 
 def test_dailyremote_saves_the_card_summary_as_the_description(tmp_path, monkeypatch):
