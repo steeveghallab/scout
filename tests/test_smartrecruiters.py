@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.smartrecruiters as sr
 from discovery.sources.passive.smartrecruiters import SmartRecruitersSource
 
@@ -134,6 +135,26 @@ def test_a_company_that_fails_is_reported(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "search 'Jira' at a failed" in out
     assert not list(tmp_path.glob("smartrecruiters*.json"))
+
+
+def test_a_search_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, capsys):
+    """P419 (R12, S18): each keyword at one company is one search; past limits.stop_search_after_seconds
+    before its request, no request is sent, the search is printed and listed as not fetched, and the
+    next searches are tried."""
+    monkeypatch.setattr(sr, "DEFAULT_TOKENS", {"a": "A", "b": "B"})
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+    monkeypatch.setattr(sr.requests, "get", lambda *a, **k: asked.append(k.get("params")) or Resp())
+    src = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path),
+                                                "limits": {"stop_search_after_seconds": 300}}))
+    src.since_date = date(2026, 9, 28)
+    records = src.fetch({"keywords": ["Jira"]})
+    assert records == []
+    assert asked == []
+    assert [s["search"] for s in src.searches_not_fetched] == ["'Jira' at a", "'Jira' at b"]
+    assert "search 'Jira' at a stopped after 300s" in capsys.readouterr().out
+    assert src.fetch_completed is False
 
 
 PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
