@@ -146,7 +146,7 @@ class WellfoundSource(BaseSource):
             if places:
                 location += " (" + ", ".join(places) + ")"
         else:
-            location = ", ".join(places)
+            location = "; ".join(places)
 
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("compensation") or "")
 

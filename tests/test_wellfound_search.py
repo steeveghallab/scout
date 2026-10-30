@@ -88,3 +88,21 @@ def test_wellfound_searches_the_country_of_each_profile_city_and_remote_only_whe
     WellfoundSource(with_settings({**settings, "cache_dir": str(tmp_path / "2")})).fetch(
         {"keywords": ["Product Manager"], "locations": ["Barcelona, Spain"]})
     assert [url for url in asked if url.endswith("page=1")] == ["https://wellfound.com/role/l/product-manager/spain?page=1"]
+
+
+def test_wellfound_drops_an_office_job_whose_every_city_is_far_and_a_remote_job_for_other_countries(tmp_path):
+    """P263 (R9): an office job in several cities is kept when one of them is near a profile city and dropped
+    when every one is far (the shared keep filter reads each city of the job); a remote job open only to
+    other countries is dropped, one open to Spain or Europe kept."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
+    cases = {
+        "office_far": {"id": "1", "title": "A", "remote": False, "locationNames": ["London", "Paris", "Madrid"]},
+        "office_near": {"id": "2", "title": "B", "remote": False, "locationNames": ["London", "Barcelona"]},
+        "remote_us": {"id": "3", "title": "C", "remote": True, "locationNames": ["New York"],
+                      "acceptedRemoteLocationNames": ["United States"]},
+        "remote_europe": {"id": "4", "title": "D", "remote": True, "locationNames": ["Berlin"],
+                          "acceptedRemoteLocationNames": ["Europe"]},
+    }
+    assert {name: source._matches_profile(source.normalize(raw), profile) for name, raw in cases.items()} == {
+        "office_far": False, "office_near": True, "remote_us": False, "remote_europe": True}
