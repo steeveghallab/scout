@@ -2,6 +2,7 @@ import json
 import re
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.wellfound as wf
 from discovery.sources.passive.wellfound import WellfoundSource
 
@@ -30,7 +31,8 @@ def test_wellfound_searches_every_profile_keyword(tmp_path, monkeypatch, capsys)
         return page_html(roles[role] if page == "1" else [], role)
 
     monkeypatch.setattr(wf, "fetch_rendered", fake_fetch_rendered)
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 20}}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                            "limits": {"max_pages_per_source": 20}}))
     recs = source.fetch({"keywords": ["Scrum Master", "Product Ops", "Agile Coach"], "locations": ["Remote"]})
     assert [url for url in asked if url.endswith("page=1")] == [
         "https://wellfound.com/role/r/scrum-master?remote=true&page=1",
@@ -71,7 +73,8 @@ def test_wellfound_searches_the_country_of_each_profile_city_and_remote_only_whe
         return page_html(remote if page == "1" else [], "product-manager")
 
     monkeypatch.setattr(wf, "fetch_rendered", fake_fetch_rendered)
-    settings = {"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 20}}
+    settings = {"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                "limits": {"max_pages_per_source": 20}}
     recs = WellfoundSource(with_settings(settings)).fetch(
         {"keywords": ["Product Manager"],
          "locations": ["Barcelona, Spain", "Sitges, Spain", "Atlantis, Narnia", "San Diego, California, United States",
@@ -126,3 +129,78 @@ def test_wellfound_decides_a_remote_job_by_its_hire_countries_not_its_office(tmp
     assert normalized["everywhere_office_abroad"]["location"] == "Remote: Everywhere (Romania)"
     assert {name: source._matches_profile(job, profile) for name, job in normalized.items()} == {
         "everywhere_office_abroad": True, "us_office_near": False, "everywhere_title_us": False}
+
+
+def test_wellfound_error_page_keeps_pages_read_and_is_not_cached(tmp_path, monkeypatch, capsys):
+    """P264 (R10): a page with no `__NEXT_DATA__` (the site's 404 page, a block) and a render that fails are
+    errors of their search only: each is printed and listed as not fetched, the jobs of the pages read before
+    are kept, the next search runs, and nothing is cached."""
+    asked = []
+
+    def fake_fetch_rendered(url, **kwargs):
+        asked.append(url)
+        if "scrum-master" in url:
+            raise RuntimeError("Page.goto: Timeout 25000ms exceeded")
+        if url.endswith("page=1"):
+            return place_page_html(["1", "2"], "product-ops", "spain")
+        return "<title>Page not found - 404 | Wellfound</title>"
+
+    monkeypatch.setattr(wf, "fetch_rendered", fake_fetch_rendered)
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                            "limits": {"max_pages_per_source": 20}}))
+    recs = source.fetch({"keywords": ["Product Ops", "Scrum Master"], "locations": ["Barcelona, Spain"]})
+    assert asked == ["https://wellfound.com/role/l/product-ops/spain?page=1",
+                     "https://wellfound.com/role/l/product-ops/spain?page=2",
+                     "https://wellfound.com/role/l/scrum-master/spain?page=1"]
+    assert [r["id"] for r in recs] == ["1", "2"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops' in Spain", "'Scrum Master' in Spain"]
+    out = capsys.readouterr().out
+    assert "search 'Product Ops' in Spain failed" in out and "no __NEXT_DATA__ on page 2" in out
+    assert "search 'Scrum Master' in Spain failed" in out
+    assert not list(tmp_path.glob("wellfound*.json"))
+
+
+def test_wellfound_reports_the_page_limit(tmp_path, monkeypatch, capsys):
+    """A search still finding new jobs at limits.max_pages_per_source marks the run "page limit reached"."""
+    monkeypatch.setattr(wf, "fetch_rendered",
+                        lambda url, **kwargs: place_page_html([url[-1]], "product-ops", "spain"))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                            "limits": {"max_pages_per_source": 2}}))
+    source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
+    assert source.page_limit_reached is True
+    assert "stopped at the page limit (limits.max_pages_per_source=2)" in capsys.readouterr().out
+
+
+def test_wellfound_waits_the_pause_between_page_requests(tmp_path, monkeypatch):
+    """P265 (R11): every page is rendered from one host: each request after the first waits
+    waits.pause_between_requests_seconds."""
+    now, slept = [1000.0], []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+    monkeypatch.setattr(wf, "fetch_rendered", lambda url, **kwargs: place_page_html(
+        ["1"] if url.endswith("page=1") else [], "product-ops", "spain"))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 2},
+                                            "limits": {"max_pages_per_source": 20}}))
+    source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain", "Remote"]})
+    assert slept == [2, 2]   # 3 requests: Spain page 1 and 2, remote page 1
+
+
+def test_wellfound_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, capsys):
+    """P426 (R12, S18): each search (one keyword in one place) is run by run_search; past
+    limits.stop_search_after_seconds before its next page request, no request is sent, the search is printed
+    and listed as not fetched, and the next search is tried."""
+    clock = iter(range(0, 10**6, 1000))
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    asked = []
+    monkeypatch.setattr(wf, "fetch_rendered", lambda url, **kwargs: asked.append(url))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "limits": {"stop_search_after_seconds": 300}}))
+    assert source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain", "Remote"]}) == []
+    assert asked == []
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops' in Spain", "'Product Ops' in remote"]
+    assert ("search 'Product Ops' in Spain stopped after 300s (limits.stop_search_after_seconds): its pages not "
+            "read yet are not fetched, so some of its jobs may be missing") in capsys.readouterr().out

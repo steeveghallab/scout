@@ -9,7 +9,8 @@ lists jobs by its own roles, per profile keyword (`<keyword as slug>`):
   (~40 jobs per page): remote jobs of every country, those naming none included.
 Pages are rendered with `domcontentloaded` + wait for `a[href^="/jobs/"]`. A role or country the site does
 not have lands on another list (`__NEXT_DATA__` `query` lacks its `role` or `location`): that search is
-reported, its page not kept. Every job is read from the page's
+reported, its page not kept. Each search (one keyword in one place) runs through `run_search`; a page
+with no `__NEXT_DATA__` (the site's 404 page, a block) is an error of its search. Every job is read from the page's
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
 `JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames` (the job's office, "Job Location"),
 `acceptedRemoteLocationNames` (countries a remote hire may live in, "Hires remotely in"; none listed: the job page
@@ -26,7 +27,7 @@ from datetime import date, datetime, timezone
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from discovery.browser import fetch_rendered
 from discovery.places import _cities, country_name
 from discovery.work_mode import wants_remote
 
@@ -92,47 +93,46 @@ class WellfoundSource(BaseSource):
 
         records = []
         seen_ids = set()
-        enough = False
 
-        try:
-            for keyword in keywords:
-                role = _slug(keyword)
-                for where, place in places:
-                    for page_num in range(1, self.max_pages + 1):
-                        url = (_PLACE_URL.format(role=role, place=place, page=page_num) if place
-                               else _REMOTE_URL.format(role=role, page=page_num))
-                        html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=25000, wait_until="domcontentloaded")
-                        jobs = _jobs_from_page(html, role, place)
-                        if jobs is None:
-                            print(f"  WARN [{SOURCE_NAME}] '{keyword}' in {where} page {page_num}: "
-                                  f"no __NEXT_DATA__ on the page — stopped")
-                            break
-                        if page_num == 1 and not jobs:
-                            print(f"  [{SOURCE_NAME}] no Wellfound page for '{keyword}' in {where} "
-                                  f"({role}, {place or 'remote'}) — not searched")
-                            break
-                        new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
-                        if not new:
-                            break
-                        seen_ids.update(j["id"] for j in new)
-                        records.extend(new)
-                        enough = self.enough_jobs(records)
-                        if enough:
-                            break
-                    else:
-                        print(f"  WARN [{SOURCE_NAME}] '{keyword}' in {where}: stopped at the page ceiling "
-                              f"(limits.max_pages_per_source={self.max_pages}); more pages may exist")
-                    if enough:
-                        break
-                if enough:
+        def search(keyword: str, where: str, place: str | None, read: list) -> list:
+            """Every page of `keyword` in `place` (None: its remote jobs), its new jobs added to `read` and `records`;
+            a page with no `__NEXT_DATA__` (the site's 404 page, a block) is an error of this search."""
+            role = _slug(keyword)
+            for page_num in range(1, self.max_pages + 1):
+                url = (_PLACE_URL.format(role=role, place=place, page=page_num) if place
+                       else _REMOTE_URL.format(role=role, page=page_num))
+                with self.site_request(url):
+                    html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=25000, wait_until="domcontentloaded")
+                jobs = _jobs_from_page(html, role, place)
+                if jobs is None:
+                    raise RuntimeError(f"no __NEXT_DATA__ on page {page_num} ({url})")
+                if page_num == 1 and not jobs:
+                    print(f"  [{SOURCE_NAME}] no Wellfound page for '{keyword}' in {where} "
+                          f"({role}, {place or 'remote'}) — not searched")
                     break
+                new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
+                if not new:
+                    break
+                seen_ids.update(j["id"] for j in new)
+                read.extend(new)
+                records.extend(new)
+                if self.enough_jobs(records):
+                    break
+            else:   # the page limit came before the site's last page: the search may have more
+                if not self.page_limit_reached:
+                    self.mark_page_limit_reached()
+            return read
 
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
-        except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
-            return []
+        for keyword in keywords:
+            for where, place in places:
+                read: list = []
+                self.run_search(f"'{keyword}' in {where}",
+                                lambda k=keyword, w=where, p=place, r=read: search(k, w, p, r),
+                                jobs_of=lambda f: f, read=read)
+                if self.enough_jobs(records):
+                    break
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
         return records

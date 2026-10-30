@@ -192,7 +192,8 @@ class BaseSource(ABC):
             found = search()
         except SearchTimedOut:
             print(f"  WARN [{self._src_name()}]: search {what} stopped after {limit}s "
-                  f"(limits.stop_search_after_seconds), its jobs dropped; next search, fetch not complete")
+                  f"(limits.stop_search_after_seconds): its pages not read yet are not fetched, so some of its jobs "
+                  f"may be missing; next search, fetch not complete")
             self.search_not_fetched(what, f"stopped: time limit {limit}s (limits.stop_search_after_seconds)")
             return None
         except Exception as e:
