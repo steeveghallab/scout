@@ -39,7 +39,6 @@ KNOWN_SILENT = {
     "fourday_week.py": "invalid JSON on a page is logged, not printed, and paging stops",
     "germantechjobs_de.py": "an unreadable LD+JSON block on a results page is skipped",
     "swissdevjobs_ch.py": "an unreadable LD+JSON block on a results page is skipped",
-    "weworkremotely.py": "an RSS date that cannot be parsed is cut to its first 10 characters",
 }
 
 # R1: plugins that search only part of the profile's keywords today, each with what they search. Remove a plugin once fixed.
@@ -226,7 +225,6 @@ KNOWN_OWN_COPIES = {
         "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",
         "lennys_jobs.py": "own _parse_age counts back from today",
         "wellfound.py": "Unix time converted itself (fromtimestamp)",
-        "weworkremotely.py": "own _parse_rss_date converts the RFC 2822 date (parsedate_to_datetime)",
     },
     "work mode": {
         "adzuna.py": '"remote" in the title, location and description',

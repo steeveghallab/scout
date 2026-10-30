@@ -40,9 +40,9 @@ def _remotive_page(n):
 
 
 def _weworkremotely_page(n):
-    items = "".join(f"<item><title>Acme: keep {n}.{i}</title><link>https://weworkremotely.com/{n}/{i}</link></item>"
-                    for i in range(3))
-    return _Response(content=f'<?xml version="1.0"?><rss version="2.0"><channel>{items}</channel></rss>'.encode())
+    cards = "".join(f'<li class="new-listing-container"><a class="listing-link--unlocked" href="/remote-jobs/keep-{n}-{i}">'
+                    f'<span class="new-listing__header__title__text">keep {n}.{i}</span></a></li>' for i in range(3))
+    return _Response(text=f"<html><body><ul>{cards}</ul></body></html>")
 
 
 def _ashby_greenhouse_page(n):
@@ -249,7 +249,6 @@ SOURCES = {
     # module, source class, its page list to fake (3 values), the fake page of request n
     "himalayas": (himalayas, himalayas.HimalayasSource, None, None, _himalayas_page),
     "remotive": (remotive, remotive.RemotiveSource, "_CATEGORIES", URLS, _remotive_page),
-    "weworkremotely": (weworkremotely, weworkremotely.WeworkremotelySource, "_FEEDS", URLS, _weworkremotely_page),
     "ashby": (ashby, ashby.AshbySource, "DEFAULT_TOKENS", COMPANIES, _ashby_greenhouse_page),
     "greenhouse": (greenhouse, greenhouse.GreenhouseSource, "DEFAULT_TOKENS", COMPANIES, _ashby_greenhouse_page),
     "lever": (lever, lever.LeverSource, "DEFAULT_TOKENS", COMPANIES, _lever_page),
@@ -289,6 +288,7 @@ SOURCES = {
     "remote_es_list": (remote_es_list, remote_es_list.RemoteEsListSource, None, None, _remote_es_list_page),
     # 1 list page per keyword: 3 keywords (KEYWORDS)
     "talent_com_fr": (talent_com_fr, talent_com_fr.TalentComFrSource, None, None, _talent_com_fr_page),
+    "weworkremotely": (weworkremotely, weworkremotely.WeworkremotelySource, None, None, _weworkremotely_page),
     "tecnoempleo": (tecnoempleo, tecnoempleo.TecnoempleoSource, None, None, _tecnoempleo_page),
     # 1 category of 3 pages
     "themuse": (themuse, themuse.TheMuseSource, "_CATEGORIES", ["Product Management"], _themuse_page),
@@ -297,7 +297,8 @@ SOURCES = {
 
 # A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
 KEYWORDS = {"keywords": ["Product Ops", "Agile Coach", "Scrum Master"]}
-PROFILE_OF = {"france_travail": KEYWORDS, "talent_com_fr": KEYWORDS, "jobfluent": {"locations": ["Barcelona, Spain"]}}
+PROFILE_OF = {"france_travail": KEYWORDS, "talent_com_fr": KEYWORDS, "weworkremotely": KEYWORDS,
+              "jobfluent": {"locations": ["Barcelona, Spain"]}}
 
 # A job page the source opens: answered, not counted as a list page.
 JOB_PAGES = {
@@ -317,6 +318,7 @@ JOB_PAGES = {
     "remote_es_list": (lambda url: "/api/jobs" not in url, lambda url: _Response()),
     "talent_com_fr": (lambda url: "/view?id=" in url, lambda url: _Response()),
     "tecnoempleo": (lambda url: "/rf-" in url, lambda url: _Response()),
+    "weworkremotely": (lambda url: "/remote-jobs/keep-" in url, lambda url: _Response()),
 }
 
 
@@ -357,7 +359,7 @@ def run(name, profile, monkeypatch, tmp_path):
 
 
 # himalayas, workable, wellfound, findwork, glassdoor, job_room_swiss, jobicy, jobup_ch, jobs_ch, reed,
-# remote_es_list, tecnoempleo, usajobs: 1 keyword of 3 pages; remotive: 3 categories; weworkremotely: 3 feeds;
+# remote_es_list, tecnoempleo, usajobs: 1 keyword of 3 pages; remotive: 3 categories;
 # an ATS: 3 companies.
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops"]}
 

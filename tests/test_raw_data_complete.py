@@ -2,7 +2,6 @@
 real answers (tests/data/raw_complete/<source>.json.gz: every request of one fetch() and of the normalize() of its
 first jobs) are replayed, no network."""
 import base64
-import feedparser
 import gzip
 import importlib
 import json
@@ -86,11 +85,12 @@ CARDS = {
     "nodesk": "li.bt",
     "remote_es_list": "article.job-row",
     "tecnoempleo": "div.p-3.border.rounded",
+    "weworkremotely": "li.new-listing-container",
 }
 # Where each source's jobs are in its site's answers, as the site wrote them: the key that identifies a job (a path
 # for a nested key), then each (path to a job list in a JSON answer, path in a list item to the job); a path to a
 # dict gives each of its values. A JSON answer that is one job (its own address) is matched by that key too. A
-# JobSpy source's jobs are JobSpy's rows, a feed source's the feed's entries.
+# JobSpy source's jobs are JobSpy's rows.
 SENT = {
     "arbeitnow": ("slug", [(("data",), ())]),
     "ashby": ("id", [(("jobs",), ())]),
@@ -114,7 +114,6 @@ SENT = {
     "themuse": ("id", [(("results",), ())]),
     "usajobs": ("DocumentID", [(("Jobs",), ())]),
     "wellfound": ("id", [(("props", "pageProps", "apolloState", "data"), ())]),
-    "weworkremotely": ("id", []),
     "workable": ("id", [(("jobs",), ()), (("results",), ())]),
     "working_nomads": ("id", [(("hits", "hits"), ("_source",))]),
 }
@@ -130,11 +129,10 @@ EMBEDDED = {
     "wellfound": ("script#__NEXT_DATA__", None),
 }
 JOBSPY = {"indeed_es", "indeed_fr"}
-FEEDS = {"weworkremotely"}
 # Sources whose job page carries the job's own data (JSON-LD JobPosting, or schema.org microdata): kept whole in
 # raw_data["job_page"].
 JOB_PAGES = {"findwork", "glassdoor", "jobfluent", "jobgether", "jobspresso", "kairosds", "lennys_jobs", "nodesk",
-             "paradigma_digital", "recruitee", "remote_es_list", "tecnoempleo"}
+             "paradigma_digital", "recruitee", "remote_es_list", "tecnoempleo", "weworkremotely"}
 
 
 def _saved(name):
@@ -229,9 +227,6 @@ def _site_jobs(name, saved):
     key, lists = SENT[name]
     for answer in saved["requests"]:
         body = base64.b64decode(answer["body"])
-        if name in FEEDS:
-            yield from ((dict(entry), False) for entry in feedparser.parse(body).entries)
-            continue
         data = _json(name, body)
         if data is None:
             continue

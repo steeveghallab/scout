@@ -13,7 +13,6 @@ setup(
         "PyYAML>=6.0",
         "beautifulsoup4>=4.12",
         "lxml>=5.0",
-        "feedparser>=6.0",
     ],
     extras_require={
         "browser": ["playwright>=1.40"],

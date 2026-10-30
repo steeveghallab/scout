@@ -409,13 +409,13 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S9.2 | P470 | wellfound: A wait is written in the code |  |  |
 | S2.17 | P465 | weworkremotely: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.22 | weworkremotely: no countries, market, languages or limits | Open | F7.1 |
-|  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords |  |  |
+|  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords | Done |  |
 | S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-|  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches |  |  |
+|  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.52 | P427 | weworkremotely: Its searches have no time limit |  | S18 |
-|  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S18.52 | P427 | weworkremotely: Its searches have no time limit | Done | S18 |
+|  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 | S2.18 | P466 | dynamite_jobs: Not checked whether its jobs' language is detected |  | S2 |
 | S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
 |  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
