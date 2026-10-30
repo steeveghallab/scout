@@ -394,7 +394,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P037 | dailyremote (5 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P036 | dailyremote: Does not respect the site's rate limit | Done | S8 |
 |  | P480 | dailyremote: Does not read the job card's summary | Done |  |
-| S12.5 | P476 | dailyremote: A config read has a fallback written in the code |  | S12.0 |
+| S12.5 | P476 | dailyremote: A config read has a fallback written in the code | Done | S12.0 |
 | S2.16 | P464 | wellfound: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.21 | wellfound: no countries, market, languages or limits | Done | F7.1 |
 |  | P262 | wellfound (5 fixes): Does not use the profile's places |  |  |
