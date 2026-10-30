@@ -59,7 +59,7 @@ SOURCES = {
     "tecnoempleo": ("TecnoempleoSource", {"keywords": ["jira"]}),
     "themuse": ("TheMuseSource", {"keywords": ["engineer"]}),
     "usajobs": ("UsaJobsSource", {"keywords": ["engineer"]}),
-    "wellfound": ("WellfoundSource", {"keywords": ["product manager"]}),
+    "wellfound": ("WellfoundSource", {"keywords": ["product manager"], "locations": ["Remote"]}),
     "weworkremotely": ("WeworkremotelySource", {"keywords": ["engineer"]}),
     "workable": ("WorkableSource", {"keywords": ["product manager"], "locations": ["Barcelona, Spain"]}),
     "working_nomads": ("WorkingNomadsSource", {"keywords": ["engineer"]}),

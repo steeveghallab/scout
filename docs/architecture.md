@@ -22,7 +22,7 @@ with no shared helper yet is a backlog line.
 | Page limit reached | `mark_page_limit_reached` (`base.py`) |
 | Time limit per search | `run_search` (`base.py`), stopped at its next `wait_for_site`; seconds: `limits.stop_search_after_seconds` |
 | Search not fetched, jobs of ended searches kept | `run_search(..., jobs_of, read)` (an error stops that search only; the jobs of its pages read, added to `read`, kept; the jobs written to `partial_path`), `search_not_fetched` (`base.py`); read by `source_outcome` (`run_jobs.py`): source `PARTIAL`, `ERR` when no job is kept |
-| Cities of the profile with their country, countries a search covers | `city_countries`, `reach_countries` (`places.py`) |
+| Cities of the profile with their country, countries a search covers | `city_countries`, `reach_countries`; the country written in a profile location: `country_name` (`places.py`) |
 | Keywords of the profile | No shared helper |
 
 ## No hardcoded values
