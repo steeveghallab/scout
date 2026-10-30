@@ -418,7 +418,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.52 | P427 | weworkremotely: Its searches have no time limit | Done | S18 |
 |  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 | S2.18 | P466 | dynamite_jobs: Not checked whether its jobs' language is detected |  | S2 |
-| S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
+| S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live | Done | S3 |
 |  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date |  | S5 |
 |  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
