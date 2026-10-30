@@ -400,7 +400,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | F7.21 | wellfound: no countries, market, languages or limits | Done | F7.1 |
 |  | P262 | wellfound (5 fixes): Does not use the profile's places | Done |  |
 |  | P261 | wellfound (5 fixes): Does not use the profile's keywords | Done |  |
-| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.5 | P345 | wellfound: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P264 | wellfound (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.D14 | P310 | wellfound: Does not use the profile's last-run date |  | S5 |
 |  | P263 | wellfound (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |

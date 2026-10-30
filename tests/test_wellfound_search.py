@@ -106,3 +106,23 @@ def test_wellfound_drops_an_office_job_whose_every_city_is_far_and_a_remote_job_
     }
     assert {name: source._matches_profile(source.normalize(raw), profile) for name, raw in cases.items()} == {
         "office_far": False, "office_near": True, "remote_us": False, "remote_europe": True}
+
+
+def test_wellfound_decides_a_remote_job_by_its_hire_countries_not_its_office(tmp_path):
+    """P345 (R9): a remote job's place is its office ("Job Location"); the countries it hires in are
+    `acceptedRemoteLocationNames`, none listed being "Everywhere". A remote job hiring everywhere is kept
+    whatever its office, one hiring only in other countries dropped even with its office near Barcelona."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
+    cases = {
+        "everywhere_office_abroad": {"id": "1", "title": "A", "remote": True, "locationNames": ["Romania"],
+                                     "acceptedRemoteLocationNames": []},
+        "us_office_near": {"id": "2", "title": "B", "remote": True, "locationNames": ["Barcelona"],
+                           "acceptedRemoteLocationNames": ["United States"]},
+        "everywhere_title_us": {"id": "3", "title": "Engineer - US Remote", "remote": True, "locationNames": [],
+                                "acceptedRemoteLocationNames": []},
+    }
+    normalized = {name: source.normalize(raw) for name, raw in cases.items()}
+    assert normalized["everywhere_office_abroad"]["location"] == "Remote: Everywhere (Romania)"
+    assert {name: source._matches_profile(job, profile) for name, job in normalized.items()} == {
+        "everywhere_office_abroad": True, "us_office_near": False, "everywhere_title_us": False}

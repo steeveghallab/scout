@@ -11,8 +11,9 @@ Pages are rendered with `domcontentloaded` + wait for `a[href^="/jobs/"]`. A rol
 not have lands on another list (`__NEXT_DATA__` `query` lacks its `role` or `location`): that search is
 reported, its page not kept. Every job is read from the page's
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
-`JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames`,
-`acceptedRemoteLocationNames` (countries a remote hire may live in), `compensation`, full
+`JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames` (the job's office, "Job Location"),
+`acceptedRemoteLocationNames` (countries a remote hire may live in, "Hires remotely in"; none listed: the job page
+says "Everywhere"), `compensation`, full
 `description` (Markdown), `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
 `StartupResult` whose `highlightedJobListings` points to the job. Job pages answer 403 to plain
 requests, so none are loaded.
@@ -136,13 +137,22 @@ class WellfoundSource(BaseSource):
         self._save_cache(records)
         return records
 
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """A remote job is judged by the countries it hires in, not by its office: the shared keep filter is given
+        "Remote: <those countries>", or "Remote" when it hires everywhere."""
+        if normalized.get("remote"):
+            allowed = normalized["raw_data"].get("acceptedRemoteLocationNames") or []
+            location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
+            normalized = {**normalized, "location": location}
+        return super()._matches_profile(normalized, profile)
+
     def normalize(self, raw: dict) -> dict:
         title = (raw.get("title") or "").strip()
         remote = bool(raw.get("remote"))
         places = raw.get("locationNames") or []
         allowed = raw.get("acceptedRemoteLocationNames") or []
         if remote:
-            location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
+            location = "Remote: " + (", ".join(allowed) or "Everywhere")
             if places:
                 location += " (" + ", ".join(places) + ")"
         else:
