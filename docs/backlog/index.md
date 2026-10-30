@@ -161,6 +161,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
 |  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
 |  | D92 | `tests/test_code_rules.py`: `test_r1_no_written_job_title` fails on every run until the items of `JOB_TITLE_FIXES` are Done | Done |  |
+|  | D102 | `scripts/check_source_facts.py`: A feed proof prints a warning | Done |  |
 
 ## Phase 6 — /fix-item skill
 
@@ -408,7 +409,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P265 | wellfound: Does not respect the site's rate limit |  | S8 |
 | S9.2 | P470 | wellfound: A wait is written in the code |  |  |
 | S2.17 | P465 | weworkremotely: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.22 | weworkremotely: no countries, market, languages or limits | Open | F7.1 |
+|  | F7.22 | weworkremotely: no countries, market, languages or limits | Done | F7.1 |
 |  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords | Done |  |
 | S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches | Done |  |

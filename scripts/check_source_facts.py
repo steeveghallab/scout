@@ -34,8 +34,8 @@ def _squeeze(text: str) -> str:
 
 
 def _has(quote: str, page: str) -> bool:
-    """True when the quote is in the page's text or its source, spaces ignored."""
-    words = BeautifulSoup(page, "lxml").get_text(" ")
+    """True when the quote is in the page's text or its source, spaces ignored. A feed is read as XML."""
+    words = BeautifulSoup(page, "xml" if page.lstrip().startswith("<?xml") else "lxml").get_text(" ")
     return _squeeze(quote) in _squeeze(words) or _squeeze(quote) in _squeeze(html.unescape(page))
 
 

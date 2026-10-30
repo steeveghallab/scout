@@ -1086,11 +1086,27 @@ sources:
           - https://wellfound.com/about
       seen_in_runs: unknown
   weworkremotely:
-    countries: unknown
-    market: unknown
-    languages: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://weworkremotely.com/frequently-asked-questions
+          quote: "Keep an eye out for the regional tag that's associated with each job posting. If you see 'Anywhere in the World' or the region you're able to work from, you can apply!"
+    market:
+      value: 3
+      proof:
+        - url: https://weworkremotely.com/frequently-asked-questions
+          quote: "This signifies the hire can work globally without location or timezone restrictions, and the posting will receive the 'Anywhere in the World' tag."
+    languages:
+      value: [en]
+      proof:
+        - url: https://weworkremotely.com/remote-jobs.rss
+          quote: "<language>en-US</language>"
     limits:
-      published: unknown
+      published:
+        value: 1,000/day per authenticated user on /api/v1
+        proof:
+          - url: https://weworkremotely.com/api
+            quote: "For requests using Authentication, you can make up to 1,000 requests per day per authenticated user."
       seen_in_runs: unknown
   workable:
     countries:

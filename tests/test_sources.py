@@ -2,6 +2,7 @@
 (scripts/check_source_facts.py) finds each proof's quote on its page."""
 import importlib.util
 import re
+import warnings
 from pathlib import Path
 
 import yaml
@@ -87,6 +88,19 @@ def test_the_checker_finds_a_quote_on_its_page(monkeypatch):
     monkeypatch.setattr(checker, "fetch_rendered", lambda url, **k: "")
     assert checker.check(_sources("We list jobs in Spain only."), WAITS, "test") == [
         ("demo", "countries", "https://demo.com/about", True)]
+
+
+def test_the_checker_reads_a_feed_as_xml(monkeypatch):
+    feed = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+            "<language>en-US</language><item><title>We list jobs in Spain only.</title></item></channel></rss>")
+    monkeypatch.setattr(checker.requests, "get", lambda url, **k: Answer(feed))
+    monkeypatch.setattr(checker, "fetch_rendered", lambda url, **k: "")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert checker.check(_sources("We list jobs in Spain only."), WAITS, "test") == [
+            ("demo", "countries", "https://demo.com/about", True)]
+        assert checker.check(_sources("<language>en-US</language>"), WAITS, "test") == [
+            ("demo", "countries", "https://demo.com/about", True)]
 
 
 def test_the_checker_reports_a_quote_missing_from_its_page(monkeypatch):
