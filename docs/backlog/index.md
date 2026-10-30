@@ -411,7 +411,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.17 | P465 | weworkremotely: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.22 | weworkremotely: no countries, market, languages or limits | Done | F7.1 |
 |  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords | Done |  |
-| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches | Done |  |
 | S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date | Done | S5 |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
