@@ -1,6 +1,8 @@
 import json
 
 from conftest import with_settings
+import discovery.base as base
+import discovery.sources.passive.dailyremote as dr
 from discovery.sources.passive.dailyremote import DailyremoteSource
 
 PAGE = """
@@ -42,3 +44,73 @@ def test_no_detail_page_while_deciding_keep_or_drop(tmp_path):
     s._defer_details = True
     assert s._detail("https://d/2") == {}
     assert s._detail_loaded == 0
+
+
+class Resp:
+    def __init__(self, status_code=200, text=PAGE, headers=None):
+        self.status_code, self.text = status_code, text
+        self.headers = headers if headers is not None else {"Content-Type": "text/html; charset=utf-8"}
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise dr.requests.exceptions.HTTPError(f"{self.status_code} Error")
+
+
+def test_a_throttled_job_page_is_retried_once_through_the_shared_loader(tmp_path, monkeypatch):
+    """P037: the job page is loaded through the shared `_load_job_page`, so a throttled (429) answer is
+    retried once; before: `_detail`'s own `requests.get` had no retry and kept the job without its detail."""
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return Resp(429, "", {}) if len(calls) == 1 else Resp()
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+    s = DailyremoteSource(with_settings({"cache_dir": str(tmp_path)}))
+    assert s._detail("https://dailyremote.com/remote-job/x-1")["skills"] == ["medical", "b2b"]
+    assert len(calls) == 2   # the throttled answer was retried once
+
+
+def test_a_gone_job_page_drops_its_job(tmp_path, monkeypatch):
+    """P037: a job page that answers 404 drops its job, as the shared `_load_job_page` does for every
+    plugin; before: the job was kept with an empty detail."""
+    def fake_get(url, params=None, **kwargs):
+        if params is not None:   # the search page: one ad
+            return Resp(text='<article class="lst-card" data-id="1"><h2 class="lst-card__title">'
+                             '<a href="/remote-job/gone-1">Product Ops</a></h2></article>')
+        return Resp(404, "")
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+    s = DailyremoteSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 1}}))
+    assert s.run({"keywords": ["Product Ops"], "locations": ["Remote"], "languages": ["en"]}) == []
+
+
+def test_the_search_and_job_page_requests_wait_between_them(tmp_path, monkeypatch):
+    """P036 (R11, S8): the job page waits the site's pause after the search page, like every request to
+    dailyremote.com; before: `_detail` sent its request with no wait."""
+    now = [1000.0]
+    slept = []
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(base.time, "sleep", sleep)
+
+    def fake_get(url, params=None, **kwargs):
+        if params is not None:
+            if params["page"] > 1:
+                return Resp(302, "")
+            return Resp(text='<article class="lst-card" data-id="1"><h2 class="lst-card__title">'
+                             '<a href="/remote-job/job-1">Product Ops</a></h2></article>')
+        return Resp()
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    s = DailyremoteSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 1}}))
+    records = s.fetch({"keywords": ["Product Ops"]})
+    slept.clear()   # only the wait before the job page is checked
+    s.normalize(records[0])
+    assert slept == [2]   # waits.pause_between_requests_seconds, before the job page

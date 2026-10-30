@@ -183,8 +183,8 @@ class DailyremoteSource(BaseSource):
         return detail
 
     def _detail(self, url: str) -> dict:
-        """Detail-page data for a job: reused from an earlier run when saved, else loaded once.
-        Nothing is loaded while run() is only deciding keep/drop."""
+        """Detail-page data for a job: reused from an earlier run when saved, else loaded once through the
+        shared `_load_job_page`. Nothing is loaded while run() is only deciding keep/drop."""
         if not url or self._defer_details:
             return {}
         known = (self._known_job(url) or {}).get("detail")
@@ -194,11 +194,11 @@ class DailyremoteSource(BaseSource):
         if url in self._detail_cache:
             return self._detail_cache[url]
         try:
-            resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
-            resp.raise_for_status()
-            detail = self._parse_detail(resp.text)
+            resp = self._load_job_page(url)   # shared: site wait, 429 retry, a gone page drops its job
+            detail = self._parse_detail(resp.text) if resp is not None else {}
         except Exception as exc:
-            print(f"  WARN [dailyremote] detail page failed for {url}: {exc}")
+            if url not in self._gone:   # a gone page is printed once, by _load_job_page
+                print(f"  WARN [dailyremote] detail page failed for {url}: {exc}")
             detail = {}
         self._detail_cache[url] = detail
         self._count_detail(reused=False)
