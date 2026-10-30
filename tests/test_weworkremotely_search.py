@@ -168,3 +168,20 @@ def test_weworkremotely_takes_the_description_and_date_from_the_job_page(tmp_pat
     assert job["description"].startswith("Run product operations for a remote team.")
     assert job["raw_data"]["job_page"] == posting
     assert job["date_posted"] == "2026-10-29"
+
+
+def test_weworkremotely_asks_only_for_jobs_since_the_last_run(tmp_path, monkeypatch):
+    """P268 (R7): each search sends the site's smallest "posted in the past" choice that reaches the last complete
+    run's day; a first run (one month back) or a day older than two weeks sends no date filter."""
+    asked = []
+    monkeypatch.setattr(wwr.requests, "get",
+                        lambda url, params=None, **kwargs: asked.append(dict(params or {})) or page(card("acme-1")))
+    for since, sort in [(date.today(), "Past 24 Hours"), (date.today() - timedelta(days=1), "Past Week"),
+                        (date.today() - timedelta(days=10), "Past 2 Weeks"), (None, None),
+                        (date.today() - timedelta(days=20), None)]:
+        asked.clear()
+        source = make(tmp_path / str(since))   # its own cache folder: no case reads another's saved results
+        source.since_date = since
+        source.fetch({"keywords": ["Product Ops", "Jira Administrator"]})
+        expected = {"sort": sort} if sort else {}
+        assert asked == [{"term": "Product Ops", **expected}, {"term": "Jira Administrator", **expected}], since

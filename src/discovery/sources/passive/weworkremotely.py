@@ -3,6 +3,9 @@
 One search per profile keyword, sent as the site's search box sends it: `/remote-jobs/search?term=<keyword>`
 (checked 2026-10-30). The site lists every match on one page: `page=2` gives the same jobs again (checked
 2026-10-30), so a search is one request.
+Its hidden field `sort` keeps only the jobs of a past window ("Past 24 Hours", "Past Week", "Past 2 Weeks"), counted
+in hours back from now (checked 2026-10-30): each search sends the smallest that reaches the last complete run's day
+(pick_window), none when that day is older (first run: one month back).
 Server-rendered HTML. Job cards are <li class="new-listing-container"> linking to /remote-jobs/<slug>; a paid ad
 card has no such link and is skipped. The card is kept whole in raw_data["card"].
 
@@ -32,6 +35,7 @@ NEEDS_BROWSER = False
 
 _BASE_URL = "https://weworkremotely.com"
 _SEARCH_URL = "https://weworkremotely.com/remote-jobs/search"
+_WINDOWS = {1: "Past 24 Hours", 7: "Past Week", 14: "Past 2 Weeks"}   # days → the site's `sort` choice
 _FLAG = re.compile("[\U0001F1E6-\U0001F1FF]")   # the two letters of a flag emoji
 
 
@@ -83,11 +87,13 @@ class WeworkremotelySource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
+        window = self.pick_window(_WINDOWS)   # R7: jobs since the last complete run
+        since = {"sort": _WINDOWS[window]} if window else {}
         records, seen = [], set()
 
         def search(keyword: str) -> list:
             with self.site_request(_SEARCH_URL):
-                resp = requests.get(_SEARCH_URL, params={"term": keyword},
+                resp = requests.get(_SEARCH_URL, params={"term": keyword, **since},
                                     headers={"User-Agent": self.identify_as}, timeout=self.timeout_scraper)
             resp.raise_for_status()
             found = []

@@ -413,7 +413,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P266 | weworkremotely (4 fixes): Does not use the profile's keywords | Done |  |
 | S3.23 | P363 | weworkremotely: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P267 | weworkremotely (4 fixes): Does not read every page of the profile's searches | Done |  |
-| S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date |  | S5 |
+| S4.C5 | P268 | weworkremotely: Does not use the profile's last-run date | Done | S5 |
 |  | P269 | weworkremotely (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.52 | P427 | weworkremotely: Its searches have no time limit | Done | S18 |
 |  | P326 | weworkremotely (4 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
