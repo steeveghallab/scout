@@ -335,6 +335,11 @@ def city_name(location: str) -> str:
     return (location or "").split(",")[0].strip()
 
 
+def country_name(location: str) -> str:
+    """The country part of a profile location: "San Diego, California, United States" → "United States"."""
+    return (location or "").split(",")[-1].strip()
+
+
 def _cities(profile: dict | None) -> list[str]:
     return [str(loc).strip() for loc in ((profile or {}).get("locations") or [])
             if str(loc).strip() and str(loc).strip().lower() != "remote"]
