@@ -22,7 +22,8 @@ item, propose doing both on this branch, one commit naming each item, each with 
 
 ## What it is about
 
-Every message that presents the item (step 2) starts with this section:
+Every message that presents the item (step 2), every stop for an unmet dependency (step 1), and
+the report when the item is not proven (step 6) follow this:
 - Written for someone who doesn't know the code.
 - Says what things are in everyday words ("job websites", not "sources").
 - Short bullets, one idea each.
@@ -31,17 +32,22 @@ Every message that presents the item (step 2) starts with this section:
 
 ## Steps
 
-1. If a line in **Depends on** is not `Done`, stop and tell the user.
+1. If a line in **Depends on** is not `Done`, stop and tell the user, in plain words, which thing
+   it is waiting on and why.
 2. Present in plain words:
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained. When the change touches a `.py` file
      of `src/` or `scripts/` and **Unit test** is `—`: the unit test to write.
-   - **Side effects:** anything else that changes or can break (e.g. fewer jobs, and why).
+   - **Side effects:** anything else that changes or can break, in words the user would notice
+     without reading code (e.g. "you'll see fewer jobs from this website for this search, because …").
+     `—` when there is none.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
-     lines), and dead or duplicated code in the files the change touches. Part of this item, not a
-     backlog line. It changes no behavior; the push's `pytest tests/` proves it. `—` when there is
-     none.
-3. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
+     lines), and dead or duplicated code in the files the change touches, explained the same
+     plain way. Part of this item, not a backlog line. It changes no behavior; the push's
+     `pytest tests/` proves it. `—` when there is none.
+   - When a live test will run (step 4 or 6) and it reaches a real job website: say so here, and
+     wait for the user's yes before running it.
+3. Wait for the user's yes on the plan above. Only then, from `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
@@ -54,7 +60,9 @@ Every message that presents the item (step 2) starts with this section:
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
    its "after" matching Expected behavior.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
-   Not proven = not done: leave the item open.
+   Not proven = not done: leave the item open, do not run step 7 or 8, and report in plain words
+   (as "What it is about" says): which test failed, what it showed instead of Expected behavior,
+   and what in Scout is still the way it was before (**Today**, unchanged).
 7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
    `.py` file of `src/` or `scripts/` changed) and
    **Status** to `Done`; in its index line, **Status** to `Done`; run
@@ -66,8 +74,9 @@ Every message that presents the item (step 2) starts with this section:
    `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
-   `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
-   branch `git branch --merged main` lists, except `main`. If the worktree folder is still there after
+   `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d
+   $ARGUMENTS` (only this item's branch, never a sweep of every branch merged into `main`: another
+   item's branch is not this item's to delete). If the worktree folder is still there after
    `git worktree remove`, run `rmdir` on it from the main folder and say so in the report.
    A branch another worktree uses stays:
    never `-D`. A backlog line added while fixing is committed in the same go, under its own ID. If
