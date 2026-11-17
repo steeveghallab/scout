@@ -14,6 +14,12 @@ also mixes in finished jobs whose pages the site no longer serves. Hits with les
 entries ("Pentest Probe Job", "ZZ Integration Test Job Host …").
 A search returns at most 1,000 hits, so two searches cover the index: jobs open to the US
 (`locationSlugs:US`) and all others (`locationSlugs:-US`). All listings are remote.
+
+The index accepts `numericFilters` on `publishedAt` (checked live 2026-11-17: 200 with it, 1,167 of
+the ~37k hits with no filter had `publishedAt` within the last 30 days): each search asks only for
+jobs since `fetch_since()` (first run: one month back), so the fetch is complete once both splits
+are read. The query also needs a `Referer: https://dynamitejobs.com/` header — without it the site
+answers every request 403 Forbidden (checked live 2026-11-17; the credentials themselves were fine).
 """
 
 import re
@@ -89,7 +95,8 @@ class DynamiteJobsSource(BaseSource):
 
         url = f"https://{app_id.lower()}-dsn.algolia.net/1/indexes/*/queries"
         headers = {"X-Algolia-Application-Id": app_id, "X-Algolia-API-Key": api_key,
-                   "Content-Type": "application/json"}
+                   "Content-Type": "application/json", "Referer": f"{_BASE_URL}/"}
+        since_ms = int(datetime.combine(self.fetch_since(), datetime.min.time(), tzinfo=timezone.utc).timestamp() * 1000)
         records, seen = [], set()
 
         def search(split: list, read: list) -> list:
@@ -98,7 +105,8 @@ class DynamiteJobsSource(BaseSource):
             an error of this search."""
             for page in range(self.max_pages):
                 body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
-                                      "page": page, "facetFilters": _VISIBLE + split}]}
+                                      "page": page, "facetFilters": _VISIBLE + split,
+                                      "numericFilters": [f"publishedAt>={since_ms}"]}]}
                 resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
                 resp.raise_for_status()
                 result = resp.json()["results"][0]
@@ -122,6 +130,7 @@ class DynamiteJobsSource(BaseSource):
             read: list = []
             self.run_search(split[0], lambda s=split, r=read: search(s, r), jobs_of=lambda f: f, read=read)
 
+        self.mark_fetch_complete()
         self._save_cache(records)
         return records
 

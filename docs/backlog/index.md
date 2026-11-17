@@ -420,7 +420,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.18 | P466 | dynamite_jobs: Not checked whether its jobs' language is detected |  | S2 |
 | S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live | Done | S3 |
 |  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
-| S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date |  | S5 |
+| S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date | Done | S5 |
 |  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.10 | P385 | dynamite_jobs: Its searches have no time limit |  | S18 |
 |  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -428,7 +428,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S9.3 | P471 | dynamite_jobs: A wait is written in the code |  |  |
 | S13.2 | P478 | dynamite_jobs: A site maximum is written in the code |  |  |
 | S14.1 | P479 | dynamite_jobs: A limit is written in the code |  |  |
-|  | P526 | dynamite_jobs: Its search request answers 403 Forbidden every run |  |  |
+|  | P526 | dynamite_jobs: Its search request answers 403 Forbidden every run | Done |  |
 | S2.19 | P467 | jobgether: Not checked whether its jobs' language is detected |  | S2 |
 |  | P122 | jobgether (2 fixes): Does not use the profile's keywords |  |  |
 | S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
