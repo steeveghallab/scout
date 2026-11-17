@@ -114,7 +114,8 @@ class WellfoundSource(BaseSource):
                 url = (_PLACE_URL.format(role=role, place=place, page=page_num) if place
                        else _REMOTE_URL.format(role=role, page=page_num))
                 with self.site_request(url):
-                    html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=25000, wait_until="domcontentloaded")
+                    html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=self.timeout_browser * 1000,
+                                          wait_until="domcontentloaded")
                 jobs = _jobs_from_page(html, role, place)
                 if jobs is None:
                     raise RuntimeError(f"no __NEXT_DATA__ on page {page_num} ({url})")

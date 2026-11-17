@@ -274,6 +274,23 @@ def test_wellfound_keeps_a_hybrid_job_flagged_remote_by_the_site_as_hybrid(tmp_p
     assert "hybrid" not in full_remote["tags"]
 
 
+def test_wellfound_renders_a_page_with_the_configured_wait(tmp_path, monkeypatch):
+    """P470: the wait for a page to render comes from waits.browser_render_seconds, not a number fixed
+    in the plugin."""
+    timeouts = []
+
+    def fake_fetch_rendered(url, **kwargs):
+        timeouts.append(kwargs["timeout"])
+        return place_page_html(["1"] if url.endswith("page=1") else [], "product-ops", "spain")
+
+    monkeypatch.setattr(wf, "fetch_rendered", fake_fetch_rendered)
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0,
+                                                                                   "browser_render_seconds": 5},
+                                            "limits": {"max_pages_per_source": 20}}))
+    source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
+    assert timeouts and all(t == 5000 for t in timeouts)
+
+
 def test_wellfound_date_filter_still_applies_on_a_cache_hit(tmp_path, monkeypatch):
     """P310: the cache holds every job the site returned, old ones included (nothing is dropped while
     paging); fetch_since() must still be set when fetch() returns straight from the cache, so a cached

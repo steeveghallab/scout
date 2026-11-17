@@ -17,8 +17,9 @@ from discovery.work_mode import names_place, wants_remote
 
 
 # The config/settings.yaml settings every plugin reads (BaseSource), as "section.key"; all numbers but identify_as.
-BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "waits.pause_between_requests_seconds",
-                 "waits.after_429_seconds", "limits.stop_search_after_seconds", "limits.max_pages_per_source",
+BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "waits.browser_render_seconds",
+                 "waits.pause_between_requests_seconds", "waits.after_429_seconds",
+                 "limits.stop_search_after_seconds", "limits.max_pages_per_source",
                  "limits.detail_429s_in_a_row", "first_run.days_back", "reuse_saved.job_results_hours")
 
 
@@ -74,6 +75,7 @@ class BaseSource(ABC):
         self.identify_as = config["identify_as"]    # the name Scout gives itself to every site (User-Agent)
         self.timeout_api = config["waits"]["api_seconds"]
         self.timeout_scraper = config["waits"]["website_seconds"]
+        self.timeout_browser = config["waits"]["browser_render_seconds"]
         # Safety ceiling, not a target: paginating sources stop earlier on an empty page.
         # It exists because some sites ignore the page number and keep serving page 1.
         self.max_pages = config["limits"]["max_pages_per_source"]

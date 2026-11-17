@@ -8,6 +8,7 @@ identify_as: scout-job-tool/1.0       # The name Scout gives itself to every job
 waits:
   api_seconds: 10                     # Wait for a site's API to answer
   website_seconds: 15                 # Wait for a website page to answer
+  browser_render_seconds: 25          # Wait for a page to load in a source's own browser (NEEDS_BROWSER)
   pause_between_requests_seconds: 2   # Pause between two requests to a host, for a source with no wait_seconds (config/sources.yaml)
   after_429_seconds: 10               # Wait after a 429 that gives no Retry-After
 

@@ -197,7 +197,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/tecnoempleo.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "src/discovery/sources/passive/themuse.py": {"MIN_EXPECTED_RESULTS = 5": "S15", "_PAGE_SIZE = 20": "S13"},
     "src/discovery/sources/passive/usajobs.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 25": "S13"},
-    "src/discovery/sources/passive/wellfound.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "timeout=25000": "S9"},
+    "src/discovery/sources/passive/wellfound.py": {"MIN_EXPECTED_RESULTS = 10": "S15"},
     "src/discovery/sources/passive/weworkremotely.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/workable.py": {"MIN_EXPECTED_RESULTS = 1": "S15"},
     "src/discovery/sources/passive/working_nomads.py": {"MIN_EXPECTED_RESULTS = 10": "S15", "_PAGE_SIZE = 50": "S13"},
