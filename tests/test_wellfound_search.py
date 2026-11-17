@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import date, timedelta
 
 from conftest import with_settings
 import discovery.base as base
@@ -158,6 +159,7 @@ def test_wellfound_error_page_keeps_pages_read_and_is_not_cached(tmp_path, monke
     assert "search 'Product Ops' in Spain failed" in out and "no __NEXT_DATA__ on page 2" in out
     assert "search 'Scrum Master' in Spain failed" in out
     assert not list(tmp_path.glob("wellfound*.json"))
+    assert source.fetch_completed is False
 
 
 def test_wellfound_reports_the_page_limit(tmp_path, monkeypatch, capsys):
@@ -169,6 +171,7 @@ def test_wellfound_reports_the_page_limit(tmp_path, monkeypatch, capsys):
     source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
     assert source.page_limit_reached is True
     assert "stopped at the page limit (limits.max_pages_per_source=2)" in capsys.readouterr().out
+    assert source.fetch_completed is False   # may have more, older, jobs past the page limit
 
 
 def test_wellfound_waits_the_pause_between_page_requests(tmp_path, monkeypatch):
@@ -204,3 +207,54 @@ def test_wellfound_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, cap
     assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops' in Spain", "'Product Ops' in remote"]
     assert ("search 'Product Ops' in Spain stopped after 300s (limits.stop_search_after_seconds): its pages not "
             "read yet are not fetched, so some of its jobs may be missing") in capsys.readouterr().out
+
+
+def test_wellfound_drops_a_job_older_than_the_last_run(tmp_path):
+    """P310 (R7): the list is not sorted newest first, so a job older than fetch_since()'s date is dropped by
+    the keep filter itself, not by stopping paging; a job on or after that date is kept."""
+    from datetime import datetime, timezone
+
+    def live_start_at(days_ago):
+        return int(datetime.combine(date.today() - timedelta(days=days_ago), datetime.min.time(),
+                                    tzinfo=timezone.utc).timestamp())
+
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source._since = date.today() - timedelta(days=7)
+    profile = {"locations": ["Remote"], "languages": ["en"]}
+    old = {"id": "1", "title": "Old", "remote": True, "acceptedRemoteLocationNames": [], "liveStartAt": live_start_at(8)}
+    new = {"id": "2", "title": "New", "remote": True, "acceptedRemoteLocationNames": [], "liveStartAt": live_start_at(6)}
+    assert source._matches_profile(source.normalize(old), profile) is False
+    assert source._matches_profile(source.normalize(new), profile) is True
+
+
+def test_wellfound_marks_its_fetch_complete(tmp_path, monkeypatch, capsys):
+    """P310 (R10): a run that reads every page with no error and no page limit marks its fetch complete, so
+    run_jobs.py moves the last-run date; the date it asked for is printed."""
+    monkeypatch.setattr(wf, "fetch_rendered",
+                        lambda url, **kwargs: place_page_html(["1"] if url.endswith("page=1") else [],
+                                                              "product-ops", "spain"))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                            "limits": {"max_pages_per_source": 20}}))
+    source.since_date = date.today() - timedelta(days=7)
+    source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
+    assert source.fetch_completed is True
+    assert f"jobs from {source.since_date.isoformat()} (last complete run)" in capsys.readouterr().out
+
+
+def test_wellfound_date_filter_still_applies_on_a_cache_hit(tmp_path, monkeypatch):
+    """P310: the cache holds every job the site returned, old ones included (nothing is dropped while
+    paging); fetch_since() must still be set when fetch() returns straight from the cache, so a cached
+    run drops old jobs exactly as a fresh one does."""
+    monkeypatch.setattr(wf, "fetch_rendered",
+                        lambda url, **kwargs: place_page_html(["1"] if url.endswith("page=1") else [],
+                                                              "product-ops", "spain"))
+    settings = {"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                "limits": {"max_pages_per_source": 20}}
+    first = WellfoundSource(with_settings(settings))
+    first.since_date = date.today() - timedelta(days=7)
+    first.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
+
+    cached_source = WellfoundSource(with_settings(settings))
+    cached_source.since_date = date.today() - timedelta(days=7)
+    cached_source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
+    assert cached_source._since == cached_source.since_date

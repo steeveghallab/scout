@@ -18,6 +18,9 @@ says "Everywhere"), `compensation`, full
 `description` (Markdown), `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
 `StartupResult` whose `highlightedJobListings` points to the job. Job pages answer 403 to plain
 requests, so none are loaded.
+Pages are not sorted newest first (checked live: dates on one page span years, in no order), so
+paging never stops at `fetch_since()`'s date; a job older than it is dropped instead, same as a job
+whose place or work mode does not match the profile.
 """
 
 import json
@@ -75,7 +78,15 @@ def _jobs_from_page(html: str, role: str, place: str | None) -> list[dict] | Non
 
 class WellfoundSource(BaseSource):
 
+    _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _matches_profile call
+                        # (no fetch()) through, as before this fix
+
     def fetch(self, profile: dict) -> list[dict]:
+        # Set before the cache check: the cache holds every job the site returned, old ones included
+        # (the list is not sorted, so nothing is dropped while paging); the keep filter that drops
+        # them by date runs after fetch() returns, cached or not, so it needs this set either way.
+        self._since = self.fetch_since()
+
         cached = self._load_cache()
         if cached is not None:
             return cached
@@ -134,12 +145,18 @@ class WellfoundSource(BaseSource):
             if self.enough_jobs(records):
                 break
 
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()
         self._save_cache(records)
         return records
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """A remote job is judged by the countries it hires in, not by its office: the shared keep filter is given
-        "Remote: <those countries>", or "Remote" when it hires everywhere."""
+        "Remote: <those countries>", or "Remote" when it hires everywhere. A job older than fetch_since()'s date
+        is dropped (R7): the list is not sorted newest first, so this is checked per job, not by stopping paging."""
+        posted = normalized.get("date_posted")
+        if posted and date.fromisoformat(posted) < self._since:
+            return False
         if normalized.get("remote"):
             allowed = normalized["raw_data"].get("acceptedRemoteLocationNames") or []
             location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
