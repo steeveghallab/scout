@@ -241,6 +241,39 @@ def test_wellfound_marks_its_fetch_complete(tmp_path, monkeypatch, capsys):
     assert f"jobs from {source.since_date.isoformat()} (last complete run)" in capsys.readouterr().out
 
 
+def test_wellfound_reads_the_posting_date_with_the_shared_date_reader(tmp_path):
+    """P325: `liveStartAt` (Unix seconds) is read with the shared `date_value` (dates.py), not the
+    plugin's own `datetime.fromtimestamp`; a value outside 2000-2100 (not a date) gives None."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    assert source.normalize({"id": "1", "title": "A", "liveStartAt": 1700000000})["date_posted"] == "2023-11-14"
+    assert source.normalize({"id": "2", "title": "B", "liveStartAt": 1})["date_posted"] is None
+    assert source.normalize({"id": "3", "title": "C"})["date_posted"] is None
+
+
+def test_wellfound_keeps_a_hybrid_job_flagged_remote_by_the_site_as_hybrid(tmp_path):
+    """P325: the site's `remote` flag is not trusted blindly — the ad's own words (title +
+    description, `work_mode`) decide; a job the site flags remote whose text names partial home
+    office is kept as hybrid (tagged "hybrid", "(hybrid)" after its place), like every other
+    plugin, not as a remote job."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
+    hybrid_raw = {"id": "1", "title": "Product Manager", "remote": True, "locationNames": ["Barcelona"],
+                  "acceptedRemoteLocationNames": [], "description": "2 days a week home office, 3 in our office."}
+    full_remote_raw = {"id": "2", "title": "Product Manager", "remote": True, "locationNames": ["Berlin"],
+                       "acceptedRemoteLocationNames": [], "description": "Fully remote position."}
+
+    hybrid = source.normalize(hybrid_raw)
+    full_remote = source.normalize(full_remote_raw)
+
+    assert hybrid["remote"] is False
+    assert hybrid["tags"] == ["hybrid"]
+    assert hybrid["location"] == "Barcelona (hybrid)"
+    assert source._matches_profile(hybrid, profile) is True   # office near Barcelona
+
+    assert full_remote["remote"] is True
+    assert "hybrid" not in full_remote["tags"]
+
+
 def test_wellfound_date_filter_still_applies_on_a_cache_hit(tmp_path, monkeypatch):
     """P310: the cache holds every job the site returned, old ones included (nothing is dropped while
     paging); fetch_since() must still be set when fetch() returns straight from the cache, so a cached

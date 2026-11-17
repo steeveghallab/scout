@@ -224,7 +224,6 @@ KNOWN_OWN_COPIES = {
         "infojobs_api.py": "own _published keeps the first 10 characters",
         "jobspresso.py": "own _parse_relative_date reads 'Month day' (strptime)",
         "lennys_jobs.py": "own _parse_age counts back from today",
-        "wellfound.py": "Unix time converted itself (fromtimestamp)",
     },
     "work mode": {
         "adzuna.py": '"remote" in the title, location and description',

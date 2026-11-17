@@ -25,14 +25,15 @@ whose place or work mode does not match the profile.
 
 import json
 import re
-from datetime import date, datetime, timezone
+from datetime import date
 
 from bs4 import BeautifulSoup
 
 from discovery.base import BaseSource
 from discovery.browser import fetch_rendered
+from discovery.dates import date_value
 from discovery.places import _cities, country_name
-from discovery.work_mode import wants_remote
+from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "wellfound"
 SOURCE_TIER = "experimental"
@@ -165,7 +166,9 @@ class WellfoundSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = (raw.get("title") or "").strip()
-        remote = bool(raw.get("remote"))
+        description = raw.get("description") or ""
+        mode = work_mode(title, description, site_says_remote=bool(raw.get("remote")))
+        remote = mode == "remote"
         places = raw.get("locationNames") or []
         allowed = raw.get("acceptedRemoteLocationNames") or []
         if remote:
@@ -174,12 +177,12 @@ class WellfoundSource(BaseSource):
                 location += " (" + ", ".join(places) + ")"
         else:
             location = "; ".join(places)
+            if location and mode == "hybrid":
+                location += " (hybrid)"
 
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("compensation") or "")
 
-        started = raw.get("liveStartAt")
-        date_posted = (datetime.fromtimestamp(started, tz=timezone.utc).date().isoformat()
-                       if isinstance(started, (int, float)) else None)
+        date_posted = date_value(raw.get("liveStartAt"))
 
         job_id = str(raw.get("id", ""))
         slug = raw.get("slug") or ""
@@ -197,11 +200,12 @@ class WellfoundSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": self._detect_language(title + " " + (raw.get("description") or "")),
+            "posting_language": self._detect_language(title + " " + description),
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [t for t in (raw.get("jobType"), raw.get("primaryRoleTitle")) if t],
-            "description": self._clean_description(raw.get("description") or ""),
+            "tags": [t for t in (raw.get("jobType"), raw.get("primaryRoleTitle"),
+                                 "hybrid" if mode == "hybrid" else None) if t],
+            "description": self._clean_description(description),
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
