@@ -421,7 +421,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S3.4 | P344 | dynamite_jobs: Not checked whether the location of a remote job means where the person must live | Done | S3 |
 |  | P039 | dynamite_jobs (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date | Done | S5 |
-|  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.10 | P385 | dynamite_jobs: Its searches have no time limit |  | S18 |
 |  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
