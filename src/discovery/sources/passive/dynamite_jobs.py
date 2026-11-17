@@ -90,20 +90,18 @@ class DynamiteJobsSource(BaseSource):
         url = f"https://{app_id.lower()}-dsn.algolia.net/1/indexes/*/queries"
         headers = {"X-Algolia-Application-Id": app_id, "X-Algolia-API-Key": api_key,
                    "Content-Type": "application/json"}
-        records, seen, enough = [], set(), False
-        for split in _SPLITS:
-            if enough:
-                break
+        records, seen = [], set()
+
+        def search(split: list, read: list) -> list:
+            """Every page of `split` ("locationSlugs:US" or "locationSlugs:-US"), its new kept jobs
+            added to `read` and `records`; a request that fails or answers with no usable result is
+            an error of this search."""
             for page in range(self.max_pages):
                 body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split}]}
-                try:
-                    resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
-                    resp.raise_for_status()
-                    result = resp.json()["results"][0]
-                except (requests.RequestException, KeyError, ValueError) as e:
-                    print(f"  WARN [{SOURCE_NAME} {split[0]} p{page}]: {e} — keeping what was fetched, not cached")
-                    return records
+                resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
+                resp.raise_for_status()
+                result = resp.json()["results"][0]
                 if page == 0 and result.get("nbHits", 0) > _MAX_HITS:
                     print(f"  WARN [{SOURCE_NAME} {split[0]}]: {result['nbHits']} jobs, only the first "
                           f"{_MAX_HITS} can be read — split this search further")
@@ -112,10 +110,17 @@ class DynamiteJobsSource(BaseSource):
                     seen.add(h.get("objectID"))
                     text = h.get("description") or h.get("descriptionHTML") or ""
                     if h.get("status") == "published" and len(text.strip()) >= _MIN_DESCRIPTION:
+                        read.append(h)
                         records.append(h)
-                enough = self.enough_jobs(records)
-                if enough or not hits or page + 1 >= result.get("nbPages", 0):
+                if self.enough_jobs(records) or not hits or page + 1 >= result.get("nbPages", 0):
                     break
+            return read
+
+        for split in _SPLITS:
+            if self.enough_jobs(records):
+                break
+            read: list = []
+            self.run_search(split[0], lambda s=split, r=read: search(s, r), jobs_of=lambda f: f, read=read)
 
         self._save_cache(records)
         return records
