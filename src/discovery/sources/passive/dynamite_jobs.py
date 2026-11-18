@@ -54,7 +54,7 @@ _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 
 
-def _search_credentials(timeout_ms: int = 30000) -> tuple[str, str]:
+def _search_credentials(timeout_ms: int) -> tuple[str, str]:
     """Load the listing page once and read the Algolia application id + search key from the
     site's own search request."""
     try:
@@ -86,7 +86,7 @@ class DynamiteJobsSource(BaseSource):
             return cached
 
         try:
-            app_id, api_key = _search_credentials()
+            app_id, api_key = _search_credentials(self.timeout_browser * 1000)
         except BrowserNotAvailableError:
             print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
             return []

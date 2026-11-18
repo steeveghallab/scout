@@ -133,7 +133,6 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/dynamite_jobs.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
         "_MIN_DESCRIPTION = 20": "S14",
-        "_search_credentials(timeout_ms=30000)": "S9",
     },
     "src/discovery/sources/passive/findwork.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/fourday_week.py": {"MIN_EXPECTED_RESULTS = 20": "S15"},

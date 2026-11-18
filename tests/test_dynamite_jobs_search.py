@@ -24,7 +24,7 @@ def test_dynamite_jobs_error_keeps_pages_read_and_is_not_cached(tmp_path, monkey
     """P039 (R10): a request that fails is an error of its split's search only: it is printed and
     listed as not fetched, the jobs of the pages read before it are kept, the other split's search
     still runs, and nothing is cached."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda: ("APPID", "KEY"))
+    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
     calls = []
 
     def fake_post(url, headers, json, timeout):
@@ -51,7 +51,7 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     """P284 (R7): each split's search asks the index for jobs since the profile's last complete run
     (first run: one month back) with a `publishedAt` numeric filter, and the fetch is marked complete
     once both splits are read."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda: ("APPID", "KEY"))
+    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
     filters_asked = []
 
     def fake_post(url, headers, json, timeout):
@@ -74,6 +74,25 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     assert f"jobs from {since_date.isoformat()} (last complete run)" in capsys.readouterr().out
 
 
+def test_dynamite_jobs_reads_the_listing_page_with_the_configured_wait(tmp_path, monkeypatch):
+    """P471: the wait for the listing page to answer comes from waits.browser_render_seconds, not a
+    number fixed in the plugin."""
+    seen = []
+
+    def fake_search_credentials(timeout_ms):
+        seen.append(timeout_ms)
+        return "APPID", "KEY"
+
+    monkeypatch.setattr(dj, "_search_credentials", fake_search_credentials)
+    monkeypatch.setattr(dj.requests, "post", lambda *a, **k: _response([_hit("1")]))
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
+                                               "waits": {"pause_between_requests_seconds": 0,
+                                                         "browser_render_seconds": 5},
+                                               "limits": {"max_pages_per_source": 20}}))
+    source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    assert seen == [5000]
+
+
 def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
     """P321: `normalize` reads the publish date with the shared date helper (`dates.date_value`)
     instead of its own copy, so a value that is not an actual date (e.g. 0, Unix-epoch) is left
@@ -88,7 +107,7 @@ def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other
     """P385 (R12, S18): a split search still paging after limits.stop_search_after_seconds stops at
     its next page request; the jobs of the pages already read are kept, and the other split still
     runs."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda: ("APPID", "KEY"))
+    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
     clock = iter([0, 50, 50, 50, 1000] + [1100] * 20)
     monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
     calls = []
