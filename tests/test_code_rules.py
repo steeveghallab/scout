@@ -84,6 +84,9 @@ SITE_LIMITS = {
         "'page_size': 100": "careerjet.com/partners/api",
         "_MAX_OFFSET = 999": "careerjet.com/partners/api",
     },
+    "src/discovery/sources/passive/dynamite_jobs.py": {
+        "_MAX_HITS = 1000": "algolia.com/doc/api-reference/api-parameters/hitsPerPage",
+    },
 }
 
 # Scripts no one runs by hand, so their docstring has no run line, each with what runs them instead.
@@ -129,7 +132,6 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/dailyremote.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/dynamite_jobs.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
-        "_MAX_HITS = 1000": "S13",
         "_MIN_DESCRIPTION = 20": "S14",
         "_search_credentials(timeout_ms=30000)": "S9",
     },
