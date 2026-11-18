@@ -423,7 +423,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S4.D10 | P284 | dynamite_jobs: Does not use the profile's last-run date | Done | S5 |
 |  | P038 | dynamite_jobs (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.10 | P385 | dynamite_jobs: Its searches have no time limit | Done | S18 |
-|  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P321 | dynamite_jobs (3 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P040 | dynamite_jobs: Does not respect the site's rate limit |  | S8 |
 | S9.3 | P471 | dynamite_jobs: A wait is written in the code |  |  |
 | S13.2 | P478 | dynamite_jobs: A site maximum is written in the code |  |  |

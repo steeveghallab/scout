@@ -216,7 +216,6 @@ KNOWN_HARDCODED = {
 KNOWN_OWN_COPIES = {
     "dates": {
         "arbeitnow.py": "Unix time converted itself (fromtimestamp, local time)",
-        "dynamite_jobs.py": "Unix milliseconds converted itself (fromtimestamp)",
         "findwork.py": "own _parse_relative_date counts back from today",
         "fourday_week.py": "Unix time converted itself (fromtimestamp)",
         "himalayas.py": "Unix time converted itself (fromtimestamp, local time)",

@@ -29,6 +29,7 @@ import requests
 
 from discovery.base import BaseSource
 from discovery.browser import BrowserNotAvailableError
+from discovery.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
 SOURCE_TIER = "experimental"
@@ -156,9 +157,7 @@ class DynamiteJobsSource(BaseSource):
             tags.append(salary_tag)
         tags += [s.get("name") for s in (raw.get("skills") or []) if isinstance(s, dict) and s.get("name")]
 
-        published = raw.get("publishedAt")
-        date_posted = (datetime.fromtimestamp(published / 1000, tz=timezone.utc).date().isoformat()
-                       if isinstance(published, (int, float)) else None)
+        date_posted = date_value(raw.get("publishedAt"))
         title = raw.get("title", "")
 
         return {

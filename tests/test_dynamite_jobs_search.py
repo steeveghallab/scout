@@ -74,6 +74,15 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     assert f"jobs from {since_date.isoformat()} (last complete run)" in capsys.readouterr().out
 
 
+def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
+    """P321: `normalize` reads the publish date with the shared date helper (`dates.date_value`)
+    instead of its own copy, so a value that is not an actual date (e.g. 0, Unix-epoch) is left
+    blank instead of being read as a real date."""
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_hit("1") | {"publishedAt": 0, "title": "Product Ops"})
+    assert job["date_posted"] is None
+
+
 def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other_split(
         tmp_path, monkeypatch, capsys):
     """P385 (R12, S18): a split search still paging after limits.stop_search_after_seconds stops at
