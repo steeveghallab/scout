@@ -438,8 +438,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.24 | P399 | jobgether: Its searches have no time limit |  | S18 |
 |  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
-| S2.20 | P468 | remotive: Not checked whether its jobs' language is detected |  | S2 |
-|  | F7.23 | remotive: no countries, market, languages or limits | Open | F7.1 |
+| S2.20 | P468 | remotive: Not checked whether its jobs' language is detected | Done | S2 |
+|  | F7.23 | remotive: no countries, market, languages or limits | Done | F7.1 |
 |  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
 |  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
 | S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |

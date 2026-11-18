@@ -978,12 +978,27 @@ sources:
       published: unknown
       seen_in_runs: unknown
   remotive:
-    countries: unknown
-    market: unknown
+    countries:
+      value: []
+      proof:
+        - url: https://github.com/remotive-com/remote-jobs-api
+          quote: "Geographical restriction for the remote candidate, if any."
+    market:
+      value: 3
+      proof:
+        - url: https://github.com/remotive-com/remote-jobs-api
+          quote: "Geographical restriction for the remote candidate, if any."
     languages: unknown
     limits:
-      published: unknown
+      published:
+        value: advised max. 4 requests/day; blocked above 2 requests/minute
+        proof:
+          - url: https://github.com/remotive-com/remote-jobs-api
+            quote: "we advise max. 4 times a day"
+          - url: https://github.com/remotive-com/remote-jobs-api
+            quote: "excessive requests (more than 2x per minute) will be blocked"
       seen_in_runs: unknown
+    wait_seconds: 30
   smartrecruiters:
     countries:
       value: []
