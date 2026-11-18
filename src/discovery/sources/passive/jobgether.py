@@ -1,8 +1,10 @@
 """Jobgether — Global remote jobs board with match scoring.
 
-Server-rendered. 107 job cards per page. Cards are div.group with data-hk attribute.
-Job offer links: <a href="/offer/[hex-id]-[slug]">. Company: p.text-muted-foreground sibling.
-Location tags: <a href="/remote-jobs/[location]">. Pagination: "Load more" JS only — one page.
+Server-rendered. Cards are div.group with data-hk attribute. Job offer links: <a href="/offer/[hex-id]-[slug]">.
+Company: p.text-muted-foreground sibling. Location tags: <a href="/remote-jobs/[location]">.
+Search: /search-offers/<page>?keyword=<word>, page 1 same as /search-offers?keyword=<word>. Asking for a page
+past the last one redirects (301) back to an earlier page (checked live 2026-11-17) — the signal a search has
+no more pages. A search also stops at an empty page, or at limits.max_pages_per_source: reported.
 The card (div.group) is kept whole in raw_data["card"], the job page's JSON-LD JobPosting in raw_data["job_page"].
 """
 
@@ -18,7 +20,7 @@ MIN_EXPECTED_RESULTS = 20
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobgether.com"
-_JOBS_URL = "https://jobgether.com/remote-jobs/"
+_SEARCH_URL = "https://jobgether.com/search-offers"
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -26,6 +28,57 @@ _HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36"
     ),
 }
+
+
+def _parse_cards(html: str) -> list[dict]:
+    """The job cards (div.group) of one search results page."""
+    soup = BeautifulSoup(html, "lxml")
+    records = []
+    seen_hrefs: set[str] = set()
+
+    for card in soup.find_all("div", class_="group"):
+        offer_a = card.find("a", href=lambda h: h and h.startswith("/offer/"))
+        if not offer_a:
+            continue
+        href = offer_a.get("href", "")
+        if href in seen_hrefs:
+            continue
+        seen_hrefs.add(href)
+
+        title = offer_a.get_text(strip=True)
+        if not title:
+            continue
+
+        # hex ID from /offer/[hex]-[slug]
+        parts = href.lstrip("/offer/").split("-", 1)
+        external_id = parts[0] if parts else href
+
+        # Company: p.text-muted-foreground sibling of the offer link
+        company_name = ""
+        parent_div = offer_a.parent
+        company_p = parent_div.find("p", class_=lambda c: c and "text-muted-foreground" in c)
+        if company_p:
+            company_name = company_p.get_text(strip=True)
+
+        # Location: <a href="/remote-jobs/[location]"> links inside card.
+        # The last such link is always the role category (e.g. "Solutions Architect"),
+        # not a geographic location — exclude it when there are multiple.
+        location_links = card.find_all(
+            "a", href=lambda h: h and h.startswith("/remote-jobs/") and h != "/remote-jobs/"
+        )
+        if len(location_links) > 1:
+            location_links = location_links[:-1]
+        location = ", ".join(a.get_text(strip=True) for a in location_links) or "Remote"
+
+        records.append({
+            "external_id": external_id,
+            "title": title,
+            "company_name": company_name,
+            "url": _BASE_URL + href,
+            "location": location,
+            "card": str(card),
+        })
+    return records
 
 
 class JobgetherSource(BaseSource):
@@ -37,65 +90,45 @@ class JobgetherSource(BaseSource):
         if cached is not None:
             return cached
 
-        try:
-            resp = requests.get(
-                _JOBS_URL, headers=_HEADERS, timeout=self.timeout_scraper
-            )
-            resp.raise_for_status()
-        except requests.exceptions.Timeout:
-            import logging
-            logging.warning("jobgether: request timed out")
-            return []
-
-        soup = BeautifulSoup(resp.text, "lxml")
-        records = []
-        seen_hrefs: set[str] = set()
-
-        for card in soup.find_all("div", class_="group"):
-            offer_a = card.find("a", href=lambda h: h and h.startswith("/offer/"))
-            if not offer_a:
-                continue
-            href = offer_a.get("href", "")
-            if href in seen_hrefs:
-                continue
-            seen_hrefs.add(href)
-
-            title = offer_a.get_text(strip=True)
-            if not title:
-                continue
-
-            # hex ID from /offer/[hex]-[slug]
-            parts = href.lstrip("/offer/").split("-", 1)
-            external_id = parts[0] if parts else href
-
-            # Company: p.text-muted-foreground sibling of the offer link
-            company_name = ""
-            parent_div = offer_a.parent
-            company_p = parent_div.find("p", class_=lambda c: c and "text-muted-foreground" in c)
-            if company_p:
-                company_name = company_p.get_text(strip=True)
-
-            # Location: <a href="/remote-jobs/[location]"> links inside card.
-            # The last such link is always the role category (e.g. "Solutions Architect"),
-            # not a geographic location — exclude it when there are multiple.
-            location_links = card.find_all(
-                "a", href=lambda h: h and h.startswith("/remote-jobs/") and h != "/remote-jobs/"
-            )
-            if len(location_links) > 1:
-                location_links = location_links[:-1]
-            location = ", ".join(a.get_text(strip=True) for a in location_links) or "Remote"
-
-            records.append({
-                "external_id": external_id,
-                "title": title,
-                "company_name": company_name,
-                "url": _BASE_URL + href,
-                "location": location,
-                "card": str(card),
-            })
+        records: list[dict] = []
+        seen_ids: set[str] = set()
+        for keyword in profile.get("keywords", []):
+            found: list[dict] = []
+            self.run_search(f"'{keyword}'", lambda: self._search(keyword, seen_ids, records, found),
+                            jobs_of=lambda f: f, read=found)
+            records += found or []
+            if self.enough_jobs(records):
+                break
 
         self._save_cache(records)
+        if not self.page_limit_reached:
+            self.mark_fetch_complete()
         return records
+
+    def _search(self, keyword: str, seen_ids: set[str], records: list[dict], found: list[dict]) -> list[dict]:
+        """The new jobs of one search, read page by page into `found`, until the site redirects to an earlier
+        page (no more pages for this keyword), an empty page, or enough jobs with those of `records`; still
+        going at the page limit: reported."""
+        for page in range(1, self.max_pages + 1):
+            with self.site_request(_SEARCH_URL):
+                resp = requests.get(f"{_SEARCH_URL}/{page}", params={"keyword": keyword}, headers=_HEADERS,
+                                    timeout=self.timeout_scraper)
+            resp.raise_for_status()
+            if resp.history:
+                break
+            cards = _parse_cards(resp.text)
+            if not cards:
+                break
+            for record in cards:
+                if record["external_id"] not in seen_ids:
+                    seen_ids.add(record["external_id"])
+                    found.append(record)
+            if self.enough_jobs(records + found):
+                break
+        else:
+            if not self.page_limit_reached:
+                self.mark_page_limit_reached()
+        return found
 
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
