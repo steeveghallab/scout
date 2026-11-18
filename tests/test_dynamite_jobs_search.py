@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from conftest import with_settings
+import discovery.base as base
 import discovery.sources.passive.dynamite_jobs as dj
 from discovery.sources.passive.dynamite_jobs import DynamiteJobsSource
 
@@ -71,3 +72,33 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     assert filters_asked == [[f"publishedAt>={since_ms}"]] * 2
     assert source.fetch_completed
     assert f"jobs from {since_date.isoformat()} (last complete run)" in capsys.readouterr().out
+
+
+def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other_split(
+        tmp_path, monkeypatch, capsys):
+    """P385 (R12, S18): a split search still paging after limits.stop_search_after_seconds stops at
+    its next page request; the jobs of the pages already read are kept, and the other split still
+    runs."""
+    monkeypatch.setattr(dj, "_search_credentials", lambda: ("APPID", "KEY"))
+    clock = iter([0, 50, 50, 50, 1000] + [1100] * 20)
+    monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        req = json["requests"][0]
+        split = req["facetFilters"][-1]
+        calls.append((split, req["page"]))
+        if split == "locationSlugs:US":
+            return _response([_hit("1"), _hit("2")], nb_pages=2)
+        return _response([_hit("3")], nb_pages=1)
+
+    monkeypatch.setattr(dj.requests, "post", fake_post)
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
+                                               "waits": {"pause_between_requests_seconds": 0},
+                                               "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300}}))
+    recs = source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    assert calls == [("locationSlugs:US", 0), ("locationSlugs:-US", 0)]   # US page 1 never asked
+    assert [r["objectID"] for r in recs] == ["1", "2", "3"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["locationSlugs:US"]
+    assert "search locationSlugs:US stopped after 300s" in capsys.readouterr().out
+    assert source.fetch_completed is False

@@ -107,7 +107,8 @@ class DynamiteJobsSource(BaseSource):
                 body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split,
                                       "numericFilters": [f"publishedAt>={since_ms}"]}]}
-                resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
+                with self.site_request(url):
+                    resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
                 resp.raise_for_status()
                 result = resp.json()["results"][0]
                 if page == 0 and result.get("nbHits", 0) > _MAX_HITS:
