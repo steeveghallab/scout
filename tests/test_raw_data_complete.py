@@ -39,7 +39,7 @@ SOURCES = {
     "indeed_fr": ("IndeedFrSource", {"keywords": ["product owner"]}),
     "job_room_swiss": ("JobRoomSwissSource", {"keywords": ["engineer"]}),
     "jobfluent": ("JobfluentSource", {"locations": ["Barcelona, Spain"]}),
-    "jobgether": ("JobgetherSource", {}),
+    "jobgether": ("JobgetherSource", {"keywords": ["engineer"]}),
     "jobicy": ("JobicySource", {"keywords": ["engineer"]}),
     "jobs_ch": ("JobsChSource", {"keywords": ["scrum master"]}),
     "jobspresso": ("JobspressoSource", {}),

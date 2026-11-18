@@ -9,6 +9,8 @@ from discovery.sources.passive import jobgether
 class _Response:
     def __init__(self, text, redirected=False):
         self.text = text
+        self.content = text.encode("utf-8")
+        self.headers = {"Content-Type": "text/html; charset=utf-8"}
         self.history = [object()] if redirected else []
 
     def raise_for_status(self):

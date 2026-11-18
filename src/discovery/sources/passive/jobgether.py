@@ -116,6 +116,14 @@ class JobgetherSource(BaseSource):
             resp.raise_for_status()
             if resp.history:
                 break
+            # The page declares no charset: requests then decodes it as Latin-1 ("Managerâ€”AI" for
+            # "Manager—AI"). Take UTF-8 when the bytes are valid UTF-8.
+            if "charset" not in resp.headers.get("Content-Type", "").lower():
+                try:
+                    resp.content.decode("utf-8")
+                    resp.encoding = "utf-8"
+                except UnicodeDecodeError:
+                    pass
             cards = _parse_cards(resp.text)
             if not cards:
                 break
