@@ -362,7 +362,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P078 | greenhouse (3 fixes): Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P077 | greenhouse: Does not respect the site's rate limit | Done | S8 |
 |  | P521 | greenhouse: Remote.com's board (token `remotecom`) answers 404 live; its jobs are gone from every run | Done |  |
-| S2.13 | P461 | lever: Not checked whether its jobs' language is detected |  | S2 |
+| S2.13 | P461 | lever: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.19 | lever: no countries, market, languages or limits | Done | F7.1 |
 | S3.14 | P354 | lever: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P160 | lever (3 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
