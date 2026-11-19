@@ -322,7 +322,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P204 | remote_es_list: Does not respect the site's rate limit | Done | S8 |
 | S12.4 | P475 | remote_es_list: A config read has a fallback written in the code | Done | S12.0 |
 |  | P530 | remote_es_list: A job's saved text is other jobs' listings, with its own ad cut to one sentence | Open |  |
-| S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected |  | S2 |
+| S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E5 | P302 | recruitee: Never marks its fetch complete | Done | S5 |
