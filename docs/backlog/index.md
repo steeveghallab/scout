@@ -305,7 +305,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P511 | indeed_es: Turns a pay that is not yearly into a yearly amount with its own copy | Done |  |
 |  | P097 | indeed_es: Does not respect the site's rate limit | Done | S8 |
 |  | P505 | indeed_es: The proof of its languages is not found | Done |  |
-| S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected |  | S2 |
+| S2.8 | P456 | remote_es_list: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.16 | remote_es_list: no countries, market, languages or limits | Done | F7.1 |
 |  | P201 | remote_es_list: Does not use the profile's keywords | Done |  |
 |  | P443 | remote_es_list: The site's search finds different jobs for "Manager" and "manager" | Done |  |
@@ -321,6 +321,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P205 | remote_es_list: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P204 | remote_es_list: Does not respect the site's rate limit | Done | S8 |
 | S12.4 | P475 | remote_es_list: A config read has a fallback written in the code | Done | S12.0 |
+|  | P530 | remote_es_list: A job's saved text is other jobs' listings, with its own ad cut to one sentence | Open |  |
 | S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected |  | S2 |
 |  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
