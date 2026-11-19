@@ -118,3 +118,45 @@ def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tm
     src = KairosDsSource(with_settings({"cache_dir": str(tmp_path), "sources": {"kairosds": {"wait_seconds": 3}}}))
     src.run({"_name": "SG_test", "languages": ["es"]})
     assert asked == [1000, 1003, 1006]
+
+
+def _normalized(tmp_path, monkeypatch, location, when, description, job_page=None):
+    """The one job of a list whose card has `location` and `when`, its job page giving `description` and the
+    page's own data `job_page`."""
+    page = ('<html><body><section id="jobs-1">'
+            + _card("/tecnico-grc-vRceg8WjTxAm/", "Técnico GRC", "Data&IA", location, when)
+            + "</section></body></html>").encode()
+    monkeypatch.setattr(kd.requests, "get", lambda *a, **k: Resp(200, page))
+    src = make(tmp_path)
+    src._fetch_description = lambda url, selector=None: description
+    if job_page is not None:
+        src._job_pages[kd._BASE_URL + "/tecnico-grc-vRceg8WjTxAm/"] = job_page
+    return src, src.normalize(src.fetch({})[0])
+
+
+def test_a_hybrid_job_listed_as_remote_takes_the_town_its_ad_names(tmp_path, monkeypatch):
+    """P528 (§3): the card says "Remoto", the ad says where the hybrid job is: that town is its place, so a
+    hybrid job in Madrid is dropped for Barcelona and one in Barcelona is kept; a remote job asking for an
+    office visit once a month stays remote."""
+    _, mallorca = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días",
+                              "Modelo de trabajo remoto. Residencia en  Mallorca  con disponibilidad para "
+                              "modelo híbrido (1 día/semana en oficina).")
+    assert (mallorca["location"], mallorca["remote"]) == ("Mallorca (hybrid)", False)
+
+    src, madrid = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días",
+                              "Residencia en Madrid con disponibilidad para modelo híbrido (2 días/semana en "
+                              "oficina).")
+    assert madrid["location"] == "Madrid (hybrid)"
+    assert not src._matches_profile(madrid, PROFILE)
+
+    src, barcelona = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días",
+                                 "Residencia en Barcelona con disponibilidad para modelo híbrido (1 día/semana "
+                                 "en oficina).")
+    assert barcelona["location"] == "Barcelona (hybrid)"
+    assert src._matches_profile(barcelona, PROFILE)
+
+    src, remote = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días",
+                              "Modalidad remota con disponibilidad para asistir a oficinas de Pozuelo de "
+                              "Alarcón una vez al mes.")
+    assert (remote["location"], remote["remote"]) == ("Remoto", True)
+

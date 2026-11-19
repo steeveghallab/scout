@@ -4,7 +4,9 @@ Server-rendered. Jobs in <section id="jobs-*">. Each card: div.kt-widget4__info 
 then each field after its icon (category la-tag, place la-map-marker, date la-clock-o); a field may be
 missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
 Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
-"Remoto" being the site's remote flag. posting_language = "es".
+"Remoto" being the site's remote flag. A hybrid job listed "Remoto" is where its ad says ("Residencia en
+Mallorca con disponibilidad para modelo híbrido"); the job page's JobPosting gives the company's Madrid
+address for every job. posting_language = "es".
 The card (div.kt-widget4__item) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 The list page is the plugin's one search (run_search): a list stopped at its time limit or not read ends
 kairosds in error with its reason, nothing cached, fetch not complete.
@@ -37,6 +39,11 @@ _JOB_HREF_RE = re.compile(r"^/[a-z0-9][a-z0-9-]+-[A-Za-z0-9_-]{6,}/$")
 _EXCLUDE_PATHS = {"/talent-community/join/", "/talent-community/login/"}
 _FIELD_ICONS = {"category": "la-tag", "location": "la-map-marker", "date_raw": "la-clock-o"}
 _SITE_MODE_RE = re.compile(r"\s*\((?:h[ií]brido|remoto|presencial)\)", re.I)
+# The town(s) an ad names after "Residencia en" or "oficina(s) de/en": "Pozuelo de Alarcón", "Madrid o Barcelona".
+_TOWN = r"[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*(?:\s+(?:de|del|la|las|los|[A-ZÁÉÍÓÚÑ][\wáéíóúñü-]*))*"
+_AD_PLACE_RE = re.compile(rf"(?:[Rr]esidencia en|oficinas? (?:de|en))\s+({_TOWN}(?:\s*(?:,|\by\b|\bo\b)\s*{_TOWN})*)")
+_TOWN_SEP_RE = re.compile(r"\s*(?:,|\by\b|\bo\b)\s*")
+_TRAILING_LINK_RE = re.compile(r"(?:\s+(?:de|del|la|las|los))+$")
 
 
 class KairosDsSource(BaseSource):
@@ -102,6 +109,8 @@ class KairosDsSource(BaseSource):
         place = raw.get("location") or ""
         description = self._fetch_description(url)
         mode = work_mode(title, f"{place}\n{description or ''}", site_says_remote=place.lower() == "remoto")
+        if mode == "hybrid" and place.lower() in ("", "remoto"):
+            place = _ad_place(description) or place
         location = _SITE_MODE_RE.sub("", place).strip() or "Spain"
         if mode == "hybrid":
             location += " (hybrid)"
@@ -128,6 +137,16 @@ class KairosDsSource(BaseSource):
             "contact_phone": None,
             "raw_data": self._with_job_page(raw, url),
         }
+
+
+def _ad_place(description: str | None) -> str | None:
+    """The town(s) the ad names for the job ("Residencia en Mallorca" → "Mallorca"; several joined by "; "),
+    None when it names none."""
+    m = _AD_PLACE_RE.search(description or "")
+    if not m:
+        return None
+    towns = [_TRAILING_LINK_RE.sub("", town) for town in _TOWN_SEP_RE.split(m.group(1)) if town]
+    return "; ".join(towns) or None
 
 
 def _field(card, icon: str) -> str:
