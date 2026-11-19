@@ -234,7 +234,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.29 | P404 | kairosds: Its searches have no time limit | Done | S18 |
 |  | P146 | kairosds: Uses its own copy instead of the shared code | Not needed: done by P144 | S1, S2, S3, S4.0, S5 |
 |  | P145 | kairosds: Does not respect the site's rate limit | Done | S8 |
-| S2.3 | P451 | paradigma_digital: Not checked whether its jobs' language is detected |  | S2 |
+| S2.3 | P451 | paradigma_digital: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.14 | paradigma_digital: no countries, market, languages or limits | Done | F7.1 |
 |  | P185 | paradigma_digital: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E13 | P300 | paradigma_digital: Never marks its fetch complete | Done | S5 |
