@@ -336,7 +336,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P503 | recruitee: Its job list needs a company's token from 10 February 2027 | Done |  |
 |  | P504 | recruitee: Saves the day the ad was created, not the day it was published | Done |  |
 |  | P516 | recruitee: A monthly salary is saved as a yearly one | Done |  |
-| S2.10 | P458 | ashby: Not checked whether its jobs' language is detected |  | S2 |
+| S2.10 | P458 | ashby: Not checked whether its jobs' language is detected | Done | S2 |
 | S3.10 | P350 | ashby: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P022 | ashby (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.E1 | P280 | ashby: Never marks its fetch complete | Done | S5 |
