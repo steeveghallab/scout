@@ -432,7 +432,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S13.2 | P478 | dynamite_jobs: A site maximum is written in the code | Done |  |
 | S14.1 | P479 | dynamite_jobs: A limit is written in the code | Done |  |
 |  | P526 | dynamite_jobs: Its search request answers 403 Forbidden every run | Done |  |
-| S2.19 | P467 | jobgether: Not checked whether its jobs' language is detected |  | S2 |
+| S2.19 | P467 | jobgether: Not checked whether its jobs' language is detected | Done | S2 |
 |  | P122 | jobgether (2 fixes): Does not use the profile's keywords | Done |  |
 |  | P527 | jobgether: A title with a dash or accent is corrupted in the saved card | Done |  |
 | S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
