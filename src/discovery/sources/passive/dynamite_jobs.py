@@ -159,6 +159,7 @@ class DynamiteJobsSource(BaseSource):
 
         date_posted = date_value(raw.get("publishedAt"))
         title = raw.get("title", "")
+        description = self._clean_description(raw.get("descriptionHTML") or raw.get("description") or "")
 
         return {
             "source": SOURCE_NAME,
@@ -172,11 +173,11 @@ class DynamiteJobsSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": self._detect_language(title),
+            "posting_language": self._detect_language(title + " " + description),
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,
-            "description": self._clean_description(raw.get("descriptionHTML") or raw.get("description") or ""),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

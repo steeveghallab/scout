@@ -93,6 +93,17 @@ def test_dynamite_jobs_reads_the_listing_page_with_the_configured_wait(tmp_path,
     assert seen == [5000]
 
 
+def test_dynamite_jobs_normalize_detects_language_from_title_and_description(tmp_path):
+    """P466 (R3): a title alone is rarely long enough to detect a language from; `normalize` detects
+    it from the title and the ad's own description text instead, so an English job is not kept as
+    "language cannot be detected" for a profile without English."""
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_hit("1", text="<p>We are looking for an experienced engineer to join "
+                                           "our growing remote team and help build our product.</p>")
+                            | {"title": "Senior Engineer"})
+    assert job["posting_language"] == "en"
+
+
 def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
     """P321: `normalize` reads the publish date with the shared date helper (`dates.date_value`)
     instead of its own copy, so a value that is not an actual date (e.g. 0, Unix-epoch) is left
