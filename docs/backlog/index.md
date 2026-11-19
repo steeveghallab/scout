@@ -270,7 +270,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P495 | jobfluent: The card's pay text is not kept in the raw data | Done |  |
 |  | P120 | jobfluent: Does not respect the site's rate limit | Done | S8 |
 | S12.2 | P473 | jobfluent: A config read has a fallback written in the code | Done | S12.0 |
-| S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected |  | S2 |
+| S2.6 | P454 | tecnoempleo: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.15 | tecnoempleo: no countries, market, languages or limits | Done | F7.1 |
 |  | P241 | tecnoempleo: Does not use the profile's keywords | Done |  |
 |  | P245 | tecnoempleo: Hides errors: the profile gets fewer jobs without being told | Done |  |
