@@ -321,7 +321,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P205 | remote_es_list: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P204 | remote_es_list: Does not respect the site's rate limit | Done | S8 |
 | S12.4 | P475 | remote_es_list: A config read has a fallback written in the code | Done | S12.0 |
-|  | P530 | remote_es_list: A job's saved text is other jobs' listings, with its own ad cut to one sentence | Open |  |
+|  | P530 | remote_es_list: A job's saved text is other jobs' listings, with its own ad cut to one sentence | Done |  |
 | S2.9 | P457 | recruitee: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.17 | recruitee: no countries, market, languages or limits | Done | F7.1 |
 |  | P193 | recruitee (2 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |

@@ -19,6 +19,8 @@ The site has no date filter. The fetch is complete when no search stopped at the
 ~12 articles per page. A job found by several searches is kept once.
 All jobs on this board are remote (chip-green present on every card).
 The card is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
+The job's own ad sits in the page's .job-body panel; a "Similar jobs" list of other companies'
+postings follows it on the same page, so the description is read from .job-body only.
 """
 
 import re
@@ -186,7 +188,7 @@ class RemoteEsListSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = raw.get("title", "")
         url = raw.get("url") or ""
-        description = self._fetch_description(url)
+        description = self._fetch_description(url, ".job-body")
         # Read after the job page: none while the keep filter decides from the list (no job page then).
         read = not self._defer_details and url in self._places
         place = self._places[url] if read else None

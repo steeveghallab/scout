@@ -358,12 +358,41 @@ def test_paging_stops_at_the_first_card_older_than_the_last_run(monkeypatch, tmp
     assert source.fetch_completed
 
 
+def test_the_saved_text_is_the_jobs_own_ad_only(monkeypatch, tmp_path):
+    """P530: the job's own ad sits in its page's .job-body panel; a "Similar jobs" list of other companies'
+    listings follows it on the same page (outside that panel). The saved text is the job's own ad only,
+    never another job's title or pay."""
+    job_page = _Page(
+        '<html><script type="application/ld+json">{"@type": "JobPosting", "datePosted": "2026-09-06"}</script>'
+        '<span class="chip chip-green">Remote · Worldwide</span>'
+        '<main><div class="panel job-body"><section><h2>About the role</h2>'
+        + "An ad long enough to be read. " * 3 +
+        '</section></div>'
+        '<aside><div class="similar">Similar jobs'
+        '<div>Twilio</div><div>Digital Sales Representative</div><div>17 € / hour</div></div></aside>'
+        '</main></html>')
+    cards = ('<article class="job-row" data-href="/job-1"><h3>Product Manager</h3>'
+             '<span class="chip chip-green">Remote</span></article>')
+
+    def fake_get(url, params=None, **kwargs):
+        return _Response({"html": cards, "hasMore": False}) if url == remote_es_list._API_URL else job_page
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    jobs = _source(tmp_path).run({"_name": "SG_test", "keywords": ["product"], "locations": ["Remote"],
+                                  "languages": ["en"]})
+
+    assert "An ad long enough to be read." in jobs[0]["description"]
+    assert "Twilio" not in jobs[0]["description"]
+    assert "Similar jobs" not in jobs[0]["description"]
+
+
 def test_the_card_date_comes_from_the_shared_relative_date(monkeypatch, tmp_path):
     """P205: a job page with no date: date_posted is dates.relative_date of the card's "x ago", not the plugin's
     own copy."""
     seen = []
     monkeypatch.setattr(remote_es_list, "relative_date", lambda text: seen.append(text) or "2026-09-23")
-    monkeypatch.setattr(remote_es_list.RemoteEsListSource, "_fetch_description", lambda self, url: None)
+    monkeypatch.setattr(remote_es_list.RemoteEsListSource, "_fetch_description", lambda self, url, selector=None: None)
     job = _source(tmp_path).normalize({"external_id": "1", "title": "Job", "url": "https://remote.es/job-1",
                                        "date_text": "1 month ago"})
 
