@@ -255,7 +255,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S13.1 | P477 | careerjet: The page size and a site maximum are written in the code | Done |  |
 |  | P493 | careerjet: An ad twice on one page is kept twice | Done |  |
 |  | P494 | careerjet: An answer without `hits` past offset 999 ends the search with an unclear error | Done |  |
-| S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected |  | S2 |
+| S2.5 | P453 | jobfluent: Not checked whether its jobs' language is detected | Done | S2 |
 |  | P117 | jobfluent: Does not use the profile's places | Done |  |
 |  | P331 | jobfluent: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P481 | jobfluent: The saved date is one day later than the site's | Done |  |
