@@ -30,7 +30,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Done |  |
 |  | D81 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `docs/requirements.md`, `src/discovery/base.py`, `src/discovery/dates.py`, `src/discovery/sources/passive/jobfluent.py`, `src/discovery/sources/passive/kairosds.py`, `src/discovery/sources/passive/paradigma_digital.py`, `src/discovery/sources/passive/remote_es_list.py`, `src/discovery/sources/passive/tecnoempleo.py`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Done | D37 |
 |  | D98 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the API, feed and JobSpy sources with no key or quota | Done | D81 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D82 | `tests/test_code_rules.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Done | D78 |
@@ -205,7 +205,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | S24 | shared (no plugin), `base.py`: A setting that is not a number is accepted, and the source crashes with an unclear error | Done |  |
 |  | S25 | shared (no plugin), `base.py`: Two requests to the same site can be sent less than the wait apart | Done |  |
 |  | S27 | shared (no plugin), `base.py`: A salary in lakh, or followed by an equity share, is saved wrong | Done |  |
-|  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Done |  |
+|  | S2 | shared (no plugin): The profile's languages are never used: SG keeps 231 German ads, colombiana 433 English ads | Open |  |
 |  | S12.0 | shared (no plugin), `base.py`: 6 config reads have a fallback written in the code; the unit tests build plugins with an empty config | Done |  |
 |  | S23 | shared (no plugin), `base.py`: `max_jobs_per_source` counts a job later dropped for its language, so a source stops at 5 jobs and keeps 0 | Done | S2 |
 |  | S37 | shared (no plugin), `language.py`: A Dutch ad is not detected, so it is kept for a profile that does not read Dutch | Done |  |
@@ -583,7 +583,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped | Done |  |
 |  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
-|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
+|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Open | F5 |
 |  | S43 | shared (no plugin): A remote job saying "must live in Germany" is kept |  | S3 |
 |  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  | S3 |
 |  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  | S3 |
@@ -877,7 +877,7 @@ Works today with these limits; fixed after everything else.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
-|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Done |  |
+|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
 |  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
 |  | S21 | shared (no plugin), `base.py`, `places.py`: An on-site or hybrid job whose location is a country, a region or an area name is kept wherever it is | Done |  |
 
