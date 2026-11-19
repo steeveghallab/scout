@@ -104,6 +104,14 @@ def test_dynamite_jobs_normalize_detects_language_from_title_and_description(tmp
     assert job["posting_language"] == "en"
 
 
+def test_dynamite_jobs_normalize_with_no_description_text(tmp_path):
+    """P466: a hit with no description text still normalizes (title alone, language likely
+    undetected) instead of raising when there is no ad text to add to the title."""
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize({"slug": "pm", "title": "PM"})
+    assert job["posting_language"] is None
+
+
 def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
     """P321: `normalize` reads the publish date with the shared date helper (`dates.date_value`)
     instead of its own copy, so a value that is not an actual date (e.g. 0, Unix-epoch) is left

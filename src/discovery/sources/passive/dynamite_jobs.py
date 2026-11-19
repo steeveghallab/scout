@@ -173,7 +173,7 @@ class DynamiteJobsSource(BaseSource):
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": salary_currency,
-            "posting_language": self._detect_language(title + " " + description),
+            "posting_language": self._detect_language(title + " " + (description or "")),
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": tags,
