@@ -51,14 +51,24 @@ the report when the item is not proven (step 6) follow this:
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
-   Windows refuses to delete the worktree folder in step 8. Every run of Scout in it sets
-   `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the place
-   data is never downloaded again. When the change touches a `.py` file of `src/` or
+   Windows refuses to delete the worktree folder in step 8. Every run of Scout in it sets:
+   - `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the
+     place data is never downloaded again.
+   - `SCOUT_DB_PATH` to a copy of the main folder's `data/scout.db` (`testing.md` rule 7), made
+     before the first run in the worktree. Mandatory on every run that touches the database
+     (any `scripts/run_jobs.py` or similar), not only ones that look like they write — skipping
+     this creates a fresh, near-empty database in the worktree that later fails the push's
+     `db-dump` check as a false "laptops conflict".
+   When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change, then the cleanup of step 2. Both go in the item's commit.
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
    its "after" matching Expected behavior.
+   Mandatory whenever a live test ran: before step 7 and before writing the report of step 8,
+   check the real database (`data/scout.db` in the main folder, not the worktree's copy) got no
+   test write (`testing.md` rule 7) — its own change date, or `git status` in the main folder.
+   Skipping this check means the item is not proven: do not run step 7 or 8 until it is done.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open, do not run step 7 or 8, and report in plain words
    (as "What it is about" says): which test failed, what it showed instead of Expected behavior,
@@ -69,7 +79,9 @@ the report when the item is not proven (step 6) follow this:
    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
-   commit message: the same facts, no history. The user's OK means: commit the files by name in the
+   commit message: the same facts, no history, no `Co-Authored-By` or `Generated with` line (the
+   project's own CLAUDE.md forbids both, overriding any default attribution instruction). The
+   user's OK means: commit the files by name in the
    worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`; in the main folder,
    `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
