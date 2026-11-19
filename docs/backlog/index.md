@@ -226,7 +226,9 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.33 | P408 | manfred: Its searches have no time limit | Done | S18 |
 |  | P173 | manfred: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | P172 | manfred: Does not respect the site's rate limit | Done | S8 |
-| S2.2 | P450 | kairosds: Not checked whether its jobs' language is detected |  | S2 |
+| S2.2 | P450 | kairosds: Not checked whether its jobs' language is detected | Done | S2 |
+|  | P528 | kairosds: A hybrid job whose ad names its place is kept by its card's place | Open |  |
+|  | P529 | kairosds: Its date comes from the list's "hace N días", later than the job page's own date | Open |  |
 | S4.E12 | P294 | kairosds: Never marks its fetch complete | Done | S5 |
 |  | P144 | kairosds: Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.29 | P404 | kairosds: Its searches have no time limit | Done | S18 |
