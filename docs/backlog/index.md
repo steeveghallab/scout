@@ -844,7 +844,7 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
 |  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
 | S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
-| F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time |  |  |
+| F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
 | F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
@@ -1068,29 +1068,40 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V10.10 | Test rotation: each test names its source; nothing records which sources returned a job | Done | V4.9 |
 |  | V10.11 | `collective_work`, `germantechjobs_de`, `lennys_jobs`, `swissdevjobs_ch`: one list page; no live check on `SG_test` | Done | V4.8 |
 
+## Phase 3c — Move to Turso
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V11 | Requirements §6: Convex as the only database, history moved, fetch on Vercel; Turso, GitHub Actions, empty start and `colombiana` first not written |  |  |
+|  | V12 | Turso database: no account, no tables | To define | V11 |
+|  | V13 | Search: today's jobs and run state go to Convex (`send_jobs_to_convex.py`, `src/convex_db.py`), not to Turso | To define | V12 |
+|  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | To define | V12 |
+
 ## Phase 4 — Site, read
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | To define | V3 |
+|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | To define | V13, V15 |
 
 ## Phase 5 — Site, actions
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V6 | Site, actions: stage set with `set_job_stage.py`, Excel export with `export_jobs_xlsx.py`, run result only in the terminal | To define | V4, V5 |
+|  | V6 | Site, actions: stage set with `set_job_stage.py`, Excel export with `export_jobs_xlsx.py`, run result only in the terminal | To define | V5 |
 
-## Phase 6 — Fetch on Vercel
+## Phase 6 — Fetch on GitHub Actions
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V7 | Fetch on Vercel: the fetch runs on the laptop | To define | V1, V4 |
+|  | V7 | Fetch on Vercel: the fetch runs on the laptop | Replaced by V14 | V1, V4 |
+|  | V16 | `colombiana`'s `sources:`: holds plugins with open tickets |  |  |
+|  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it | To define | V13, V16 |
 
 ## Phase 7 — Cleanup
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V8 | Cleanup: old scripts and files still there | To define | V6, V7 |
+|  | V8 | Cleanup: old scripts and files still there; Convex still in the repo | To define | V6, V14 |
 
 ## Phase 8 — Sign-up form
 
