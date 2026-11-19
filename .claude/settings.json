@@ -6,9 +6,13 @@
       "Bash(git stash *)",
       "Bash(git checkout *)",
       "Bash(python scripts/make_backlog_html.py backlog-tooling)",
-      "Bash(echo \"exit=$?\")"
+      "Bash(echo \"exit=$?\")",
+      "Bash(git rebase *)",
+      "Bash(python scripts/make_backlog_html.py backlog)",
+      "Bash(git commit *)",
+      "Bash(python -m pytest tests/test_code_rules.py tests/test_dynamite_jobs_search.py tests/test_max_jobs_passive_sources.py -q)"
     ]
-    },
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -23,4 +27,3 @@
     ]
   }
 }
-
