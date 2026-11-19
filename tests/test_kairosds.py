@@ -160,3 +160,13 @@ def test_a_hybrid_job_listed_as_remote_takes_the_town_its_ad_names(tmp_path, mon
                               "Alarcón una vez al mes.")
     assert (remote["location"], remote["remote"]) == ("Remoto", True)
 
+
+def test_the_date_is_the_job_pages_own_date_when_it_gives_one(tmp_path, monkeypatch):
+    """P529: "hace 12 días" is rounded; the job page's JobPosting datePosted is the job's date. With no
+    page date, the list's relative date."""
+    _, job = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días", "Modelo de trabajo 100% remoto.",
+                         {"@type": "JobPosting", "datePosted": "2026-11-06"})
+    assert job["date_posted"] == "2026-11-06"
+
+    _, job = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días", "Modelo de trabajo 100% remoto.")
+    assert job["date_posted"] == kd.relative_date("hace 12 días")

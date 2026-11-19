@@ -6,7 +6,8 @@ missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
 Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
 "Remoto" being the site's remote flag. A hybrid job listed "Remoto" is where its ad says ("Residencia en
 Mallorca con disponibilidad para modelo híbrido"); the job page's JobPosting gives the company's Madrid
-address for every job. posting_language = "es".
+address for every job. Date: the job page's JobPosting datePosted, else the card's "hace N días".
+posting_language = "es".
 The card (div.kt-widget4__item) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 The list page is the plugin's one search (run_search): a list stopped at its time limit or not read ends
 kairosds in error with its reason, nothing cached, fetch not complete.
@@ -18,7 +19,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 from discovery.base import BaseSource
-from discovery.dates import relative_date
+from discovery.dates import date_value, relative_date
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "kairosds"
@@ -114,6 +115,10 @@ class KairosDsSource(BaseSource):
         location = _SITE_MODE_RE.sub("", place).strip() or "Spain"
         if mode == "hybrid":
             location += " (hybrid)"
+        raw_data = self._with_job_page(raw, url)
+        job_page = raw_data.get("job_page")
+        # The job page's JobPosting date; the card's "hace 12 días" is rounded (a day or more later).
+        posted = date_value(job_page.get("datePosted")) if isinstance(job_page, dict) else None
         return {
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
@@ -127,7 +132,7 @@ class KairosDsSource(BaseSource):
             "salary_max": None,
             "salary_currency": None,
             "posting_language": "es",
-            "date_posted": relative_date(raw.get("date_raw")),   # "hace 3 días"
+            "date_posted": posted or relative_date(raw.get("date_raw")),   # "hace 3 días"
             "date_found": date.today().isoformat(),
             "tags": [t for t in (mode, raw.get("category")) if t],
             "description": description,
@@ -135,7 +140,7 @@ class KairosDsSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": self._with_job_page(raw, url),
+            "raw_data": raw_data,
         }
 
 
