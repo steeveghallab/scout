@@ -86,6 +86,7 @@ SITE_LIMITS = {
     },
     "src/discovery/sources/passive/dynamite_jobs.py": {
         "_MAX_HITS = 1000": "algolia.com/doc/api-reference/api-parameters/hitsPerPage",
+        "_MIN_DESCRIPTION = 20": "dynamitejobs.com/remote-jobs",
     },
 }
 
@@ -132,7 +133,6 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/dailyremote.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/dynamite_jobs.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
-        "_MIN_DESCRIPTION = 20": "S14",
     },
     "src/discovery/sources/passive/findwork.py": {"MIN_EXPECTED_RESULTS = 5": "S15"},
     "src/discovery/sources/passive/fourday_week.py": {"MIN_EXPECTED_RESULTS = 20": "S15"},

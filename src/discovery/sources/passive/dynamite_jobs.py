@@ -42,7 +42,7 @@ _INDEX = "prod_jobs"
 _MAX_HITS = 1000  # the site's limit, algolia.com/doc/api-reference/api-parameters/hitsPerPage: max 1000
 _VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
 _SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
-_MIN_DESCRIPTION = 20
+_MIN_DESCRIPTION = 20  # the site's own test entries, dynamitejobs.com/remote-jobs: under 20 characters of description
 _SALARY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}  # salary.type
 _REGIONS = {
     "europe": "Europe", "latinamerica": "Latin America", "southamerica": "South America",
