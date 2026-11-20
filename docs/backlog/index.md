@@ -1074,7 +1074,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V11 | Requirements §6: Convex as the only database, history moved, fetch on Vercel; Turso, GitHub Actions, empty start and `colombiana` first not written | Done |  |
-|  | V12 | Turso database: no account, no tables | To define | V11 |
+|  | V12 | Turso database: no account, no tables | Done | V11 |
 |  | V13 | Search: today's jobs and run state go to Convex (`send_jobs_to_convex.py`, `src/convex_db.py`), not to Turso | To define | V12 |
 |  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | To define | V12 |
 
