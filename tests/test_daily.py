@@ -2,8 +2,6 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import db
-
 _SPEC = importlib.util.spec_from_file_location("daily", Path(__file__).parent.parent / "scripts" / "daily.py")
 daily = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(daily)
@@ -46,7 +44,6 @@ def test_a_run_does_no_sync_check_and_commits_nothing(monkeypatch):
     monkeypatch.setattr(daily, "load_config", lambda: {})
     monkeypatch.setattr(daily, "get_profile", lambda config, name: {"companies": False})
     monkeypatch.setattr(daily, "run", lambda label, cmd: ran.append(cmd))
-    monkeypatch.setattr(db, "sync_status", refuse)
     monkeypatch.setattr(daily.subprocess, "run", refuse)
     daily.main()
     assert ran == [cmd for _, cmd in daily.steps("SG", companies=False)]

@@ -1,9 +1,9 @@
 """
 scripts/pre_push_check.py — body of the pre-push hook (.pre-commit-config.yaml), run before every push, on
 every branch. It refuses the push, with the reason, when:
-- the branch on the remote has commits this laptop doesn't have      -> git pull, then scripts/db_restore.py
+- the branch on the remote has commits this laptop doesn't have      -> git pull
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
-  data/raw_companies/*_test/, or the pushed data/scout_dump.sql holds rows of a profile ending in _test
+  data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
 - `pytest tests/ -q`, run on a checkout of the pushed commit, has a failure whose message names no
   open item of docs/backlog/index.md; it is not run when the same files (the commit's tree) already passed
@@ -13,7 +13,6 @@ Otherwise it lists the commits being pushed.
 
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -23,7 +22,6 @@ from pathlib import Path
 SECRETS = "config/secrets.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
-DUMP = "data/scout_dump.sql"
 INDEX = "docs/backlog/index.md"
 TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
 
@@ -68,19 +66,6 @@ def code_without_test(commits: list[str]) -> list[str]:
                                       sha).split("\0") if path]
         if not any(path.startswith("tests/") for path in paths):
             found += [f"{sha[:7]} {path}" for path in paths if CODE.fullmatch(path)]
-    return found
-
-
-def rows_of_test_profiles(local_sha: str) -> list[str]:
-    """'<table>: <profile>' for each profile ending in _test with rows in the pushed data/scout_dump.sql."""
-    conn = sqlite3.connect(":memory:")
-    conn.executescript(git("show", f"{local_sha}:{DUMP}"))
-    found = []
-    for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
-        if any(column[1] == "profile" for column in conn.execute(f'PRAGMA table_info("{table}")')):
-            found += [f"{table}: {profile}" for (profile,) in conn.execute(
-                f"SELECT DISTINCT profile FROM \"{table}\" WHERE profile LIKE '%\\_test' ESCAPE '\\'")]
-    conn.close()
     return found
 
 
@@ -140,18 +125,13 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
     head = remote_head(remote, branch)
     if is_behind(head, local_sha):
         return (f"{branch} on {remote} has commits this laptop doesn't have.\n"
-                "Run: git pull, then python scripts/db_restore.py   — then push again."), []
+                "Run: git pull, then push again."), []
     commits = pushed_commits(remote, head, local_sha)
     changed = changed_files(commits)
     forbidden = [f"{sha[:7]} {path}" for sha, path in changed if path == SECRETS or TEST_PROFILE_FILES.match(path)]
     if forbidden:
         return ("These pushed commits hold config/secrets.yaml or a _test profile's data:\n  "
                 + "\n  ".join(forbidden)), commits
-    if any(path == DUMP for _, path in changed) and subprocess.run(
-            ["git", "cat-file", "-e", f"{local_sha}:{DUMP}"], capture_output=True).returncode == 0:
-        rows = rows_of_test_profiles(local_sha)
-        if rows:
-            return f"The pushed {DUMP} holds rows of a _test profile:\n  " + "\n  ".join(rows), commits
     untested = code_without_test(commits)
     if untested:
         return ("Every code change needs its unit test. Each of these pushed commits changes code in src/ or "

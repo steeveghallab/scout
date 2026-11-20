@@ -1,15 +1,14 @@
 """scripts/pre_push_check.py — a push is refused, with the reason, when the remote branch has commits this
 laptop lacks, a pushed commit holds config/secrets.yaml or _test profile data,
 a pushed commit changes a .py file of src/ or scripts/ and nothing in tests/, or a test fails without naming an
-open backlog item; otherwise it goes through, even with the database and the dump out of sync."""
+open backlog item; otherwise it goes through. Neither a commit nor a push dumps or checks a database."""
 
 import importlib.util
 import subprocess
 from pathlib import Path
 
 import pytest
-
-import db
+import yaml
 
 spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts" / "pre_push_check.py")
 ppc = importlib.util.module_from_spec(spec)
@@ -65,13 +64,6 @@ def behind(work, monkeypatch):
     commit(work, "a.txt", "a")
 
 
-def out_of_sync(status):
-    def make(work, monkeypatch):
-        monkeypatch.setattr(db, "sync_status", lambda: status)
-        commit(work, "a.txt", "a")
-    return make
-
-
 def secrets(work, monkeypatch):
     commit(work, "config/secrets.yaml", "k: v")
 
@@ -97,12 +89,9 @@ def failing(message):
 CASES = {
     "clean": (clean, None),
     "new branch": (new_branch, None),
-    "behind the remote": (behind, "git pull, then python scripts/db_restore.py"),
-    "dump not restored": (out_of_sync("remote_newer"), None),
-    "database and dump both changed": (out_of_sync("conflict"), None),
+    "behind the remote": (behind, "Run: git pull, then push again."),
     "secrets": (secrets, "config/secrets.yaml"),
     "_test profile files": (files_of_a_test_profile, "data/raw_jobs/SG_test/jobs.json"),
-    "_test profile rows in the dump": (rows_of_a_test_profile, "jobs: SG_test"),
     "failing test naming no item": (failing("assert 1 == 2"), "tests.test_a.test_x"),
     "failing test naming an open item": (failing("a.py (P1): product"), None),
     "failing test naming a done item": (failing("a.py (P2): product"), "tests.test_a.test_x"),
@@ -190,3 +179,22 @@ def test_the_same_files_are_tested_once(repo, monkeypatch):
     assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
     assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
     assert len(runs) == 3
+
+
+def test_no_db_dump_hook():
+    """V18.4: a commit runs no database dump; the pre-push check stays."""
+    config = yaml.safe_load((Path(__file__).parent.parent / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
+    ids = [hook["id"] for repo in config["repos"] for hook in repo["hooks"]]
+    assert "db-dump" not in ids
+    assert "pre-push-check" in ids
+
+
+def test_push_runs_no_dump_check(repo):
+    """V18.4: a pushed data/scout_dump.sql, even with _test rows, is not read; behind the remote, the push names
+    only git pull."""
+    rows_of_a_test_profile(repo, None)
+    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    assert reason is None
+    behind(repo, None)
+    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    assert "git pull" in reason and "db_restore" not in reason

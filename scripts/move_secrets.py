@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """scripts/move_secrets.py — one-time move from config/config.yaml to the three config files (S10),
-then a live test. Run it once on each laptop, after `git pull` and `scripts/db_restore.py`.
+then a live test. Run it once on each laptop, after `git pull`.
 
 1. Writes config/secrets.yaml from config/config.yaml: the API keys (adzuna, jooble, infojobs,
    apify, careerjet) and each profile's sender_name, sender_email and apify_api_key.

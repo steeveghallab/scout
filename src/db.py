@@ -6,14 +6,8 @@ Deliberately lightweight: no ORM, no Alembic. `init_schema()` uses
 needs to be added later, add an `ALTER TABLE ... ADD COLUMN` guarded by a
 `try/except sqlite3.OperationalError` in `init_schema()` — proportionate to
 a personal single-user tool, not a migrations framework.
-
-The database file (`data/scout.db`) is NOT committed to git — it's binary
-and git can't merge it. `scripts/db_dump.py` / `scripts/db_restore.py` are
-the sync mechanism between the user's two laptops: dump to a text `.sql`
-file (committed), restore from it on the other machine.
 """
 
-import hashlib
 import json
 import os
 import sqlite3
@@ -21,13 +15,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent
-# SCOUT_DB_PATH points every script at another database file (e.g. a test copy). Its dump and
-# sync record then live next to it, so a test can never write the real data/scout_dump.sql.
+# SCOUT_DB_PATH points every script at another database file (e.g. a test copy).
 _TEST_DB = os.environ.get("SCOUT_DB_PATH")
 DB_PATH = Path(_TEST_DB) if _TEST_DB else PROJECT_ROOT / "data" / "scout.db"
-DUMP_PATH = DB_PATH.with_name(DB_PATH.stem + "_dump.sql") if _TEST_DB else PROJECT_ROOT / "data" / "scout_dump.sql"
-# Per-laptop, gitignored: hash of the dump this laptop last wrote or restored.
-SYNC_PATH = DB_PATH.with_name(DB_PATH.name + ".sync") if _TEST_DB else PROJECT_ROOT / "data" / "scout.db.sync"
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -39,8 +29,7 @@ JOB_FIELDS = [
     "contact_phone",
 ]
 # raw_data is deliberately NOT stored here — it's already preserved in full in
-# data/raw_jobs/<profile>/jobs_master.json (git-tracked). Duplicating it would roughly
-# double the size of every synced dump for no benefit; look it up there by
+# data/raw_jobs/<profile>/jobs_master.json (git-tracked); look it up there by
 # dedup_hash if you ever need the original payload.
 
 SCHEMA = """
@@ -277,64 +266,3 @@ def record_spend(conn: sqlite3.Connection, profile: str, service: str, run_date:
     )
     conn.commit()
 
-
-# ── Cross-laptop sync state ───────────────────────────────────────────────────
-#
-# The dump (data/scout_dump.sql) travels through git; the .db file doesn't. To never let one
-# laptop's older database overwrite a newer dump from the other laptop, each laptop remembers
-# (in SYNC_PATH) the hash of the dump it last wrote or restored — its "base". Comparing the
-# current database, the dump on disk and that base tells us who changed what.
-
-def dump_text(db_path: Path | None = None) -> str:
-    conn = sqlite3.connect(db_path or DB_PATH)
-    try:
-        return "".join(f"{line}\n" for line in conn.iterdump())
-    finally:
-        conn.close()
-
-
-def text_hash(text: str) -> str:
-    # Hash newline-normalised text so git's CRLF/LF conversion between laptops doesn't matter.
-    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
-
-
-def read_sync_base(sync_path: Path | None = None) -> str | None:
-    p = sync_path or SYNC_PATH
-    return p.read_text(encoding="utf-8").strip() or None if p.exists() else None
-
-
-def write_sync_base(hash_value: str, sync_path: Path | None = None) -> None:
-    (sync_path or SYNC_PATH).write_text(hash_value, encoding="utf-8")
-
-
-def sync_status(db_path: Path | None = None, dump_path: Path | None = None,
-                sync_path: Path | None = None) -> str:
-    """One of:
-    no_db          — this laptop has no database yet
-    no_dump        — no dump exists yet (safe to dump)
-    in_sync        — the database and the dump hold the same data
-    local_changes  — this laptop changed the database since its last dump/restore (safe to dump)
-    remote_newer   — the dump changed (git pull) and this laptop didn't (restore it before working)
-    conflict       — both changed since the last sync
-    unknown        — they differ and this laptop has no sync record yet
-    """
-    db_path = db_path or DB_PATH
-    dump_path = dump_path or DUMP_PATH
-    if not db_path.exists():
-        return "no_db"
-    if not dump_path.exists():
-        return "no_dump"
-    fresh = text_hash(dump_text(db_path))
-    on_disk = text_hash(dump_path.read_text(encoding="utf-8"))
-    if fresh == on_disk:
-        return "in_sync"
-    base = read_sync_base(sync_path)
-    if base is None:
-        return "unknown"
-    local_changed = fresh != base
-    remote_changed = on_disk != base
-    if local_changed and not remote_changed:
-        return "local_changes"
-    if remote_changed and not local_changed:
-        return "remote_newer"
-    return "conflict"

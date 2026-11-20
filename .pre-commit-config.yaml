@@ -13,20 +13,9 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
-      # Dump data/scout.db before every commit. If the dump changes, the commit stops once:
-      # run `git add data/scout_dump.sql` and commit again. Refuses (blocks the commit) if the
-      # dump in git is newer than this laptop's database — run scripts/db_restore.py first.
-      - id: db-dump
-        name: Dump data/scout.db to data/scout_dump.sql
-        entry: python scripts/db_dump.py --hook
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
       # Before every push, on every branch: what it refuses is in the docstring of scripts/pre_push_check.py.
       - id: pre-push-check
-        name: Check the push (up to date, database restored, no secrets or _test data, tests)
+        name: Check the push (up to date, no secrets or _test data, tests)
         entry: python scripts/pre_push_check.py
         language: system
         pass_filenames: false
