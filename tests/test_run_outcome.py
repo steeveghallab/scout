@@ -1,4 +1,5 @@
 import importlib.util
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -16,14 +17,11 @@ class FakeSource:
         self.spend_events = list(events)
 
 
-def no_turso():
-    """A Turso that cannot be reached: run state is read from and written to data/scout.db only."""
-    raise RuntimeError("no Turso in unit tests")
-
-
 def use_temp_db(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
-    monkeypatch.setattr(rj, "_turso", no_turso)
+    """Turso as a local SQLite file."""
+    path = tmp_path / "turso.db"
+    sqlite3.connect(path).executescript(db.SCHEMA)
+    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
 
 
 def test_a_completed_fetch_moves_the_last_run_day_per_profile(tmp_path, monkeypatch):
@@ -36,7 +34,7 @@ def test_a_completed_fetch_moves_the_last_run_day_per_profile(tmp_path, monkeypa
 
 def test_an_incomplete_fetch_leaves_the_last_run_day_alone(tmp_path, monkeypatch):
     use_temp_db(tmp_path, monkeypatch)
-    conn = db.get_connection()
+    conn = rj._turso()
     db.set_last_complete_date(conn, "ADMIN", "infojobs_api", "2026-09-23")
     conn.close()
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(False))
@@ -49,7 +47,8 @@ def test_spend_is_stored_per_profile_and_reported(tmp_path, monkeypatch, capsys)
           "account_month_usd": 0.55, "account_limit_usd": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(True, [ev]))
     rj._record_run_outcome("SG", "infojobs_api", FakeSource(True, [{**ev, "jobs": 10, "cost_usd": 0.02}]))
-    conn = db.get_connection()
+    conn = rj._turso()
+    conn.row_factory = sqlite3.Row
     rows = conn.execute("SELECT profile, cost_usd FROM spend_log ORDER BY profile").fetchall()
     assert [(r[0], r[1]) for r in rows] == [("ADMIN", 0.07), ("SG", 0.02)]
     import importlib
@@ -61,9 +60,9 @@ def test_spend_is_stored_per_profile_and_reported(tmp_path, monkeypatch, capsys)
     assert "ADMIN" in out and "0.0700" in out and "$4.45 left" in out and "2026-10-16" in out
 
 
-def test_a_database_failure_never_stops_the_run(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path)   # a folder, not a database file: opening it fails
+def test_a_database_write_failure_never_stops_the_run(tmp_path, monkeypatch, capsys):
+    def no_turso():
+        raise RuntimeError("no Turso in unit tests")
     monkeypatch.setattr(rj, "_turso", no_turso)
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(True))
-    assert rj._last_complete_date("ADMIN", "infojobs_api") is None
     assert "WARN" in capsys.readouterr().out

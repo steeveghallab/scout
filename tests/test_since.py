@@ -1,6 +1,7 @@
 """The shared "since last run" helper (BaseSource.fetch_since / mark_fetch_complete / days_since /
 pick_window) with the real run_jobs.py read and write of the last-run day, on a temporary database."""
 import importlib.util
+import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -44,18 +45,15 @@ def run_once(profile, config=None, read_every_page=True):
     return src
 
 
-def no_turso():
-    """A Turso that cannot be reached: run state is read from and written to data/scout.db only."""
-    raise RuntimeError("no Turso in unit tests")
-
-
 def use_temp_db(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
-    monkeypatch.setattr(rj, "_turso", no_turso)
+    """Turso as a local SQLite file."""
+    path = tmp_path / "turso.db"
+    sqlite3.connect(path).executescript(db.SCHEMA)
+    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
 
 
 def store(profile, day):
-    conn = db.get_connection()
+    conn = rj._turso()
     db.set_last_complete_date(conn, profile, "fake", day)
     conn.close()
 

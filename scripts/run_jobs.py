@@ -10,8 +10,8 @@ Playwright can launch Chromium; if it can't, they are listed as skipped (no brow
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A source runs until it ends: only each of its searches has a time limit
 (limits.stop_search_after_seconds, base.py run_search). Only this main process writes today's file, the run-status file
-and the run state (last complete date, Adzuna calls, spend: the Turso database `turso.database` names
-and data/scout.db; the last complete date is read from Turso, from data/scout.db when Turso cannot be read). A source with
+and the run state (last complete date, Adzuna calls, spend: the Turso database `turso.database` names). A source
+whose last complete date Turso cannot give does not run and is reported ERR. A source with
 a search not fetched keeps the jobs of its ended searches (killed, crashed or ended in error: its
 partial file, base.py run_search) and is reported PARTIAL, or ERR when it has none; each search not
 fetched is printed at the end of the run.
@@ -105,11 +105,6 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
         "weekly": f"{iso_year}-W{iso_week:02d}",
         "monthly": today.strftime("%Y-%m"),
     }
-    conn = db.get_connection()
-    for period_type, period_key in periods.items():
-        db.record_api_call(conn, "adzuna", period_type, period_key, calls,
-                           quota_limit=ADZUNA_LIMITS[period_type])
-    conn.close()
     try:
         conn = _turso()
         for period_type, period_key in periods.items():
@@ -165,30 +160,25 @@ def _turso():
     return turso_db.connect()
 
 
+class LastDateUnknown(Exception):
+    """Turso cannot give a source's last complete date: the source does not run."""
+
+
 def _last_complete_date(profile_name: str, source_name: str):
-    """Last complete fetch day of this source for this profile (a `date`), or None: from Turso, or
-    from data/scout.db when Turso cannot be read."""
-    try:  # the databases are helpers here: never stop a run for them
+    """Last complete fetch day of this source for this profile (a `date`), or None when it has none,
+    from Turso. Raises LastDateUnknown when Turso cannot be read."""
+    try:
         conn = _turso()
         day = db.get_last_complete_date(conn, profile_name, source_name)
         conn.close()
-        return date.fromisoformat(day) if day else None
     except (Exception, SystemExit) as e:
-        print(f"  WARN [{source_name}]: last-run date not read from Turso ({e}); read from data/scout.db")
-    try:
-        conn = db.get_connection()
-        day = db.get_last_complete_date(conn, profile_name, source_name)
-        conn.close()
-        return date.fromisoformat(day) if day else None
-    except Exception as e:
-        print(f"  WARN [{source_name}]: last-run date not read ({e})")
-        return None
+        raise LastDateUnknown(str(e)) from e
+    return date.fromisoformat(day) if day else None
 
 
 def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
     """After a source ran: move its last-run day to today if its fetch completed, and store the
-    money it spent, in data/scout.db and in Turso. A database that cannot be written is skipped
-    with a warning."""
+    money it spent, in Turso. A Turso that cannot be written gives a warning; the run goes on."""
     events = list(getattr(source, "spend_events", []) or [])
     completed = bool(getattr(source, "fetch_completed", False))
     if not events and not completed:
@@ -199,16 +189,15 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
                "account_month_usd": ev.get("account_month_usd"),
                "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end")}
               for ev in events]
-    for name, open_db in (("data/scout.db", db.get_connection), ("Turso", _turso)):
-        try:
-            conn = open_db()
-            if completed:
-                db.set_last_complete_date(conn, profile_name, source_name, today)
-            for spend in spends:
-                db.record_spend(conn, **spend)
-            conn.close()
-        except (Exception, SystemExit) as e:
-            print(f"  WARN [{source_name}]: last-run date / spend not saved in {name} ({e})")
+    try:
+        conn = _turso()
+        if completed:
+            db.set_last_complete_date(conn, profile_name, source_name, today)
+        for spend in spends:
+            db.record_spend(conn, **spend)
+        conn.close()
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source_name}]: last-run date / spend not saved in Turso ({e})")
 
 
 def rotation_pick(listed: list[str], passes: dict[str, str], count: int) -> list[str]:
@@ -677,7 +666,13 @@ def main() -> None:
             skipped_no_browser.append(source_name)
             _record_status(status_path, source_name, "SKIPPED", 0, 0.0, "no browser")
             continue
-        since = _last_complete_date(profile_name, source_name)
+        try:
+            since = _last_complete_date(profile_name, source_name)
+        except LastDateUnknown as e:
+            print(f"[{position}/{total}] ERR {source_name}: not run, last-run date not read from Turso ({e})")
+            sources_failed += 1
+            _record_status(status_path, source_name, "ERR", 0, 0.0, f"last-run date not read from Turso: {e}")
+            continue
         result_path = work_dir / f"{source_name}.json"
         cmd = [sys.executable, str(Path(__file__).resolve()), "--profile", profile_name,
                "--worker", source_name, "--result-file", str(result_path)]
