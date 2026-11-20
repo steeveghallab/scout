@@ -4,7 +4,8 @@ the section of index.md after the line `<!-- <name> -->`, each item's row read f
 The # shown is the position of the line in index.md, counted here: no order number is written down.
 A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask
 (`S4.A1`, inside a <details> group of index.md) shown under its parent line when that line is above it,
-else as its own card.
+else as its own card. A line whose ID is `V<n>.<m>` is a subtask of `V<n>` the same way, grouped by the `### `
+heading above its table, with no number.
 Each card copies `/build-item <ID>` on backlog backlog-vercel's page, `/fix-item <ID>` on the others.
 
 Usage:
@@ -44,23 +45,23 @@ for line in SECTION:
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
-    m = re.match(r"<summary><b>(.+?)</b>", line)
+    m = re.match(r"<summary><b>(.+?)</b>|### (.+)", line)
     if m:
-        group = m.group(1)
+        group = m.group(1) or m.group(2).strip()
         continue
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
     if len(cells) != 5 or not LABEL.fullmatch(cells[0]):
         continue
     row = (SPLIT / f"{cells[1]}.md").read_text(encoding="utf-8").splitlines()[-1]
     _, iid, plugin, rule, bug, fix, check, data, unit, after, state = [c.strip() for c in row.strip().strip("|").split("|")]
-    if not cells[0]:
+    parent = re.match(r"(S\d+)\.", cells[0]) or re.fullmatch(r"(V\d+)\.\d+", cells[1])
+    above = parent and next((r for r in rows if r["id"] == parent.group(1)), None)
+    if not cells[0] and not above:
         rank += 1
-    n = cells[0] or str(rank)
+    n = cells[0] or ("" if above else str(rank))
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": SKILL + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "tested": state == "To be tested", "state": state or "Open", "subs": []}
-    parent = re.match(r"(S\d+)\.", n)
-    above = parent and next((r for r in rows if r["id"] == parent.group(1)), None)
     if above:
         item["group"] = group
         above["subs"].append(item)
@@ -105,7 +106,7 @@ function copyCmd(btn){const code=btn.previousElementSibling,c=code.textContent;
 const show=ok=>{btn.textContent=ok?'Copied':'Select + Ctrl+C';setTimeout(()=>btn.textContent='Copy',2000)};
 const fallback=()=>show(copyOld(code));
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(c).then(()=>show(true),fallback);else fallback()}
-function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+(r.tested?' tested':'')+'"><div class="top"><span class="num">#'+r.n+'</span><span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
+function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+(r.tested?' tested':'')+'"><div class="top">'+(r.n?'<span class="num">#'+r.n+'</span>':'')+'<span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
 +(sub?'':'<div class="row"><b class="k">Requirement</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Expected</b> '+r.check+'</div><div class="row"><b class="k">Test live</b> '+r.data+'</div>'+(r.unit?'<div class="row"><b class="k">Unit test</b> '+r.unit+'</div>':'')
 +(r.after?'<div class="row"><b class="k">Depends on</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}
 function subs(r){if(!r.subs.length)return '';const done=l=>l.filter(x=>x.done).length;

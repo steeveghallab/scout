@@ -151,6 +151,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |---|---|---|---|---|
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D88 | `scripts/make_backlog_html.py`: A subtask line is shown only under its parent line | Done |  |
+|  | D103 | `scripts/make_backlog_html.py`: A `V<n>.<m>` subtask is shown as its own card, not under `V<n>` | Done |  |
 
 ## Phase 5 — Code checks
 

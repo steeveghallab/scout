@@ -57,6 +57,29 @@ def test_viewer_subtask_without_parent_above(tmp_path):
         [("S4.A1", "P1", "A", []), ("1", "S4", "B", ["P2"])]
 
 
+
+def test_viewer_v_subtask_under_its_parent(tmp_path):
+    """A `V<n>.<m>` line is shown under `V<n>` when that line is above it, grouped by the `### ` heading
+    above its table, with no # number; with no parent above, it is its own card."""
+    docs = tmp_path / "docs"
+    (docs / "backlog").mkdir(parents=True)
+    (docs / "backlog" / "index.md").write_text(
+        "<!-- t -->\n## A\n|  | V7.1 | t | Open |  |\n|  | V8 | t | Open |  |\n|  | V9 | t | Open |  |\n"
+        "### V8 subtasks\n|  | V8.1 | t | Done |  |\n|  | V8.2 | t | Open |  |\n", encoding="utf-8")
+    for iid, state in (("V7.1", ""), ("V8", ""), ("V9", ""), ("V8.1", "Done"), ("V8.2", "")):
+        (docs / "backlog" / f"{iid}.md").write_text(f"|  | {iid} | p | r | b | f | c | d | u |  | {state} |\n",
+                                                    encoding="utf-8")
+    script = tmp_path / "scripts" / "make_backlog_html.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    run = subprocess.run([sys.executable, str(script), "t"], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-300:]
+    rows = json.loads(re.search(r"const ROWS=(.*);\n", (docs / "t.html").read_text(encoding="utf-8")).group(1))
+    assert [(r["n"], r["id"], [(s["n"], s["id"], s["group"], s["done"]) for s in r["subs"]]) for r in rows] == \
+        [("1", "V7.1", []), ("2", "V8", [("", "V8.1", "V8 subtasks", True), ("", "V8.2", "V8 subtasks", False)]),
+         ("3", "V9", [])]
+
+
 def _item_cells(line):
     """The 11 cells of a backlog item row, or None for any other line."""
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -172,7 +195,8 @@ def _plain(text, page):
 def test_viewer_reads_split_backlog(tmp_path):
     """make_backlog_html.py <name> builds docs/<name>.html from docs/backlog/ alone: the section of index.md
     after `<!-- <name> -->`, each item's row read from its item file. The page holds every line of that
-    section: same cells, same phase, and as its # the position of the line (a label keeps its own)."""
+    section: same cells, same phase, and as its # the position of the line (a label keeps its own; a `V<n>.<m>`
+    line under its `V<n>` line has none)."""
     docs, scripts = tmp_path / "docs", tmp_path / "scripts"
     scripts.mkdir()
     shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
@@ -182,14 +206,17 @@ def test_viewer_reads_split_backlog(tmp_path):
     sections = _sections()
     assert len(sections) >= 3
     for name, lines in sections.items():
-        expected, phase, rank = [], "", 0
+        expected, phase, rank, ids = [], "", 0, set()
         for line in lines:
             phase = line[3:].strip() if line.startswith("## ") else phase
             index = _index_cells(line)
             if index:
                 cells = _row(index[1])
-                rank += not index[0]
-                expected.append((index[0] or str(rank), *cells[1:3], phase,
+                parent = re.fullmatch(r"(V\d+)\.\d+", index[1])
+                under = bool(parent) and parent.group(1) in ids
+                ids.add(index[1])
+                rank += not index[0] and not under
+                expected.append((index[0] or ("" if under else str(rank)), *cells[1:3], phase,
                                  *(_plain(c, False) for c in cells[3:9]), cells[9], cells[10] or "Open"))
         run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), name], capture_output=True, text=True)
         assert run.returncode == 0, f"{name}: {run.stderr[-300:]}"
