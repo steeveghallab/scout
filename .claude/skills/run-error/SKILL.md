@@ -16,7 +16,7 @@ before any request to it (steps 3 and 5).
    source (`src/discovery/sources/active/`) has no such file: ask the user for the line and the
    profile.
 2. **Read the plugin** completely: `src/discovery/sources/passive/$ARGUMENTS.py` (or `active/`).
-3. **Rerun that source alone**, same profile, with `SCOUT_DB_PATH` set to a copy of `data/scout.db`
+3. **Rerun that source alone**, same profile, with `SCOUT_TURSO_DATABASE=test`
    and `SCOUT_RAW_JOBS_DIR` / `SCOUT_RAW_COMPANIES_DIR` set to a temporary folder:
    - jobs: `python scripts/run_jobs.py --profile <profile> --source $ARGUMENTS --refresh`
    - companies: `python scripts/run_companies.py --profile <profile> --source $ARGUMENTS`

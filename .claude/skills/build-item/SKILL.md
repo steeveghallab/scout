@@ -61,13 +61,13 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - A TypeScript file (site): the test the line names. When `testing.md` has no rule for
      it: stop, ask the user how to test it, and propose that rule as a new backlog line (not in this
      item).
-7. If the line names a live test, run it, only on profile `SG_test` and a Turso database that is
-   not production, and keep the result: this is "before".
+7. If the line names a live test, run it, only on profile `SG_test` with `SCOUT_TURSO_DATABASE=test`
+   (`testing.md` rule 7), and keep the result: this is "before".
 8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
    `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel
    keys in their own settings; never committed.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
-   **Expected behavior**; then check production got no test write.
+   **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
 10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)

@@ -54,11 +54,7 @@ the report when the item is not proven (step 6) follow this:
    Windows refuses to delete the worktree folder in step 8. Every run of Scout in it sets:
    - `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the
      place data is never downloaded again.
-   - `SCOUT_DB_PATH` to a copy of the main folder's `data/scout.db` (`testing.md` rule 7), made
-     before the first run in the worktree. Mandatory on every run that touches the database
-     (any `scripts/run_jobs.py` or similar), not only ones that look like they write — skipping
-     this creates a fresh, near-empty database in the worktree that later fails the push's
-     `db-dump` check as a false "laptops conflict".
+   - `SCOUT_TURSO_DATABASE=test` (`testing.md` rule 7).
    When the change touches a `.py` file of `src/` or
    `scripts/`, write its unit test as `testing.md` 1 says: the one the line names, or the one of step 2.
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
@@ -66,8 +62,7 @@ the report when the item is not proven (step 6) follow this:
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
    its "after" matching Expected behavior.
    Mandatory whenever a live test ran: before step 7 and before writing the report of step 8,
-   check the real database (`data/scout.db` in the main folder, not the worktree's copy) got no
-   test write (`testing.md` rule 7) — its own change date, or `git status` in the main folder.
+   check the Turso prod database got no test write (`testing.md` rule 7).
    Skipping this check means the item is not proven: do not run step 7 or 8 until it is done.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open, do not run step 7 or 8, and report in plain words

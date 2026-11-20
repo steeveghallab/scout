@@ -14,9 +14,7 @@ Personal Python tool for the user's job search, run once a day.
 6. Errors are shown and discussed, never auto-fixed. Exception: on a ticket's branch, Claude fixes a
    failing test without asking when the fix stays within the agreed plan and changes no expected
    result, then shows the failure and the fix.
-7. Stage files by name. If the database dump refuses because both laptops changed it, the user
-   chooses; Claude never runs `--force`. Never stage `data/raw_jobs/` (its files are over GitHub's
-   100 MB limit).
+7. Stage files by name. Never stage `data/raw_jobs/` (its files are over GitHub's 100 MB limit).
 8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
    or badly organized. Docs hold no explanations.
