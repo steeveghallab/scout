@@ -1102,7 +1102,8 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V21 | Sources: no on/off switch per source; a profile runs every source or its own list | Done |  |
 |  | V16 | Sources with open backlog items: enabled | Done | V21 |
 |  | V22 | Sources: an enabled source runs for a profile whatever its languages and countries | To define | V21 |
-|  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it | To define | V13, V16 |
+|  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it |  | V13, V16 |
+|  | V23 | GitHub Actions minutes: no warning when the free 2,000 minutes a month get close | To define | V14 |
 
 ## Phase 7 — Cleanup
 

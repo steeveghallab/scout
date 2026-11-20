@@ -1,0 +1,38 @@
+# Each profile's fetch on GitHub Actions (requirements §6.14): daily, and on demand from the Actions tab or the
+# GitHub app. config/secrets.yaml comes from the repository secret SECRETS_YAML (requirements §6.16).
+name: Daily fetch
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Profile of config/profiles.yaml
+        default: colombiana
+      database:
+        description: Turso database (test or prod)
+        type: choice
+        options: [prod, test]
+        default: prod
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: printf '%s' "$SECRETS_YAML" > config/secrets.yaml
+        env:
+          SECRETS_YAML: ${{ secrets.SECRETS_YAML }}
+      - run: python scripts/daily.py --profile "${{ inputs.profile || 'colombiana' }}"
+        env:
+          SCOUT_TURSO_DATABASE: ${{ inputs.database || 'prod' }}
+          PYTHONIOENCODING: utf-8
+          PYTHONPATH: src

@@ -1,8 +1,11 @@
-"""The Turso database every run uses: `turso.database` of config/settings.yaml (`test` or `prod`); its url and
-token are `turso.<database>_url` and `turso.<database>_token` of config/secrets.yaml.
+"""The Turso database every run uses: `SCOUT_TURSO_DATABASE` when set, else `turso.database` of
+config/settings.yaml (`test` or `prod`); its url and token are `turso.<database>_url` and
+`turso.<database>_token` of config/secrets.yaml.
 
 The connection takes the functions of src/db.py (upsert_job, set_last_complete_date, ...) as they are.
 """
+
+import os
 
 import turso_serverless
 
@@ -12,10 +15,10 @@ DATABASES = ("test", "prod")
 
 
 def connect(config: dict | None = None, target: str | None = None):
-    """A connection to `target`, else to the database `turso.database` names; stops when that name is not
-    `test` or `prod`, or when its url or token is empty."""
+    """A connection to `target`, else to the database `SCOUT_TURSO_DATABASE` names, else `turso.database`;
+    stops when that name is not `test` or `prod`, or when its url or token is empty."""
     turso = (config if config is not None else load_config()).get("turso") or {}
-    target = target or turso.get("database")
+    target = target or os.environ.get("SCOUT_TURSO_DATABASE") or turso.get("database")
     if target not in DATABASES:
         raise SystemExit(f"turso.database is {target!r}: set it to test or prod in config/settings.yaml.")
     for setting in (f"{target}_url", f"{target}_token"):

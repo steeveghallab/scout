@@ -34,3 +34,14 @@ def test_any_other_database_value_stops(value):
 def test_an_empty_url_or_token_stops():
     with pytest.raises(SystemExit, match="turso.test_token"):
         turso_db.connect({"turso": {"database": "test", **SECRETS, "test_token": ""}})
+
+
+@pytest.mark.parametrize("settings, env, url", [("test", "prod", "libsql://scout.turso.io"),
+                                                ("prod", "test", "libsql://scout-test.turso.io")])
+def test_scout_turso_database_names_the_database_whatever_the_settings_say(monkeypatch, settings, env, url):
+    opened = []
+    monkeypatch.setattr(turso_db.turso_serverless, "connect",
+                        lambda url, auth_token: opened.append(url))
+    monkeypatch.setenv("SCOUT_TURSO_DATABASE", env)
+    turso_db.connect({"turso": {"database": settings, **SECRETS}})
+    assert opened == [url]
