@@ -1,5 +1,6 @@
 """
-scripts/quota_status.py — show recorded API call usage per source/period.
+scripts/quota_status.py — show recorded API call usage per source/period, read from the Turso
+database the run uses (src/turso_db.py).
 
 This is a best-effort estimate based on each source's documented request
 pattern (see the call recorded in scripts/run_jobs.py for adzuna), not exact
@@ -16,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
+import turso_db  # noqa: E402
 
 
 def _print_spend(conn) -> None:
@@ -48,7 +49,7 @@ def _print_spend(conn) -> None:
 
 
 def main() -> None:
-    conn = db.get_connection()
+    conn = turso_db.connect()
     rows = conn.execute(
         "SELECT source, period_type, period_key, calls_used, quota_limit, last_updated "
         "FROM api_quota_usage ORDER BY source, period_key"

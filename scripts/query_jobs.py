@@ -1,5 +1,5 @@
 """
-scripts/query_jobs.py — list jobs from data/scout.db for review.
+scripts/query_jobs.py — list jobs from the Turso database the run uses (src/turso_db.py) for review.
 
 Usage:
     python scripts/query_jobs.py --profile SG                    # one profile, newest first (--profile is required)
@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
+import turso_db  # noqa: E402
 from config import add_profile_argument  # noqa: E402
 
 
@@ -26,7 +27,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=50, help="Max rows to print (default 50)")
     args = parser.parse_args()
 
-    conn = db.get_connection()
+    conn = turso_db.connect()
     query = "SELECT id, title, company_name, location, remote, stage, date_found, url FROM jobs WHERE 1=1"
     params: list = []
     if args.stage:

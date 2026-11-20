@@ -1,10 +1,12 @@
 import importlib.util
+import sqlite3
 import sys
 from pathlib import Path
 
 import pytest
 
 import db
+import turso_db
 
 ROOT = Path(__file__).parent.parent
 
@@ -19,14 +21,20 @@ def load(monkeypatch=None):
 
 
 def add_jobs(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
-    conn = db.get_connection()
+    conn = sqlite3.connect(tmp_path / "t.db")
+    conn.executescript(db.SCHEMA)
     for h, prof, title in (("h1", "SG", "Secret SG job"), ("h2", "colombiana", "Auxiliar administrativo")):
         db.upsert_job(conn, {"dedup_hash": h, "profile": prof, "source": "reed", "external_id": h,
                              "title": title, "date_found": "2026-09-26"})
         conn.execute("UPDATE jobs SET notes = ? WHERE dedup_hash = ?", (f"notes of {prof}", h))
     conn.commit()
     conn.close()
+
+    def connect(*_args, **_kwargs):
+        c = sqlite3.connect(tmp_path / "t.db")
+        c.row_factory = sqlite3.Row
+        return c
+    monkeypatch.setattr(turso_db, "connect", connect)
 
 
 def test_a_profiles_viewer_holds_only_that_profiles_jobs(tmp_path, monkeypatch):
@@ -53,7 +61,7 @@ def test_a_profile_without_jobs_gives_no_file_and_says_what_to_run(tmp_path, mon
     monkeypatch.setattr(sys, "argv", ["generate_viewer.py", "--profile", "SG_test"])
     with pytest.raises(SystemExit):
         mod.main()
-    assert "build_jobs_db.py --profile SG_test" in capsys.readouterr().out
+    assert "daily.py --profile SG_test" in capsys.readouterr().out
 
 
 def test_the_viewer_needs_a_profile(monkeypatch):

@@ -1,5 +1,6 @@
 """
-scripts/generate_viewer.py — build a self-contained job viewer for ONE profile from data/scout.db.
+scripts/generate_viewer.py — build a self-contained job viewer for ONE profile from the Turso
+database the run uses (src/turso_db.py).
 
 Reads the jobs of the given profile from the database and embeds them as JSON directly inside a
 single HTML file (viewer/scout_viewer_<profile>.html). Only that profile's jobs are in the file, so
@@ -9,7 +10,7 @@ your machine. The page's own texts are in the profile's `viewer_language` (en, e
 job content stays as published.
 
 Re-run this any time you want the viewer to reflect the latest data (after
-build_jobs_db.py and/or set_job_stage.py). Overwrites the output file silently.
+daily.py and/or set_job_stage.py). Overwrites the output file silently.
 
 Usage:
     python scripts/generate_viewer.py --profile SG
@@ -23,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
+import turso_db  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
 from discovery.base import profile_slug  # noqa: E402
 
@@ -47,7 +48,7 @@ def out_path(profile: str) -> Path:
 
 
 def load_jobs(profile: str) -> list[dict]:
-    conn = db.get_connection()
+    conn = turso_db.connect()
     rows = conn.execute(
         "SELECT id, title, company_name, company_domain, url, location, remote, "
         "salary_min, salary_max, salary_currency, posting_language, date_posted, "
@@ -86,7 +87,7 @@ def main() -> None:
     jobs = load_jobs(args.profile)
     if not jobs:
         print(f"No jobs of profile {args.profile} in the database — run "
-              f"scripts/build_jobs_db.py --profile {args.profile} first.")
+              f"scripts/daily.py --profile {args.profile} first.")
         sys.exit(1)
 
     # The language goes in before the job data, so a job's text can never be changed by it.

@@ -94,7 +94,7 @@
   <h1>Scout — <span data-t="Jobs of">Jobs of</span> __PROFILE__</h1>
   <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
 </div>
-<div class="meta"><span data-t="Generated">Generated</span> __GENERATED_AT__ · <span data-t="snapshot">read-only snapshot of data/scout.db — re-run</span> <code>scripts/generate_viewer.py --profile __PROFILE__</code> <span data-t="for fresh data">for fresh data</span></div>
+<div class="meta"><span data-t="Generated">Generated</span> __GENERATED_AT__ · <span data-t="snapshot">read-only snapshot of the database — re-run</span> <code>scripts/generate_viewer.py --profile __PROFILE__</code> <span data-t="for fresh data">for fresh data</span></div>
 
 <div class="filters">
   <div class="field">
@@ -151,10 +151,10 @@ const JOBS = __JOBS_DATA__;
 // except where English uses one word for two Spanish ones (allStages / allModes).
 const LANG = '__LANG__';
 const TEXTS = {
-  en: {allStages: 'All', allModes: 'All', snapshot: 'read-only snapshot of data/scout.db — re-run'},
+  en: {allStages: 'All', allModes: 'All', snapshot: 'read-only snapshot of the database — re-run'},
   es: {
     'Jobs of': 'Empleos de', 'Generated': 'Generado',
-    snapshot: 'copia de solo lectura de data/scout.db — para actualizar los datos, vuelve a ejecutar',
+    snapshot: 'copia de solo lectura de la base de datos — para actualizar los datos, vuelve a ejecutar',
     'for fresh data': '',
     'Dark': 'Oscuro', 'Light': 'Claro',
     'Keyword': 'Palabra clave', 'title, description, company…': 'título, descripción, empresa…',

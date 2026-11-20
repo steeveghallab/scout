@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 import db
 import paths
+import turso_db
 
 
 def load_script(name):
@@ -64,8 +66,10 @@ def test_a_run_without_a_profile_is_refused(monkeypatch, script):
 
 
 def test_query_lists_only_the_asked_profile(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
-    conn = db.get_connection()
+    conn = sqlite3.connect(tmp_path / "t.db")
+    conn.executescript(db.SCHEMA)
+    conn.row_factory = sqlite3.Row
+    monkeypatch.setattr(turso_db, "connect", lambda *_a, **_k: conn)
     for h, prof in (("h1", "SG"), ("h2", "colombiana")):
         db.upsert_job(conn, {"dedup_hash": h, "profile": prof, "source": "reed", "external_id": h,
                              "title": f"job of {prof}", "date_found": "2026-09-26"})

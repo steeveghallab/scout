@@ -15,8 +15,8 @@ DATABASES = ("test", "prod")
 
 
 def connect(config: dict | None = None, target: str | None = None):
-    """A connection to `target`, else to the database `SCOUT_TURSO_DATABASE` names, else `turso.database`;
-    stops when that name is not `test` or `prod`, or when its url or token is empty."""
+    """A connection to `target`, else to the database `SCOUT_TURSO_DATABASE` names, else `turso.database`,
+    whose rows are read by column name; stops when that name is not `test` or `prod`, or when its url or token is empty."""
     turso = (config if config is not None else load_config()).get("turso") or {}
     target = target or os.environ.get("SCOUT_TURSO_DATABASE") or turso.get("database")
     if target not in DATABASES:
@@ -25,4 +25,6 @@ def connect(config: dict | None = None, target: str | None = None):
         if not turso.get(setting):
             raise SystemExit(f"turso.{setting} is empty: set it in config/secrets.yaml "
                              f"(see config/secrets.example.yaml).")
-    return turso_serverless.connect(turso[f"{target}_url"], auth_token=turso[f"{target}_token"])
+    conn = turso_serverless.connect(turso[f"{target}_url"], auth_token=turso[f"{target}_token"])
+    conn.row_factory = turso_serverless.Row     # rows read by column name, as sqlite3.Row
+    return conn

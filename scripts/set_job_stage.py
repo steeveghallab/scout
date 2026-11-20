@@ -1,11 +1,11 @@
 """
-scripts/set_job_stage.py — move a job to a new pipeline stage.
+scripts/set_job_stage.py — move a job to a new pipeline stage in the Turso database the run uses
+(src/turso_db.py).
 
 Stages: Saved -> Applied -> Interview -> Offer -> Rejected (any transition allowed,
 not just forward — you can move a job back to Applied if a rejection is undone, etc.)
 
-Find the job's id first with scripts/query_jobs.py, or by opening
-data/analysis/jobs_master_overview.xlsx / a quick SELECT.
+Find the job's id first with scripts/query_jobs.py.
 
 Usage:
     python scripts/set_job_stage.py <job_id> <stage>
@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
+import turso_db  # noqa: E402
 
 
 def main() -> None:
@@ -36,7 +37,7 @@ def main() -> None:
 
     new_stage = sys.argv[2]
 
-    conn = db.get_connection()
+    conn = turso_db.connect()
     try:
         result = db.set_job_stage(conn, job_id, new_stage)
     except ValueError as e:

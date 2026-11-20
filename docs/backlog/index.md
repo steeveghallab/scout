@@ -1091,7 +1091,7 @@ V18 is `Done` when V18.1–V18.5 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V18.1 | `run_jobs.py`: run state still written to `data/scout.db`, read from it when Turso fails | Done | V13, V17 |
-|  | V18.2 | `query_jobs.py`, `set_job_stage.py`, `generate_viewer.py`, `quota_status.py`: read `data/scout.db` | Open | V18.1 |
+|  | V18.2 | `query_jobs.py`, `set_job_stage.py`, `generate_viewer.py`, `quota_status.py`: read `data/scout.db` | Done | V18.1 |
 |  | V18.3 | `daily.py`: still loads jobs into `data/scout.db` (`build_jobs_db.py`) | Open | V18.2 |
 |  | V18.4 | Dump, restore, sync: still run on every commit and push | Open | V18.3 |
 |  | V18.5 | `src/db.py`: still opens `data/scout.db`; `migrate_to_convex.py` reads it | Open | V18.4 |
