@@ -1082,7 +1082,8 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V18 | `data/scout.db`: still written each day and read by scripts and the viewer | Open | V13, V17 |
 |  | V19 | Convex: job and run-state functions no script calls | Done | V17 |
 |  | V20 | `send_jobs_to_turso.py`: one job at a time, 0.6 s per job | Done | V13 |
-|  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | To define | V12 |
+|  | V24 | `testing.md`: no rule for the TypeScript of the site (`site/`) | Open | V2.2 |
+|  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | Open | V12, V24 |
 
 ### V18 subtasks — phase 3c, one thing each
 
