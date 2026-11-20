@@ -1,6 +1,8 @@
-# Scout — each source: its countries, market, posting languages, dated cards, limits and wait (committed to git).
+# Scout — each source: on or off, its countries, market, posting languages, dated cards, limits and wait (committed to git).
 # One entry per plugin of src/discovery/sources/passive/, named as its SOURCE_NAME.
 #
+# enabled       true = every profile runs it; false = only --source, a _test profile's `sources` list or
+#               the test rotation runs it
 # countries     ISO country codes of the jobs it lists; [] = international
 # market        1 = domestic only: its remote jobs are for people living in its countries
 #               2 = domestic plus remote jobs open to people in other countries
@@ -25,6 +27,7 @@
 
 sources:
   adzuna:
+    enabled: false
     countries:
       value: [GB, US, AT, AU, BE, BR, CA, CH, DE, ES, FR, IN, IT, MX, NL, NZ, PL, SG, ZA]
       proof:
@@ -45,6 +48,7 @@ sources:
       seen_in_runs: unknown
     wait_seconds: 2.4
   ageelink:
+    enabled: false
     countries:
       value: [FR]
       proof:
@@ -69,6 +73,7 @@ sources:
           - https://www.ageelink.com/mentions-legales
       seen_in_runs: unknown
   arbeitnow:
+    enabled: false
     countries:
       value: [DE]
       proof:
@@ -97,6 +102,7 @@ sources:
           - https://documenter.getpostman.com/view/18545278/UVJbJdKh
       seen_in_runs: unknown
   ashby:
+    enabled: true
     countries:
       value: []
       proof:
@@ -115,6 +121,7 @@ sources:
           - https://www.ashbyhq.com/terms
       seen_in_runs: unknown
   careerjet:
+    enabled: false
     countries:
       value: [AF, AL, DZ, AO, AR, AU, AT, BH, BD, BY, BE, BJ, BO, BA, BW, BR, BG, BI, CM, CA,
               KY, CF, CL, CN, CO, CD, CR, HR, CY, CZ, DK, DO, EC, EG, SV, EE, ET, FI, FR, GF,
@@ -160,6 +167,7 @@ sources:
           - https://www.careerjet.com/about-us
       seen_in_runs: unknown
   collective_work:
+    enabled: false
     countries:
       value: [FR]
       proof:
@@ -186,6 +194,7 @@ sources:
           - https://www.collective.work/jobs/fr
       seen_in_runs: unknown
   dailyremote:
+    enabled: true
     countries:
       value: []
       proof:
@@ -210,6 +219,7 @@ sources:
           - https://dailyremote.com/terms
       seen_in_runs: unknown
   dynamite_jobs:
+    enabled: true
     countries:
       value: []
       proof:
@@ -234,6 +244,7 @@ sources:
           - https://dynamitejobs.com/terms-and-conditions
       seen_in_runs: unknown
   findwork:
+    enabled: false
     countries:
       value: []
       proof:
@@ -260,6 +271,7 @@ sources:
           - https://findwork.dev/developers/
       seen_in_runs: unknown
   fourday_week:
+    enabled: false
     countries:
       value: []
       proof:
@@ -288,6 +300,7 @@ sources:
             quote: "4dayweek.io answers `429 Too Many Requests`"
     wait_seconds: 1
   france_travail:
+    enabled: false
     countries:
       value: [FR]
       proof:
@@ -314,6 +327,7 @@ sources:
           - https://www.francetravail.fr/informations/informations-legales-et-conditio.html
       seen_in_runs: unknown
   germantechjobs_de:
+    enabled: false
     countries:
       value: [DE]
       proof:
@@ -342,6 +356,7 @@ sources:
           - https://germantechjobs.de/integrations
       seen_in_runs: unknown
   glassdoor:
+    enabled: false
     countries:
       value: []
       proof:
@@ -365,6 +380,7 @@ sources:
           - https://www.glassdoor.com/about/terms/
       seen_in_runs: unknown
   greenhouse:
+    enabled: true
     countries:
       value: []
       proof:
@@ -386,6 +402,7 @@ sources:
           - https://www.greenhouse.com/legal
       seen_in_runs: unknown
   hellowork:
+    enabled: false
     countries:
       value: []
       proof:
@@ -416,6 +433,7 @@ sources:
           - https://www.hellowork-group.com/fr/legal/cgu-hellowork/
       seen_in_runs: unknown
   himalayas:
+    enabled: false
     countries:
       value: []
       proof:
@@ -439,6 +457,7 @@ sources:
             quote: "Default limits are 120 requests per minute and 25,000 per UTC day, shared across all keys owned by an account."
       seen_in_runs: unknown
   indeed_es:
+    enabled: true
     countries:
       value: [ES]
       proof:
@@ -477,6 +496,7 @@ sources:
           - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   indeed_fr:
+    enabled: false
     countries:
       value: [FR]
       proof:
@@ -505,6 +525,7 @@ sources:
           - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   infojobs_api:
+    enabled: false
     countries:
       value: [ES]
       proof:
@@ -525,6 +546,7 @@ sources:
           - https://developer.infojobs.net/documentation/operation/offer-list-9.xhtml
       seen_in_runs: unknown
   job_room_swiss:
+    enabled: false
     countries:
       value: [CH]
       proof:
@@ -547,6 +569,7 @@ sources:
           - https://www.job-room.ch/job-search
       seen_in_runs: unknown
   jobfluent:
+    enabled: true
     countries:
       value: [ES]
       proof:
@@ -578,6 +601,7 @@ sources:
           - https://www.jobfluent.com/legal
       seen_in_runs: unknown
   jobgether:
+    enabled: false
     countries:
       value: []
       proof:
@@ -603,6 +627,7 @@ sources:
             quote: "Crawl-delay: 2"
       seen_in_runs: unknown
   jobicy:
+    enabled: false
     countries:
       value: []
       proof:
@@ -628,6 +653,7 @@ sources:
             quote: "The public and Commercial Jobs APIs return matching listings published in the last 7 days."
       seen_in_runs: unknown
   jobs_ch:
+    enabled: false
     countries:
       value: []
       proof:
@@ -656,6 +682,7 @@ sources:
           - https://job-search-api.jobs.ch/robots.txt
       seen_in_runs: unknown
   jobspresso:
+    enabled: false
     countries:
       value: []
       proof:
@@ -680,6 +707,7 @@ sources:
       seen_in_runs: unknown
     wait_seconds: 3
   jobup_ch:
+    enabled: false
     countries:
       value: [CH]
       proof:
@@ -704,6 +732,7 @@ sources:
           - https://job-search-api.jobup.ch/robots.txt
       seen_in_runs: unknown
   kairosds:
+    enabled: true
     countries:
       value: [ES, MX, PE]
       proof:
@@ -732,6 +761,7 @@ sources:
           - https://www.kairosds.com/legal
       seen_in_runs: unknown
   landing_jobs:
+    enabled: false
     countries:
       value: []
       proof:
@@ -758,6 +788,7 @@ sources:
           - https://landing.jobs/robots.txt
       seen_in_runs: unknown
   lennys_jobs:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -765,6 +796,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   lever:
+    enabled: true
     countries:
       value: []
       proof:
@@ -780,6 +812,7 @@ sources:
             quote: "Crawl-delay: 1"
       seen_in_runs: unknown
   linkedin:
+    enabled: false
     countries:
       value: []
       proof:
@@ -815,6 +848,7 @@ sources:
             quote: "the first search request (`'Product Ops'` in Barcelona, Spain) gets `LinkedIn response status code 429` from JobSpy"
     wait_seconds: 1
   manfred:
+    enabled: true
     countries:
       value: [ES]
       proof:
@@ -845,6 +879,7 @@ sources:
           - https://www.getmanfred.com/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC
       seen_in_runs: unknown
   nodesk:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -852,6 +887,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   pagepersonnel_fr:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -859,6 +895,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   paradigma_digital:
+    enabled: true
     countries:
       value: [ES]
       proof:
@@ -889,6 +926,7 @@ sources:
       seen_in_runs: unknown
     wait_seconds: 10
   personio:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -896,6 +934,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   recruitee:
+    enabled: true
     countries:
       value: []
       proof:
@@ -922,6 +961,7 @@ sources:
           - https://holded.recruitee.com/robots.txt
       seen_in_runs: unknown
   reed:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -929,6 +969,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   remote_es_list:
+    enabled: true
     countries:
       value: []  # inferred: 134 ads read, in GB, US, BR, MX, UY, CA or open worldwide; none in Spain
       proof:
@@ -964,6 +1005,7 @@ sources:
           - https://remote.es/robots.txt
       seen_in_runs: unknown
   remotefr:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -971,6 +1013,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   remoteok:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -978,6 +1021,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   remotive:
+    enabled: false
     countries:
       value: []
       proof:
@@ -1000,6 +1044,7 @@ sources:
       seen_in_runs: unknown
     wait_seconds: 30
   smartrecruiters:
+    enabled: false
     countries:
       value: []
       proof:
@@ -1023,6 +1068,7 @@ sources:
             quote: "For most endpoints, SmartAPIs allow up to 10 requests per second"
       seen_in_runs: unknown
   swissdevjobs_ch:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -1030,6 +1076,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   talent_com_fr:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -1037,6 +1084,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   teamtailor:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -1044,6 +1092,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   tecnoempleo:
+    enabled: true
     countries:
       value: [ES]
       proof:
@@ -1063,6 +1112,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   themuse:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -1070,6 +1120,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   usajobs:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown
@@ -1077,6 +1128,7 @@ sources:
       published: unknown
       seen_in_runs: unknown
   wellfound:
+    enabled: true
     countries:
       value: []
       proof:
@@ -1101,6 +1153,7 @@ sources:
           - https://wellfound.com/about
       seen_in_runs: unknown
   weworkremotely:
+    enabled: true
     countries:
       value: []
       proof:
@@ -1124,6 +1177,7 @@ sources:
             quote: "For requests using Authentication, you can make up to 1,000 requests per day per authenticated user."
       seen_in_runs: unknown
   workable:
+    enabled: true
     countries:
       value: []
       proof:
@@ -1146,6 +1200,7 @@ sources:
           - https://workable.readme.io/reference/rate-limits
       seen_in_runs: unknown
   working_nomads:
+    enabled: false
     countries: unknown
     market: unknown
     languages: unknown

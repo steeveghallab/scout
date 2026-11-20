@@ -44,9 +44,11 @@ def test_every_source_is_in_sources_yaml():
     assert set(sources) == plugins
     wrong = []
     for name, entry in sources.items():
-        if set(entry) - {"countries", "market", "languages", "dated_cards_days", "whole_list_results",
+        if set(entry) - {"enabled", "countries", "market", "languages", "dated_cards_days", "whole_list_results",
                          "whole_list_hours", "limits", "wait_seconds"}:
             wrong.append((name, "unknown field"))
+        if not isinstance(entry.get("enabled"), bool):
+            wrong.append((name, "enabled"))
         if set(entry.get("limits") or {}) != {"published", "seen_in_runs"}:
             wrong.append((name, "limits"))
         wait = entry.get("wait_seconds")

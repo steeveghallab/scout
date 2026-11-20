@@ -1099,7 +1099,9 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V7 | Fetch on Vercel: the fetch runs on the laptop | Replaced by V14 | V1, V4 |
-|  | V16 | `colombiana`'s `sources:`: holds plugins with open tickets |  |  |
+|  | V21 | Sources: no on/off switch per source; a profile runs every source or its own list | Done |  |
+|  | V16 | Sources with open backlog items: enabled | Done | V21 |
+|  | V22 | Sources: an enabled source runs for a profile whatever its languages and countries | To define | V21 |
 |  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it | To define | V13, V16 |
 
 ## Phase 7 — Cleanup

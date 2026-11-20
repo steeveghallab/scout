@@ -76,16 +76,6 @@ profiles:
     salary_min_independent: 0
     salary_currency: EUR
     use_apify: true
-    sources:                   # the only sources this profile runs
-      - infojobs_api
-      - careerjet
-      - indeed_es
-      - tecnoempleo
-      - jobfluent
-      - manfred
-      - kairosds
-      - paradigma_digital
-      - remote_es_list
 
   SG_test:                   # Test profile for live tests
     keywords:
@@ -116,7 +106,8 @@ profiles:
 #   viewer_language: en    language of the HTML viewer's own texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile
-#   sources: []            the only sources this profile runs. Absent or empty = every source.
+#   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.
+#                          Absent or empty = every source enabled in config/sources.yaml.
 #   companies: true        false = daily.py skips the company list for this profile
 #   max_jobs_per_source: 5 a source stops fetching at this many kept jobs. Absent = no cap
 #   test_rotation: 3       without --source, runs this many sources of test_rotation_sources (settings.yaml):

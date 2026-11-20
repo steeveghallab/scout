@@ -73,9 +73,8 @@ Every message that presents the item (step 3 below) starts with this section:
 7. Add the source's countries, market, languages and limits to `config/sources.yaml`: each fact
    `unknown`, or `value` + `proof` (the exact quote, and its `url`, `backlog` or `commit`), as the
    file's header comment says. Check with `python scripts/check_source_facts.py --source <site>`.
-8. List `<site>` in `config/settings.yaml`'s `test_rotation_sources` when every profile may run it;
-   otherwise add it to the one profile's own `sources:` list in `config/profiles.yaml` instead (like
-   `remote_es_list` for SG_es).
+8. Add `enabled: false` to `<site>`'s entry in `config/sources.yaml`; it becomes `true` when its item is
+   `Done`.
 9. Write the unit test at `tests/test_<site>.py`, fake site, no network, as `testing.md` rule 2 says:
    the case of the item's **Unit test** cell, plus one test per requirement of step 6 that could fail
    silently (each keyword searched, paging, the date filter, a failed request, the rate-limit wait).

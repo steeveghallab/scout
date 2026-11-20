@@ -34,23 +34,42 @@ def names(plugins):
     return [m.SOURCE_NAME for m, _ in plugins]
 
 
-def test_no_sources_field_runs_every_source():
-    assert names(rj.select_plugins(PLUGINS, {"_name": "SG"}, None)) == ["reed", "jobfluent", "tecnoempleo"]
+FACTS = {"reed": {"enabled": True}, "jobfluent": {"enabled": False}, "tecnoempleo": {"enabled": True}}
 
 
-def test_sources_field_runs_only_those():
-    got = rj.select_plugins(PLUGINS, {"_name": "colombiana", "sources": ["tecnoempleo", "jobfluent"]}, None)
+def test_a_profile_runs_only_enabled_sources():
+    assert names(rj.select_plugins(PLUGINS, {"_name": "SG"}, None, FACTS)) == ["reed", "tecnoempleo"]
+
+
+@pytest.mark.parametrize("value", [None, "yes", 1])
+def test_a_source_without_enabled_true_or_false_stops_the_run(value):
+    facts = {**FACTS, "jobfluent": {} if value is None else {"enabled": value}}
+    with pytest.raises(ValueError, match="jobfluent"):
+        rj.select_plugins(PLUGINS, {"_name": "SG"}, None, facts)
+
+
+def test_sources_in_a_profile_not_ending_in_test_stops_the_run():
+    with pytest.raises(ValueError, match="colombiana"):
+        rj.select_plugins(PLUGINS, {"_name": "colombiana", "sources": ["reed"]}, None, FACTS)
+
+
+def test_a_test_profile_list_runs_exactly_those_sources_disabled_ones_too():
+    got = rj.select_plugins(PLUGINS, {"_name": "SG_test", "sources": ["tecnoempleo", "jobfluent"]}, None, FACTS)
     assert names(got) == ["jobfluent", "tecnoempleo"]          # plugin order, not list order
 
 
 def test_a_name_that_matches_no_plugin_stops_the_run():
     with pytest.raises(ValueError, match="no such source: jobfluen"):
-        rj.select_plugins(PLUGINS, {"_name": "colombiana", "sources": ["jobfluen"]}, None)
+        rj.select_plugins(PLUGINS, {"_name": "SG_test", "sources": ["jobfluen"]}, None, FACTS)
 
 
-def test_dash_dash_source_wins_over_the_profile_list():
-    got = rj.select_plugins(PLUGINS, {"_name": "colombiana", "sources": ["jobfluent"]}, "reed")
-    assert names(got) == ["reed"]
+def test_dash_dash_source_runs_a_disabled_source():
+    assert names(rj.select_plugins(PLUGINS, {"_name": "SG"}, "jobfluent", FACTS)) == ["jobfluent"]
+
+
+def test_test_rotation_runs_its_picked_sources_disabled_ones_too():
+    got = rj.select_plugins(PLUGINS, {"_name": "SG_test", "test_rotation": 2}, None, FACTS, rotation=["jobfluent"])
+    assert names(got) == ["jobfluent"]
 
 
 def test_cache_files_are_per_profile(tmp_path):

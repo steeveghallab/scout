@@ -1,7 +1,7 @@
 """
 scripts/run_jobs.py — full passive run.
 
-Runs every passive plugin of a profile and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json.
+Runs every passive plugin enabled in config/sources.yaml (a _test profile: its `sources` list) and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json.
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
@@ -130,23 +130,33 @@ def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) 
     return hashlib.sha256(f"{dedup_hash}|profile:{profile_name}".encode()).hexdigest()
 
 
-def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None) -> list[tuple]:
-    """The plugins this run uses. `--source` runs that one source (even when the profile's list
-    leaves it out); otherwise the profile's `sources` list, or every source when it has none.
-    A name in the list that matches no plugin raises ValueError."""
+def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None, facts: dict,
+                   rotation: list[str] | None = None) -> list[tuple]:
+    """The plugins this run uses. `--source` runs that one source; a test rotation runs the sources it
+    picked; a profile whose name ends in `_test` runs the sources of its `sources` list; otherwise every
+    source with `enabled: true` in config/sources.yaml (`facts`). Raises ValueError when a source's
+    `enabled` is not true or false, when a profile not ending in `_test` has `sources`, or when a listed
+    name matches no plugin."""
     def name_of(mod, cls):
         return getattr(mod, "SOURCE_NAME", "") or cls.__name__
 
+    profile_name = profile.get("_name", "?")
+    wrong = [name_of(m, c) for m, c in all_plugins
+             if not isinstance((facts.get(name_of(m, c)) or {}).get("enabled"), bool)]
+    if wrong:
+        raise ValueError(f"config/sources.yaml: `enabled` must be true or false for: {', '.join(wrong)}")
+    if profile.get("sources") and not profile_name.endswith("_test"):
+        raise ValueError(f"profile {profile_name}: `sources` is only for a profile whose name ends in _test; "
+                         f"a profile runs every source enabled in config/sources.yaml")
     if only:
         return [(m, c) for m, c in all_plugins if name_of(m, c) == only]
-    listed = profile.get("sources")
+    listed = rotation if rotation is not None else profile.get("sources")
     if not listed:
-        return all_plugins
+        return [(m, c) for m, c in all_plugins if facts[name_of(m, c)]["enabled"]]
     known = {name_of(m, c) for m, c in all_plugins}
     unknown = [n for n in listed if n not in known]
     if unknown:
-        raise ValueError(f"profile {profile.get('_name', '?')}: `sources` names no such source: "
-                         f"{', '.join(unknown)}")
+        raise ValueError(f"profile {profile_name}: `sources` names no such source: {', '.join(unknown)}")
     return [(m, c) for m, c in all_plugins if name_of(m, c) in set(listed)]
 
 
@@ -615,7 +625,7 @@ def main() -> None:
     rotation = profile.get("test_rotation")
     rotation_listed = list(config.get("test_rotation_sources") or [])
     test_passes: dict[str, str] | None = None
-    picked = profile
+    picked = None
     if rotation:
         try:
             test_passes = _test_passes()
@@ -625,9 +635,9 @@ def main() -> None:
                 sys.exit(1)
             print(f"WARN: {e}; no test rotation count")
         if not args.source:
-            picked = {**profile, "sources": rotation_pick(rotation_listed, test_passes, int(rotation))}
+            picked = rotation_pick(rotation_listed, test_passes, int(rotation))
     try:
-        all_plugins = select_plugins(all_plugins, picked, args.source)
+        all_plugins = select_plugins(all_plugins, profile, args.source, config.get("sources") or {}, picked)
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
@@ -637,6 +647,8 @@ def main() -> None:
     elif profile.get("sources") and not args.source:
         print(f"Sources:   {len(all_plugins)} listed in the profile "
               f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
+    elif not args.source:
+        print(f"Sources:   {len(all_plugins)} enabled in config/sources.yaml")
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.

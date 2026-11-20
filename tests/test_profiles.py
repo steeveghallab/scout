@@ -52,5 +52,8 @@ def test_profile_places(name, world_places):
 
 @pytest.mark.parametrize("name", PROFILES)
 def test_profile_sources_exist(name):
-    unknown = set(PROFILES[name].get("sources") or []) - PLUGINS
+    listed = PROFILES[name].get("sources") or []
+    assert not listed or name.endswith("_test"), f"{name}: `sources` is only for a profile ending in _test"
+    unknown = set(listed) - PLUGINS
     assert not unknown, f"{name}: no such source: {sorted(unknown)}"
+

@@ -38,7 +38,7 @@ paths:
      are not enough to prove the fix, the test removes that line and fetches as many jobs as needed.
    - 0 jobs is a failure (checked as rule 10 says, its item stays open).
 6. **Several sources: one run.** A change to several sources is tested live in one run of all of them at
-   once: for the test only, `SG_test` lists them in `sources` without `test_rotation`, and
+   once: for the test only, `SG_test` lists them in `sources` (enabled or not) without `test_rotation`, and
    `limits.sources_at_once` is their number. Other live checks of the same change run at the same time.
 7. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
    check the real database got no test write.
