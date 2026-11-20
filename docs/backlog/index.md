@@ -1080,7 +1080,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V13 | Search: today's jobs and run state go to Convex (`send_jobs_to_convex.py`, `src/convex_db.py`), not to Turso; nothing names the Turso database a run uses | Done | V12 |
 |  | V17 | Test rotation: passes saved in Convex; Turso has no table for them | Done | V13 |
 |  | V18 | `data/scout.db`: still written each day and read by scripts and the viewer | Open | V13, V17 |
-|  | V19 | Convex: job and run-state functions no script calls | To define | V17 |
+|  | V19 | Convex: job and run-state functions no script calls | Done | V17 |
 |  | V20 | `send_jobs_to_turso.py`: one job at a time, 0.6 s per job | To define | V13 |
 |  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | To define | V12 |
 
