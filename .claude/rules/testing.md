@@ -4,6 +4,7 @@ paths:
   - "scripts/**"
   - "tests/**"
   - "convex/**"
+  - "site/**"
 ---
 
 # How to test
@@ -19,6 +20,13 @@ paths:
    — that repeats work for no new information. Every change to a `.ts` file of
    `convex/` (not `convex/_generated/`) comes the same way with the line's `convex-test` test, in
    `convex/<file>.test.ts`.
+   Every change to a `.ts` or `.tsx` file of `site/` comes the same way with the line's Vitest test,
+   next to the file (`<file>.test.ts`, project `site` of `vitest.config.ts`):
+   - Login and people: Better Auth's `testUtils` plugin, in a test-only auth instance, on a local
+     SQLite file the test creates and deletes.
+   - Screen parts: React Testing Library in `jsdom`, as the Next.js docs set it up; the first item
+     that adds a screen part installs its packages and adds its project to `vitest.config.ts`.
+   - An `async` Server Component has no unit test (Vitest does not run it).
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
    all code changes are done, before the commit, `npm test` runs once. `pytest tests/` runs once, in
    the hook of the branch's push (`scripts/pre_push_check.py`). Neither uses the network or an online
