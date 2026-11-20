@@ -1077,10 +1077,22 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V12 | Turso database: no account, no tables | Done | V11 |
 |  | V13 | Search: today's jobs and run state go to Convex (`send_jobs_to_convex.py`, `src/convex_db.py`), not to Turso; nothing names the Turso database a run uses | Done | V12 |
 |  | V17 | Test rotation: passes saved in Convex; Turso has no table for them | Done | V13 |
-|  | V18 | `data/scout.db`: still written each day and read by scripts and the viewer | To define | V13, V17 |
+|  | V18 | `data/scout.db`: still written each day and read by scripts and the viewer | Open | V13, V17 |
 |  | V19 | Convex: job and run-state functions no script calls | To define | V17 |
 |  | V20 | `send_jobs_to_turso.py`: one job at a time, 0.6 s per job | To define | V13 |
 |  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | To define | V12 |
+
+### V18 subtasks — phase 3c, one thing each
+
+V18 is `Done` when V18.1–V18.5 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V18.1 | `run_jobs.py`: run state still written to `data/scout.db`, read from it when Turso fails | Open | V13, V17 |
+|  | V18.2 | `query_jobs.py`, `set_job_stage.py`, `generate_viewer.py`, `quota_status.py`: read `data/scout.db` | Open | V18.1 |
+|  | V18.3 | `daily.py`: still loads jobs into `data/scout.db` (`build_jobs_db.py`) | Open | V18.2 |
+|  | V18.4 | Dump, restore, sync: still run on every commit and push | Open | V18.3 |
+|  | V18.5 | `src/db.py`: still opens `data/scout.db`; `migrate_to_convex.py` reads it | Open | V18.4 |
 
 ## Phase 4 — Site, read
 
