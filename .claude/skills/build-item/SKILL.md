@@ -45,7 +45,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      backlog line. It changes no behavior; `npm test` and the push's `pytest tests/` prove it. `—`
      when there is none.
    - **What it stops doing.**
-   - **Cost:** each free-plan limit the change uses (Convex, Vercel), read now from the official
+   - **Cost:** each free-plan limit the change uses (Turso, Vercel, GitHub), read now from the official
      limits page.
 4. If the line turns out too big or wrong: stop, say why, and propose its split as new `V<n>.<m>`
    lines. Never grow the item.
@@ -58,13 +58,13 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    for the user. Go to step 10.
 6. Write the test first:
    - A `.py` file of `src/` or `scripts/`: as `testing.md` says.
-   - A TypeScript file (Convex, site): the test the line names. When `testing.md` has no rule for
+   - A TypeScript file (site): the test the line names. When `testing.md` has no rule for
      it: stop, ask the user how to test it, and propose that rule as a new backlog line (not in this
      item).
-7. If the line names a live test, run it, only on profile `SG_test` and a Convex deployment that is
+7. If the line names a live test, run it, only on profile `SG_test` and a Turso database that is
    not production, and keep the result: this is "before".
 8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
-   `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; Convex and Vercel
+   `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel
    keys in their own settings; never committed.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
    **Expected behavior**; then check production got no test write.
