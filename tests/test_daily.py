@@ -17,7 +17,6 @@ def test_every_step_that_knows_a_profile_gets_it():
     plan = commands(daily.steps("colombiana"))
     assert "scripts/run_jobs.py --profile colombiana" in plan
     assert "scripts/consolidate_jobs.py --profile colombiana" in plan
-    assert "scripts/build_jobs_db.py --profile colombiana" in plan
     assert "scripts/send_jobs_to_turso.py --profile colombiana" in plan
     assert "scripts/run_companies.py --profile colombiana" in plan
 
@@ -28,11 +27,15 @@ def test_the_companies_step_can_be_switched_off_per_profile():
     assert any("run_jobs" in c for c in plan)
 
 
-def test_jobs_are_sent_to_turso_after_the_database_load_and_nothing_is_dumped():
+def test_jobs_are_sent_to_turso_after_the_merge_and_nothing_is_dumped():
     plan = commands(daily.steps("SG"))
     assert plan.index("scripts/send_jobs_to_turso.py --profile SG") == \
-        plan.index("scripts/build_jobs_db.py --profile SG") + 1
+        plan.index("scripts/consolidate_jobs.py --profile SG") + 1
     assert not any("db_dump" in c for c in plan)
+
+
+def test_steps_load_no_database():
+    assert not any("build_jobs_db" in c for c in commands(daily.steps("SG_test")))
 
 
 def test_a_run_does_no_sync_check_and_commits_nothing(monkeypatch):

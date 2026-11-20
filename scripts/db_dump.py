@@ -55,7 +55,7 @@ def main() -> int:
         if args.hook:
             return 0
         print(f"ERROR: {db.DB_PATH} doesn't exist — nothing to dump. "
-              f"Run scripts/build_jobs_db.py (or db_restore.py) first.")
+              f"Run scripts/db_restore.py first.")
         return 1
 
     if status in REFUSE and not args.force:
