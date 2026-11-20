@@ -111,4 +111,4 @@ profiles:
 #   companies: true        false = daily.py skips the company list for this profile
 #   max_jobs_per_source: 5 a source stops fetching at this many kept jobs. Absent = no cap
 #   test_rotation: 3       without --source, runs this many sources of test_rotation_sources (settings.yaml):
-#                          never passed first, then the oldest pass; a source that ends OK is saved as a pass in Convex
+#                          never passed first, then the oldest pass; a source that ends OK is saved as a pass in Turso

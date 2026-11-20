@@ -1,8 +1,11 @@
-"""run_jobs.py takes the test profile's sources by rotation and counts the ones that returned a job (V10.10)."""
+"""run_jobs.py takes the test profile's sources by rotation and counts the ones that returned a job, in Turso (V10.10, V17)."""
 
 import importlib.util
+import sqlite3
 from datetime import date
 from pathlib import Path
+
+import pytest
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts" / "run_jobs.py")
@@ -14,12 +17,15 @@ PROFILE = {"_name": "SG_test", "test_rotation": 3}
 CONFIG = {"test_rotation_sources": LISTED}
 
 
-class FakeConvex:
-    def __init__(self):
-        self.mutations = []
-
-    def mutation(self, name, args):
-        self.mutations.append((name, args))
+@pytest.fixture
+def turso(tmp_path, monkeypatch):
+    """A local database with the tables of src/db.py, standing in for Turso: a new connection per call."""
+    path = tmp_path / "turso.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(rj.db.SCHEMA)
+    conn.close()
+    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
+    return lambda: sqlite3.connect(path)
 
 
 def test_rotation_picks_never_passed_sources_first_then_oldest_pass():
@@ -33,19 +39,29 @@ def test_rotation_never_picks_a_source_outside_the_list():
     assert rj.rotation_pick(LISTED, passes, 10) == LISTED
 
 
-def test_rotation_records_date_and_count_for_a_source_with_jobs(monkeypatch):
-    client = FakeConvex()
-    monkeypatch.setattr(rj, "_convex_client", client)
+def test_rotation_records_date_and_count_for_a_source_with_jobs(turso):
+    conn = turso()
+    conn.execute("INSERT INTO test_rotation (source, last_passed, passes) VALUES ('remotive', '2026-10-01', 1)")
+    conn.commit()
+    conn.close()
     assert rj._record_test_pass(CONFIG, PROFILE, "remotive", "OK") is True
-    assert client.mutations == [("runState:recordTestPass",
-                                 {"source": "remotive", "day": date.today().isoformat()})]
+    assert rj._record_test_pass(CONFIG, PROFILE, "ashby", "OK") is True
+    rows = turso().execute("SELECT source, last_passed, passes FROM test_rotation ORDER BY source").fetchall()
+    assert rows == [("ashby", date.today().isoformat(), 1), ("remotive", date.today().isoformat(), 2)]
 
 
-def test_rotation_does_not_count_a_source_with_0_jobs_or_an_error(monkeypatch):
-    client = FakeConvex()
-    monkeypatch.setattr(rj, "_convex_client", client)
+def test_rotation_reads_passes_from_the_database(turso):
+    conn = turso()
+    conn.executemany("INSERT INTO test_rotation (source, last_passed, passes) VALUES (?, ?, ?)",
+                     [("arbeitnow", "2026-10-10", 3), ("ashby", "2026-10-01", 1)])
+    conn.commit()
+    conn.close()
+    assert rj._test_passes() == {"arbeitnow": "2026-10-10", "ashby": "2026-10-01"}
+
+
+def test_rotation_does_not_count_a_source_with_0_jobs_or_an_error(turso):
     for status in ("SUSPECT", "ERR", "PARTIAL"):
         assert rj._record_test_pass(CONFIG, PROFILE, "remotive", status) is False
     assert rj._record_test_pass(CONFIG, PROFILE, "linkedin", "OK") is False
     assert rj._record_test_pass(CONFIG, {"_name": "SG"}, "remotive", "OK") is False
-    assert client.mutations == []
+    assert turso().execute("SELECT COUNT(*) FROM test_rotation").fetchone()[0] == 0

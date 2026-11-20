@@ -101,6 +101,12 @@ CREATE TABLE IF NOT EXISTS source_runs (
     PRIMARY KEY (profile, source)
 );
 
+CREATE TABLE IF NOT EXISTS test_rotation (
+    source TEXT PRIMARY KEY,
+    last_passed TEXT NOT NULL,
+    passes INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS spend_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile TEXT NOT NULL,
@@ -239,6 +245,21 @@ def set_last_complete_date(conn: sqlite3.Connection, profile: str, source: str, 
         "ON CONFLICT(profile, source) DO UPDATE SET last_complete_date = excluded.last_complete_date, "
         "last_updated = excluded.last_updated",
         (profile, source, day, _now()),
+    )
+    conn.commit()
+
+
+def get_test_passes(conn: sqlite3.Connection) -> dict[str, str]:
+    """Each source's day (YYYY-MM-DD) of last test pass (run_jobs.py test rotation)."""
+    return {row[0]: row[1] for row in conn.execute("SELECT source, last_passed FROM test_rotation").fetchall()}
+
+
+def record_test_pass(conn: sqlite3.Connection, source: str, day: str) -> None:
+    """One test run of `source` returned a job: its day of last pass, and one pass more."""
+    conn.execute(
+        "INSERT INTO test_rotation (source, last_passed, passes) VALUES (?, ?, 1) "
+        "ON CONFLICT(source) DO UPDATE SET last_passed = excluded.last_passed, passes = passes + 1",
+        (source, day),
     )
     conn.commit()
 

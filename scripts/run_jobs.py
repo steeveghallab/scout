@@ -18,7 +18,7 @@ fetched is printed at the end of the run.
 
 A profile with `test_rotation: N` and no --source runs the N sources of `test_rotation_sources`
 (config/settings.yaml) with the oldest test pass, never passed first; a listed source that ends OK
-is a pass, saved in Convex (`test_rotation`); the run prints how many passed and which never did.
+is a pass, saved in the Turso database (`test_rotation`); the run prints how many passed and which never did.
 
 Usage:
     python scripts/run_jobs.py --profile SG [--refresh] [--source <name>] [--sequential]
@@ -47,7 +47,6 @@ from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.places import profile_cities, residence, update_places  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
-from convex_db import dev_client  # noqa: E402
 import db  # noqa: E402
 import turso_db  # noqa: E402
 
@@ -160,17 +159,6 @@ def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None, fa
     return [(m, c) for m, c in all_plugins if name_of(m, c) in set(listed)]
 
 
-_convex_client = None
-
-
-def _convex():
-    """The Convex dev client (test rotation), made once per run. Raises SystemExit when its settings are empty."""
-    global _convex_client
-    if _convex_client is None:
-        _convex_client = dev_client()
-    return _convex_client
-
-
 def _turso():
     """A new connection to the Turso database `turso.database` names. Raises SystemExit when its settings are
     wrong or empty."""
@@ -230,26 +218,30 @@ def rotation_pick(listed: list[str], passes: dict[str, str], count: int) -> list
 
 
 def _test_passes() -> dict[str, str]:
-    """Each source's day of last test pass, from Convex. Raises SystemExit when Convex cannot be read."""
+    """Each source's day of last test pass, from Turso. Raises SystemExit when Turso cannot be read."""
     try:
-        rows = _convex().query("runState:getTestPasses", {})
+        conn = _turso()
+        passes = db.get_test_passes(conn)
+        conn.close()
     except (Exception, SystemExit) as e:
-        raise SystemExit(f"test rotation not read from Convex ({e})")
-    return {row["source"]: row["last_passed"] for row in rows}
+        raise SystemExit(f"test rotation not read from Turso ({e})")
+    return passes
 
 
 def _record_test_pass(config: dict, profile: dict, source_name: str, status: str) -> bool:
     """On a profile with `test_rotation`, a source of `test_rotation_sources` that ended OK (≥ 1 job)
-    passed: its day and one pass more are saved in Convex. True when saved; Convex that cannot be
+    passed: its day and one pass more are saved in Turso. True when saved; Turso that cannot be
     written is skipped with a warning."""
     if (not profile.get("test_rotation") or status != "OK"
             or source_name not in (config.get("test_rotation_sources") or [])):
         return False
     try:
-        _convex().mutation("runState:recordTestPass", {"source": source_name, "day": date.today().isoformat()})
+        conn = _turso()
+        db.record_test_pass(conn, source_name, date.today().isoformat())
+        conn.close()
         return True
     except (Exception, SystemExit) as e:
-        print(f"  WARN [{source_name}]: test pass not saved in Convex ({e})")
+        print(f"  WARN [{source_name}]: test pass not saved in Turso ({e})")
         return False
 
 
