@@ -184,8 +184,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 **Data**
 
-5. Convex is the only database. There is no `scout.db`, dump, restore or sync between laptops.
-6. Everything in `scout.db` is moved, with the same job count before and after.
+5. Turso is the only database. There is no `scout.db`, dump, restore or sync between laptops.
+6. Turso starts empty. No job or run from `scout.db` is moved.
 7. Sections 1–5 still apply.
 8. Companies (`data/raw_companies/`) stay on the laptop and are not on the site.
 
@@ -201,12 +201,17 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 **Fetch**
 
-14. Vercel runs each profile's fetch once a day, with no laptop.
+14. GitHub Actions runs each profile's fetch once a day, and on demand, with no laptop.
 
 **Cost**
 
-15. Free plans only. No payment method is added to Convex or Vercel. When a limit gets close, Scout
-    stops and says so.
-16. Keys are kept in the Convex and Vercel settings, never in git.
+15. Free plans only. No payment method is added to Turso, Vercel or GitHub. When a limit gets close,
+    Scout stops and says so.
+16. Keys are kept in the GitHub and Vercel settings, never in git.
+
+**Profiles**
+
+17. The first profile is `colombiana`.
+18. A profile runs only plugins with no open backlog item.
 
 ---
