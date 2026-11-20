@@ -1,4 +1,5 @@
-"""Send the jobs found today to Turso, each with its master record and its first-seen and last-seen dates (V13)."""
+"""Send the jobs found today to Turso, each with its master record and its first-seen and last-seen dates (V13),
+in packs of a few requests each (V20)."""
 
 import importlib.util
 import json
@@ -43,7 +44,7 @@ def test_only_today_jobs_sent(tmp_path):
     write(tmp_path / "jobs_2026-10-09_2.json", [job("2")])
     write(tmp_path / "jobs_2026-10-08.json", [job("3")])
     conn = turso(tmp_path)
-    sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert [r[0] for r in rows(conn)] == ["1", "2"]
 
 
@@ -53,7 +54,7 @@ def test_master_record_sent(tmp_path, monkeypatch):
     write(tmp_path / "jobs_master.json", [master, {**job("2"), "dedup_hash": None}])
     write(tmp_path / "jobs_2026-10-09.json", [job("1", dedup_hash="again", title="new"), job("2"), job("9")])
     conn = turso(tmp_path)
-    counts = sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    counts = sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert rows(conn) == [("1", "SG_test", "t1", 0, '["a"]', "Saved",
                            "2026-10-09T08:00:00+00:00", "2026-10-09T08:00:00+00:00")]
     assert counts == {"inserted": 1, "updated": 0, "no dedup_hash": 1, "not in master": 1}
@@ -65,10 +66,47 @@ def test_a_job_seen_again_keeps_its_first_seen_date_and_stage(tmp_path, monkeypa
     write(tmp_path / "jobs_2026-10-10.json", [job("1")])
     conn = turso(tmp_path)
     monkeypatch.setattr(db, "_now", lambda: "2026-10-09T08:00:00+00:00")
-    sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     conn.execute("UPDATE jobs SET stage = 'Applied'")
     monkeypatch.setattr(db, "_now", lambda: "2026-10-10T08:00:00+00:00")
-    counts = sj.send(tmp_path, "SG_test", conn, today=date(2026, 10, 10))
+    counts = sj.send(tmp_path, "SG_test", conn, today=date(2026, 10, 10), per_request=100)
     assert counts["updated"] == 1 and counts["inserted"] == 0
     assert rows(conn)[0][5:] == ("Applied", "2026-10-09T08:00:00+00:00", "2026-10-10T08:00:00+00:00")
 
+
+
+class Counted:
+    """A connection that counts the statements sent to the database."""
+
+    def __init__(self, conn):
+        self.conn, self.statements = conn, 0
+
+    def execute(self, *args):
+        self.statements += 1
+        return self.conn.execute(*args)
+
+    def commit(self):
+        self.conn.commit()
+
+
+def test_jobs_saved_in_packs(tmp_path):
+    jobs = [job(str(i)) for i in range(250)]
+    write(tmp_path / "jobs_master.json", jobs)
+    write(tmp_path / "jobs_2026-10-09.json", jobs[:50])
+    conn = turso(tmp_path)
+    sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
+    write(tmp_path / "jobs_2026-10-09.json", jobs)
+    counted = Counted(conn)
+    counts = sj.send(tmp_path, "SG_test", counted, today=TODAY, per_request=100)
+    assert counted.statements == 6
+    assert counts["inserted"] == 200 and counts["updated"] == 50
+    assert len(rows(conn)) == 250
+
+
+def test_same_dedup_hash_twice_counts_one_inserted_one_updated(tmp_path):
+    write(tmp_path / "jobs_master.json", [job("1", dedup_hash="same"), job("2", dedup_hash="same")])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1"), job("2")])
+    conn = turso(tmp_path)
+    counts = sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
+    assert counts["inserted"] == 1 and counts["updated"] == 1
+    assert [r[:3] for r in rows(conn)] == [("2", "SG_test", "t2")]

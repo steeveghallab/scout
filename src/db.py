@@ -129,44 +129,51 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
-    """Insert a new job (stage='Saved') or refresh an existing one's descriptive
-    fields — never touches stage/stage_updated_at/notes on an existing row.
-    Returns 'inserted' or 'updated'.
-    """
-    dedup_hash = job.get("dedup_hash")
-    if not dedup_hash:
+def _job_values(job: dict) -> list:
+    """The JOB_FIELDS of job as stored: remote as 0/1, tags as JSON text."""
+    if not job.get("dedup_hash"):
         raise ValueError("job record has no dedup_hash — cannot upsert")
-
-    now = _now()
-    existing = conn.execute(
-        "SELECT id FROM jobs WHERE dedup_hash = ?", (dedup_hash,)
-    ).fetchone()
-
     values = {k: job.get(k) for k in JOB_FIELDS}
     values["remote"] = 1 if job.get("remote") else 0
     for json_field in ("tags",):
         v = values.get(json_field)
         if v is not None and not isinstance(v, str):
             values[json_field] = json.dumps(v, ensure_ascii=False, default=str)
+    return [values[k] for k in JOB_FIELDS]
 
-    if existing:
-        set_clause = ", ".join(f"{k} = :{k}" for k in JOB_FIELDS)
+
+def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) -> dict:
+    """Insert each new job (stage='Saved') or refresh an existing one's descriptive
+    fields and last_seen_at — never touches stage/stage_updated_at/notes/first_seen_at
+    on an existing row. Sends two statements per pack of `per_request` jobs; a
+    dedup_hash met earlier in `jobs` counts as updated. Returns {'inserted': n, 'updated': n}.
+    """
+    now = _now()
+    cols = JOB_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
+    row = f"({', '.join('?' * len(cols))})"
+    update = ", ".join(f"{k} = excluded.{k}" for k in JOB_FIELDS + ["last_seen_at"])
+    counts = {"inserted": 0, "updated": 0}
+    seen = set()
+    for start in range(0, len(jobs), per_request):
+        pack = [_job_values(j) + ["Saved", now, now, now] for j in jobs[start:start + per_request]]
+        hashes = [v[0] for v in pack]
+        seen |= {r[0] for r in conn.execute(
+            f"SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({', '.join('?' * len(hashes))})",
+            hashes).fetchall()}
+        for h in hashes:
+            counts["updated" if h in seen else "inserted"] += 1
+            seen.add(h)
         conn.execute(
-            f"UPDATE jobs SET {set_clause}, last_seen_at = :last_seen_at "
-            "WHERE dedup_hash = :dedup_hash",
-            {**values, "last_seen_at": now},
+            f"INSERT INTO jobs ({', '.join(cols)}) VALUES {', '.join([row] * len(pack))} "
+            f"ON CONFLICT(dedup_hash) DO UPDATE SET {update}",
+            [v for values in pack for v in values],
         )
-        return "updated"
-    else:
-        cols = JOB_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
-        placeholders = ", ".join(f":{c}" for c in cols)
-        conn.execute(
-            f"INSERT INTO jobs ({', '.join(cols)}) VALUES ({placeholders})",
-            {**values, "stage": "Saved", "stage_updated_at": now,
-             "first_seen_at": now, "last_seen_at": now},
-        )
-        return "inserted"
+    return counts
+
+
+def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
+    """upsert_jobs of one job; returns 'inserted' or 'updated'."""
+    return "inserted" if upsert_jobs(conn, [job], 1)["inserted"] else "updated"
 
 
 def set_job_stage(conn: sqlite3.Connection, job_id: int, new_stage: str) -> dict:

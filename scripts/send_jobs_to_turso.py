@@ -3,10 +3,11 @@ scripts/send_jobs_to_turso.py — send one profile's jobs found today to the Tur
 names (config/settings.yaml).
 
 Each job of today's files data/raw_jobs/<profile>/jobs_<today>*.json is found in jobs_master.json by
-source + external_id (the key of consolidate_jobs.py), and that master record is stored by upsert_job of
-src/db.py: a new job gets stage Saved and today as first-seen and last-seen date; a job already there gets
-its fields and last-seen date refreshed. `profile` is set when empty. A job with no dedup_hash, or not in
-the master, is skipped. All jobs are saved at once, or none. Run it after scripts/consolidate_jobs.py.
+source + external_id (the key of consolidate_jobs.py), and those master records are stored by upsert_jobs of
+src/db.py, `turso.jobs_per_request` jobs per request (config/settings.yaml): a new job gets stage Saved and
+today as first-seen and last-seen date; a job already there gets its fields and last-seen date refreshed.
+`profile` is set when empty. A job with no dedup_hash, or not in the master, is skipped. All jobs are saved
+at once, or none. Run it after scripts/consolidate_jobs.py.
 
 Usage:
     python scripts/send_jobs_to_turso.py --profile SG
@@ -31,21 +32,24 @@ def key(job: dict) -> tuple:
     return job.get("source"), job.get("external_id")
 
 
-def send(folder: Path, profile: str, conn, today: date) -> dict:
-    """Store the master record of each job in folder's files of today; return the counts."""
+def send(folder: Path, profile: str, conn, today: date, per_request: int) -> dict:
+    """Store the master record of each job in folder's files of today, per_request jobs per request;
+    return the counts."""
     today_file = re.compile(rf"^jobs_{today.isoformat()}(?:_\d+)?\.json$")
     today_keys = dict.fromkeys(key(j) for f in sorted(folder.iterdir()) if today_file.match(f.name)
                                for j in json.loads(f.read_text(encoding="utf-8")))
     master = {key(j): j for j in json.loads((folder / "jobs_master.json").read_text(encoding="utf-8"))}
 
-    counts = {"inserted": 0, "updated": 0, "no dedup_hash": 0, "not in master": 0}
+    counts = {"no dedup_hash": 0, "not in master": 0}
+    jobs = []
     for k in today_keys:
         if k not in master:
             counts["not in master"] += 1
         elif not master[k].get("dedup_hash"):
             counts["no dedup_hash"] += 1
         else:
-            counts[db.upsert_job(conn, {**master[k], "profile": master[k].get("profile") or profile})] += 1
+            jobs.append({**master[k], "profile": master[k].get("profile") or profile})
+    counts = {**db.upsert_jobs(conn, jobs, per_request), **counts}
     conn.commit()
     return counts
 
@@ -59,7 +63,7 @@ def main() -> None:
     conn = turso_db.connect(config)
     print(f"Profile: {args.profile}   folder: {folder}   Turso database: {config['turso']['database']}")
     try:
-        counts = send(folder, args.profile, conn, date.today())
+        counts = send(folder, args.profile, conn, date.today(), config['turso']['jobs_per_request'])
     finally:
         conn.close()
     print(f"Inserted (new, stage=Saved): {counts['inserted']:,}")
