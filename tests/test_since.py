@@ -44,19 +44,14 @@ def run_once(profile, config=None, read_every_page=True):
     return src
 
 
-class NoConvex:
-    """A Convex that cannot be reached: run state is read from and written to data/scout.db only."""
-
-    def query(self, name, args):
-        raise RuntimeError("no Convex in unit tests")
-
-    def mutation(self, name, args):
-        raise RuntimeError("no Convex in unit tests")
+def no_turso():
+    """A Turso that cannot be reached: run state is read from and written to data/scout.db only."""
+    raise RuntimeError("no Turso in unit tests")
 
 
 def use_temp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
-    monkeypatch.setattr(rj, "_convex_client", NoConvex())
+    monkeypatch.setattr(rj, "_turso", no_turso)
 
 
 def store(profile, day):

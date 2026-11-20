@@ -4,7 +4,7 @@ scripts/daily.py — the whole daily routine in one command.
   1. run_jobs.py             collect the profile's job sources  -> data/raw_jobs/<profile>/jobs_<today>.json
   2. consolidate_jobs.py     add to the profile's jobs_master.json, archive older daily files
   3. build_jobs_db.py        load the profile's jobs_master.json into data/scout.db
-  4. send_jobs_to_convex.py  send the profile's jobs found today to Convex
+  4. send_jobs_to_turso.py   send the profile's jobs found today to Turso (`turso.database`)
   5. run_companies.py        collect company sources            -> data/raw_companies/<profile>/companies_master.json
                              (skipped when the profile has `companies: false`)
   6. generate_viewer.py      rebuild the profile's HTML viewer (only where that script exists)
@@ -33,7 +33,7 @@ def steps(profile: str, companies: bool = True) -> list[tuple[str, list[str]]]:
         ("Merge into the profile's jobs_master.json and archive old daily files",
          ["scripts/consolidate_jobs.py", *who]),
         ("Load the profile's jobs into the database", ["scripts/build_jobs_db.py", *who]),
-        ("Send today's jobs to Convex", ["scripts/send_jobs_to_convex.py", *who]),
+        ("Send today's jobs to Turso", ["scripts/send_jobs_to_turso.py", *who]),
     ]
     if companies:
         plan.append(("Collect companies", ["scripts/run_companies.py", *who]))

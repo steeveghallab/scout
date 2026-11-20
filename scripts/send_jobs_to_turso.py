@@ -1,0 +1,72 @@
+"""
+scripts/send_jobs_to_turso.py — send one profile's jobs found today to the Turso database `turso.database`
+names (config/settings.yaml).
+
+Each job of today's files data/raw_jobs/<profile>/jobs_<today>*.json is found in jobs_master.json by
+source + external_id (the key of consolidate_jobs.py), and that master record is stored by upsert_job of
+src/db.py: a new job gets stage Saved and today as first-seen and last-seen date; a job already there gets
+its fields and last-seen date refreshed. `profile` is set when empty. A job with no dedup_hash, or not in
+the master, is skipped. All jobs are saved at once, or none. Run it after scripts/consolidate_jobs.py.
+
+Usage:
+    python scripts/send_jobs_to_turso.py --profile SG
+"""
+
+import argparse
+import json
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import db  # noqa: E402
+import turso_db  # noqa: E402
+from config import add_profile_argument, load_config  # noqa: E402
+from paths import raw_jobs_dir  # noqa: E402
+
+
+def key(job: dict) -> tuple:
+    return job.get("source"), job.get("external_id")
+
+
+def send(folder: Path, profile: str, conn, today: date) -> dict:
+    """Store the master record of each job in folder's files of today; return the counts."""
+    today_file = re.compile(rf"^jobs_{today.isoformat()}(?:_\d+)?\.json$")
+    today_keys = dict.fromkeys(key(j) for f in sorted(folder.iterdir()) if today_file.match(f.name)
+                               for j in json.loads(f.read_text(encoding="utf-8")))
+    master = {key(j): j for j in json.loads((folder / "jobs_master.json").read_text(encoding="utf-8"))}
+
+    counts = {"inserted": 0, "updated": 0, "no dedup_hash": 0, "not in master": 0}
+    for k in today_keys:
+        if k not in master:
+            counts["not in master"] += 1
+        elif not master[k].get("dedup_hash"):
+            counts["no dedup_hash"] += 1
+        else:
+            counts[db.upsert_job(conn, {**master[k], "profile": master[k].get("profile") or profile})] += 1
+    conn.commit()
+    return counts
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Send a profile's jobs found today to Turso.")
+    add_profile_argument(parser, "Profile whose jobs are sent")
+    args = parser.parse_args()
+    config = load_config()
+    folder = raw_jobs_dir(args.profile)
+    conn = turso_db.connect(config)
+    print(f"Profile: {args.profile}   folder: {folder}   Turso database: {config['turso']['database']}")
+    try:
+        counts = send(folder, args.profile, conn, date.today())
+    finally:
+        conn.close()
+    print(f"Inserted (new, stage=Saved): {counts['inserted']:,}")
+    print(f"Updated (existing, stage untouched): {counts['updated']:,}")
+    print(f"Skipped (no dedup_hash): {counts['no dedup_hash']:,}")
+    print(f"Skipped (not in master): {counts['not in master']:,}")
+
+
+if __name__ == "__main__":
+    main()

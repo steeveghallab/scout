@@ -10,8 +10,8 @@ Playwright can launch Chromium; if it can't, they are listed as skipped (no brow
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A source runs until it ends: only each of its searches has a time limit
 (limits.stop_search_after_seconds, base.py run_search). Only this main process writes today's file, the run-status file
-and the run state (last complete date, Adzuna calls, spend: Convex dev deployment and data/scout.db;
-the last complete date is read from Convex, from data/scout.db when Convex cannot be read). A source with
+and the run state (last complete date, Adzuna calls, spend: the Turso database `turso.database` names
+and data/scout.db; the last complete date is read from Turso, from data/scout.db when Turso cannot be read). A source with
 a search not fetched keeps the jobs of its ended searches (killed, crashed or ended in error: its
 partial file, base.py run_search) and is reported PARTIAL, or ERR when it has none; each search not
 fetched is printed at the end of the run.
@@ -49,6 +49,7 @@ from discovery.places import profile_cities, residence, update_places  # noqa: E
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 from convex_db import dev_client  # noqa: E402
 import db  # noqa: E402
+import turso_db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
@@ -111,13 +112,13 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
                            quota_limit=ADZUNA_LIMITS[period_type])
     conn.close()
     try:
-        client = _convex()
+        conn = _turso()
         for period_type, period_key in periods.items():
-            client.mutation("runState:recordApiCall", {"source": "adzuna", "period_type": period_type,
-                                                       "period_key": period_key, "calls": calls,
-                                                       "quota_limit": ADZUNA_LIMITS[period_type]})
+            db.record_api_call(conn, "adzuna", period_type, period_key, calls,
+                               quota_limit=ADZUNA_LIMITS[period_type])
+        conn.close()
     except (Exception, SystemExit) as e:
-        print(f"  WARN [adzuna]: API calls not saved in Convex ({e})")
+        print(f"  WARN [adzuna]: API calls not saved in Turso ({e})")
 
 
 def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) -> str:
@@ -153,21 +154,29 @@ _convex_client = None
 
 
 def _convex():
-    """The Convex dev client, made once per run. Raises SystemExit when its settings are empty."""
+    """The Convex dev client (test rotation), made once per run. Raises SystemExit when its settings are empty."""
     global _convex_client
     if _convex_client is None:
         _convex_client = dev_client()
     return _convex_client
 
 
+def _turso():
+    """A new connection to the Turso database `turso.database` names. Raises SystemExit when its settings are
+    wrong or empty."""
+    return turso_db.connect()
+
+
 def _last_complete_date(profile_name: str, source_name: str):
-    """Last complete fetch day of this source for this profile (a `date`), or None: from Convex, or
-    from data/scout.db when Convex cannot be read."""
+    """Last complete fetch day of this source for this profile (a `date`), or None: from Turso, or
+    from data/scout.db when Turso cannot be read."""
     try:  # the databases are helpers here: never stop a run for them
-        day = _convex().query("runState:getLastCompleteDate", {"profile": profile_name, "source": source_name})
+        conn = _turso()
+        day = db.get_last_complete_date(conn, profile_name, source_name)
+        conn.close()
         return date.fromisoformat(day) if day else None
     except (Exception, SystemExit) as e:
-        print(f"  WARN [{source_name}]: last-run date not read from Convex ({e}); read from data/scout.db")
+        print(f"  WARN [{source_name}]: last-run date not read from Turso ({e}); read from data/scout.db")
     try:
         conn = db.get_connection()
         day = db.get_last_complete_date(conn, profile_name, source_name)
@@ -180,7 +189,7 @@ def _last_complete_date(profile_name: str, source_name: str):
 
 def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
     """After a source ran: move its last-run day to today if its fetch completed, and store the
-    money it spent, in data/scout.db and in Convex. A database that cannot be written is skipped
+    money it spent, in data/scout.db and in Turso. A database that cannot be written is skipped
     with a warning."""
     events = list(getattr(source, "spend_events", []) or [])
     completed = bool(getattr(source, "fetch_completed", False))
@@ -192,24 +201,16 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
                "account_month_usd": ev.get("account_month_usd"),
                "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end")}
               for ev in events]
-    try:
-        conn = db.get_connection()
-        if completed:
-            db.set_last_complete_date(conn, profile_name, source_name, today)
-        for spend in spends:
-            db.record_spend(conn, **spend)
-        conn.close()
-    except Exception as e:
-        print(f"  WARN [{source_name}]: last-run date / spend not saved in data/scout.db ({e})")
-    try:
-        client = _convex()
-        if completed:
-            client.mutation("runState:setLastCompleteDate",
-                            {"profile": profile_name, "source": source_name, "day": today})
-        for spend in spends:
-            client.mutation("runState:recordSpend", {k: v for k, v in spend.items() if v is not None})
-    except (Exception, SystemExit) as e:
-        print(f"  WARN [{source_name}]: last-run date / spend not saved in Convex ({e})")
+    for name, open_db in (("data/scout.db", db.get_connection), ("Turso", _turso)):
+        try:
+            conn = open_db()
+            if completed:
+                db.set_last_complete_date(conn, profile_name, source_name, today)
+            for spend in spends:
+                db.record_spend(conn, **spend)
+            conn.close()
+        except (Exception, SystemExit) as e:
+            print(f"  WARN [{source_name}]: last-run date / spend not saved in {name} ({e})")
 
 
 def rotation_pick(listed: list[str], passes: dict[str, str], count: int) -> list[str]:

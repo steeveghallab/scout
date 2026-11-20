@@ -1,0 +1,74 @@
+"""Send the jobs found today to Turso, each with its master record and its first-seen and last-seen dates (V13)."""
+
+import importlib.util
+import json
+import sqlite3
+from datetime import date
+from pathlib import Path
+
+import db
+
+_SPEC = importlib.util.spec_from_file_location(
+    "send_jobs_to_turso", Path(__file__).parent.parent / "scripts" / "send_jobs_to_turso.py")
+sj = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(sj)
+
+TODAY = date(2026, 10, 9)
+
+
+def turso(tmp_path):
+    """A local SQLite database with the tables of src/db.py, as Turso holds them."""
+    conn = sqlite3.connect(tmp_path / "turso.db")
+    conn.executescript(db.SCHEMA)
+    return conn
+
+
+def job(ext_id, **fields):
+    return {"source": "s", "external_id": ext_id, "dedup_hash": f"h{ext_id}", "title": f"t{ext_id}", **fields}
+
+
+def write(path: Path, records):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(records), encoding="utf-8")
+
+
+def rows(conn):
+    return conn.execute("SELECT external_id, profile, title, remote, tags, stage, first_seen_at, last_seen_at "
+                        "FROM jobs ORDER BY external_id").fetchall()
+
+
+def test_only_today_jobs_sent(tmp_path):
+    write(tmp_path / "jobs_master.json", [job("1"), job("2"), job("3"), job("4")])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1")])
+    write(tmp_path / "jobs_2026-10-09_2.json", [job("2")])
+    write(tmp_path / "jobs_2026-10-08.json", [job("3")])
+    conn = turso(tmp_path)
+    sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    assert [r[0] for r in rows(conn)] == ["1", "2"]
+
+
+def test_master_record_sent(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "_now", lambda: "2026-10-09T08:00:00+00:00")
+    master = job("1", dedup_hash="first", remote=None, tags=["a"], profile=None, raw_data={"x": 1})
+    write(tmp_path / "jobs_master.json", [master, {**job("2"), "dedup_hash": None}])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1", dedup_hash="again", title="new"), job("2"), job("9")])
+    conn = turso(tmp_path)
+    counts = sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    assert rows(conn) == [("1", "SG_test", "t1", 0, '["a"]', "Saved",
+                           "2026-10-09T08:00:00+00:00", "2026-10-09T08:00:00+00:00")]
+    assert counts == {"inserted": 1, "updated": 0, "no dedup_hash": 1, "not in master": 1}
+
+
+def test_a_job_seen_again_keeps_its_first_seen_date_and_stage(tmp_path, monkeypatch):
+    write(tmp_path / "jobs_master.json", [job("1")])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1")])
+    write(tmp_path / "jobs_2026-10-10.json", [job("1")])
+    conn = turso(tmp_path)
+    monkeypatch.setattr(db, "_now", lambda: "2026-10-09T08:00:00+00:00")
+    sj.send(tmp_path, "SG_test", conn, today=TODAY)
+    conn.execute("UPDATE jobs SET stage = 'Applied'")
+    monkeypatch.setattr(db, "_now", lambda: "2026-10-10T08:00:00+00:00")
+    counts = sj.send(tmp_path, "SG_test", conn, today=date(2026, 10, 10))
+    assert counts["updated"] == 1 and counts["inserted"] == 0
+    assert rows(conn)[0][5:] == ("Applied", "2026-10-09T08:00:00+00:00", "2026-10-10T08:00:00+00:00")
+

@@ -14,22 +14,10 @@ import argparse
 import sys
 from pathlib import Path
 
-import turso_serverless
-
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
-from config import load_config  # noqa: E402
-
-
-def connect(target: str, config: dict | None = None):
-    """A connection to the `target` ("test" or "prod") database; stops when its url or token is empty."""
-    turso = (config if config is not None else load_config()).get("turso") or {}
-    for setting in (f"{target}_url", f"{target}_token"):
-        if not turso.get(setting):
-            raise SystemExit(f"turso.{setting} is empty: set it in config/secrets.yaml "
-                             f"(see config/secrets.example.yaml).")
-    return turso_serverless.connect(turso[f"{target}_url"], auth_token=turso[f"{target}_token"])
+import turso_db  # noqa: E402
 
 
 def create_tables(conn) -> None:
@@ -55,7 +43,7 @@ def main() -> None:
     target.add_argument("--prod", action="store_const", const="prod", dest="target")
     args = parser.parse_args()
 
-    conn = connect(args.target)
+    conn = turso_db.connect(target=args.target)
     try:
         create_tables(conn)
         for table, count in row_counts(conn).items():
