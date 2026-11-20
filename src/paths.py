@@ -3,8 +3,7 @@
     data/raw_jobs/<profile>/jobs_<date>.json, jobs_master.json, archived/
     data/raw_companies/<profile>/companies_master.json
 
-SCOUT_RAW_JOBS_DIR / SCOUT_RAW_COMPANIES_DIR point every script at other folders (a test copy),
-like SCOUT_DB_PATH does for the database.
+SCOUT_RAW_JOBS_DIR / SCOUT_RAW_COMPANIES_DIR point every script at other folders (a test copy).
 """
 
 import os

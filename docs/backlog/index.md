@@ -1086,7 +1086,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 
 ### V18 subtasks — phase 3c, one thing each
 
-V18 is `Done` when V18.1–V18.5 are `Done`.
+V18 is `Done` when V18.1–V18.6 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1094,7 +1094,8 @@ V18 is `Done` when V18.1–V18.5 are `Done`.
 |  | V18.2 | `query_jobs.py`, `set_job_stage.py`, `generate_viewer.py`, `quota_status.py`: read `data/scout.db` | Done | V18.1 |
 |  | V18.3 | `daily.py`: still loads jobs into `data/scout.db` (`build_jobs_db.py`) | Done | V18.2 |
 |  | V18.4 | Dump, restore, sync: still run on every commit and push | Done | V18.3 |
-|  | V18.5 | `src/db.py`: still opens `data/scout.db`; `migrate_to_convex.py` reads it | Open | V18.4 |
+|  | V18.5 | `src/db.py`: still opens `data/scout.db`; `migrate_to_convex.py` reads it | Done | V18.4 |
+|  | V18.6 | `/fix-item`, `/run-error`, requirements §1.1: still name `data/scout.db` | Open | V18.5 |
 
 ## Phase 4 — Site, read
 

@@ -40,8 +40,8 @@ paths:
 6. **Several sources: one run.** A change to several sources is tested live in one run of all of them at
    once: for the test only, `SG_test` lists them in `sources` (enabled or not) without `test_rotation`, and
    `limits.sources_at_once` is their number. Other live checks of the same change run at the same time.
-7. **Database: a copy only.** Set `SCOUT_DB_PATH` to a copy of `data/scout.db`; before reporting,
-   check the real database got no test write.
+7. **Database: test only.** Set `SCOUT_TURSO_DATABASE=test`; before reporting, check the Turso
+   prod database got no test write.
 8. **Once, after.** Run the live test once, with the fix in place, and check its result against
    Expected behavior. The unit test already proves the bug and the fix (rule 2); the live test is not
    run again against the unfixed code to re-show the same thing — no toggling the fix off and back on.

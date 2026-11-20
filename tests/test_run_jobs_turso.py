@@ -22,8 +22,7 @@ class FakeSource:
 
 
 def use_temp_dbs(tmp_path, monkeypatch, turso=None):
-    """data/scout.db and Turso as two local SQLite paths; `turso` replaces the Turso connection."""
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "scout.db")
+    """Turso as a local SQLite path; `turso` replaces the Turso connection."""
     path = tmp_path / "turso.db"
     sqlite3.connect(path).executescript(db.SCHEMA)
     monkeypatch.setattr(rj, "_turso", turso or (lambda: sqlite3.connect(path)))
@@ -55,7 +54,6 @@ def test_source_not_run_when_turso_unreadable(tmp_path, monkeypatch):
         use_temp_dbs(tmp_path, monkeypatch, turso)
         with pytest.raises(rj.LastDateUnknown, match=reason):
             rj._last_complete_date("SG_test", "adzuna")
-    assert not (tmp_path / "scout.db").exists()
 
 
 def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
@@ -74,7 +72,6 @@ def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
                                            "FROM api_quota_usage ORDER BY period_type")] == [
         ("daily", 2, 250), ("monthly", 2, 2500), ("weekly", 2, 1000)]
     conn.close()
-    assert not (tmp_path / "scout.db").exists()
 
 
 def test_turso_write_error_warns_and_the_run_goes_on(tmp_path, monkeypatch, capsys):
@@ -83,4 +80,3 @@ def test_turso_write_error_warns_and_the_run_goes_on(tmp_path, monkeypatch, caps
     rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "countries": ["es"]}},
                             {"keywords": ["ops"]})
     assert capsys.readouterr().out.count("WARN") == 2
-    assert not (tmp_path / "scout.db").exists()

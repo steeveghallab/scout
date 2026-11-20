@@ -1,23 +1,11 @@
 """
-src/db.py — SQLite layer for the passive (jobs) track.
-
-Deliberately lightweight: no ORM, no Alembic. `init_schema()` uses
-`CREATE TABLE IF NOT EXISTS`, safe to call on every run. If a column ever
-needs to be added later, add an `ALTER TABLE ... ADD COLUMN` guarded by a
-`try/except sqlite3.OperationalError` in `init_schema()` — proportionate to
-a personal single-user tool, not a migrations framework.
+src/db.py — the tables of the Turso database (`SCHEMA`) and the functions that read and write them,
+each taking a connection (src/turso_db.py).
 """
 
 import json
-import os
 import sqlite3
 from datetime import datetime, timezone
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).parent.parent
-# SCOUT_DB_PATH points every script at another database file (e.g. a test copy).
-_TEST_DB = os.environ.get("SCOUT_DB_PATH")
-DB_PATH = Path(_TEST_DB) if _TEST_DB else PROJECT_ROOT / "data" / "scout.db"
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -114,19 +102,6 @@ CREATE TABLE IF NOT EXISTS spend_log (
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def get_connection() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    init_schema(conn)
-    return conn
-
-
-def init_schema(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
-    conn.commit()
 
 
 def _job_values(job: dict) -> list:

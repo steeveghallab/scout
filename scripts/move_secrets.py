@@ -7,7 +7,7 @@ then a live test. Run it once on each laptop, after `git pull`.
 2. Prints every other value of config.yaml that differs from config/settings.yaml or
    config/profiles.yaml. Nothing is changed in those files: fix them by hand if a value is yours.
 3. Renames config/config.yaml to config/config.yaml.old (never committed; delete it when done).
-4. Live test: profile SG_test, source arbeitnow, on a copy of the database and a temporary
+4. Live test: profile SG_test, source arbeitnow, on the Turso test database and a temporary
    jobs folder (`--no-test` skips it).
 
 Refuses when config/secrets.yaml already exists.
@@ -18,7 +18,6 @@ Usage:
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,14 +110,11 @@ def differences(old: dict, new: dict) -> list[str]:
 
 
 def live_test() -> int:
-    """SG_test + arbeitnow on a copy of the database and a temporary jobs folder."""
+    """SG_test + arbeitnow on the Turso test database and a temporary jobs folder."""
     tmp = Path(tempfile.mkdtemp(prefix="scout_live_"))
-    env = dict(os.environ, SCOUT_RAW_JOBS_DIR=str(tmp / "raw_jobs"), SCOUT_DB_PATH=str(tmp / "scout.db"))
-    real_db = PROJECT_ROOT / "data" / "scout.db"
-    if real_db.exists():
-        shutil.copy2(real_db, tmp / "scout.db")
+    env = dict(os.environ, SCOUT_RAW_JOBS_DIR=str(tmp / "raw_jobs"), SCOUT_TURSO_DATABASE="test")
     cmd = [sys.executable, str(PROJECT_ROOT / "scripts" / "run_jobs.py"), "--profile", "SG_test", "--source", "arbeitnow"]
-    print(f"\nLive test: {' '.join(cmd[1:])}\n  (database copy and jobs folder in {tmp})\n")
+    print(f"\nLive test: {' '.join(cmd[1:])}\n  (Turso test database, jobs folder in {tmp})\n")
     return subprocess.run(cmd, env=env, cwd=PROJECT_ROOT).returncode
 
 
