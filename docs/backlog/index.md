@@ -1083,7 +1083,7 @@ V10 is `Done` when V10.1–V10.11 are `Done`.
 |  | V19 | Convex: job and run-state functions no script calls | Done | V17 |
 |  | V20 | `send_jobs_to_turso.py`: one job at a time, 0.6 s per job | Done | V13 |
 |  | V24 | `testing.md`: no rule for the TypeScript of the site (`site/`) | Done | V2.2 |
-|  | V25 | Second laptop: code, packages and keys from before the move to Turso | Open | V18 |
+|  | V25 | Second laptop: code, packages and keys from before the move to Turso | Done | V18 |
 |  | V15 | Login and people: only in Convex Auth; none for a site reading Turso | Open | V12, V24 |
 
 ### V18 subtasks — phase 3c, one thing each
