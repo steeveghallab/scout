@@ -1104,6 +1104,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop |  | V13, V15 |
+|  | V26 | Second laptop: code, packages and keys from before the site's sign-in |  | V5.1 |
 
 ### V5 subtasks — phase 4, one thing each
 
