@@ -1103,7 +1103,19 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | To define | V13, V15 |
+|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop |  | V13, V15 |
+
+### V5 subtasks — phase 4, one thing each
+
+V5 is `Done` when V5.1–V5.5 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V5.1 | Site: no page and no sign-in; its packages in the root `package.json` | To define | V15 |
+|  | V5.2 | Vercel: the site runs nowhere | To define | V5.1 |
+|  | V5.3 | Site: no server function reads a profile's jobs | To define | V5.1 |
+|  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | To define | V5.3 |
+|  | V5.5 | Site: no profile switch for the admin | To define | V5.4 |
 
 ## Phase 5 — Site, actions
 
