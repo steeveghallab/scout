@@ -28,3 +28,5 @@ data/raw_companies/*_test/
 # Convex (npm packages; CONVEX_DEPLOYMENT written by the Convex CLI)
 node_modules/
 .env.local
+.next/
+next-env.d.ts
