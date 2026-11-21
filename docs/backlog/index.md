@@ -243,7 +243,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.36 | P411 | paradigma_digital: Its searches have no time limit | Done | S18 |
 |  | P187 | paradigma_digital: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5, S28 |
 |  | P186 | paradigma_digital: Does not respect the site's rate limit | Done | S8 |
-| S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected |  | S2 |
+| S2.4 | P452 | careerjet: Not checked whether its jobs' language is detected | Done | S2 |
 |  | P024 | careerjet: Does not use the profile's places | Done | S3 |
 |  | P025 | careerjet: Hides errors: the profile gets fewer jobs without being told | Done | S30 |
 |  | P484 | careerjet: AE, BE, LU, QA and SA have no Careerjet edition listed, so the fetch is never complete | Done |  |
