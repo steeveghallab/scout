@@ -1,11 +1,11 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { getMigrations } from "better-auth/db/migration";
 import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createAuth, type Auth } from "./auth";
+import { createAuth, siteSettings, type Auth } from "./auth";
 import { addPerson, profilesFor } from "./people";
 
 let dir: string;
@@ -52,5 +52,32 @@ describe("auth", () => {
   it("sign-up is refused", async () => {
     await expect(auth.api.signUpEmail({ body: { email: "new@test.local", password: "new-pass-1", name: "New" } }))
       .rejects.toThrow();
+  });
+});
+
+describe("site settings", () => {
+  function secrets(text: string) {
+    const path = join(dir, "secrets.yaml");
+    writeFileSync(path, text);
+    return path;
+  }
+
+  it("on Vercel: its Environment Variables, secrets.yaml not read", () => {
+    const env = { TURSO_DATABASE_URL: "libsql://prod", TURSO_AUTH_TOKEN: "prod-token", BETTER_AUTH_SECRET: "prod-secret" };
+    expect(siteSettings(env, join(dir, "missing.yaml")))
+      .toEqual({ url: "libsql://prod", authToken: "prod-token", secret: "prod-secret" });
+  });
+
+  it("on the laptop: the scout-test keys of secrets.yaml, base URL localhost", () => {
+    const path = secrets(
+      'turso:\n  test_url: "libsql://test"\n  test_token: "test-token"\n  prod_url: "libsql://prod"\n'
+      + 'better_auth:\n  test_secret: "test-secret"\n');
+    expect(siteSettings({}, path)).toEqual(
+      { url: "libsql://test", authToken: "test-token", secret: "test-secret", baseURL: "http://localhost:3000" });
+  });
+
+  it("on the laptop: an empty key is named", () => {
+    const path = secrets('turso:\n  test_url: "libsql://test"\n  test_token: "test-token"\nbetter_auth:\n  test_secret: ""\n');
+    expect(() => siteSettings({}, path)).toThrow("better_auth.test_secret");
   });
 });

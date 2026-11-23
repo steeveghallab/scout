@@ -50,7 +50,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 4. If the line turns out too big or wrong: stop, say why, and propose its split as new `V<n>.<m>`
    lines. Never grow the item.
 5. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`; copy
-   `config/secrets.yaml` and `site/.env.local` into it; run `npm ci` in it and in its `site/`. From here on, every read, edit
+   `config/secrets.yaml` into it; run `npm ci` in its `site/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`.
    If **Files** is `— (done by the user)`: no code. Read the official docs now (current year), then
    give the user numbered steps, one action each; wait for each step; then check **Expected
