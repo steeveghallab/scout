@@ -25,8 +25,7 @@ viewer/scout_viewer_*.html
 data/raw_jobs/*_test/
 data/raw_companies/*_test/
 
-# Convex (npm packages; CONVEX_DEPLOYMENT written by the Convex CLI)
+# npm packages; the site's Next.js build
 node_modules/
-.env.local
 .next/
 next-env.d.ts

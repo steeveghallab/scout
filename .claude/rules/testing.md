@@ -3,7 +3,6 @@ paths:
   - "src/**"
   - "scripts/**"
   - "tests/**"
-  - "convex/**"
   - "site/**"
 ---
 
@@ -17,9 +16,7 @@ paths:
    in the same commit; it fails before the change and passes after. This order is natural, not proven
    twice: the test is written and run once against the code as it is (it fails), the fix is written, the
    test is run once more (it passes). The fix is never reverted afterward just to re-show the test failing
-   — that repeats work for no new information. Every change to a `.ts` file of
-   `convex/` (not `convex/_generated/`) comes the same way with the line's `convex-test` test, in
-   `convex/<file>.test.ts`.
+   — that repeats work for no new information.
    Every change to a `.ts` or `.tsx` file of `site/` comes the same way with the line's Vitest test,
    next to the file (`<file>.test.ts` or `<file>.test.tsx`, `site/vitest.config.ts`):
    - Login and people: Better Auth's `testUtils` plugin, in a test-only auth instance, on a local
@@ -27,8 +24,8 @@ paths:
    - Screen parts: React Testing Library in `jsdom` (project `screen`), as the Next.js docs set it up.
    - An `async` Server Component has no unit test (Vitest does not run it).
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
-   all code changes are done, before the commit, `npm test` runs once (in the root: the `convex/` tests,
-   then `site/`'s). `pytest tests/` runs once, in
+   all code changes are done, before the commit, `npm test` runs once (in the root: `site/`'s
+   tests). `pytest tests/` runs once, in
    the hook of the branch's push (`scripts/pre_push_check.py`). Neither uses the network or an online
    database, and neither has a failure other than one that names its open backlog item.
 4. **Short tests.** Every test, unit or live, is as short as its case allows: the smallest limits that
