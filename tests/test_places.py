@@ -440,3 +440,62 @@ def test_a_flag_emoji_glued_to_a_place_does_not_block_its_country():
     assert places._place_countries(location) == {"FR"}
     job = {"remote": True, "title": "Account Manager", "location": location}
     assert places.remote_open_to(job, SG, place_is_residence=True) is False
+
+
+@pytest.mark.parametrize("profile, location, expected", [
+    (SG, "Remote, must live in Germany", False),
+    (SG, "Remote – US residents only", False),
+    (SG, "Remote", None),
+    (SG, "Remote, must live in Spain", True),
+    (SG, "Remote, must reside in Germany", False),
+    (SG, "Remote, living in Germany", False),
+    (SG, "Remote, residents of Germany", False),
+    (PARIS, "Remote, must live in Spain", False),
+    (PARIS, "Remote, must live in France", True),
+    (SG, "Remoto, solo Francia", False),
+    (SG, "Remoto, residir en España", True),
+    (SG, "Remoto, todo el mundo", True),
+    (SG, "Teletrabajo - Europa", True),
+    (SG, "Remoto - Alemania", False),
+    (SG, "Télétravail, résider en Allemagne", False),
+    (SG, "Royaume-Uni uniquement", False),
+    (SG, "Remote, nur Deutschland", False),
+    (SG, "Op afstand, woonachtig in Spanje", None),          # "Spanje" is not in the test data: names no country
+    (PARIS, "Télétravail, résider en France", True),
+    (PARIS, "Télétravail, monde entier", True),
+    (PARIS, "Remoto, Unión Europea", True),
+    (SG, "Remote - Granada", None),                          # the town in Spain: names no country
+])
+def test_a_residence_limit_in_the_job_s_words_limits_it_to_that_country(profile, location, expected):
+    """S43 (R9): the words around a country ("must live in", "residir en", "uniquement", "nur", "worldwide",
+    "Europa") are read in every language Scout reads, and the job is open only to a profile living there."""
+    job = {"remote": True, "title": "Product Manager", "location": location}
+    assert places.remote_open_to(job, profile) is expected
+
+
+def test_every_language_scout_reads_has_its_words():
+    """S43: each language Scout reads has its remote, filler, world and region words."""
+    assert set(places._WORDS) == set(places._LANGS)
+    for lang, words in places._WORDS.items():
+        assert words["remote"] and words["filler"] and words["world"] and words["regions"], lang
+
+
+def test_no_word_around_a_country_is_a_country_name_or_code():
+    """S43: a word taken out around a country ("de", "au", "so") is never itself a country's name or code; "in"
+    (India's code) is the English word far more often."""
+    words = {w for lang in places._WORDS.values() for key in ("remote", "filler") for w in lang[key]} - {"in"}
+    clash = {w for w in words if places._db().execute("SELECT 1 FROM country WHERE name = ?", (w,)).fetchone()}
+    assert clash == set()
+
+
+def test_a_foreign_country_name_shared_with_a_small_town_is_the_country():
+    """S43: "Alemania" (a town of 9 people in Mexico) is Germany; "Granada" (233,532 people in Spain) stays the town."""
+    assert places._countries_named("Alemania") == {"DE"}
+    assert places._countries_named("Allemagne") == {"DE"}
+    assert places._countries_named("Granada") == set()
+
+
+@pytest.mark.parametrize("location", ["Remoto", "Télétravail", "Op afstand", "Weltweit"])
+def test_a_location_saying_only_remote_in_any_language_is_remote(location):
+    """S43: "Remoto", "Télétravail", "Op afstand" or "Weltweit" alone says only that the job is remote."""
+    assert places.remote_only(location) is True

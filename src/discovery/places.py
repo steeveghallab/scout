@@ -18,7 +18,8 @@ that country, a region containing it (`_REGIONS`), one of the profile's `remote_
 world; it is limited to other countries when it names only others ("Remote – US only"); a city, or
 nothing, says nothing, except on a source whose remote job's place is where the person must live
 (`REMOTE_PLACE_IS_RESIDENCE`): there a place in one of those countries opens it, a place only in others
-("Remote · Manchester") limits it; a place with no people or seat counts when the name has no other.
+("Remote · Manchester") limits it; a place with no people or seat counts when the name has no other. Its
+words ("only", "must live in", "worldwide", "Europe") are read in every language Scout reads (`_WORDS`).
 """
 
 import io
@@ -39,11 +40,13 @@ PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
 DEFAULT_NEARBY_KM = 30
 _DUMP_URL = "https://download.geonames.org/export/dump/"
 # Raised when the place database is built differently: update_places then rebuilds an older one.
-_DATA_VERSION = 4
+_DATA_VERSION = 5
 # Feature codes of a place that is an administrative seat (capital, region seat…): never a hamlet.
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
 _SAME_PLACE_KM = 5
+# A town with this many people keeps its name from a country's name in another language (Spanish "Granada").
+_TOWN_OVER_COUNTRY_POP = 20_000
 
 _EU = set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".split())
 _EUROPE = _EU | set("GB IS LI NO CH AL AD BA BY FO GI GG IM JE XK MK MD MC ME RS SM UA VA RU AX".split())
@@ -52,27 +55,112 @@ _AFRICA = set("DZ AO BJ BW BF BI CV CM CF TD KM CD CG CI DJ EG GQ ER SZ ET GA GM
               "MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH".split())
 _LATAM = set("AR BO BR CL CO CR CU DO EC SV GT HN MX NI PA PY PE PR UY VE".split())
 _APAC = set("AU NZ CN JP KR IN ID MY PH SG TH VN HK TW PK BD LK NP KH LA MM MN BN FJ PG".split())
-# Regions a remote job can be open to: name shown → countries; the folded names that mean it.
-_REGIONS = {
-    "EU": (_EU, ["eu", "european union"]),
-    "Europe": (_EUROPE, ["europe", "european"]),
-    "EMEA": (_EUROPE | _MIDDLE_EAST | _AFRICA, ["emea"]),
-    "Schengen": (_EU - {"CY", "IE"} | {"IS", "LI", "NO", "CH"}, ["schengen", "schengen area"]),
-    "EEA": (_EU | {"IS", "LI", "NO"}, ["eea"]),
-    "UK and Ireland": ({"GB", "IE"}, ["uk&i", "uki", "uk and ireland"]),
-    "DACH": ({"DE", "AT", "CH"}, ["dach"]),
-    "Nordics": ({"DK", "FI", "IS", "NO", "SE"}, ["nordics", "nordic", "scandinavia"]),
-    "Benelux": ({"BE", "NL", "LU"}, ["benelux"]),
-    "Iberia": ({"ES", "PT"}, ["iberia", "iberian peninsula"]),
-    "Middle East": (_MIDDLE_EAST, ["middle east"]),
-    "MENA": (_MIDDLE_EAST | {"DZ", "LY", "MA", "TN"}, ["mena"]),
-    "Africa": (_AFRICA, ["africa"]),
-    "North America": ({"US", "CA", "MX"}, ["north america"]),
-    "LATAM": (_LATAM, ["latam", "latin america", "south america", "central america"]),
-    "Americas": ({"US", "CA"} | _LATAM, ["americas", "the americas"]),
-    "APAC": (_APAC, ["apac", "asia pacific", "asia-pacific", "asia", "oceania"]),
+# Regions a remote job can be open to: name shown → countries.
+_REGION_COUNTRIES = {
+    "EU": _EU, "Europe": _EUROPE, "EMEA": _EUROPE | _MIDDLE_EAST | _AFRICA,
+    "Schengen": _EU - {"CY", "IE"} | {"IS", "LI", "NO", "CH"}, "EEA": _EU | {"IS", "LI", "NO"},
+    "UK and Ireland": {"GB", "IE"}, "DACH": {"DE", "AT", "CH"}, "Nordics": {"DK", "FI", "IS", "NO", "SE"},
+    "Benelux": {"BE", "NL", "LU"}, "Iberia": {"ES", "PT"}, "Middle East": _MIDDLE_EAST,
+    "MENA": _MIDDLE_EAST | {"DZ", "LY", "MA", "TN"}, "Africa": _AFRICA, "North America": {"US", "CA", "MX"},
+    "LATAM": _LATAM, "Americas": {"US", "CA"} | _LATAM, "APAC": _APAC,
 }
-_WORLD = {"worldwide", "world", "global", "globally", "anywhere", "international", "earth"}
+# The words of each language Scout reads (folded), around a remote job's place: `remote` says the job is
+# remote, `filler` names no place ("only", "based", "must live in"), `world` opens it to every country,
+# `regions` names a region of _REGION_COUNTRIES. A word that is a country's name or code ("de", "au", "so") or
+# an article that begins a place name ("la", "le", "el") is never one of them.
+_WORDS = {
+    "en": {"remote": ["remote", "remotely"],
+           "filler": ["only", "based", "fully", "100%", "100 %", "job", "jobs", "work", "working", "from", "anywhere in",
+                      "all", "within", "in", "hq", "office", "offices", "candidate", "candidates", "residents of",
+                      "resident", "residents", "must be", "must live", "must reside", "living", "residing"],
+           "world": ["worldwide", "world", "global", "globally", "anywhere", "international", "earth"],
+           "regions": {"EU": ["eu", "european union"], "Europe": ["europe", "european"], "EMEA": ["emea"],
+                       "Schengen": ["schengen", "schengen area"], "EEA": ["eea"],
+                       "UK and Ireland": ["uk&i", "uki", "uk and ireland"], "DACH": ["dach"],
+                       "Nordics": ["nordics", "nordic", "scandinavia"], "Benelux": ["benelux"],
+                       "Iberia": ["iberia", "iberian peninsula"], "Middle East": ["middle east"], "MENA": ["mena"],
+                       "Africa": ["africa"], "North America": ["north america"],
+                       "LATAM": ["latam", "latin america", "south america", "central america"],
+                       "Americas": ["americas", "the americas"],
+                       "APAC": ["apac", "asia pacific", "asia-pacific", "asia", "oceania"]}},
+    "es": {"remote": ["remoto", "remota", "en remoto", "teletrabajo", "a distancia"],
+           "filler": ["solo", "solamente", "unicamente", "exclusivamente", "desde", "en", "basado", "basada",
+                      "ubicado", "ubicada", "trabajo", "candidatos", "candidatas", "cualquier lugar de", "residente",
+                      "residentes", "residir", "residiendo", "que residan", "debe residir", "con residencia", "vivir",
+                      "viviendo"],
+           "world": ["todo el mundo", "cualquier lugar", "mundial", "internacional"],
+           "regions": {"EU": ["ue", "union europea"], "Europe": ["europa", "europeo", "europea"],
+                       "Schengen": ["espacio schengen"], "EEA": ["eee", "espacio economico europeo"],
+                       "Nordics": ["paises nordicos", "escandinavia"], "Iberia": ["peninsula iberica"],
+                       "Middle East": ["oriente medio", "oriente proximo"], "Africa": ["africa"],
+                       "North America": ["america del norte", "norteamerica"],
+                       "LATAM": ["latinoamerica", "america latina", "sudamerica", "america del sur", "centroamerica"],
+                       "APAC": ["asia", "asia-pacifico", "asia pacifico", "oceania"]}},
+    "fr": {"remote": ["teletravail", "en teletravail", "a distance", "distanciel"],
+           "filler": ["uniquement", "seulement", "exclusivement", "depuis", "en", "base", "basee", "bases", "basees",
+                      "situe", "situee", "candidats", "candidates", "partout en", "residant", "residante", "residents",
+                      "residentes", "resider", "doit resider", "habitant", "habiter", "vivre", "domicilie",
+                      "domiciliee"],
+           "world": ["monde entier", "le monde entier", "partout dans le monde", "partout", "mondial"],
+           "regions": {"EU": ["ue", "union europeenne"], "Europe": ["europe", "europeen", "europeenne"],
+                       "Schengen": ["espace schengen"], "EEA": ["eee", "espace economique europeen"],
+                       "UK and Ireland": ["royaume-uni et irlande"], "Nordics": ["pays nordiques", "scandinavie"],
+                       "Iberia": ["peninsule iberique"], "Middle East": ["moyen-orient", "moyen orient", "proche-orient"],
+                       "Africa": ["afrique"], "North America": ["amerique du nord"],
+                       "LATAM": ["amerique latine", "amerique du sud", "amerique centrale"],
+                       "Americas": ["ameriques", "les ameriques"],
+                       "APAC": ["asie", "asie-pacifique", "asie pacifique", "oceanie"]}},
+    "de": {"remote": ["fernarbeit", "telearbeit", "homeoffice", "mobiles arbeiten"],
+           "filler": ["nur", "ausschließlich", "ausschliesslich", "von", "mit", "standort", "bewerber", "bewerberinnen",
+                      "wohnsitz", "wohnhaft", "ansassig", "wohnen", "leben", "muss"],
+           "world": ["weltweit", "uberall"],
+           "regions": {"EU": ["europaische union"], "Europe": ["europa", "europaisch", "europaweit"],
+                       "Schengen": ["schengen-raum", "schengenraum"], "EEA": ["ewr", "europaischer wirtschaftsraum"],
+                       "Nordics": ["nordische lander", "skandinavien"], "Iberia": ["iberische halbinsel"],
+                       "Middle East": ["naher osten", "nahost", "mittlerer osten"], "Africa": ["afrika"],
+                       "North America": ["nordamerika"], "LATAM": ["lateinamerika", "sudamerika", "mittelamerika"],
+                       "APAC": ["asien", "asien-pazifik", "ozeanien"]}},
+    "pt": {"remote": ["remoto", "remota", "teletrabalho", "a distancia", "trabalho remoto"],
+           "filler": ["apenas", "somente", "exclusivamente", "em", "a partir de", "baseado", "baseada", "candidatos",
+                      "residente", "residentes", "residir", "morar", "resida", "residam", "viver"],
+           "world": ["todo o mundo", "qualquer lugar", "mundial"],
+           "regions": {"EU": ["ue", "uniao europeia"], "Europe": ["europa", "europeu", "europeia"],
+                       "Nordics": ["paises nordicos", "escandinavia"], "Iberia": ["peninsula iberica"],
+                       "Middle East": ["oriente medio"], "Africa": ["africa"], "North America": ["america do norte"],
+                       "LATAM": ["america latina", "america do sul", "america central"],
+                       "APAC": ["asia", "asia-pacifico", "oceania"]}},
+    "ca": {"remote": ["remot", "remota", "teletreball", "a distancia"],
+           "filler": ["nomes", "unicament", "sols", "des de", "a", "en", "basat", "basada", "resident", "residents",
+                      "residir", "viure"],
+           "world": ["tot el mon", "arreu del mon", "arreu", "mundial"],
+           "regions": {"EU": ["ue", "unio europea"], "Europe": ["europa", "europeu", "europea"],
+                       "Nordics": ["paisos nordics", "escandinavia"], "Iberia": ["peninsula iberica"],
+                       "Middle East": ["orient mitja"], "Africa": ["africa"], "North America": ["america del nord"],
+                       "LATAM": ["america llatina", "america del sud"], "APAC": ["asia"]}},
+    "nl": {"remote": ["op afstand", "thuiswerk", "thuiswerken"],
+           "filler": ["alleen", "uitsluitend", "enkel", "vanuit", "vanaf", "gevestigd", "kandidaten", "woonachtig",
+                      "wonen", "wonend", "woonplaats", "inwoners van", "inwoner van", "moet"],
+           "world": ["wereldwijd", "overal"],
+           "regions": {"EU": ["europese unie"], "Europe": ["europa", "europees", "europese"],
+                       "Nordics": ["noordse landen", "scandinavie"], "Iberia": ["iberisch schiereiland"],
+                       "Middle East": ["midden-oosten", "midden oosten"], "Africa": ["afrika"],
+                       "North America": ["noord-amerika", "noord amerika"],
+                       "LATAM": ["latijns-amerika", "zuid-amerika", "midden-amerika"],
+                       "APAC": ["azie", "azie-pacific", "oceanie"]}},
+}
+# Regions a remote job can be open to: name shown → countries; the folded names that mean it, in every language.
+_REGIONS = {name: (countries, list(dict.fromkeys(n for words in _WORDS.values() for n in words["regions"].get(name, []))))
+            for name, countries in _REGION_COUNTRIES.items()}
+_WORLD = {w for words in _WORDS.values() for w in words["world"]}
+
+
+def _any_of(words) -> str:
+    """A regex matching any of the words whole, the longest first ("must live" before "must")."""
+    return r"(?<!\w)(?:" + "|".join(re.escape(w) for w in sorted(set(words), key=len, reverse=True)) + r")(?!\w)"
+
+
+_REMOTE = re.compile(_any_of(w for words in _WORDS.values() for w in words["remote"]))
+_WORLD_RE = re.compile(_any_of(_WORLD))
 # Names a job writes for a country that GeoNames does not list.
 _COUNTRY_ALIASES = {"uk": "GB", "u.k.": "GB", "us": "US", "usa": "US", "u.s.": "US", "u.s": "US", "u.s.a.": "US", "america": "US",
                     "england": "GB", "scotland": "GB", "wales": "GB", "great britain": "GB", "britain": "GB",
@@ -85,15 +173,13 @@ _PART_SPLIT_KEEP_AND = re.compile(r"[,;/|:()\[\]+•·–—]| - |-(?=remote\b)|
 _AND_SPLIT = re.compile(r"\band\b")
 # Like _FILLER, but leaves "the" alone: a country's own name can hold it ("Saint Vincent and the
 # Grenadines").
-_FILLER_NO_THE = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
-                            r"|in|hq|offices?|candidates?|residents?|must be)\b")
+_FILLER_NO_THE = re.compile(_any_of(w for words in _WORDS.values() for w in words["remote"] + words["filler"]))
 _AREA = re.compile(r"^greater\s+|\s+(?:metropolitan\s+area|region|area)$", re.I)
 _SANTA = re.compile(r"\bsta\.\s*", re.I)   # "Sta. Cruz de Tenerife" (tecnoempleo)
 _WHOLE = re.compile(r"^\s*(?:anywhere\s+in|all)\s+", re.I)   # "Anywhere in Québec", "All France" (ashby)
-_FILLER = re.compile(r"\b(?:remote(?:ly)?|only|based|fully|100\s?%|jobs?|work(?:ing)?|from|anywhere in|all|within"
-                     r"|in|the|hq|offices?|candidates?|residents?|must be)\b")
+_FILLER = re.compile(_any_of([w for words in _WORDS.values() for w in words["remote"] + words["filler"]] + ["the"]))
 # Work-mode words: a location made only of them and the words above names no place ("Remote" is not Remote, Oregon).
-_WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office|" + "|".join(sorted(_WORLD)) + r")\b")
+_WORK_MODE = re.compile(r"\b(?:hybrid|flexible|on[\s-]?site|home[\s-]?office)\b|" + _WORLD_RE.pattern)
 # A flag emoji: a pair of regional-indicator letters ("🇫🇷"), glued to a place name on some boards.
 _FLAG = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
 
@@ -115,7 +201,7 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
     with people or a seat also once with their region and province (`seat`). A country or region is kept
     under its English name, its codes and its names in the country's own languages (countryInfo's
     Languages), a country also under its names in the languages Scout reads (`_LANGS`: "Netherlands",
-    "Países Bajos") that no place with people has, neither historic nor colloquial; a province (ADM2) under its name and its names in those
+    "Países Bajos") that no town of `_TOWN_OVER_COUNTRY_POP` people has, neither historic nor colloquial; a province (ADM2) under its name and its names in those
     languages."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = db_path.with_suffix(".building")
@@ -208,8 +294,8 @@ def _load_places(con: sqlite3.Connection, lines, named: dict, languages: dict) -
 
 def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
     """Each country's, region's and province's alternate names in its country's own languages, into its table; a
-    country's also in the languages Scout reads, unless a place with people has that name (Spanish "Granada" for
-    Grenada is the town in Spain). The places must be loaded first."""
+    country's also in the languages Scout reads, unless a town of `_TOWN_OVER_COUNTRY_POP` people has that name (Spanish
+    "Granada" for Grenada is the town in Spain; "Alemania", a town of 9 people in Mexico, is Germany). The places must be loaded first."""
     rows = {"country": set(), "region": set(), "province": set()}
     foreign = set()   # a country's names in the languages Scout reads, not its own
     for line in lines:
@@ -228,7 +314,8 @@ def _load_own_names(con: sqlite3.Connection, lines, named: dict) -> None:
     for i in range(0, len(names), 500):
         chunk = names[i:i + 500]
         towns |= {r[0] for r in con.execute(
-            f"SELECT DISTINCT name FROM place WHERE pop > 0 AND name IN ({','.join('?' * len(chunk))})", chunk)}
+            f"SELECT DISTINCT name FROM place WHERE pop >= ? AND name IN ({','.join('?' * len(chunk))})",
+            [_TOWN_OVER_COUNTRY_POP, *chunk])}
     rows["country"] |= {row for row in foreign if row[0] not in towns}
     con.executemany("INSERT INTO country VALUES (?, ?, ?)", rows["country"])
     con.executemany("INSERT INTO region VALUES (?, ?, ?, ?)", rows["region"])
@@ -583,7 +670,7 @@ def _no_place(text: str) -> bool:
 
 def remote_only(location: str | None) -> bool:
     """True when the location says only that the job is remote ("Remote", "Flexible / Remote", "Worldwide")."""
-    return bool(re.search(r"\bremote|\b(?:" + "|".join(sorted(_WORLD)) + r")\b", _fold(location))) and _no_place(location or "")
+    return bool(_REMOTE.search(_fold(location)) or _WORLD_RE.search(_fold(location))) and _no_place(location or "")
 
 
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:

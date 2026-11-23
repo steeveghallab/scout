@@ -907,3 +907,5 @@
 2517117	Granada	Granada		37.18817	-3.60667	P	PPL	ES		51				233532				
 6325494	quebec	quebec		46.81228	-71.21454	P	PPLA	CA		10				531902				
 4839292	quebec	quebec		41.66121	-72.77954	P	PPL	US		CT				72808				
+3533052	Alemania	Alemania		17.31889	-99.31889	P	PPL	MX		12				9				
+3038788	Allemagne	Allemagne		48.66667	6.51667	P	PPL	FR		44				404				

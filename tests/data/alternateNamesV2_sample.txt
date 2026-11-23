@@ -13,3 +13,7 @@
 20674454	2750405	en	Netherlands						
 20674455	2750405	en	Holland						
 1245782	2750405	nl	Nederland	1					
+90000001	2921044	es	Alemania						
+90000002	2921044	fr	Allemagne						
+90000003	3017382	es	Francia						
+90000004	2635167	fr	Royaume-Uni						
