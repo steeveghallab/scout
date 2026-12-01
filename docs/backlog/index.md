@@ -1117,6 +1117,18 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V34 | Vercel, phone: the jobs page loads in about 10 seconds; the older-jobs checkbox takes about 4 seconds |  | V33 |
 |  | V35 | Site, phone: the jobs page's texts are 11–13 px |  | V33 |
 
+### V34 subtasks — phase 4, one thing each
+
+V34 is `Done` when V34.1–V34.5 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V34.1 | Vercel, phone: the time of each part of the jobs page's load is not measured | Done | V33 |
+|  | V34.2 | Vercel: the site's server runs in Washington (`iad1`), its Turso database in Frankfurt | To define | V34.1 |
+|  | V34.3 | Site: each load of the jobs page reads the session 3 times | To define | V34.1 |
+|  | V34.4 | Site: each load of the jobs page reads every job's description (2.4 MB) | To define | V34.1 |
+|  | V34.5 | Site: the older-jobs checkbox asks the server for the whole page again | To define | V34.1 |
+
 ### V5 subtasks — phase 4, one thing each
 
 V5 is `Done` when V5.1–V5.6 are `Done`.
