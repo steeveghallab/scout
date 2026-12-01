@@ -6,7 +6,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
   en: { allStages: "All", allModes: "All" },
   es: {
     "Jobs of": "Empleos de",
-    "Dark": "Oscuro", "Light": "Claro", "Sign out": "Cerrar sesión",
+    "Dark": "Oscuro", "Light": "Claro", "Sign out": "Cerrar sesión", "Profile": "Perfil",
     "Keyword": "Palabra clave", "title, description, company…": "título, descripción, empresa…",
     "Location": "Ubicación", "e.g. Barcelona": "p. ej. Barcelona",
     "Found from": "Encontrado desde", "Found to": "Encontrado hasta",

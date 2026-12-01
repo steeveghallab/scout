@@ -1104,7 +1104,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop |  | V13, V15 |
+|  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | Done | V13, V15 |
 |  | V26 | Second laptop: code, packages and keys from before the site's sign-in |  | V5.1 |
 |  | V27 | Site on the laptop: its keys in `site/.env.local`, a copy of `config/secrets.yaml` | Done | V26 |
 |  | V28 | Site build: `next build` stops when the site's keys are missing | Done | V5.2 |
@@ -1124,7 +1124,7 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 |  | V5.2 | Vercel: the site runs nowhere | Done | V5.1 |
 |  | V5.3 | Site: no server function reads a profile's jobs | Done | V5.1 |
 |  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | Done | V5.3 |
-|  | V5.5 | Site: no profile switch for the admin | Open | V5.4, V5.6 |
+|  | V5.5 | Site: no profile switch for the admin | Done | V5.4, V5.6 |
 |  | V5.6 | Turso prod: no admin login; nothing adds the first admin | Done | V5.2 |
 
 ## Phase 5 — Site, actions

@@ -1,7 +1,8 @@
 "use client";
 // The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
-// last-seen date and the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts). A description is read
-// when it is first opened; a keyword is searched in the descriptions on the server.
+// last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
+// profiles (the admin), a profile picker. A description is read when it is first opened; a keyword is searched in the
+// descriptions on the server.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
@@ -50,8 +51,8 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
   });
 }
 
-export function JobsTable({ jobs, profile, lang, withOld }: {
-  jobs: Job[]; profile: string; lang: ViewerLanguage; withOld: boolean;
+export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
+  jobs: Job[]; profile: string; profiles: string[]; lang: ViewerLanguage; withOld: boolean;
 }) {
   const router = useRouter();
   const t = (key: string) => translate(lang, key);
@@ -126,6 +127,15 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
   const modeLabel: Record<string, string> = {
     remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Work mode not stated"),
   };
+  // The page's address: the profile only when there is a picker.
+  function pageFor(shownProfile: string, old: boolean): string {
+    const params = new URLSearchParams();
+    if (profiles.length > 1) params.set("profile", shownProfile);
+    if (old) params.set("old", "1");
+    const query = params.toString();
+    return query ? `/?${query}` : "/";
+  }
+
   const shown = sortJobs(jobs.filter((j) => matches(j, filters, search)), sort.key, sort.dir);
 
   return (
@@ -133,6 +143,14 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
       <div className="header-row">
         <h1>Scout — {t("Jobs of")} {profile}</h1>
         <div className="header-actions">
+          {profiles.length > 1 && (
+            <>
+              <label htmlFor="profile">{t("Profile")}</label>
+              <select id="profile" value={profile} onChange={(e) => router.push(pageFor(e.target.value, withOld))}>
+                {profiles.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </>
+          )}
           <button className="theme-toggle" onClick={switchTheme}>
             {theme === "dark" ? `☀️ ${t("Light")}` : `🌙 ${t("Dark")}`}
           </button>
@@ -177,7 +195,7 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
         </div>
         <button className="clear-btn" onClick={() => setFilters(NO_FILTERS)}>{t("Clear filters")}</button>
         <label className="old-toggle">
-          <input type="checkbox" checked={withOld} onChange={() => router.push(withOld ? "/" : "/?old=1")} />
+          <input type="checkbox" checked={withOld} onChange={() => router.push(pageFor(profile, !withOld))} />
           {t("Show jobs not seen for 14 days")}
         </label>
       </div>

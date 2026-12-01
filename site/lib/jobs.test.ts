@@ -41,6 +41,7 @@ beforeAll(async () => {
 
   await addPerson(auth, { email: "her@test.local", password: "her-pass-1", name: "Her", profile: "colombiana" });
   await addPerson(auth, { email: "him@test.local", password: "him-pass-1", name: "Him", profile: "SG" });
+  await addPerson(auth, { email: "admin@test.local", password: "admin-pass-1", name: "Admin", profile: "SG", admin: true });
   addJob("colombiana", "newest", "2026-12-01T08:00:00.000000+00:00");
   addJob("colombiana", "13 days", "2026-11-18T08:00:00.000000+00:00");
   addJob("colombiana", "15 days", "2026-11-16T08:00:00.000000+00:00");
@@ -71,6 +72,11 @@ describe("jobs", () => {
 
   it("another person's profile is refused", async () => {
     await expect(jobsFor(auth, db, await signIn("her@test.local", "her-pass-1"), "SG")).rejects.toThrow("not allowed");
+  });
+
+  it("the admin gets another person's jobs", async () => {
+    const jobs = await jobsFor(auth, db, await signIn("admin@test.local", "admin-pass-1"), "colombiana");
+    expect(jobs.map((j) => j.title)).toEqual(["newest", "13 days"]);
   });
 
   it("signed out gets nothing", async () => {

@@ -40,8 +40,8 @@ const JOBS = [
   job({ id: 3, title: "Agile Coach", company_name: "Gamma", location: "Remote", salary_min: 40000, date_found: "2026-11-10" }),
 ];
 
-function show(lang: "en" | "es" = "en", withOld = false) {
-  render(<JobsTable jobs={JOBS} profile="SG_test" lang={lang} withOld={withOld} />);
+function show(lang: "en" | "es" = "en", withOld = false, profiles = ["SG_test"]) {
+  render(<JobsTable jobs={JOBS} profile="SG_test" profiles={profiles} lang={lang} withOld={withOld} />);
 }
 
 const titles = () => screen.queryAllByRole("link").map((a) => a.textContent);
@@ -146,6 +146,30 @@ describe("jobs table", () => {
     expect(push).toHaveBeenCalledWith("/");
   });
 
+  it("with several profiles, a picker lists them, the shown one selected, and asks for the one chosen", () => {
+    show("en", false, ["SG", "SG_test", "colombiana"]);
+    const picker = screen.getByLabelText("Profile") as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.value)).toEqual(["SG", "SG_test", "colombiana"]);
+    expect(picker.value).toBe("SG_test");
+    set("Profile", "colombiana");
+    expect(push).toHaveBeenCalledWith("/?profile=colombiana");
+  });
+
+  it("with one profile, no picker", () => {
+    show();
+    expect(screen.queryByLabelText("Profile")).toBeNull();
+  });
+
+  it("the older-jobs toggle and the picker keep each other's choice", () => {
+    show("en", false, ["SG", "SG_test"]);
+    fireEvent.click(screen.getByLabelText("Show jobs not seen for 14 days"));
+    expect(push).toHaveBeenCalledWith("/?profile=SG_test&old=1");
+    cleanup();
+    show("en", true, ["SG", "SG_test"]);
+    set("Profile", "SG");
+    expect(push).toHaveBeenCalledWith("/?profile=SG&old=1");
+  });
+
   it("switches the theme", () => {
     show();
     const before = document.documentElement.getAttribute("data-theme");
@@ -160,5 +184,8 @@ describe("jobs table", () => {
     expect(screen.getByLabelText("Palabra clave")).toBeTruthy();
     expect(count()).toBe("3 de 3 empleos");
     expect(screen.getByText("Postulado", { selector: "span" })).toBeTruthy();
+    cleanup();
+    show("es", false, ["SG", "SG_test"]);
+    expect(screen.getByLabelText("Perfil")).toBeTruthy();
   });
 });
