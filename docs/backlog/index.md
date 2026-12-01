@@ -1110,7 +1110,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V28 | Site build: `next build` stops when the site's keys are missing | Done | V5.2 |
 |  | V29 | Vercel: a second project `scout` fails on every push | Done | V5.2 |
 |  | V30 | Turso: no index on the jobs' `profile`; each read of one profile's jobs scans every job | Done | V5.3 |
-|  | V31 | Site: each visit sends every job's description |  | V5.4 |
+|  | V31 | Site: each visit sends every job's description | Done | V5.4 |
 |  | V32 | Site build: a laptop build traces `config/secrets.yaml` |  | V5.4 |
 
 ### V5 subtasks — phase 4, one thing each

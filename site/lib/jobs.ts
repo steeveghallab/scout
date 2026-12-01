@@ -1,5 +1,5 @@
-// The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`.
-// The jobs table is in SCHEMA of src/db.py.
+// The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`; each
+// description is read on its own, when it is opened. The jobs table is in SCHEMA of src/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql } from "kysely";
 import { siteSettings, type Auth } from "./auth";
@@ -18,7 +18,27 @@ type JobRow = {
 
 export type JobsDb = { jobs: JobRow };
 
-export type Job = Omit<JobRow, "remote" | "tags"> & { remote: boolean; tags: string[] };
+/** A job of the list: no description, but whether it has one and its work modes, worked out from it. */
+export type Job = Omit<JobRow, "remote" | "tags" | "description"> & {
+  remote: boolean; tags: string[]; has_description: boolean; modes: string[];
+};
+
+// Work mode: "remote" is the source's remote flag; "hybrid" and "on-site" only when the title, location or
+// description says so. A job can have several; one with none is "unknown" (the source didn't say).
+const HYBRID_RE = /\b(hybrid|hybride|h[ií]brido)\b/i;
+const ONSITE_RE = /\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b/i;
+function workModes(r: Pick<JobRow, "title" | "location" | "description" | "remote">): string[] {
+  const text = `${r.title ?? ""} ${r.location ?? ""} ${r.description ?? ""}`;
+  const modes = [];
+  if (r.remote) modes.push("remote");
+  if (HYBRID_RE.test(text)) modes.push("hybrid");
+  if (ONSITE_RE.test(text)) modes.push("onsite");
+  return modes.length ? modes : ["unknown"];
+}
+
+async function allow(auth: Auth, headers: Headers, profile: string) {
+  if (!(await profilesFor(auth, headers)).includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
+}
 
 let db: Kysely<JobsDb> | undefined;
 
@@ -46,7 +66,7 @@ function parseTags(tags: string | null): string[] {
 export async function jobsFor(
   auth: Auth, database: Kysely<JobsDb>, headers: Headers, profile: string, { withOld = false } = {},
 ): Promise<Job[]> {
-  if (!(await profilesFor(auth, headers)).includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
+  await allow(auth, headers, profile);
   let query = database.selectFrom("jobs")
     .select([
       "id", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
@@ -59,5 +79,31 @@ export async function jobsFor(
       SELECT julianday(MAX(last_seen_at)) - ${OLD_AFTER_DAYS} FROM jobs WHERE profile = ${profile})`);
   }
   const rows = await query.orderBy("date_found", "desc").execute();
-  return rows.map((r) => ({ ...r, remote: Boolean(r.remote), tags: parseTags(r.tags) }));
+  return rows.map(({ description, ...r }) => ({
+    ...r, remote: Boolean(r.remote), tags: parseTags(r.tags), has_description: Boolean(description),
+    modes: workModes({ ...r, description }),
+  }));
+}
+
+/** The description of job `id`, when `profilesFor` gives its profile to the login of `headers`; else refused. */
+export async function descriptionOf(
+  auth: Auth, database: Kysely<JobsDb>, headers: Headers, id: number,
+): Promise<string> {
+  const row = await database.selectFrom("jobs").select(["profile", "description"]).where("id", "=", id)
+    .executeTakeFirst();
+  await allow(auth, headers, row?.profile ?? "");
+  return row?.description ?? "";
+}
+
+/** The ids of `profile`'s jobs whose title, description or company holds `keyword`, whatever its case. */
+export async function searchJobs(
+  auth: Auth, database: Kysely<JobsDb>, headers: Headers, profile: string, keyword: string,
+): Promise<number[]> {
+  await allow(auth, headers, profile);
+  const kw = keyword.trim().toLowerCase();
+  const rows = await database.selectFrom("jobs").select(["id", "title", "description", "company_name"])
+    .where("profile", "=", profile).execute();
+  return rows
+    .filter((r) => `${r.title ?? ""} ${r.description ?? ""} ${r.company_name ?? ""}`.toLowerCase().includes(kw))
+    .map((r) => r.id);
 }

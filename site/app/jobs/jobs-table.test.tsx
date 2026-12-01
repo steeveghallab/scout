@@ -1,8 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../lib/jobs";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, searchKeyword, openDescription } = vi.hoisted(() => ({
+  push: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(),
+}));
+vi.mock("./actions", () => ({ searchKeyword, openDescription }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 vi.mock("../../lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
@@ -17,7 +20,8 @@ function job(fields: Partial<Job>): Job {
   return {
     id: 0, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
     remote: false, salary_min: null, salary_max: null, salary_currency: null, posting_language: null,
-    date_posted: null, date_found: null, tags: [], description: null, apply_url: null, profile: "SG_test",
+    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null,
+    profile: "SG_test",
     stage: "Saved", notes: null, last_seen_at: "2026-11-30T06:00:00.000000+00:00", ...fields,
   };
 }
@@ -27,11 +31,11 @@ const JOBS = [
     id: 1, title: "Product Ops Lead", company_name: "Acme", location: "Barcelona, Spain", remote: true,
     salary_min: 50000, salary_max: 60000, salary_currency: "EUR", stage: "Applied",
     date_posted: "2026-11-20T00:00:00", date_found: "2026-11-25", tags: ["republished"],
-    description: "Hybrid role in our office", last_seen_at: "2026-11-29T06:00:00.000000+00:00",
+    has_description: true, modes: ["remote", "hybrid"], last_seen_at: "2026-11-29T06:00:00.000000+00:00",
   }),
   job({
     id: 2, title: "Scrum Master", company_name: "Beta", location: "Madrid", date_found: "2026-11-28",
-    description: "On-site work with kanban",
+    has_description: true, modes: ["onsite"],
   }),
   job({ id: 3, title: "Agile Coach", company_name: "Gamma", location: "Remote", salary_min: 40000, date_found: "2026-11-10" }),
 ];
@@ -58,12 +62,15 @@ describe("jobs table", () => {
     expect(first.textContent).toContain("2026-11-29");
   });
 
-  it("filters by keyword in title, description and company", () => {
+  it("filters by keyword in title, description and company, the description searched on the server", async () => {
+    searchKeyword.mockImplementation(async (_profile: string, kw: string) =>
+      ({ kanban: [2], GAMMA: [3] } as Record<string, number[]>)[kw] ?? []);
     show();
     set("Keyword", "kanban");
-    expect(titles()).toEqual(["Scrum Master"]);
+    await waitFor(() => expect(titles()).toEqual(["Scrum Master"]));
+    expect(searchKeyword).toHaveBeenCalledWith("SG_test", "kanban");
     set("Keyword", "GAMMA");
-    expect(titles()).toEqual(["Agile Coach"]);
+    await waitFor(() => expect(titles()).toEqual(["Agile Coach"]));
     expect(count()).toBe("1 of 3 jobs");
   });
 
@@ -82,7 +89,7 @@ describe("jobs table", () => {
     expect(titles()).toEqual(["Product Ops Lead"]);
   });
 
-  it("filters by work mode, worked out from the remote flag and the text", () => {
+  it("filters by work mode, as worked out on the server", () => {
     show();
     set("Work mode", "remote");
     expect(titles()).toEqual(["Product Ops Lead"]);
@@ -94,10 +101,11 @@ describe("jobs table", () => {
     expect(titles()).toEqual(["Agile Coach"]);
   });
 
-  it("clears the filters, and says when nothing matches", () => {
+  it("clears the filters, and says when nothing matches", async () => {
+    searchKeyword.mockResolvedValue([]);
     show();
     set("Keyword", "nothing like this");
-    expect(titles()).toEqual([]);
+    await waitFor(() => expect(titles()).toEqual([]));
     expect(screen.getByText("No jobs match these filters.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(titles()).toHaveLength(3);
@@ -112,14 +120,18 @@ describe("jobs table", () => {
     expect(titles()).toEqual(["Agile Coach", "Product Ops Lead", "Scrum Master"]);
   });
 
-  it("shows and hides a description, and tags a republished job", () => {
+  it("reads a description when it is first opened, hides it, and tags a republished job", async () => {
+    openDescription.mockResolvedValue("Hybrid role in our office");
     show();
-    const text = screen.getByText("Hybrid role in our office");
-    expect(text.hidden).toBe(true);
+    expect(screen.queryByText("Hybrid role in our office")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
+    const text = await screen.findByText("Hybrid role in our office");
+    expect(openDescription).toHaveBeenCalledWith(1);
     expect(text.hidden).toBe(false);
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
     expect(text.hidden).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
+    expect(openDescription).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole("button", { name: "show description" })).toHaveLength(2);
     expect(screen.getAllByText("Republished")).toHaveLength(1);
   });

@@ -1,11 +1,13 @@
 "use client";
 // The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
-// last-seen date and the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts).
+// last-seen date and the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts). A description is read
+// when it is first opened; a keyword is searched in the descriptions on the server.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
 import type { ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
+import { openDescription, searchKeyword } from "./actions";
 import { translate } from "./texts";
 import "./jobs.css";
 
@@ -18,27 +20,17 @@ const COLUMNS: [keyof Job, string][] = [
 ];
 const NO_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "", stage: "", workMode: "" };
 
-// Work mode is worked out from the data: "remote" is the source's remote flag; "hybrid" and "on-site" only
-// when the title, location or description says so. A job can have several; one with none is "unknown".
-const HYBRID_RE = /\b(hybrid|hybride|h[ií]brido)\b/i;
-const ONSITE_RE = /\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b/i;
-function workModes(job: Job): string[] {
-  const text = `${job.title ?? ""} ${job.location ?? ""} ${job.description ?? ""}`;
-  const modes = [];
-  if (job.remote) modes.push("remote");
-  if (HYBRID_RE.test(text)) modes.push("hybrid");
-  if (ONSITE_RE.test(text)) modes.push("onsite");
-  return modes.length ? modes : ["unknown"];
-}
-
-function matches(job: Job, f: typeof NO_FILTERS): boolean {
+/** `search`: the server's search of `f.keyword` (lib/jobs.ts searchJobs); until it answers, title and company. */
+function matches(job: Job, f: typeof NO_FILTERS, search: { keyword: string; ids: Set<number> }): boolean {
   const kw = f.keyword.trim().toLowerCase();
-  if (kw && !`${job.title ?? ""} ${job.description ?? ""} ${job.company_name ?? ""}`.toLowerCase().includes(kw)) {
-    return false;
+  if (kw) {
+    const hit = search.keyword === f.keyword ? search.ids.has(job.id)
+      : `${job.title ?? ""} ${job.company_name ?? ""}`.toLowerCase().includes(kw);
+    if (!hit) return false;
   }
   const loc = f.location.trim().toLowerCase();
   if (loc && !(job.location ?? "").toLowerCase().includes(loc)) return false;
-  if (f.workMode && !workModes(job).includes(f.workMode)) return false;
+  if (f.workMode && !job.modes.includes(f.workMode)) return false;
   if (f.stage && job.stage !== f.stage) return false;
   const found = job.date_found ?? "";
   if (f.dateFrom && found < f.dateFrom) return false;
@@ -67,6 +59,8 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState<{ key: keyof Job; dir: number }>({ key: "date_found", dir: -1 });
   const [open, setOpen] = useState<Set<number>>(new Set());
+  const [texts, setTexts] = useState<Map<number, string>>(new Map());
+  const [search, setSearch] = useState({ keyword: "", ids: new Set<number>() });
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   // Theme: the OS preference by default, an explicit choice remembered per browser.
@@ -87,11 +81,26 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
     try { localStorage.setItem("scout-viewer-theme", next); } catch { /* ignore */ }
   }
 
+  // The keyword is searched on the server once typing pauses.
+  useEffect(() => {
+    const keyword = filters.keyword;
+    if (!keyword.trim()) return;
+    const timer = setTimeout(async () => {
+      const ids = await searchKeyword(profile, keyword);
+      setSearch({ keyword, ids: new Set(ids) });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters.keyword, profile]);
+
   function sortBy(key: keyof Job) {
     setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: DESC_FIRST.has(key) ? -1 : 1 }));
   }
 
-  function toggleDescription(id: number) {
+  async function toggleDescription(id: number) {
+    if (!texts.has(id)) {
+      const text = await openDescription(id);
+      setTexts((m) => new Map(m).set(id, text));
+    }
     setOpen((o) => {
       const next = new Set(o);
       if (!next.delete(id)) next.add(id);
@@ -117,7 +126,7 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
   const modeLabel: Record<string, string> = {
     remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Work mode not stated"),
   };
-  const shown = sortJobs(jobs.filter((j) => matches(j, filters)), sort.key, sort.dir);
+  const shown = sortJobs(jobs.filter((j) => matches(j, filters, search)), sort.key, sort.dir);
 
   return (
     <main className="jobs-page">
@@ -197,19 +206,21 @@ export function JobsTable({ jobs, profile, lang, withOld }: {
                   <div className="job-title">
                     <a href={job.url ?? undefined} target="_blank" rel="noopener">{job.title}</a>
                   </div>
-                  {job.description && (
+                  {job.has_description && (
                     <>
                       <button className="desc-toggle" onClick={() => toggleDescription(job.id)}>
                         {t("show description")}
                       </button>
-                      <div className="desc-full" hidden={!open.has(job.id)}>{job.description}</div>
+                      {texts.has(job.id) && (
+                        <div className="desc-full" hidden={!open.has(job.id)}>{texts.get(job.id)}</div>
+                      )}
                     </>
                   )}
                 </td>
                 <td data-label={t("Company")} className="company">{job.company_name}</td>
                 <td data-label={t("Location")}>
                   {job.location}{" "}
-                  {workModes(job).map((m) => (
+                  {job.modes.map((m) => (
                     <span key={m} className={`remote-tag${m === "unknown" ? " mode-unknown" : ""}`}>{modeLabel[m]}</span>
                   ))}
                 </td>
