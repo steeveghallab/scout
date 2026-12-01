@@ -588,8 +588,8 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Open | F5 |
 |  | S43 | shared (no plugin): A remote job saying "must live in Germany" is kept | Done | S3 |
-|  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  | S3 |
-|  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  | S3 |
+|  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  |  |
+|  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  |  |
 
 #### S3 subtasks — R9 remote country restriction, one per plugin (38)
 
