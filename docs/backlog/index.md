@@ -1118,7 +1118,7 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 |---|---|---|---|---|
 |  | V5.1 | Site: no page and no sign-in; its packages in the root `package.json` | Done | V15 |
 |  | V5.2 | Vercel: the site runs nowhere | Done | V5.1 |
-|  | V5.3 | Site: no server function reads a profile's jobs | To define | V5.1 |
+|  | V5.3 | Site: no server function reads a profile's jobs | Done | V5.1 |
 |  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | To define | V5.3 |
 |  | V5.5 | Site: no profile switch for the admin | To define | V5.4 |
 |  | V5.6 | Turso prod: no admin login; nothing adds the first admin | To define | V5.2 |
