@@ -39,6 +39,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D85 | `.claude/skills/fix-item/SKILL.md`: Step 3 writes a unit test only when the line names one; a code fix whose line has `—` is written without a test and the push check refuses it | Done | D30 |
 |  | D87 | `docs/backlog/index.md`: The lines of the Spain plugins are spread over the bugs backlog | Done |  |
 |  | D97 | `docs/backlog/index.md`: P505's index line holds its status in the depends-on cell; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
+|  | D106 | `docs/backlog/V27.md`, `docs/backlog/V22.md`, `docs/backlog/V8.1.md`: Their **Depends on** or **Status** differs from its index line; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 
 ### D99 subtasks — one web-page source each
 
