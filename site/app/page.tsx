@@ -4,7 +4,8 @@ import { getAuth } from "../lib/auth";
 import { SignOut } from "./sign-out";
 
 export default async function Home() {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) redirect("/login");
   return (
     <main>
