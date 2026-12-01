@@ -1105,7 +1105,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V5 | Site, read: jobs seen only in the HTML viewer built on the laptop | Done | V13, V15 |
-|  | V26 | Second laptop: code, packages and keys from before the site's sign-in |  | V5.1 |
+|  | V26 | Second laptop: code, packages and keys from before the site's sign-in | Done | V5.1 |
 |  | V27 | Site on the laptop: its keys in `site/.env.local`, a copy of `config/secrets.yaml` | Done | V26 |
 |  | V28 | Site build: `next build` stops when the site's keys are missing | Done | V5.2 |
 |  | V29 | Vercel: a second project `scout` fails on every push | Done | V5.2 |
