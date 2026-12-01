@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS jobs (
     last_seen_at TEXT NOT NULL
 );
 
+-- One profile's jobs and its newest last_seen_at (jobsFor of site/lib/jobs.ts), without reading other profiles
+CREATE INDEX IF NOT EXISTS jobs_profile_last_seen_idx ON jobs (profile, last_seen_at);
+
 CREATE TABLE IF NOT EXISTS pipeline_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     job_id INTEGER NOT NULL REFERENCES jobs(id),
