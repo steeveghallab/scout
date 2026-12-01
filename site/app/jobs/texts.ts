@@ -1,0 +1,34 @@
+// The page texts of the jobs page, in the profile's viewer_language (lib/profiles.ts). Keys are the English
+// text, except where English uses one word for two Spanish ones (allStages / allModes).
+import type { ViewerLanguage } from "../../lib/profiles";
+
+const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
+  en: { allStages: "All", allModes: "All" },
+  es: {
+    "Jobs of": "Empleos de",
+    "Dark": "Oscuro", "Light": "Claro", "Sign out": "Cerrar sesión",
+    "Keyword": "Palabra clave", "title, description, company…": "título, descripción, empresa…",
+    "Location": "Ubicación", "e.g. Barcelona": "p. ej. Barcelona",
+    "Found from": "Encontrado desde", "Found to": "Encontrado hasta",
+    "Stage": "Etapa", allStages: "Todas", allModes: "Todas",
+    "Saved": "Guardado", "Applied": "Postulado", "Interview": "Entrevista", "Offer": "Oferta",
+    "Rejected": "Rechazado",
+    "Work mode": "Modalidad", "Remote": "Remoto", "Hybrid": "Híbrido", "On-site": "Presencial",
+    "Hybrid (mentioned)": "Híbrido (mencionado)", "On-site (mentioned)": "Presencial (mencionado)",
+    "Not stated (needs more info)": "Sin indicar (falta información)",
+    "Work mode not stated": "Modalidad sin indicar",
+    "Clear filters": "Borrar filtros", "of": "de", "jobs": "empleos",
+    "Show jobs not seen for 14 days": "Mostrar los empleos no vistos en 14 días",
+    "No jobs match these filters.": "Ningún empleo coincide con estos filtros.",
+    "Title": "Título", "Company": "Empresa", "Salary": "Salario", "Found": "Encontrado",
+    "Published": "Publicado", "Last seen": "Visto por última vez", "Republished": "Republicado",
+    "Published again: the latest publication date is shown":
+      "Publicado de nuevo: se muestra la fecha de publicación más reciente",
+    "show description": "ver descripción",
+  },
+};
+
+/** `key` in `lang`; the English text when `lang` has none. */
+export function translate(lang: ViewerLanguage, key: string): string {
+  return TEXTS[lang][key] ?? TEXTS.en[key] ?? key;
+}

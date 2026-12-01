@@ -1,0 +1,235 @@
+"use client";
+// The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
+// last-seen date and the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts).
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { Job } from "../../lib/jobs";
+import type { ViewerLanguage } from "../../lib/profiles";
+import { SignOut } from "../sign-out";
+import { translate } from "./texts";
+import "./jobs.css";
+
+const STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"];
+const LOCALE: Record<ViewerLanguage, string> = { en: "en-US", es: "es-ES" };
+const DESC_FIRST = new Set(["date_found", "date_posted", "salary_min", "last_seen_at"]);
+const COLUMNS: [keyof Job, string][] = [
+  ["title", "Title"], ["company_name", "Company"], ["location", "Location"], ["salary_min", "Salary"],
+  ["stage", "Stage"], ["date_posted", "Published"], ["date_found", "Found"], ["last_seen_at", "Last seen"],
+];
+const NO_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "", stage: "", workMode: "" };
+
+// Work mode is worked out from the data: "remote" is the source's remote flag; "hybrid" and "on-site" only
+// when the title, location or description says so. A job can have several; one with none is "unknown".
+const HYBRID_RE = /\b(hybrid|hybride|h[ií]brido)\b/i;
+const ONSITE_RE = /\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b/i;
+function workModes(job: Job): string[] {
+  const text = `${job.title ?? ""} ${job.location ?? ""} ${job.description ?? ""}`;
+  const modes = [];
+  if (job.remote) modes.push("remote");
+  if (HYBRID_RE.test(text)) modes.push("hybrid");
+  if (ONSITE_RE.test(text)) modes.push("onsite");
+  return modes.length ? modes : ["unknown"];
+}
+
+function matches(job: Job, f: typeof NO_FILTERS): boolean {
+  const kw = f.keyword.trim().toLowerCase();
+  if (kw && !`${job.title ?? ""} ${job.description ?? ""} ${job.company_name ?? ""}`.toLowerCase().includes(kw)) {
+    return false;
+  }
+  const loc = f.location.trim().toLowerCase();
+  if (loc && !(job.location ?? "").toLowerCase().includes(loc)) return false;
+  if (f.workMode && !workModes(job).includes(f.workMode)) return false;
+  if (f.stage && job.stage !== f.stage) return false;
+  const found = job.date_found ?? "";
+  if (f.dateFrom && found < f.dateFrom) return false;
+  if (f.dateTo && found > f.dateTo) return false;
+  return true;
+}
+
+function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
+  return [...jobs].sort((a, b) => {
+    const av = a[key] ?? "", bv = b[key] ?? "";
+    // Jobs without a value (no publication date, no salary…) go last, whichever the direction
+    if ((av === "") !== (bv === "")) return av === "" ? 1 : -1;
+    if (av < bv) return -dir;
+    if (av > bv) return dir;
+    const ad = a.date_found ?? "", bd = b.date_found ?? "";
+    return ad < bd ? 1 : ad > bd ? -1 : 0;
+  });
+}
+
+export function JobsTable({ jobs, profile, lang, withOld }: {
+  jobs: Job[]; profile: string; lang: ViewerLanguage; withOld: boolean;
+}) {
+  const router = useRouter();
+  const t = (key: string) => translate(lang, key);
+  const number = (n: number) => n.toLocaleString(LOCALE[lang]);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState<{ key: keyof Job; dir: number }>({ key: "date_found", dir: -1 });
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  // Theme: the OS preference by default, an explicit choice remembered per browser.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("scout-viewer-theme"); } catch { /* private mode */ }
+    const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const initial = saved === "dark" || saved === "light" ? saved : systemDark ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", initial);
+    setTheme(initial);
+  }, [lang]);
+
+  function switchTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    setTheme(next);
+    try { localStorage.setItem("scout-viewer-theme", next); } catch { /* ignore */ }
+  }
+
+  function sortBy(key: keyof Job) {
+    setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: DESC_FIRST.has(key) ? -1 : 1 }));
+  }
+
+  function toggleDescription(id: number) {
+    setOpen((o) => {
+      const next = new Set(o);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  const field = (name: keyof typeof NO_FILTERS) => ({
+    id: name,
+    value: filters[name],
+    onChange: (e: { target: { value: string } }) => setFilters((f) => ({ ...f, [name]: e.target.value })),
+  });
+
+  function salary(job: Job): string {
+    if (!job.salary_min && !job.salary_max) return "";
+    const cur = job.salary_currency ?? "";
+    if (job.salary_min && job.salary_max && job.salary_min !== job.salary_max) {
+      return `${number(job.salary_min)}–${number(job.salary_max)} ${cur}`.trim();
+    }
+    return `${number((job.salary_min || job.salary_max)!)} ${cur}`.trim();
+  }
+
+  const modeLabel: Record<string, string> = {
+    remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Work mode not stated"),
+  };
+  const shown = sortJobs(jobs.filter((j) => matches(j, filters)), sort.key, sort.dir);
+
+  return (
+    <main className="jobs-page">
+      <div className="header-row">
+        <h1>Scout — {t("Jobs of")} {profile}</h1>
+        <div className="header-actions">
+          <button className="theme-toggle" onClick={switchTheme}>
+            {theme === "dark" ? `☀️ ${t("Light")}` : `🌙 ${t("Dark")}`}
+          </button>
+          <SignOut label={t("Sign out")} />
+        </div>
+      </div>
+
+      <div className="filters">
+        <div className="field">
+          <label htmlFor="keyword">{t("Keyword")}</label>
+          <input type="text" placeholder={t("title, description, company…")} {...field("keyword")} />
+        </div>
+        <div className="field">
+          <label htmlFor="location">{t("Location")}</label>
+          <input type="text" placeholder={t("e.g. Barcelona")} {...field("location")} />
+        </div>
+        <div className="field">
+          <label htmlFor="dateFrom">{t("Found from")}</label>
+          <input type="date" {...field("dateFrom")} />
+        </div>
+        <div className="field">
+          <label htmlFor="dateTo">{t("Found to")}</label>
+          <input type="date" {...field("dateTo")} />
+        </div>
+        <div className="field">
+          <label htmlFor="stage">{t("Stage")}</label>
+          {/* values stay the English stage names stored in the database */}
+          <select {...field("stage")}>
+            <option value="">{t("allStages")}</option>
+            {STAGES.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="workMode">{t("Work mode")}</label>
+          <select {...field("workMode")}>
+            <option value="">{t("allModes")}</option>
+            <option value="remote">{t("Remote")}</option>
+            <option value="hybrid">{t("Hybrid (mentioned)")}</option>
+            <option value="onsite">{t("On-site (mentioned)")}</option>
+            <option value="unknown">{t("Not stated (needs more info)")}</option>
+          </select>
+        </div>
+        <button className="clear-btn" onClick={() => setFilters(NO_FILTERS)}>{t("Clear filters")}</button>
+        <label className="old-toggle">
+          <input type="checkbox" checked={withOld} onChange={() => router.push(withOld ? "/" : "/?old=1")} />
+          {t("Show jobs not seen for 14 days")}
+        </label>
+      </div>
+
+      <div className="count" data-testid="count">
+        {number(shown.length)} {t("of")} {number(jobs.length)} {t("jobs")}
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="no-results">{t("No jobs match these filters.")}</div>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              {COLUMNS.map(([key, label]) => (
+                <th key={key} className={key === sort.key ? "sorted" : undefined} onClick={() => sortBy(key)}>
+                  {t(label)}{key === sort.key ? (sort.dir === -1 ? " ▼" : " ▲") : ""}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((job) => (
+              <tr key={job.id}>
+                <td data-label={t("Title")}>
+                  <div className="job-title">
+                    <a href={job.url ?? undefined} target="_blank" rel="noopener">{job.title}</a>
+                  </div>
+                  {job.description && (
+                    <>
+                      <button className="desc-toggle" onClick={() => toggleDescription(job.id)}>
+                        {t("show description")}
+                      </button>
+                      <div className="desc-full" hidden={!open.has(job.id)}>{job.description}</div>
+                    </>
+                  )}
+                </td>
+                <td data-label={t("Company")} className="company">{job.company_name}</td>
+                <td data-label={t("Location")}>
+                  {job.location}{" "}
+                  {workModes(job).map((m) => (
+                    <span key={m} className={`remote-tag${m === "unknown" ? " mode-unknown" : ""}`}>{modeLabel[m]}</span>
+                  ))}
+                </td>
+                <td data-label={t("Salary")}>{salary(job)}</td>
+                <td data-label={t("Stage")}><span className={`stage-badge stage-${job.stage}`}>{t(job.stage)}</span></td>
+                <td data-label={t("Published")} className="published">
+                  {(job.date_posted ?? "").slice(0, 10)}
+                  {job.tags.includes("republished") && (
+                    <> <span className="repub-tag" title={t("Published again: the latest publication date is shown")}>
+                      {t("Republished")}
+                    </span></>
+                  )}
+                </td>
+                <td data-label={t("Found")}>{job.date_found}</td>
+                <td data-label={t("Last seen")}>{job.last_seen_at.slice(0, 10)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  );
+}

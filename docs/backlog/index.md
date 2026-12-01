@@ -1109,6 +1109,9 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V27 | Site on the laptop: its keys in `site/.env.local`, a copy of `config/secrets.yaml` | Done | V26 |
 |  | V28 | Site build: `next build` stops when the site's keys are missing | Done | V5.2 |
 |  | V29 | Vercel: a second project `scout` fails on every push | Done | V5.2 |
+|  | V30 | Turso: no index on the jobs' `profile`; each read of one profile's jobs scans every job |  | V5.3 |
+|  | V31 | Site: each visit sends every job's description |  | V5.4 |
+|  | V32 | Site build: a laptop build traces `config/secrets.yaml` |  | V5.4 |
 
 ### V5 subtasks — phase 4, one thing each
 
@@ -1119,7 +1122,7 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 |  | V5.1 | Site: no page and no sign-in; its packages in the root `package.json` | Done | V15 |
 |  | V5.2 | Vercel: the site runs nowhere | Done | V5.1 |
 |  | V5.3 | Site: no server function reads a profile's jobs | Done | V5.1 |
-|  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | To define | V5.3 |
+|  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | Done | V5.3 |
 |  | V5.5 | Site: no profile switch for the admin | To define | V5.4 |
 |  | V5.6 | Turso prod: no admin login; nothing adds the first admin | To define | V5.2 |
 
