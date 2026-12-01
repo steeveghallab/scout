@@ -29,7 +29,8 @@ export type Auth = ReturnType<typeof createAuth>;
 
 export type SiteSettings = { url: string; authToken?: string; secret: string; baseURL?: string };
 
-const SECRETS = resolve(process.cwd(), "..", "config", "secrets.yaml");
+// Read on the laptop only: the turbopackIgnore comments keep it out of the files a build ships.
+const SECRETS = resolve(/*turbopackIgnore: true*/ process.cwd(), "..", "config", "secrets.yaml");
 
 /** On Vercel, its Environment Variables (TURSO_DATABASE_URL set). On the laptop, the scout-test keys of
  * config/secrets.yaml, on http://localhost:3000. */
@@ -39,7 +40,7 @@ export function siteSettings(env: Record<string, string | undefined> = process.e
     if (!secret) throw new Error("BETTER_AUTH_SECRET must be set.");
     return { url, authToken, secret };
   }
-  const secrets = parse(readFileSync(secretsPath, "utf8"));
+  const secrets = parse(readFileSync(/*turbopackIgnore: true*/ secretsPath, "utf8"));
   const key = (section: string, name: string): string => {
     const value = secrets?.[section]?.[name];
     if (!value) throw new Error(`${section}.${name} is empty: set it in ${secretsPath}.`);
