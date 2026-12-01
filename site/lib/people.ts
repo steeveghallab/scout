@@ -20,6 +20,18 @@ export async function addPerson(auth: Auth, person: Person, adminHeaders?: Heade
   return user;
 }
 
+/** The site's one admin, added by the server itself; refused when a field is empty or an admin exists. */
+export async function addFirstAdmin(auth: Auth, person: Omit<Person, "admin">) {
+  for (const [field, value] of Object.entries(person)) {
+    if (!value) throw new Error(`The admin has no ${field}.`);
+  }
+  const ctx = await auth.$context;
+  if (await ctx.internalAdapter.countTotalUsers([{ field: "role", value: "admin" }])) {
+    throw new Error("The database already has an admin.");
+  }
+  return addPerson(auth, { ...person, admin: true });
+}
+
 export async function setPassword(auth: Auth, userId: string, newPassword: string, adminHeaders: Headers) {
   await auth.api.setUserPassword({ body: { userId, newPassword }, headers: adminHeaders });
 }

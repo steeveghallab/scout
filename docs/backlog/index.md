@@ -1124,8 +1124,8 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 |  | V5.2 | Vercel: the site runs nowhere | Done | V5.1 |
 |  | V5.3 | Site: no server function reads a profile's jobs | Done | V5.1 |
 |  | V5.4 | Site: no jobs page; jobs seen only in `viewer/template.html` | Done | V5.3 |
-|  | V5.5 | Site: no profile switch for the admin | To define | V5.4 |
-|  | V5.6 | Turso prod: no admin login; nothing adds the first admin | To define | V5.2 |
+|  | V5.5 | Site: no profile switch for the admin | Open | V5.4, V5.6 |
+|  | V5.6 | Turso prod: no admin login; nothing adds the first admin | Done | V5.2 |
 
 ## Phase 5 — Site, actions
 
