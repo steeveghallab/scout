@@ -1108,7 +1108,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V26 | Second laptop: code, packages and keys from before the site's sign-in |  | V5.1 |
 |  | V27 | Site on the laptop: its keys in `site/.env.local`, a copy of `config/secrets.yaml` | Done | V26 |
 |  | V28 | Site build: `next build` stops when the site's keys are missing | To define | V5.2 |
-|  | V29 | Vercel: a second project `scout` fails on every push | To define | V5.2 |
+|  | V29 | Vercel: a second project `scout` fails on every push | Done | V5.2 |
 
 ### V5 subtasks — phase 4, one thing each
 
