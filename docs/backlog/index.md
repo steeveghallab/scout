@@ -1114,7 +1114,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V31 | Site: each visit sends every job's description | Done | V5.4 |
 |  | V32 | Site build: a laptop build traces `config/secrets.yaml` | Done | V5.4 |
 |  | V33 | Vercel: the jobs page and its server calls checked only on the laptop | Done | V31 |
-|  | V34 | Vercel, phone: the jobs page loads in about 10 seconds; the older-jobs checkbox takes about 4 seconds |  | V33 |
+|  | V34 | Vercel, phone: the jobs page loads in about 10 seconds; the older-jobs checkbox takes about 4 seconds | Done | V33 |
 |  | V35 | Site, phone: the jobs page's texts are 11–13 px |  | V33 |
 
 ### V34 subtasks — phase 4, one thing each
@@ -1127,7 +1127,7 @@ V34 is `Done` when V34.1–V34.5 are `Done`.
 |  | V34.2 | Vercel: the site's server runs in Washington (`iad1`), its Turso database in Frankfurt | Done | V34.1 |
 |  | V34.3 | Site: each load of the jobs page reads the session 3 times | Done | V34.1 |
 |  | V34.4 | Site: each load of the jobs page reads every job's description (2.4 MB) | Done | V34.1 |
-|  | V34.5 | Site: the older-jobs checkbox asks the server for the whole page again | To define | V34.1 |
+|  | V34.5 | Site: the older-jobs checkbox asks the server for the whole page again | Not needed: the older-jobs checkbox waits 0.6–1.9 s for the server (V34.4 preview); the user finds it fast enough | V34.1 |
 
 ### V5 subtasks — phase 4, one thing each
 
