@@ -1,13 +1,15 @@
 "use server";
-// The jobs page's calls to the server, on the signed-in login of the request (lib/jobs.ts checks the profile).
+// The jobs page's calls to the server, on the profiles of the request's signed-in login (lib/jobs.ts checks
+// the profile).
 import { headers } from "next/headers";
 import { getAuth } from "../../lib/auth";
 import { descriptionOf, getJobsDb, searchJobs } from "../../lib/jobs";
+import { profilesFor } from "../../lib/people";
 
 export async function openDescription(id: number): Promise<string> {
-  return descriptionOf(getAuth(), getJobsDb(), await headers(), id);
+  return descriptionOf(getJobsDb(), await profilesFor(getAuth(), await headers()), id);
 }
 
 export async function searchKeyword(profile: string, keyword: string): Promise<number[]> {
-  return searchJobs(getAuth(), getJobsDb(), await headers(), profile, keyword);
+  return searchJobs(getJobsDb(), await profilesFor(getAuth(), await headers()), profile, keyword);
 }

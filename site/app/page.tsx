@@ -18,8 +18,7 @@ export default async function Home({ searchParams }: {
   const params = await searchParams;
   const withOld = params.old === "1";
   const profile = typeof params.profile === "string" ? params.profile : session.user.profile;
-  const [profiles, jobs] = await Promise.all([
-    profilesFor(auth, requestHeaders), jobsFor(auth, getJobsDb(), requestHeaders, profile, { withOld }),
-  ]);
+  const profiles = await profilesFor(auth, requestHeaders, session);
+  const jobs = await jobsFor(getJobsDb(), profiles, profile, { withOld });
   return <JobsTable jobs={jobs} profile={profile} profiles={profiles} lang={viewerLanguage(profile)} withOld={withOld} />;
 }

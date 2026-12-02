@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { getMigrations } from "better-auth/db/migration";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuth, type Auth } from "./auth";
 import { addFirstAdmin, addPerson, profilesFor } from "./people";
 
@@ -45,5 +45,16 @@ describe("first admin", () => {
   it("a second admin is refused", async () => {
     await expect(addFirstAdmin(auth, { email: "two@test.local", password: "two-pass-1", name: "Two", profile: "SG2" }))
       .rejects.toThrow("already has an admin");
+  });
+});
+
+describe("profiles", () => {
+  it("a session given is not read again", async () => {
+    const headers = await signIn("her@test.local", "her-pass-1");
+    const session = await auth.api.getSession({ headers });
+    const getSession = vi.spyOn(auth.api, "getSession");
+    expect(await profilesFor(auth, headers, session)).toEqual(["colombiana"]);
+    expect(getSession).not.toHaveBeenCalled();
+    getSession.mockRestore();
   });
 });

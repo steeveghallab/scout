@@ -40,9 +40,12 @@ export async function deletePerson(auth: Auth, userId: string, adminHeaders: Hea
   await auth.api.removeUser({ body: { userId }, headers: adminHeaders });
 }
 
-/** The profiles the signed-in login of `headers` sees: its own; the admin's, every person's. None when signed out. */
-export async function profilesFor(auth: Auth, headers: Headers): Promise<string[]> {
-  const session = await auth.api.getSession({ headers });
+type Session = Awaited<ReturnType<Auth["api"]["getSession"]>>;
+
+/** The profiles the signed-in login of `headers` sees: its own; the admin's, every person's. None when signed out.
+ * `session`: the login's session already read; read here when not given. */
+export async function profilesFor(auth: Auth, headers: Headers, session?: Session): Promise<string[]> {
+  if (session === undefined) session = await auth.api.getSession({ headers });
   if (!session) return [];
   if (session.user.role !== "admin") return [session.user.profile];
   const { users } = await auth.api.listUsers({ query: {}, headers });

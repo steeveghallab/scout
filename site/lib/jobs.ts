@@ -2,8 +2,7 @@
 // description is read on its own, when it is opened. The jobs table is in SCHEMA of src/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql } from "kysely";
-import { siteSettings, type Auth } from "./auth";
-import { profilesFor } from "./people";
+import { siteSettings } from "./auth";
 
 /** A job not seen for this many days before the profile's newest `last_seen_at` is left out unless asked. */
 export const OLD_AFTER_DAYS = 14;
@@ -36,8 +35,9 @@ function workModes(r: Pick<JobRow, "title" | "location" | "description" | "remot
   return modes.length ? modes : ["unknown"];
 }
 
-async function allow(auth: Auth, headers: Headers, profile: string) {
-  if (!(await profilesFor(auth, headers)).includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
+/** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
+function allow(profiles: string[], profile: string) {
+  if (!profiles.includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
 }
 
 let db: Kysely<JobsDb> | undefined;
@@ -61,12 +61,12 @@ function parseTags(tags: string | null): string[] {
   }
 }
 
-/** The jobs of `profile`, newest found first, when `profilesFor` gives it to the login of `headers`; else refused.
+/** The jobs of `profile`, newest found first, when it is in `profiles`; else refused.
  * `withOld`: also the jobs not seen for OLD_AFTER_DAYS. */
 export async function jobsFor(
-  auth: Auth, database: Kysely<JobsDb>, headers: Headers, profile: string, { withOld = false } = {},
+  database: Kysely<JobsDb>, profiles: string[], profile: string, { withOld = false } = {},
 ): Promise<Job[]> {
-  await allow(auth, headers, profile);
+  allow(profiles, profile);
   let query = database.selectFrom("jobs")
     .select([
       "id", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
@@ -85,21 +85,20 @@ export async function jobsFor(
   }));
 }
 
-/** The description of job `id`, when `profilesFor` gives its profile to the login of `headers`; else refused. */
-export async function descriptionOf(
-  auth: Auth, database: Kysely<JobsDb>, headers: Headers, id: number,
-): Promise<string> {
+/** The description of job `id`, when its profile is in `profiles`; else refused. */
+export async function descriptionOf(database: Kysely<JobsDb>, profiles: string[], id: number): Promise<string> {
   const row = await database.selectFrom("jobs").select(["profile", "description"]).where("id", "=", id)
     .executeTakeFirst();
-  await allow(auth, headers, row?.profile ?? "");
+  allow(profiles, row?.profile ?? "");
   return row?.description ?? "";
 }
 
-/** The ids of `profile`'s jobs whose title, description or company holds `keyword`, whatever its case. */
+/** The ids of `profile`'s jobs whose title, description or company holds `keyword`, whatever its case, when
+ * `profile` is in `profiles`; else refused. */
 export async function searchJobs(
-  auth: Auth, database: Kysely<JobsDb>, headers: Headers, profile: string, keyword: string,
+  database: Kysely<JobsDb>, profiles: string[], profile: string, keyword: string,
 ): Promise<number[]> {
-  await allow(auth, headers, profile);
+  allow(profiles, profile);
   const kw = keyword.trim().toLowerCase();
   const rows = await database.selectFrom("jobs").select(["id", "title", "description", "company_name"])
     .where("profile", "=", profile).execute();
