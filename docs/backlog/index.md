@@ -1115,7 +1115,7 @@ V18 is `Done` when V18.1–V18.6 are `Done`.
 |  | V32 | Site build: a laptop build traces `config/secrets.yaml` | Done | V5.4 |
 |  | V33 | Vercel: the jobs page and its server calls checked only on the laptop | Done | V31 |
 |  | V34 | Vercel, phone: the jobs page loads in about 10 seconds; the older-jobs checkbox takes about 4 seconds | Done | V33 |
-|  | V35 | Site, phone: the jobs page's texts are 11–13 px |  | V33 |
+|  | V35 | Site, phone: the jobs page's texts are 11–13 px | Done | V33 |
 
 ### V34 subtasks — phase 4, one thing each
 
