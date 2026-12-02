@@ -25,11 +25,11 @@ body {
 }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .header-actions { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.theme-toggle, .header-actions button, .header-actions select {
+.header-actions button, .header-actions select {
   padding: 6px 12px; border: 1px solid var(--border); border-radius: 99px;
   background: var(--panel); color: var(--text); cursor: pointer; font-size: 13px;
 }
-.theme-toggle:hover, .header-actions button:hover { background: var(--row-hover); }
+.header-actions button:hover { background: var(--row-hover); }
 h1 { font-size: 20px; margin: 0; }
 .filters {
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
@@ -99,5 +99,15 @@ tr:hover td { background: var(--row-hover); }
     content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase;
     color: var(--muted); letter-spacing: .03em;
   }
-  .desc-full { max-width: 100%; }
+  .desc-full { max-width: 100%; font-size: 15px; }
+  /* Phone text sizes: values 16 px, title 17 px, small texts 13 px or more. */
+  td { font-size: 16px; }
+  .job-title { font-size: 17px; }
+  td:not(:first-child)::before { font-size: 13px; }
+  .stage-badge, .remote-tag, .repub-tag { font-size: 13px; }
+  .desc-toggle { font-size: 15px; }
+  .field label { font-size: 14px; }
+  .field input, .field select { font-size: 16px; }
+  .header-actions, .header-actions button, .header-actions select,
+  .count, .old-toggle, .clear-btn { font-size: 15px; }
 }

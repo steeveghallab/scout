@@ -151,7 +151,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
               </select>
             </>
           )}
-          <button className="theme-toggle" onClick={switchTheme}>
+          <button onClick={switchTheme}>
             {theme === "dark" ? `☀️ ${t("Light")}` : `🌙 ${t("Dark")}`}
           </button>
           <SignOut label={t("Sign out")} />
