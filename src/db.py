@@ -4,6 +4,7 @@ each taking a connection (src/turso_db.py).
 """
 
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 
@@ -45,6 +46,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     contact_email TEXT,
     contact_name TEXT,
     contact_phone TEXT,
+    has_description INTEGER,
+    work_modes TEXT,
     stage TEXT NOT NULL DEFAULT 'Saved',
     stage_updated_at TEXT,
     notes TEXT,
@@ -136,8 +139,40 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+# The jobs page's description button and work modes (jobsFor of site/lib/jobs.ts), worked out on save:
+# "remote" is the source's remote flag; "hybrid" and "onsite" only when the title, location or description
+# says so. A job can have several; one with none is "unknown" (the source didn't say).
+LISTING_FIELDS = ["has_description", "work_modes"]
+_HYBRID_RE = re.compile(r"\b(hybrid|hybride|h[ií]brido)\b", re.I)
+_ONSITE_RE = re.compile(r"\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b", re.I)
+
+
+def listing_values(job: dict) -> list:
+    """The LISTING_FIELDS of job: has_description as 0/1, work_modes as JSON text."""
+    text = f"{job.get('title') or ''} {job.get('location') or ''} {job.get('description') or ''}"
+    modes = [mode for mode, said in (("remote", job.get("remote")), ("hybrid", _HYBRID_RE.search(text)),
+                                     ("onsite", _ONSITE_RE.search(text))) if said]
+    return [1 if job.get("description") else 0, json.dumps(modes or ["unknown"])]
+
+
+def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
+    """Set the LISTING_FIELDS of each job whose work_modes is empty, per_request jobs per request; return
+    their number."""
+    rows = conn.execute("SELECT id, title, location, remote, description FROM jobs WHERE work_modes IS NULL"
+                        ).fetchall()
+    for start in range(0, len(rows), per_request):
+        pack = [[r[0]] + listing_values(dict(zip(("title", "location", "remote", "description"), r[1:])))
+                for r in rows[start:start + per_request]]
+        conn.execute(
+            f"UPDATE jobs SET has_description = v.column2, work_modes = v.column3 "
+            f"FROM (VALUES {', '.join(['(?, ?, ?)'] * len(pack))}) AS v WHERE jobs.id = v.column1",
+            [v for values in pack for v in values],
+        )
+    return len(rows)
+
+
 def _job_values(job: dict) -> list:
-    """The JOB_FIELDS of job as stored: remote as 0/1, tags as JSON text."""
+    """The JOB_FIELDS of job as stored: remote as 0/1, tags as JSON text; then its LISTING_FIELDS."""
     if not job.get("dedup_hash"):
         raise ValueError("job record has no dedup_hash — cannot upsert")
     values = {k: job.get(k) for k in JOB_FIELDS}
@@ -146,7 +181,7 @@ def _job_values(job: dict) -> list:
         v = values.get(json_field)
         if v is not None and not isinstance(v, str):
             values[json_field] = json.dumps(v, ensure_ascii=False, default=str)
-    return [values[k] for k in JOB_FIELDS]
+    return [values[k] for k in JOB_FIELDS] + listing_values(job)
 
 
 def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) -> dict:
@@ -156,9 +191,9 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) ->
     dedup_hash met earlier in `jobs` counts as updated. Returns {'inserted': n, 'updated': n}.
     """
     now = _now()
-    cols = JOB_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
+    cols = JOB_FIELDS + LISTING_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
     row = f"({', '.join('?' * len(cols))})"
-    update = ", ".join(f"{k} = excluded.{k}" for k in JOB_FIELDS + ["last_seen_at"])
+    update = ", ".join(f"{k} = excluded.{k}" for k in JOB_FIELDS + LISTING_FIELDS + ["last_seen_at"])
     counts = {"inserted": 0, "updated": 0}
     seen = set()
     for start in range(0, len(jobs), per_request):

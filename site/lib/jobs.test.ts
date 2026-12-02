@@ -19,8 +19,8 @@ function schema(): string {
 
 function addJob(profile: string, title: string, lastSeenAt: string) {
   file.prepare(
-    "INSERT INTO jobs (dedup_hash, profile, title, remote, tags, first_seen_at, last_seen_at, date_found)"
-    + " VALUES (?, ?, ?, 1, '[\"ops\"]', ?, ?, ?)",
+    "INSERT INTO jobs (dedup_hash, profile, title, remote, tags, first_seen_at, last_seen_at, date_found, work_modes)"
+    + " VALUES (?, ?, ?, 1, '[\"ops\"]', ?, ?, ?, '[\"remote\"]')",
   ).run(`${profile}-${title}`, profile, title, lastSeenAt, lastSeenAt, lastSeenAt.slice(0, 10));
 }
 
@@ -33,7 +33,8 @@ beforeAll(() => {
   addJob("colombiana", "13 days", "2026-11-18T08:00:00.000000+00:00");
   addJob("colombiana", "15 days", "2026-11-16T08:00:00.000000+00:00");
   addJob("SG", "his job", "2026-12-01T08:00:00.000000+00:00");
-  file.exec("UPDATE jobs SET description = 'Puesto híbrido de NÓMINAS', company_name = 'Acme' WHERE title = 'newest'");
+  file.exec("UPDATE jobs SET description = 'Puesto híbrido de NÓMINAS', company_name = 'Acme', has_description = 1,"
+    + " work_modes = '[\"remote\", \"onsite\"]' WHERE title = 'newest'");
   file.exec("UPDATE jobs SET description = 'secret kanban' WHERE title = 'his job'");
 });
 
@@ -48,7 +49,7 @@ const HIM = ["SG"];
 const ADMIN = ["SG", "colombiana"];
 
 describe("jobs", () => {
-  it("a person gets only their profile's jobs, with the viewer's columns and last_seen_at", async () => {
+  it("a person gets only their profile's jobs, with the viewer's columns, last_seen_at and the saved work modes", async () => {
     const jobs = await jobsFor(db, HER, "colombiana");
     expect(jobs.map((j) => j.title)).toEqual(["newest", "13 days"]);
     expect(Object.keys(jobs[0]).sort()).toEqual([
@@ -57,7 +58,7 @@ describe("jobs", () => {
       "salary_max", "salary_min", "stage", "tags", "title", "url",
     ]);
     expect(jobs[0]).toMatchObject({
-      profile: "colombiana", remote: true, tags: ["ops"], stage: "Saved", has_description: true, modes: ["remote", "hybrid"],
+      profile: "colombiana", remote: true, tags: ["ops"], stage: "Saved", has_description: true, modes: ["remote", "onsite"],
     });
     expect(jobs[1]).toMatchObject({ has_description: false, modes: ["remote"] });
   });

@@ -1,5 +1,6 @@
-// The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`; each
-// description is read on its own, when it is opened. The jobs table is in SCHEMA of src/db.py.
+// The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`, and
+// the description button and work modes saved with each job (listing_values of src/db.py); each description is
+// read on its own, when it is opened. The jobs table is in SCHEMA of src/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql } from "kysely";
 import { siteSettings } from "./auth";
@@ -13,27 +14,15 @@ type JobRow = {
   salary_max: number | null; salary_currency: string | null; posting_language: string | null;
   date_posted: string | null; date_found: string | null; tags: string | null; description: string | null;
   apply_url: string | null; profile: string; stage: string; notes: string | null; last_seen_at: string;
+  has_description: number | null; work_modes: string | null;
 };
 
 export type JobsDb = { jobs: JobRow };
 
-/** A job of the list: no description, but whether it has one and its work modes, worked out from it. */
-export type Job = Omit<JobRow, "remote" | "tags" | "description"> & {
+/** A job of the list: no description, but whether it has one and its work modes ("unknown" when none). */
+export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes"> & {
   remote: boolean; tags: string[]; has_description: boolean; modes: string[];
 };
-
-// Work mode: "remote" is the source's remote flag; "hybrid" and "on-site" only when the title, location or
-// description says so. A job can have several; one with none is "unknown" (the source didn't say).
-const HYBRID_RE = /\b(hybrid|hybride|h[ií]brido)\b/i;
-const ONSITE_RE = /\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b/i;
-function workModes(r: Pick<JobRow, "title" | "location" | "description" | "remote">): string[] {
-  const text = `${r.title ?? ""} ${r.location ?? ""} ${r.description ?? ""}`;
-  const modes = [];
-  if (r.remote) modes.push("remote");
-  if (HYBRID_RE.test(text)) modes.push("hybrid");
-  if (ONSITE_RE.test(text)) modes.push("onsite");
-  return modes.length ? modes : ["unknown"];
-}
 
 /** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
 function allow(profiles: string[], profile: string) {
@@ -51,10 +40,11 @@ export function getJobsDb(): Kysely<JobsDb> {
   return db;
 }
 
-function parseTags(tags: string | null): string[] {
-  if (!tags) return [];
+/** A JSON list of texts (`tags`, `work_modes`); else none. */
+function parseList(text: string | null): string[] {
+  if (!text) return [];
   try {
-    const value = JSON.parse(tags);
+    const value = JSON.parse(text);
     return Array.isArray(value) ? value : [];
   } catch {
     return [];
@@ -70,8 +60,8 @@ export async function jobsFor(
   let query = database.selectFrom("jobs")
     .select([
       "id", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
-      "salary_currency", "posting_language", "date_posted", "date_found", "tags", "description", "apply_url",
-      "profile", "stage", "notes", "last_seen_at",
+      "salary_currency", "posting_language", "date_posted", "date_found", "tags", "apply_url", "profile",
+      "stage", "notes", "last_seen_at", "has_description", "work_modes",
     ])
     .where("profile", "=", profile);
   if (!withOld) {
@@ -79,10 +69,13 @@ export async function jobsFor(
       SELECT julianday(MAX(last_seen_at)) - ${OLD_AFTER_DAYS} FROM jobs WHERE profile = ${profile})`);
   }
   const rows = await query.orderBy("date_found", "desc").execute();
-  return rows.map(({ description, ...r }) => ({
-    ...r, remote: Boolean(r.remote), tags: parseTags(r.tags), has_description: Boolean(description),
-    modes: workModes({ ...r, description }),
-  }));
+  return rows.map(({ work_modes, ...r }) => {
+    const modes = parseList(work_modes);
+    return {
+      ...r, remote: Boolean(r.remote), tags: parseList(r.tags), has_description: Boolean(r.has_description),
+      modes: modes.length ? modes : ["unknown"],
+    };
+  });
 }
 
 /** The description of job `id`, when its profile is in `profiles`; else refused. */

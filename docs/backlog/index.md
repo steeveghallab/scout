@@ -1126,7 +1126,7 @@ V34 is `Done` when V34.1–V34.5 are `Done`.
 |  | V34.1 | Vercel, phone: the time of each part of the jobs page's load is not measured | Done | V33 |
 |  | V34.2 | Vercel: the site's server runs in Washington (`iad1`), its Turso database in Frankfurt | Done | V34.1 |
 |  | V34.3 | Site: each load of the jobs page reads the session 3 times | Done | V34.1 |
-|  | V34.4 | Site: each load of the jobs page reads every job's description (2.4 MB) | To define | V34.1 |
+|  | V34.4 | Site: each load of the jobs page reads every job's description (2.4 MB) | Open | V34.1 |
 |  | V34.5 | Site: the older-jobs checkbox asks the server for the whole page again | To define | V34.1 |
 
 ### V5 subtasks — phase 4, one thing each
@@ -1165,6 +1165,7 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V8 | Cleanup: old scripts and files still there | To define | V6, V14 |
+|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | To define | V34.4 |
 
 ### V8 subtasks — phase 7, one thing each
 
