@@ -1,7 +1,11 @@
 # Each profile's fetch on GitHub Actions (requirements §6.14): daily (this schedule, and the site's Vercel Schedule
-# daily-fetch through site/app/api/daily), and on demand from the Actions tab or the GitHub app. config/secrets.yaml comes from the repository secret SECRETS_YAML (requirements §6.16).
+# daily-fetch through site/app/api/daily), and on demand from the site's jobs page (site/lib/github.ts), the Actions
+# tab or the GitHub app. One run per profile and database at a time; a run started meanwhile waits. config/secrets.yaml comes from the repository secret SECRETS_YAML (requirements §6.16).
 name: Daily fetch
 run-name: Daily fetch ${{ inputs.profile || 'colombiana' }} ${{ inputs.database || 'prod' }}
+concurrency:
+  group: daily-fetch-${{ inputs.profile || 'colombiana' }}-${{ inputs.database || 'prod' }}
+  cancel-in-progress: false
 
 on:
   schedule:

@@ -1,8 +1,9 @@
 "use server";
-// The jobs page's calls to the server, on the profiles of the request's signed-in login (lib/jobs.ts checks
-// the profile).
+// The jobs page's calls to the server, on the profiles of the request's signed-in login (lib/jobs.ts and
+// lib/github.ts check the profile).
 import { headers } from "next/headers";
 import { getAuth } from "../../lib/auth";
+import * as github from "../../lib/github";
 import { descriptionOf, getJobsDb, searchJobs, setStage } from "../../lib/jobs";
 import { profilesFor } from "../../lib/people";
 
@@ -16,4 +17,12 @@ export async function searchKeyword(profile: string, keyword: string): Promise<n
 
 export async function setJobStage(id: number, stage: string): Promise<void> {
   return setStage(getJobsDb(), await profilesFor(getAuth(), await headers()), id, stage);
+}
+
+export async function startRun(profile: string): Promise<github.Run | "going"> {
+  return github.startRun(await profilesFor(getAuth(), await headers()), profile);
+}
+
+export async function runOf(profile: string, id?: number): Promise<github.Run | null> {
+  return github.runOf(await profilesFor(getAuth(), await headers()), profile, id);
 }

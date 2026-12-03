@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Run } from "../../lib/github";
 import type { Job } from "../../lib/jobs";
 
-const { push, refresh, searchKeyword, openDescription, setJobStage } = vi.hoisted(() => ({
+const { push, refresh, searchKeyword, openDescription, setJobStage, startRun, runOf } = vi.hoisted(() => ({
   push: vi.fn(), refresh: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(), setJobStage: vi.fn(),
+  startRun: vi.fn(), runOf: vi.fn(async (): Promise<Run | null> => null),
 }));
-vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage }));
+vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage, startRun, runOf }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("../../lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
@@ -197,11 +199,52 @@ describe("jobs table", () => {
     expect(document.documentElement.getAttribute("data-theme")).not.toBe(before);
   });
 
+  it("the button starts a run of the shown profile, then shows it going", async () => {
+    startRun.mockResolvedValue({ id: 42, going: true, ok: false, since: "2026-12-03T13:05:00Z" });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Start a run" }));
+    expect(startRun).toHaveBeenCalledWith("SG_test");
+    expect(await screen.findByText(/^Run going since/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start a run" })).toBeNull();
+  });
+
+  it("a start refused shows why, and the button stays", async () => {
+    startRun.mockResolvedValueOnce("going").mockRejectedValueOnce(new Error("GitHub answered 401"));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Start a run" }));
+    expect(await screen.findByText("A run for this profile is already going")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start a run" }));
+    expect(await screen.findByText("The run could not start")).toBeTruthy();
+  });
+
+  it("a going run is asked again every 30 s; when it ends, the page says so and reads the jobs again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      for (const [ok, text] of [[true, "Run finished"], [false, "Run failed"]] as const) {
+        runOf.mockResolvedValueOnce({ id: 5, going: true, ok: false, since: "2026-12-03T13:05:00Z" })
+          .mockResolvedValueOnce({ id: 5, going: false, ok, since: "2026-12-03T13:05:00Z" });
+        show();
+        expect(await screen.findByText(/^Run going since/)).toBeTruthy();
+        expect(runOf).toHaveBeenLastCalledWith("SG_test");
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(await screen.findByText(text)).toBeTruthy();
+        expect(runOf).toHaveBeenLastCalledWith("SG_test", 5);
+        expect(refresh).toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Start a run" })).toBeTruthy();
+        cleanup();
+        vi.clearAllMocks();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the page texts in Spanish", () => {
     show("es");
     expect(screen.getByRole("columnheader", { name: /Título/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Visto por última vez/ })).toBeTruthy();
     expect(screen.getByLabelText("Palabra clave")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Iniciar una búsqueda" })).toBeTruthy();
     expect(count()).toBe("3 de 3 empleos");
     const stage = screen.getByLabelText("Etapa: Product Ops Lead") as HTMLSelectElement;
     expect(stage.selectedOptions[0].textContent).toBe("Postulado");

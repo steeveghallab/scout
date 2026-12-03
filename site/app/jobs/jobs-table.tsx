@@ -2,14 +2,16 @@
 // The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
 // last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
 // profiles (the admin), a profile picker. A description is read when it is first opened; a keyword is searched in the
-// descriptions on the server; a stage picked is saved on the server, then the page is read again.
+// descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
+// a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
 import type { ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
 import { STAGES } from "../../lib/stages";
-import { openDescription, searchKeyword, setJobStage } from "./actions";
+import type { Run } from "../../lib/github";
+import { openDescription, runOf, searchKeyword, setJobStage, startRun } from "./actions";
 import { translate } from "./texts";
 import "./jobs.css";
 
@@ -20,6 +22,7 @@ const COLUMNS: [keyof Job, string][] = [
   ["stage", "Stage"], ["date_posted", "Published"], ["date_found", "Found"], ["last_seen_at", "Last seen"],
 ];
 const NO_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "", stage: "", workMode: "" };
+const RUN_CHECK_MS = 30_000;
 
 /** `search`: the server's search of `f.keyword` (lib/jobs.ts searchJobs); until it answers, title and company. */
 function matches(job: Job, f: typeof NO_FILTERS, search: { keyword: string; ids: Set<number> }): boolean {
@@ -65,6 +68,9 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   // The stages picked, shown until the server's jobs hold them; a stage refused goes back to the job's.
   const [picked, setPicked] = useState<Map<number, string>>(new Map());
+  // The shown profile's newest run on GitHub, and what the page says about the last start or end.
+  const [run, setRun] = useState<Run | null>(null);
+  const [runNote, setRunNote] = useState("");
 
   // Theme: the OS preference by default, an explicit choice remembered per browser.
   useEffect(() => {
@@ -94,6 +100,42 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
     }, 300);
     return () => clearTimeout(timer);
   }, [filters.keyword, profile]);
+
+  useEffect(() => {
+    let live = true;
+    setRun(null);
+    setRunNote("");
+    runOf(profile).then((r) => { if (live) setRun(r); }, () => { /* status unknown: the button stays */ });
+    return () => { live = false; };
+  }, [profile]);
+
+  useEffect(() => {
+    if (!run?.going) return;
+    const timer = setTimeout(async () => {
+      try {
+        const now = await runOf(profile, run.id);
+        if (now && !now.going) {
+          setRunNote(t(now.ok ? "Run finished" : "Run failed"));
+          router.refresh();
+        }
+        setRun(now);
+      } catch {
+        setRun({ ...run }); // asked again at the next check
+      }
+    }, RUN_CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [run, profile]);
+
+  async function start() {
+    setRunNote("");
+    try {
+      const started = await startRun(profile);
+      if (started === "going") setRunNote(t("A run for this profile is already going"));
+      else setRun(started);
+    } catch {
+      setRunNote(t("The run could not start"));
+    }
+  }
 
   function sortBy(key: keyof Job) {
     setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: DESC_FIRST.has(key) ? -1 : 1 }));
@@ -165,6 +207,16 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
               <select id="profile" value={profile} onChange={(e) => router.push(pageFor(e.target.value, withOld))}>
                 {profiles.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
+            </>
+          )}
+          {run?.going ? (
+            <span className="run-status">
+              {t("Run going since")} {new Date(run.since).toLocaleTimeString(LOCALE[lang], { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          ) : (
+            <>
+              {runNote && <span className="run-status">{runNote}</span>}
+              <button onClick={start}>{t("Start a run")}</button>
             </>
           )}
           <button onClick={switchTheme}>
