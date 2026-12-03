@@ -1151,7 +1151,7 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V6 | Site, actions: stage set with `set_job_stage.py`, run result only in the terminal | Open | V5 |
+|  | V6 | Site, actions: stage set with `set_job_stage.py`, run result only in the terminal | Done | V5 |
 
 ### V6 subtasks — phase 5, one thing each
 
@@ -1160,7 +1160,7 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V6.1 | Site: a job's stage set only with `set_job_stage.py` on the laptop | Done | V5 |
-|  | V6.2 | Site: a run's result per source only in the terminal | Open | V5 |
+|  | V6.2 | Site: a run's result per source only in the terminal | Done | V5 |
 
 ## Phase 6 — Fetch on GitHub Actions
 
