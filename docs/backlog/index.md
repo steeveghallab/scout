@@ -1171,7 +1171,7 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |  | V16 | Sources with open backlog items: enabled | Done | V21 |
 |  | V22 | Sources: an enabled source runs for a profile whatever its languages and countries | Done | V21 |
 |  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it | Done | V13, V16 |
-|  | V23 | GitHub Actions minutes: no warning when the free 2,000 minutes a month get close | To define | V14 |
+|  | V23 | GitHub Actions minutes: no warning when the free 2,000 minutes a month get close | Not needed: the repository is public; standard GitHub-hosted runners are free in public repositories | V14 |
 
 ## Phase 7 — Cleanup
 
