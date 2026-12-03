@@ -29,3 +29,5 @@ data/raw_companies/*_test/
 node_modules/
 .next/
 next-env.d.ts
+.vercel
+.env*
