@@ -10,7 +10,7 @@ Playwright can launch Chromium; if it can't, they are listed as skipped (no brow
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A source runs until it ends: only each of its searches has a time limit
 (limits.stop_search_after_seconds, base.py run_search). Only this main process writes today's file, the run-status file
-and the run state (last complete date, Adzuna calls, spend: the Turso database `turso.database` names). A source
+and the run state (last complete date, Adzuna calls, spend, each source's result: the Turso database `turso.database` names). A source
 whose last complete date Turso cannot give does not run and is reported ERR. A source with
 a search not fetched keeps the jobs of its ended searches (killed, crashed or ended in error: its
 partial file, base.py run_search) and is reported PARTIAL, or ERR when it has none; each search not
@@ -36,7 +36,7 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -520,6 +520,18 @@ def _record_status(path: Path, source: str, status: str, jobs: int, seconds: flo
         print(f"  WARN: could not write the run-status file ({e})")
 
 
+def _save_run_result(profile_name: str, run_started_at: str, source: str, status: str, jobs: int,
+                     note: str) -> None:
+    """One source's result of this run, in Turso (the site's last-run panel). A Turso that cannot be written
+    gives a warning; the run goes on."""
+    try:
+        conn = _turso()
+        db.record_run_result(conn, profile_name, run_started_at, source, status, jobs, note)
+        conn.close()
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source}]: result not saved in Turso ({e})")
+
+
 _browser_ok: bool | None = None
 
 
@@ -635,6 +647,14 @@ def main() -> None:
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
     data_dir.mkdir(parents=True, exist_ok=True)
     status_path = CACHE_DIR / f"run_status_{today}_{profile_slug(profile_name)}.json"
+    run_started_at = datetime.now(timezone.utc).isoformat()
+
+    def record(source: str, status: str, jobs: int, seconds: float, note: str,
+               searches: list[dict] | None = None) -> None:
+        """One source's result: in the run-status file and in Turso."""
+        _record_status(status_path, source, status, jobs, seconds, note, searches)
+        _save_run_result(profile_name, run_started_at, source, status, jobs, note)
+
     try:
         _read_today(out_path)
     except ValueError as e:
@@ -664,14 +684,14 @@ def main() -> None:
             print(f"[{position}/{total}] SKIPPED {source_name}: needs a browser, but Playwright can't "
                   f"launch Chromium here (pip install playwright && playwright install chromium)")
             skipped_no_browser.append(source_name)
-            _record_status(status_path, source_name, "SKIPPED", 0, 0.0, "no browser")
+            record(source_name, "SKIPPED", 0, 0.0, "no browser")
             continue
         try:
             since = _last_complete_date(profile_name, source_name)
         except LastDateUnknown as e:
             print(f"[{position}/{total}] ERR {source_name}: not run, last-run date not read from Turso ({e})")
             sources_failed += 1
-            _record_status(status_path, source_name, "ERR", 0, 0.0, f"last-run date not read from Turso: {e}")
+            record(source_name, "ERR", 0, 0.0, f"last-run date not read from Turso: {e}")
             continue
         result_path = work_dir / f"{source_name}.json"
         cmd = [sys.executable, str(Path(__file__).resolve()), "--profile", profile_name,
@@ -712,7 +732,7 @@ def main() -> None:
         else:
             sources_run += 1
         if status == "ERR":
-            _record_status(status_path, task.name, status, 0, seconds, note, searches)
+            record(task.name, status, 0, seconds, note, searches)
             return
 
         count = len(jobs)
@@ -751,7 +771,7 @@ def main() -> None:
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial
         # fetch adds its jobs to the source's earlier ones.
         final_count, _ = write_today(out_path, new_jobs, replace=status != "PARTIAL")
-        _record_status(status_path, task.name, status, count, seconds, note, searches)
+        record(task.name, status, count, seconds, note, searches)
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:

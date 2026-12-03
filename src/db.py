@@ -84,6 +84,19 @@ CREATE TABLE IF NOT EXISTS source_runs (
     PRIMARY KEY (profile, source)
 );
 
+-- Each source's result of each run of run_jobs.py (status OK, PARTIAL, ERR, SUSPECT or SKIPPED), read by the
+-- last-run panel (lastRuns of site/lib/runs.ts)
+CREATE TABLE IF NOT EXISTS run_results (
+    profile TEXT NOT NULL,
+    run_started_at TEXT NOT NULL,
+    source TEXT NOT NULL,
+    status TEXT NOT NULL,
+    jobs INTEGER NOT NULL,
+    note TEXT NOT NULL,
+    finished_at TEXT NOT NULL,
+    PRIMARY KEY (profile, run_started_at, source)
+);
+
 CREATE TABLE IF NOT EXISTS test_rotation (
     source TEXT PRIMARY KEY,
     last_passed TEXT NOT NULL,
@@ -283,6 +296,17 @@ def set_last_complete_date(conn: sqlite3.Connection, profile: str, source: str, 
         "ON CONFLICT(profile, source) DO UPDATE SET last_complete_date = excluded.last_complete_date, "
         "last_updated = excluded.last_updated",
         (profile, source, day, _now()),
+    )
+    conn.commit()
+
+
+def record_run_result(conn: sqlite3.Connection, profile: str, run_started_at: str, source: str, status: str,
+                      jobs: int, note: str) -> None:
+    """One source's result of the run of `profile` started at `run_started_at`; finished now."""
+    conn.execute(
+        "INSERT INTO run_results (profile, run_started_at, source, status, jobs, note, finished_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (profile, run_started_at, source, status, jobs, note, _now()),
     )
     conn.commit()
 

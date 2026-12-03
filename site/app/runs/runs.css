@@ -1,0 +1,15 @@
+/* The last-run panel, on the colors and table of app/jobs/jobs.css. */
+.runs-profile { margin-bottom: 24px; }
+.runs-profile h2 { font-size: 16px; margin: 0 0 4px; }
+.runs-back { color: var(--accent); font-size: 13px; }
+.status-OK { background: var(--offer); }
+.status-PARTIAL, .status-SUSPECT { background: var(--interview); }
+.status-ERR { background: var(--rejected); }
+.status-SKIPPED { background: var(--saved); }
+.runs-profile th { cursor: default; }
+.runs-profile th:hover { color: var(--muted); }
+
+@media (max-width: 700px) {
+  .runs-profile h2 { font-size: 17px; }
+  .runs-back { font-size: 15px; }
+}
