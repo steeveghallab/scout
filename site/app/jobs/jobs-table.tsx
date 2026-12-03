@@ -2,17 +2,17 @@
 // The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
 // last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
 // profiles (the admin), a profile picker. A description is read when it is first opened; a keyword is searched in the
-// descriptions on the server.
+// descriptions on the server; a stage picked is saved on the server, then the page is read again.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
 import type { ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
-import { openDescription, searchKeyword } from "./actions";
+import { STAGES } from "../../lib/stages";
+import { openDescription, searchKeyword, setJobStage } from "./actions";
 import { translate } from "./texts";
 import "./jobs.css";
 
-const STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"];
 const LOCALE: Record<ViewerLanguage, string> = { en: "en-US", es: "es-ES" };
 const DESC_FIRST = new Set(["date_found", "date_posted", "salary_min", "last_seen_at"]);
 const COLUMNS: [keyof Job, string][] = [
@@ -63,6 +63,8 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
   const [texts, setTexts] = useState<Map<number, string>>(new Map());
   const [search, setSearch] = useState({ keyword: "", ids: new Set<number>() });
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  // The stages picked, shown until the server's jobs hold them; a stage refused goes back to the job's.
+  const [picked, setPicked] = useState<Map<number, string>>(new Map());
 
   // Theme: the OS preference by default, an explicit choice remembered per browser.
   useEffect(() => {
@@ -107,6 +109,20 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  }
+
+  async function pickStage(id: number, stage: string) {
+    setPicked((m) => new Map(m).set(id, stage));
+    try {
+      await setJobStage(id, stage);
+      router.refresh();
+    } catch {
+      setPicked((m) => {
+        const next = new Map(m);
+        next.delete(id);
+        return next;
+      });
+    }
   }
 
   const field = (name: keyof typeof NO_FILTERS) => ({
@@ -243,7 +259,16 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
                   ))}
                 </td>
                 <td data-label={t("Salary")}>{salary(job)}</td>
-                <td data-label={t("Stage")}><span className={`stage-badge stage-${job.stage}`}>{t(job.stage)}</span></td>
+                <td data-label={t("Stage")}>
+                  <select
+                    aria-label={`${t("Stage")}: ${job.title}`}
+                    className={`stage-badge stage-${picked.get(job.id) ?? job.stage}`}
+                    value={picked.get(job.id) ?? job.stage}
+                    onChange={(e) => pickStage(job.id, e.target.value)}
+                  >
+                    {STAGES.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+                  </select>
+                </td>
                 <td data-label={t("Published")} className="published">
                   {(job.date_posted ?? "").slice(0, 10)}
                   {job.tags.includes("republished") && (

@@ -1159,7 +1159,7 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V6.1 | Site: a job's stage set only with `set_job_stage.py` on the laptop | To define | V5 |
+|  | V6.1 | Site: a job's stage set only with `set_job_stage.py` on the laptop | Open | V5 |
 |  | V6.2 | Site: a run's result per source only in the terminal | Open | V5 |
 
 ## Phase 6 — Fetch on GitHub Actions

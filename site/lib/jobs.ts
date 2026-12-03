@@ -1,9 +1,11 @@
 // The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`, and
 // the description button and work modes saved with each job (listing_values of src/db.py); each description is
-// read on its own, when it is opened. The jobs table is in SCHEMA of src/db.py.
+// read on its own, when it is opened; a job's stage is set as set_job_stage of src/db.py sets it. The tables are in
+// SCHEMA of src/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
-import { Kysely, sql } from "kysely";
+import { Kysely, sql, type Generated } from "kysely";
 import { siteSettings } from "./auth";
+import { STAGES } from "./stages";
 
 /** A job not seen for this many days before the profile's newest `last_seen_at` is left out unless asked. */
 export const OLD_AFTER_DAYS = 14;
@@ -13,14 +15,16 @@ type JobRow = {
   url: string | null; location: string | null; remote: number | null; salary_min: number | null;
   salary_max: number | null; salary_currency: string | null; posting_language: string | null;
   date_posted: string | null; date_found: string | null; tags: string | null; description: string | null;
-  apply_url: string | null; profile: string; stage: string; notes: string | null; last_seen_at: string;
-  has_description: number | null; work_modes: string | null;
+  apply_url: string | null; profile: string; stage: string; stage_updated_at: string | null; notes: string | null;
+  last_seen_at: string; has_description: number | null; work_modes: string | null;
 };
 
-export type JobsDb = { jobs: JobRow };
+type HistoryRow = { id: Generated<number>; job_id: number; from_stage: string | null; to_stage: string; changed_at: string };
+
+export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow };
 
 /** A job of the list: no description, but whether it has one and its work modes ("unknown" when none). */
-export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes"> & {
+export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at"> & {
   remote: boolean; tags: string[]; has_description: boolean; modes: string[];
 };
 
@@ -98,4 +102,18 @@ export async function searchJobs(
   return rows
     .filter((r) => `${r.title ?? ""} ${r.description ?? ""} ${r.company_name ?? ""}`.toLowerCase().includes(kw))
     .map((r) => r.id);
+}
+
+/** Sets job `id` to `stage` and adds its pipeline_history row, both or neither, when its profile is in `profiles`;
+ * else, or for a stage not in STAGES, refused. The time is written as src/db.py writes it. */
+export async function setStage(database: Kysely<JobsDb>, profiles: string[], id: number, stage: string): Promise<void> {
+  if (!STAGES.includes(stage)) throw new Error(`${stage} is not a stage.`);
+  await database.transaction().execute(async (trx) => {
+    const row = await trx.selectFrom("jobs").select(["profile", "stage"]).where("id", "=", id).executeTakeFirst();
+    allow(profiles, row?.profile ?? "");
+    const now = new Date().toISOString().replace("Z", "000+00:00");
+    await trx.updateTable("jobs").set({ stage, stage_updated_at: now }).where("id", "=", id).execute();
+    await trx.insertInto("pipeline_history")
+      .values({ job_id: id, from_stage: row!.stage, to_stage: stage, changed_at: now }).execute();
+  });
 }

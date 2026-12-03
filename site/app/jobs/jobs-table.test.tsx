@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "../../lib/jobs";
 
-const { push, searchKeyword, openDescription } = vi.hoisted(() => ({
-  push: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(),
+const { push, refresh, searchKeyword, openDescription, setJobStage } = vi.hoisted(() => ({
+  push: vi.fn(), refresh: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(), setJobStage: vi.fn(),
 }));
-vi.mock("./actions", () => ({ searchKeyword, openDescription }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("../../lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
 import { JobsTable } from "./jobs-table";
@@ -170,6 +170,26 @@ describe("jobs table", () => {
     expect(push).toHaveBeenCalledWith("/?profile=SG&old=1");
   });
 
+  it("each job's stage is a menu of the stages; the stage picked is sent for that job, then the page is read again", async () => {
+    setJobStage.mockResolvedValue(undefined);
+    show();
+    const stage = screen.getByLabelText("Stage: Product Ops Lead") as HTMLSelectElement;
+    expect([...stage.options].map((o) => o.value)).toEqual(["Saved", "Applied", "Interview", "Offer", "Rejected"]);
+    expect(stage.value).toBe("Applied");
+    fireEvent.change(stage, { target: { value: "Interview" } });
+    expect(stage.value).toBe("Interview");
+    expect(setJobStage).toHaveBeenCalledWith(1, "Interview");
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("a stage the server refuses goes back to the job's stage", async () => {
+    setJobStage.mockRejectedValue(new Error("Profile SG_test: not allowed."));
+    show();
+    const stage = screen.getByLabelText("Stage: Product Ops Lead") as HTMLSelectElement;
+    fireEvent.change(stage, { target: { value: "Offer" } });
+    await waitFor(() => expect(stage.value).toBe("Applied"));
+  });
+
   it("switches the theme", () => {
     show();
     const before = document.documentElement.getAttribute("data-theme");
@@ -183,7 +203,8 @@ describe("jobs table", () => {
     expect(screen.getByRole("columnheader", { name: /Visto por última vez/ })).toBeTruthy();
     expect(screen.getByLabelText("Palabra clave")).toBeTruthy();
     expect(count()).toBe("3 de 3 empleos");
-    expect(screen.getByText("Postulado", { selector: "span" })).toBeTruthy();
+    const stage = screen.getByLabelText("Etapa: Product Ops Lead") as HTMLSelectElement;
+    expect(stage.selectedOptions[0].textContent).toBe("Postulado");
     cleanup();
     show("es", false, ["SG", "SG_test"]);
     expect(screen.getByLabelText("Perfil")).toBeTruthy();

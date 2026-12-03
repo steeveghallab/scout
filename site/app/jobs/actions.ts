@@ -3,7 +3,7 @@
 // the profile).
 import { headers } from "next/headers";
 import { getAuth } from "../../lib/auth";
-import { descriptionOf, getJobsDb, searchJobs } from "../../lib/jobs";
+import { descriptionOf, getJobsDb, searchJobs, setStage } from "../../lib/jobs";
 import { profilesFor } from "../../lib/people";
 
 export async function openDescription(id: number): Promise<string> {
@@ -12,4 +12,8 @@ export async function openDescription(id: number): Promise<string> {
 
 export async function searchKeyword(profile: string, keyword: string): Promise<number[]> {
   return searchJobs(getJobsDb(), await profilesFor(getAuth(), await headers()), profile, keyword);
+}
+
+export async function setJobStage(id: number, stage: string): Promise<void> {
+  return setStage(getJobsDb(), await profilesFor(getAuth(), await headers()), id, stage);
 }

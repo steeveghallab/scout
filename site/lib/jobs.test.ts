@@ -5,7 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { NodeSqliteDialect } from "@better-auth/kysely-adapter/node-sqlite-dialect";
 import { Kysely } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { descriptionOf, jobsFor, searchJobs, type JobsDb } from "./jobs";
+import { descriptionOf, jobsFor, searchJobs, setStage, type JobsDb } from "./jobs";
+import { STAGES } from "./stages";
 
 let dir: string;
 let file: DatabaseSync;
@@ -96,5 +97,39 @@ describe("jobs", () => {
     expect(await ids("15 DAYS")).toBe(1);
     expect(await ids("kanban")).toBe(0);
     await expect(searchJobs(db, HER, "SG", "kanban")).rejects.toThrow("not allowed");
+  });
+
+  it("the stages are those of src/db.py", () => {
+    const text = readFileSync(resolve(process.cwd(), "..", "src", "db.py"), "utf8");
+    expect(STAGES).toEqual(JSON.parse(text.split("STAGES = ")[1].split("\n")[0]));
+  });
+
+  it("a job's stage is set, with its time, and its history row added", async () => {
+    const [mine] = await jobsFor(db, HER, "colombiana");
+    await setStage(db, HER, mine.id, "Applied");
+    const job = file.prepare("SELECT stage, stage_updated_at FROM jobs WHERE id = ?").get(mine.id) as
+      { stage: string; stage_updated_at: string };
+    expect(job.stage).toBe("Applied");
+    expect(job.stage_updated_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00$/);
+    expect(file.prepare("SELECT from_stage, to_stage, changed_at FROM pipeline_history WHERE job_id = ?").all(mine.id))
+      .toEqual([{ from_stage: "Saved", to_stage: "Applied", changed_at: job.stage_updated_at }]);
+  });
+
+  it("the admin sets the stage of another person's job", async () => {
+    const [, second] = await jobsFor(db, HER, "colombiana");
+    await setStage(db, ADMIN, second.id, "Interview");
+    expect((await jobsFor(db, HER, "colombiana"))[1].stage).toBe("Interview");
+  });
+
+  it("a stage is refused for another profile's job, a missing job and an unknown stage, and nothing is written", async () => {
+    const [his] = await jobsFor(db, HIM, "SG");
+    const [mine] = await jobsFor(db, HER, "colombiana");
+    const history = () => (file.prepare("SELECT COUNT(*) AS n FROM pipeline_history").get() as { n: number }).n;
+    const before = history();
+    await expect(setStage(db, HER, his.id, "Applied")).rejects.toThrow("not allowed");
+    await expect(setStage(db, HER, 999999, "Applied")).rejects.toThrow("not allowed");
+    await expect(setStage(db, HER, mine.id, "Hired")).rejects.toThrow("not a stage");
+    expect((await jobsFor(db, HIM, "SG"))[0].stage).toBe("Saved");
+    expect(history()).toBe(before);
   });
 });
