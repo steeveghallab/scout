@@ -23,16 +23,12 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D17 | `docs/requirements.md`: None named; every plugin has open lines | Done | P192, P193, P302 |
 |  | D18 | `.claude/skills/add-source/SKILL.md`: No skill; Claude improvises | Done | D17 |
 |  | D19 | `.claude/skills/add-source/SKILL.md`: Not tried | Done | D18 |
-|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
 |  | D41 | `tests/test_code_rules.py`: `CLAUDE.md` points to each script's docstring; not checked | Done |  |
 |  | D43 | `docs/backlog/`, `tests/test_docs_consistency.py`, `tests/test_code_rules.py`: Header of backlog `backlog-docs`: "Every unit test is in `tests/test_docs.py`" | Done | D45 |
 |  | D71 | `CLAUDE.md`: Rule 8 "Facts only: no dates, history or explanations" starts with "Documentation is written…", so it reads as covering doc files only; commit messages and reports list the steps taken ("added as Done", "HTML regenerated") | Done |  |
 |  | D78 | `.claude/rules/testing.md`: Item 1 "Unit test first, when the line names one" holds "`pytest tests/` passes (no network)", so read literally it applies only when the line names a unit test; it allows no failing test, even one that names its open fix item (D82) | Done |  |
 |  | D81 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `docs/requirements.md`, `src/discovery/base.py`, `src/discovery/dates.py`, `src/discovery/sources/passive/jobfluent.py`, `src/discovery/sources/passive/kairosds.py`, `src/discovery/sources/passive/paradigma_digital.py`, `src/discovery/sources/passive/remote_es_list.py`, `src/discovery/sources/passive/tecnoempleo.py`: `test_raw_data_not_trimmed` reads code only; misses trims in helpers and on scraped pages | Done | D37 |
 |  | D98 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the API, feed and JobSpy sources with no key or quota | Done | D81 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
-|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
-|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D82 | `tests/test_code_rules.py`: `test_r1_no_keyword_slice` checks only cuts; a job title written in the code passes (14 plugins today) | Done | D78 |
 |  | D83 | `docs/backlog/`, `tests/test_docs_consistency.py`, `scripts/make_backlog_html.py`: The order number (#) is written twice: in the ticket's index line and in its file `docs/backlog/<ID>.md`, and `test_each_item_written_once` requires both to match | Done |  |
 |  | D84 | `CLAUDE.md`, `.claude/skills/fix-item/SKILL.md`: Nothing says a ticket's work goes on a branch named after its ID or that its commit messages start with it; worktree sessions create branches with random names | Done |  |
@@ -41,10 +37,14 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D97 | `docs/backlog/index.md`: P505's index line holds its status in the depends-on cell; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 |  | D106 | `docs/backlog/V27.md`, `docs/backlog/V22.md`, `docs/backlog/V8.1.md`: Their **Depends on** or **Status** differs from its index line; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 
-### D99 subtasks — one web-page source each
+## Improvements (optional)
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
+|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
+|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D99.1 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/ageelink.py`: `test_raw_data_not_trimmed` reads code only for ageelink | Open | D99 |
 |  | D99.2 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/france_travail.py`: `test_raw_data_not_trimmed` reads code only for france_travail | Open | D99 |
 |  | D99.3 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/hellowork.py`: `test_raw_data_not_trimmed` reads code only for hellowork | Open | D99 |
@@ -151,18 +151,14 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D88 | `scripts/make_backlog_html.py`: A subtask line is shown only under its parent line | Done |  |
 |  | D103 | `scripts/make_backlog_html.py`: A `V<n>.<m>` subtask is shown as its own card, not under `V<n>` | Done |  |
-|  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
 
 ## Phase 5 — Code checks
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 |  | D86 | `tests/conftest.py`: In a ticket's worktree, `pytest` tests the main folder's code |  |  |
-|  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
 |  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
 |  | D92 | `tests/test_code_rules.py`: `test_r1_no_written_job_title` fails on every run until the items of `JOB_TITLE_FIXES` are Done | Done |  |
 |  | D102 | `scripts/check_source_facts.py`: A feed proof prints a warning | Done |  |
@@ -173,8 +169,17 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |---|---|---|---|---|
 |  | D70 | `.claude/skills/fix-item/SKILL.md`: Step 7 reports commands and evidence with no explanation | Done |  |
 |  | D73 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`, `tests/test_docs_consistency.py`: "Read only this" never opens `requirements.md` or `architecture.md` | Done |  |
-|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
 |  | D93 | `.claude/skills/fix-item/SKILL.md`: The first live run in a ticket's worktree downloads the place data again (about 4 minutes) | Done |  |
+
+## Improvements (optional)
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
+|  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
+|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
+|  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
+|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
 <!-- backlog -->
 # Backlog — bugs and features
 
@@ -465,7 +470,6 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
 |  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
-|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
@@ -474,7 +478,6 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
-|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 
@@ -634,12 +637,7 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT`; 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py` | Open | S10 |
 |  | S11 | shared (no plugin): The keep filter keeps every remote job without looking at the profile (`BaseSource._matches_profile`: a remote job is kept first) | Done | D76 |
-|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
-|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
-|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
-|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
@@ -653,18 +651,14 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P008 | ageelink (3 fixes): Does not read every page of the profile's searches |  |  |
 |  | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P174 | nodesk (4 fixes): Does not use the profile's keywords |  |  |
 |  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P188 | personio (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P191 | personio (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P206 | remotefr (3 fixes): Does not use the profile's keywords |  |  |
 |  | P207 | remotefr (3 fixes): Does not read every page of the profile's searches |  |  |
 |  | P208 | remotefr (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -673,7 +667,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches | Not needed: apec_fr deleted (P431) |  |
 |  | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told | Not needed: apec_fr deleted (P431) |  |
 |  | P014 | apec_fr (3 fixes): Does not decide by the profile's work mode and country | Not needed: apec_fr deleted (P431) | S1/S3 |
@@ -681,90 +674,73 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P018 | arbeitnow (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P020 | arbeitnow (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P019 | arbeitnow (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P320 | arbeitnow (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P027 | collective_work (4 fixes): Does not use the profile's keywords |  |  |
 |  | P028 | collective_work (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P029 | collective_work (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P518 | fourday_week: The site's job is not kept in the raw data |  |  |
 |  | P048 | fourday_week (5 fixes): Does not use the profile's keywords |  |  |
 |  | P049 | fourday_week (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P051 | fourday_week (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P050 | fourday_week (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P125 | jobicy (4 fixes): Does not use the profile's keywords | Done |  |
 |  | P126 | jobicy (4 fixes): Caps the results of the profile's searches | Done |  |
 |  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile | Done |  |
 |  | P131 | jobs_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P134 | jobspresso (4 fixes): Does not use the profile's keywords |  |  |
 |  | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P141 | jobup_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P140 | jobup_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords |  |  |
 |  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P274 | working_nomads (3 fixes): Does not use the profile's keywords | Done |  |
 |  | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches | Done |  |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P060 | germantechjobs_de (5 fixes): Does not use the profile's keywords |  |  |
 |  | P061 | germantechjobs_de (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P063 | germantechjobs_de (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P062 | germantechjobs_de (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P086 | himalayas (6 fixes): Does not use the profile's keywords |  |  |
 |  | P088 | himalayas (6 fixes): Caps the results of the profile's searches |  |  |
 |  | P087 | himalayas (6 fixes): Does not read every page of the profile's searches |  |  |
 |  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P248 | themuse (5 fixes): Does not use the profile's keywords |  |  |
 |  | P249 | themuse (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P250 | themuse (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P253 | themuse (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P041 | findwork (5 fixes): Does not use the profile's keywords |  |  |
 |  | P042 | findwork (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P045 | findwork (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P044 | findwork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P053 | france_travail (5 fixes): Does not use the profile's keywords |  |  |
 |  | P054 | france_travail (5 fixes): Does not read every page of the profile's searches, nor save each job's origin |  |  |
 |  | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P079 | hellowork (5 fixes): Does not use the profile's keywords | Done |  |
 |  | P080 | hellowork (5 fixes): Does not read every page of the profile's searches | Done |  |
 |  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords | Done |  |
 |  | P100 | indeed_fr (5 fixes): Does not use the profile's places |  |  |
 |  | P101 | indeed_fr (5 fixes): Caps the results of the profile's searches |  |  |
 |  | P103 | indeed_fr (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P147 | landing_jobs (5 fixes): Does not use the profile's keywords |  |  |
 |  | P148 | landing_jobs (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P151 | landing_jobs (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P153 | landing_jobs (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P150 | landing_jobs (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P178 | pagepersonnel_fr (6 fixes): Does not use the profile's keywords |  |  |
 |  | P179 | pagepersonnel_fr (6 fixes): Does not use the profile's places |  |  |
 |  | P180 | pagepersonnel_fr (6 fixes): Does not read every page of the profile's searches |  |  |
 |  | P182 | pagepersonnel_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P181 | pagepersonnel_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P194 | reed (5 fixes): Does not use the profile's keywords |  |  |
 |  | P195 | reed (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P198 | reed (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P197 | reed (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P200 | reed (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P254 | usajobs (5 fixes): Does not use the profile's keywords |  |  |
 |  | P255 | usajobs (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P259 | usajobs (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
@@ -775,12 +751,10 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P231 | talent_com_fr (6 fixes): Does not read every page of the profile's searches |  |  |
 |  | P234 | talent_com_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P233 | talent_com_fr (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P109 | job_room_swiss (6 fixes): Does not use the profile's keywords |  |  |
 |  | P111 | job_room_swiss (6 fixes): Does not read every page of the profile's searches |  |  |
 |  | P114 | job_room_swiss (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P113 | job_room_swiss (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P110 | job_room_swiss (6 fixes): Filters the contract type itself |  |  |
 |  | P163 | linkedin (6 fixes): Does not use the profile's keywords | Replaced by P333 |  |
 |  | P164 | linkedin (6 fixes): Does not use the profile's places | Replaced by P333 |  |
@@ -793,7 +767,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
 |  | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P071 | glassdoor (7 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P070 | glassdoor (7 fixes): The site ignores what the plugin asks for the profile |  |  |
 
 ## Phase 5 — rate limits and limited sources (at the end)
@@ -846,7 +819,6 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
 |  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
 | S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
@@ -960,6 +932,39 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 |  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
+|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT`; 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py` | Open | S10 |
+|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
+|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
+|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
+|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
+|  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P191 | personio (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P320 | arbeitnow (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P253 | themuse (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P153 | landing_jobs (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P200 | reed (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
 
 <!-- backlog-vercel -->
 # Backlog — web version (Turso database, Vercel site, GitHub Actions fetch)
@@ -1167,14 +1172,11 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |  | V22 | Sources: an enabled source runs for a profile whatever its languages and countries | To define | V21 |
 |  | V14 | Fetch on GitHub Actions: the fetch runs only on the laptop; no daily or manual run without it | Done | V13, V16 |
 |  | V23 | GitHub Actions minutes: no warning when the free 2,000 minutes a month get close | To define | V14 |
-|  | V36 | Daily run on GitHub Actions: scheduled at 06:00 UTC, started between 15:19 and 18:51 UTC | To define | V14 |
 
 ## Phase 7 — Cleanup
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V8 | Cleanup: old scripts and files still there | To define | V6, V14 |
-|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | To define | V34.4 |
 
 ### V8 subtasks — phase 7, one thing each
 
@@ -1182,14 +1184,12 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |---|---|---|---|---|
 |  | V8.1 | Convex still in the repo | Done |  |
 
-## Phase 8 — Sign-up form
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
-
 ## Improvements (optional)
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | V36 | Daily run on GitHub Actions: scheduled at 06:00 UTC, started between 15:19 and 18:51 UTC | To define | V14 |
+|  | V8 | Cleanup: old scripts and files still there | To define | V6, V14 |
+|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | To define | V34.4 |
+|  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
