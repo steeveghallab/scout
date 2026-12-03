@@ -13,8 +13,8 @@ describe("proxy", () => {
     }
   });
 
-  it("/login and /api/auth/* pass when signed out", () => {
-    for (const path of ["/login", "/api/auth/sign-in/email"]) {
+  it("/login, /api/auth/* and /api/daily pass when signed out", () => {
+    for (const path of ["/login", "/api/auth/sign-in/email", "/api/daily"]) {
       expect(proxy(request(path)).headers.get("location")).toBeNull();
     }
   });

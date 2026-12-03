@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "schedules": {
+    "daily-fetch": {
+      "schedule": "0 13 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/daily",
+      "requestMethod": "POST"
+    }
+  }
 }

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     projects: [
-      { test: { name: "server", include: ["lib/**/*.test.ts", "proxy.test.ts"], environment: "node" } },
+      { test: { name: "server", include: ["lib/**/*.test.ts", "app/**/*.test.ts", "proxy.test.ts"], environment: "node" } },
       { extends: true, test: { name: "screen", include: ["app/**/*.test.tsx"], environment: "jsdom" } },
     ],
   },
