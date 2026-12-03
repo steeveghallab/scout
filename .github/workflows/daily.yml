@@ -1,10 +1,14 @@
 # Each profile's fetch on GitHub Actions (requirements §6.14): daily, and on demand from the Actions tab or the
 # GitHub app. config/secrets.yaml comes from the repository secret SECRETS_YAML (requirements §6.16).
+# An automatic run (schedule, or automatic: true) fetches only when no run of the same name succeeded or is
+# running that day (Madrid); a run started by hand always fetches.
 name: Daily fetch
+run-name: Daily fetch ${{ inputs.profile || 'colombiana' }} ${{ inputs.database || 'prod' }}
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 8 * * *"
+      timezone: Europe/Madrid
   workflow_dispatch:
     inputs:
       profile:
@@ -15,9 +19,49 @@ on:
         type: choice
         options: [prod, test]
         default: prod
+      automatic:
+        description: Automatic (fetches only when that day's run did not happen)
+        type: boolean
+        default: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      fetch: ${{ steps.day.outputs.fetch }}
+    steps:
+      - id: day
+        env:
+          AUTOMATIC: ${{ github.event_name == 'schedule' || inputs.automatic }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_NAME: Daily fetch ${{ inputs.profile || 'colombiana' }} ${{ inputs.database || 'prod' }}
+        run: |
+          if [ "$AUTOMATIC" != true ]; then
+            echo "Started by hand: fetches."
+            echo "fetch=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          day=$(TZ=Europe/Madrid date +%F)
+          since=$(date -u -d "TZ=\"Europe/Madrid\" $day 00:00" +%FT%TZ)
+          found=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs" \
+            -f created=">=$since" -f per_page=100 \
+            | jq -r --arg name "$RUN_NAME" --argjson self "$GITHUB_RUN_ID" \
+              '.workflow_runs[] | select(.id != $self and .display_title == $name)
+               | select(.status != "completed" or .conclusion == "success") | .html_url')
+          if [ -n "$found" ]; then
+            echo "::notice::No fetch: '$RUN_NAME' already succeeded or is running on $day (Madrid): $found"
+            echo "fetch=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No run of '$RUN_NAME' succeeded or is running on $day (Madrid): fetches."
+            echo "fetch=true" >> "$GITHUB_OUTPUT"
+          fi
+
   fetch:
+    needs: check
+    if: needs.check.outputs.fetch == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

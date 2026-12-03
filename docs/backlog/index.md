@@ -1201,5 +1201,5 @@ V36 is `Done` when V36.1–V36.2 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V36.1 | GitHub `schedule`: at 06:00 UTC, and fetches whatever ran earlier that day | To define | V14 |
+|  | V36.1 | GitHub `schedule`: at 06:00 UTC, and fetches whatever ran earlier that day | Done | V14 |
 |  | V36.2 | Daily run: no second automatic start when GitHub's `schedule` is late or dropped | To define | V36.1 |
