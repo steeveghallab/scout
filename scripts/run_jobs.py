@@ -1,7 +1,9 @@
 """
 scripts/run_jobs.py — full passive run.
 
-Runs every passive plugin enabled in config/sources.yaml (a _test profile: its `sources` list) and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json.
+Runs every passive plugin enabled in config/sources.yaml that fits the profile's languages and countries
+(a _test profile: its `sources` list) and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json. An enabled
+source that does not fit is printed and recorded SKIPPED ("does not fit: language" / "does not fit: country").
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
@@ -45,7 +47,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
-from discovery.places import profile_cities, residence, update_places  # noqa: E402
+from discovery.places import city_countries, profile_cities, residence, update_places  # noqa: E402
+from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
 import turso_db  # noqa: E402
@@ -56,24 +59,13 @@ CACHE_DIR = PROJECT_ROOT / "cache" / "passive"
 
 
 def load_plugins() -> list[tuple]:
-    plugins = []
-    for path in sorted(PASSIVE_DIR.glob("*.py")):
-        if path.name.startswith("_"):
-            continue
-        mod_name = f"discovery.sources.passive.{path.stem}"
-        try:
-            mod = importlib.import_module(mod_name)
-        except Exception as e:
-            print(f"  WARNING: could not import {path.stem}: {e}")
-            continue
-        cls_name = next(
-            (name for name in dir(mod) if name.endswith("Source") and name != "BaseSource"),
-            None,
-        )
-        if not cls_name:
-            continue
-        plugins.append((mod, getattr(mod, cls_name)))
-    return plugins
+    plugins = (_load_plugin(path.stem) for path in sorted(PASSIVE_DIR.glob("*.py")) if not path.name.startswith("_"))
+    return [plugin for plugin in plugins if plugin]
+
+
+def source_name(mod, cls) -> str:
+    """A plugin's source name: its SOURCE_NAME, else its class name."""
+    return getattr(mod, "SOURCE_NAME", "") or cls.__name__
 
 
 # Adzuna's published default limits (developer.adzuna.com/docs/terms_of_service):
@@ -131,27 +123,59 @@ def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None, fa
     source with `enabled: true` in config/sources.yaml (`facts`). Raises ValueError when a source's
     `enabled` is not true or false, when a profile not ending in `_test` has `sources`, or when a listed
     name matches no plugin."""
-    def name_of(mod, cls):
-        return getattr(mod, "SOURCE_NAME", "") or cls.__name__
-
     profile_name = profile.get("_name", "?")
-    wrong = [name_of(m, c) for m, c in all_plugins
-             if not isinstance((facts.get(name_of(m, c)) or {}).get("enabled"), bool)]
+    wrong = [source_name(m, c) for m, c in all_plugins
+             if not isinstance((facts.get(source_name(m, c)) or {}).get("enabled"), bool)]
     if wrong:
         raise ValueError(f"config/sources.yaml: `enabled` must be true or false for: {', '.join(wrong)}")
     if profile.get("sources") and not profile_name.endswith("_test"):
         raise ValueError(f"profile {profile_name}: `sources` is only for a profile whose name ends in _test; "
                          f"a profile runs every source enabled in config/sources.yaml")
     if only:
-        return [(m, c) for m, c in all_plugins if name_of(m, c) == only]
+        return [(m, c) for m, c in all_plugins if source_name(m, c) == only]
     listed = rotation if rotation is not None else profile.get("sources")
     if not listed:
-        return [(m, c) for m, c in all_plugins if facts[name_of(m, c)]["enabled"]]
-    known = {name_of(m, c) for m, c in all_plugins}
+        return [(m, c) for m, c in all_plugins if facts[source_name(m, c)]["enabled"]]
+    known = {source_name(m, c) for m, c in all_plugins}
     unknown = [n for n in listed if n not in known]
     if unknown:
         raise ValueError(f"profile {profile_name}: `sources` names no such source: {', '.join(unknown)}")
-    return [(m, c) for m, c in all_plugins if name_of(m, c) in set(listed)]
+    return [(m, c) for m, c in all_plugins if source_name(m, c) in set(listed)]
+
+
+def _fact(entry: dict, name: str):
+    """The value of one fact of a source in config/sources.yaml; None when it is `unknown` or absent."""
+    fact = entry.get(name)
+    return fact.get("value") if isinstance(fact, dict) else None
+
+
+def source_misfit(entry: dict, profile: dict, city_codes: list[str]) -> str | None:
+    """Why an enabled source does not fit the profile: "language" when none of its `languages` is among the
+    profile's ([] = any), "country" when it is domestic (market 1, or 2 for a profile that does not want
+    remote jobs) and none of the profile's cities (`city_codes`) is in its `countries`. None when it fits;
+    an unknown fact fits."""
+    languages = _fact(entry, "languages")
+    if languages and not set(languages) & set(profile.get("languages") or []):
+        return "language"
+    market, countries = _fact(entry, "market"), _fact(entry, "countries")
+    domestic = market == 1 or (market == 2 and not wants_remote(profile))
+    if domestic and countries and not set(countries) & set(city_codes):
+        return "country"
+    return None
+
+
+def split_by_fit(plugins: list[tuple], profile: dict, facts: dict,
+                 city_codes: list[str]) -> tuple[list[tuple], list[tuple[str, str]]]:
+    """The plugins that fit the profile, and (source, why) of each one left out (source_misfit)."""
+    kept, left_out = [], []
+    for mod, cls in plugins:
+        name = source_name(mod, cls)
+        why = source_misfit(facts.get(name) or {}, profile, city_codes)
+        if why:
+            left_out.append((name, why))
+        else:
+            kept.append((mod, cls))
+    return kept, left_out
 
 
 def _turso():
@@ -636,12 +660,17 @@ def main() -> None:
         sys.exit(1)
     if rotation and not args.source:
         print(f"Sources:   {len(all_plugins)} by test rotation "
-              f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
+              f"({', '.join(source_name(m, c) for m, c in all_plugins)})")
     elif profile.get("sources") and not args.source:
         print(f"Sources:   {len(all_plugins)} listed in the profile "
-              f"({', '.join(getattr(m, 'SOURCE_NAME', '') or c.__name__ for m, c in all_plugins)})")
-    elif not args.source:
-        print(f"Sources:   {len(all_plugins)} enabled in config/sources.yaml")
+              f"({', '.join(source_name(m, c) for m, c in all_plugins)})")
+    left_out: list[tuple[str, str]] = []
+    if not (rotation or profile.get("sources") or args.source):
+        all_plugins, left_out = split_by_fit(all_plugins, profile, config.get("sources") or {},
+                                             [cc for _, cc in city_countries(profile)])
+        print(f"Sources:   {len(all_plugins)} enabled in config/sources.yaml that fit the profile")
+        for name, why in left_out:
+            print(f"  left out {name}: does not fit the profile's {'languages' if why == 'language' else 'countries'}")
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
@@ -654,6 +683,9 @@ def main() -> None:
         """One source's result: in the run-status file and in Turso."""
         _record_status(status_path, source, status, jobs, seconds, note, searches)
         _save_run_result(profile_name, run_started_at, source, status, jobs, note)
+
+    for name, why in left_out:
+        record(name, "SKIPPED", 0, 0.0, f"does not fit: {why}")
 
     try:
         _read_today(out_path)
@@ -678,31 +710,31 @@ def main() -> None:
 
     tasks: list[SourceTask] = []
     for position, (mod, cls) in enumerate(all_plugins, start=1):
-        source_name = getattr(mod, "SOURCE_NAME", "") or cls.__name__
+        name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
         if needs_browser and not _browser_available():
-            print(f"[{position}/{total}] SKIPPED {source_name}: needs a browser, but Playwright can't "
+            print(f"[{position}/{total}] SKIPPED {name}: needs a browser, but Playwright can't "
                   f"launch Chromium here (pip install playwright && playwright install chromium)")
-            skipped_no_browser.append(source_name)
-            record(source_name, "SKIPPED", 0, 0.0, "no browser")
+            skipped_no_browser.append(name)
+            record(name, "SKIPPED", 0, 0.0, "no browser")
             continue
         try:
-            since = _last_complete_date(profile_name, source_name)
+            since = _last_complete_date(profile_name, name)
         except LastDateUnknown as e:
-            print(f"[{position}/{total}] ERR {source_name}: not run, last-run date not read from Turso ({e})")
+            print(f"[{position}/{total}] ERR {name}: not run, last-run date not read from Turso ({e})")
             sources_failed += 1
-            record(source_name, "ERR", 0, 0.0, f"last-run date not read from Turso: {e}")
+            record(name, "ERR", 0, 0.0, f"last-run date not read from Turso: {e}")
             continue
-        result_path = work_dir / f"{source_name}.json"
+        result_path = work_dir / f"{name}.json"
         cmd = [sys.executable, str(Path(__file__).resolve()), "--profile", profile_name,
-               "--worker", source_name, "--result-file", str(result_path)]
+               "--worker", name, "--result-file", str(result_path)]
         if args.refresh:
             cmd.append("--refresh")
         if since:
             cmd += ["--since", since.isoformat()]
-        tasks.append(SourceTask(source_name, position, cmd, result_path,
-                                work_dir / f"{source_name}.log", needs_browser,
-                                SAME_SITE.get(source_name)))
+        tasks.append(SourceTask(name, position, cmd, result_path,
+                                work_dir / f"{name}.log", needs_browser,
+                                SAME_SITE.get(name)))
 
     if max_concurrent > 1 and len(tasks) > 1:
         print(f"Running {max_concurrent} sources at a time (one browser source at a time); "
@@ -784,6 +816,8 @@ def main() -> None:
     print(f"Sources run:        {sources_run:>6}")
     print(f"Sources skipped:    {len(skipped_no_browser):>6}  (no browser available)"
           + (f": {', '.join(skipped_no_browser)}" if skipped_no_browser else ""))
+    print(f"Sources left out:   {len(left_out):>6}  (do not fit the profile)"
+          + (f": {', '.join(f'{name} ({why})' for name, why in left_out)}" if left_out else ""))
     print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {fetched_new + duplicates:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")
