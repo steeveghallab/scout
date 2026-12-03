@@ -194,7 +194,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 9. It shows what the HTML viewer shows today.
 10. A person sets a job's stage on the site. It's saved at once, with the same stages as
     `set_job_stage.py`.
-11. A person exports their own jobs to Excel.
+11. Optional, later: a person exports their own jobs to Excel.
 12. It works on a phone.
 13. A "last run" panel, admin only, shows each profile's last run and each source's result
     (`OK` / `PARTIAL` / `ERR` / `SUSPECT`).

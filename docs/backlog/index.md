@@ -1146,7 +1146,16 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | V6 | Site, actions: stage set with `set_job_stage.py`, Excel export with `export_jobs_xlsx.py`, run result only in the terminal | To define | V5 |
+|  | V6 | Site, actions: stage set with `set_job_stage.py`, run result only in the terminal | Open | V5 |
+
+### V6 subtasks — phase 5, one thing each
+
+V6 is `Done` when V6.1–V6.2 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V6.1 | Site: a job's stage set only with `set_job_stage.py` on the laptop | To define | V5 |
+|  | V6.2 | Site: a run's result per source only in the terminal | Open | V5 |
 
 ## Phase 6 — Fetch on GitHub Actions
 
@@ -1178,3 +1187,9 @@ V5 is `Done` when V5.1–V5.6 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
+
+## Improvements (optional)
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
