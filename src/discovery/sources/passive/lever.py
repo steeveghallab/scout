@@ -7,8 +7,8 @@ A remote job's applicant must live in that location's country (a Contentsquare "
 "As an Account Executive based in Madrid, you will join our remote sales team"): REMOTE_PLACE_IS_RESIDENCE.
 
 Remote / hybrid comes from the ad's own words (title + description, `work_mode`), the site's own
-flag only when the ad says nothing: the work type (workplaceType remote), else "remote" in the location (tag
-LOOSE_REMOTE). A hybrid job is tagged "(hybrid)" on its location and "hybrid"
+flag only when the ad says nothing: the work type (workplaceType: unspecified, on-site, remote, hybrid), else, when it
+is unspecified, "remote" in the location (tag LOOSE_REMOTE). A hybrid job is tagged "(hybrid)" on its location and "hybrid"
 in its tags, kept like an on-site job (`BaseSource._matches_profile`).
 """
 
@@ -96,8 +96,9 @@ class LeverSource(BaseSource):
             )
         )
         workplace_type = (raw.get("workplaceType") or "").lower()
-        loose_remote = workplace_type != "remote" and "remote" in location.lower()
-        mode = work_mode(title, description, site_says_remote=workplace_type == "remote" or loose_remote)
+        loose_remote = workplace_type in ("", "unspecified") and "remote" in location.lower()
+        mode = (work_mode(title, description, site_says_remote=workplace_type == "remote" or loose_remote)
+                or ("hybrid" if workplace_type == "hybrid" else None))
         if location and mode == "hybrid":
             location += " (hybrid)"
         return {

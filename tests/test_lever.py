@@ -209,3 +209,18 @@ def test_a_loose_remote_flag_is_tagged(tmp_path):
     clear = source.normalize(_raw("Senior Data Engineer", "France Remote", "FR"))
     assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
     assert (clear["remote"], "loose_remote" in clear["tags"], db.listing_values(clear)[1]) == (True, False, '["remote"]')
+
+
+def test_the_sites_work_type_decides_when_the_ad_says_nothing(tmp_path):
+    """V37.6: when the ad's words say nothing, the work type decides (remote, hybrid, on-site); "remote" in the
+    location counts only when the work type is unspecified. Pigment, "Remote, DE", workplaceType hybrid (2026-12-04)."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    hybrid = source.normalize(_raw("Solution Consultant - Germany", "Remote", "DE", workplace="hybrid"))
+    on_site = source.normalize(_raw("Solution Consultant - Germany", "Remote", "DE", workplace="on-site"))
+    worded = source.normalize(_raw("Solution Consultant - Germany", "Remote", "DE", workplace="hybrid",
+                                   description="This is a fully remote role."))
+    assert (hybrid["remote"], hybrid["location"], "hybrid" in hybrid["tags"], "loose_remote" in hybrid["tags"]) == (
+        False, "Remote, DE (hybrid)", True, False)
+    assert (on_site["remote"], "hybrid" in on_site["tags"], "loose_remote" in on_site["tags"]) == (False, False, False)
+    assert worded["remote"] is True
+    assert source._matches_profile(hybrid, {"locations": ["Remote"], "languages": ["en"]}) is False
