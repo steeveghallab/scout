@@ -57,6 +57,18 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     return "remote" if site_says_remote else None
 
 
+ONSITE_RE = re.compile(r"\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b", re.I)
+
+
+def shown_work_mode(title: str, location: str, description: str, site_says_remote: bool, tags: list) -> str:
+    """The one work mode the jobs page shows: 'hybrid' when the fetch tagged it, else `work_mode` on the
+    title, location and description, else 'onsite' when they say on-site (not negated), else 'unknown'."""
+    if "hybrid" in tags:
+        return "hybrid"
+    text = f"{title or ''}\n{location or ''}\n{description or ''}"
+    return work_mode(title, text, site_says_remote) or ("onsite" if _said(ONSITE_RE, text) else "unknown")
+
+
 def _fold(text: str | None) -> str:
     """Lowercase, accents removed ("Cornellà" → "cornella")."""
     decomposed = unicodedata.normalize("NFKD", text or "")

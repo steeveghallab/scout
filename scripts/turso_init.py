@@ -1,8 +1,8 @@
 """
 scripts/turso_init.py — create the tables of src/db.py (SCHEMA) in one Turso database, then print each
 table's row count. Safe to run again: every table is created only when missing; a column of SCHEMA missing
-from an older table is added, and each job's LISTING_FIELDS (src/db.py) are filled when empty,
-`turso.jobs_per_request` jobs per request (config/settings.yaml).
+from an older table is added, and each job's LISTING_FIELDS (src/db.py) are worked out again and written
+when they change, `turso.jobs_per_request` jobs per request (config/settings.yaml).
 
 The database is `turso.test_url` / `turso.test_token` (--test) or `turso.prod_url` / `turso.prod_token`
 (--prod) of config/secrets.yaml.
@@ -39,7 +39,7 @@ def missing_columns(conn) -> list[tuple[str, str, str]]:
 
 def create_tables(conn, per_request: int) -> None:
     """Each statement of db.SCHEMA, one at a time (the DB-API has no executescript), each missing column
-    added, then the jobs' empty LISTING_FIELDS filled, per_request jobs per request."""
+    added, then each job's LISTING_FIELDS written when they change, per_request jobs per request."""
     columns = missing_columns(conn)
     for statement in db.SCHEMA.split(";"):
         if statement.strip():

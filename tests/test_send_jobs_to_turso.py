@@ -68,7 +68,7 @@ def test_a_saved_job_has_its_description_flag_and_work_modes(tmp_path):
     conn = turso(tmp_path)
     sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert conn.execute("SELECT external_id, has_description, work_modes FROM jobs ORDER BY external_id").fetchall() \
-        == [("1", 1, '["remote", "hybrid", "onsite"]'), ("2", 1, '["unknown"]'), ("3", 0, '["unknown"]')]
+        == [("1", 1, '["hybrid"]'), ("2", 1, '["unknown"]'), ("3", 0, '["unknown"]')]
 
 
 def test_a_job_seen_again_keeps_its_first_seen_date_and_stage(tmp_path, monkeypatch):

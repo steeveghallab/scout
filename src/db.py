@@ -4,9 +4,10 @@ each taking a connection (src/turso_db.py).
 """
 
 import json
-import re
 import sqlite3
 from datetime import datetime, timezone
+
+from discovery.work_mode import shown_work_mode
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -152,36 +153,39 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# The jobs page's description button and work modes (jobsFor of site/lib/jobs.ts), worked out on save:
-# "remote" is the source's remote flag; "hybrid" and "onsite" only when the title, location or description
-# says so. A job can have several; one with none is "unknown" (the source didn't say).
+# The jobs page's description button and work mode (jobsFor of site/lib/jobs.ts), worked out on save: one
+# work mode per job, the fetch's (`shown_work_mode` of src/discovery/work_mode.py).
 LISTING_FIELDS = ["has_description", "work_modes"]
-_HYBRID_RE = re.compile(r"\b(hybrid|hybride|h[ií]brido)\b", re.I)
-_ONSITE_RE = re.compile(r"\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b", re.I)
+
+
+def _tags(tags) -> list:
+    """The tags of a job, given as a list or as stored JSON text."""
+    return json.loads(tags or "[]") if isinstance(tags, str) else list(tags or [])
 
 
 def listing_values(job: dict) -> list:
     """The LISTING_FIELDS of job: has_description as 0/1, work_modes as JSON text."""
-    text = f"{job.get('title') or ''} {job.get('location') or ''} {job.get('description') or ''}"
-    modes = [mode for mode, said in (("remote", job.get("remote")), ("hybrid", _HYBRID_RE.search(text)),
-                                     ("onsite", _ONSITE_RE.search(text))) if said]
-    return [1 if job.get("description") else 0, json.dumps(modes or ["unknown"])]
+    mode = shown_work_mode(job.get("title"), job.get("location"), job.get("description"),
+                           bool(job.get("remote")), _tags(job.get("tags")))
+    return [1 if job.get("description") else 0, json.dumps([mode])]
 
 
 def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
-    """Set the LISTING_FIELDS of each job whose work_modes is empty, per_request jobs per request; return
-    their number."""
-    rows = conn.execute("SELECT id, title, location, remote, description FROM jobs WHERE work_modes IS NULL"
-                        ).fetchall()
-    for start in range(0, len(rows), per_request):
-        pack = [[r[0]] + listing_values(dict(zip(("title", "location", "remote", "description"), r[1:])))
-                for r in rows[start:start + per_request]]
+    """Work out the LISTING_FIELDS of every job and write those of each job whose values change,
+    per_request jobs per request; return their number."""
+    rows = conn.execute("SELECT id, title, location, remote, description, tags, has_description, work_modes "
+                        "FROM jobs").fetchall()
+    changed = [[r[0]] + values for r in rows
+               if (values := listing_values(dict(zip(("title", "location", "remote", "description", "tags"), r[1:6]))))
+               != list(r[6:])]
+    for start in range(0, len(changed), per_request):
+        pack = changed[start:start + per_request]
         conn.execute(
             f"UPDATE jobs SET has_description = v.column2, work_modes = v.column3 "
             f"FROM (VALUES {', '.join(['(?, ?, ?)'] * len(pack))}) AS v WHERE jobs.id = v.column1",
             [v for values in pack for v in values],
         )
-    return len(rows)
+    return len(changed)
 
 
 def _job_values(job: dict) -> list:

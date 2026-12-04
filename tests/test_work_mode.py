@@ -1,5 +1,6 @@
 import pytest
 
+import db
 from discovery.work_mode import work_mode
 
 
@@ -54,3 +55,18 @@ def test_remoto_in_the_title_is_remote():
     assert work_mode("Consultor Funcional | Dynamics 365 Business Central I Remota I España", "") == "remote"
     assert work_mode("Auxiliar Administrativo en Remoto H/M", "") == "remote"
     assert work_mode("Administrador Sistemas | Linux", "") is None
+
+
+@pytest.mark.parametrize("job, expected", [
+    ({"title": "PM", "tags": ["hybrid"], "description": "2 days on-site in Madrid."}, '["hybrid"]'),
+    ({"title": "PM", "tags": '["hybrid"]', "remote": 1, "description": ""}, '["hybrid"]'),
+    ({"title": "PM", "tags": [], "description": "home office up to 2 days per week"}, '["hybrid"]'),
+    ({"title": "PM", "remote": True, "description": ""}, '["remote"]'),
+    ({"title": "Hybrid cloud engineer", "description": "Hybrid cloud on AWS."}, '["unknown"]'),
+    ({"title": "PM", "location": "Madrid", "description": "Trabajo presencial."}, '["onsite"]'),
+    ({"title": "PM", "description": "No presencial."}, '["unknown"]'),
+    ({"title": "PM", "description": None}, '["unknown"]'),
+])
+def test_the_jobs_page_shows_one_work_mode_from_the_fetch_rules(job, expected):
+    """V37: the jobs page's work mode is the fetch's (hybrid tag, then work_mode), one per job."""
+    assert db.listing_values(job)[1] == expected

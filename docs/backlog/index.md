@@ -353,6 +353,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.6 | P381 | ashby: Its searches have no time limit | Done | S18 |
 |  | P023 | ashby: Does not respect the site's rate limit | Done | S8 |
 |  | P510 | ashby: A remote job listed only in towns of other countries is kept | Done | S41 |
+|  | P531 | ashby: A job whose ad says hybrid is saved remote | To define |  |
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Done | F7.1 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
@@ -1191,7 +1192,7 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |  | V36 | Daily run on GitHub Actions: scheduled at 06:00 UTC, started between 15:19 and 18:51 UTC | To define | V14 |
 |  | V39 | Site: a run on demand starts only from GitHub, by its admin | Done | V36.2 |
 |  | V8 | Cleanup: old scripts and files still there | Done | V6, V14 |
-|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | To define | V34.4 |
+|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
 
@@ -1204,3 +1205,12 @@ V36 is `Done` when V36.1–V36.2 are `Done`.
 |  | V36.1 | GitHub `schedule`: at 06:00 UTC, and fetches whatever ran earlier that day | Done | V14 |
 |  | V36.2 | Daily run: only GitHub's `schedule` starts it, hours late or dropped | Done | V36.3 |
 |  | V36.3 | Daily run: an automatic start skips the fetch when that day's run succeeded or is running | Open | V36.1 |
+
+### V37 subtasks — improvements, one thing each
+
+V37 is `Done` when V37.1–V37.2 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V37.1 | Work modes: the jobs page has its own rules, other than the fetch's, and can show several per job | Done | V34.4 |
+|  | V37.2 | Work modes: vague remote words, a site's remote flag alone or a silent ad are read as remote or hybrid, not as "Not clear" | To define | V37.1 |
