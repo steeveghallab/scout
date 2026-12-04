@@ -1,4 +1,4 @@
-"""query_jobs.py, set_job_stage.py, generate_viewer.py and quota_status.py read and write Turso (V18.2)."""
+"""query_jobs.py and quota_status.py read Turso (V18.2)."""
 
 import importlib.util
 import sqlite3
@@ -41,27 +41,6 @@ def test_query_jobs_reads_turso(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["query_jobs.py", "--profile", "SG_test"])
     load_script("query_jobs").main()
     assert "Turso job" in capsys.readouterr().out
-
-
-def test_set_job_stage_writes_turso(tmp_path, monkeypatch):
-    path = use_temp_dbs(tmp_path, monkeypatch)
-    monkeypatch.setattr(sys, "argv", ["set_job_stage.py", "1", "Applied"])
-    load_script("set_job_stage").main()
-    conn = sqlite3.connect(path)
-    assert conn.execute("SELECT stage FROM jobs WHERE id = 1").fetchone()[0] == "Applied"
-    assert conn.execute("SELECT from_stage, to_stage FROM pipeline_history").fetchall() == [("Saved", "Applied")]
-
-
-def test_viewer_reads_turso(tmp_path, monkeypatch):
-    use_temp_dbs(tmp_path, monkeypatch)
-    mod = load_script("generate_viewer")
-    monkeypatch.setattr(mod, "load_config", lambda: {"profiles": {"SG_test": {}}})
-    monkeypatch.setattr(mod, "VIEWER_DIR", tmp_path / "viewer")
-    (tmp_path / "template.html").write_text("<script>const JOBS = __JOBS_DATA__;</script>", encoding="utf-8")
-    monkeypatch.setattr(mod, "TEMPLATE_PATH", tmp_path / "template.html")
-    monkeypatch.setattr(sys, "argv", ["generate_viewer.py", "--profile", "SG_test"])
-    mod.main()
-    assert "Turso job" in (tmp_path / "viewer" / "scout_viewer_SG_test.html").read_text(encoding="utf-8")
 
 
 def test_quota_status_reads_turso(tmp_path, monkeypatch, capsys):

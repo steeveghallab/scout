@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 
-/** The page texts of app/jobs/texts.ts (VIEWER_LANGUAGES of scripts/generate_viewer.py). */
+/** The page texts of app/jobs/texts.ts. */
 export const VIEWER_LANGUAGES = ["en", "es"] as const;
 export type ViewerLanguage = (typeof VIEWER_LANGUAGES)[number];
 

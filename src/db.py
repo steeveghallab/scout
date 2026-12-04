@@ -231,30 +231,6 @@ def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
     return "inserted" if upsert_jobs(conn, [job], 1)["inserted"] else "updated"
 
 
-def set_job_stage(conn: sqlite3.Connection, job_id: int, new_stage: str) -> dict:
-    if new_stage not in STAGES:
-        raise ValueError(f"'{new_stage}' is not a valid stage — use one of {STAGES}")
-
-    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-    if not row:
-        raise ValueError(f"No job with id {job_id}")
-
-    old_stage = row["stage"]
-    now = _now()
-    conn.execute(
-        "UPDATE jobs SET stage = ?, stage_updated_at = ? WHERE id = ?",
-        (new_stage, now, job_id),
-    )
-    conn.execute(
-        "INSERT INTO pipeline_history (job_id, from_stage, to_stage, changed_at) "
-        "VALUES (?, ?, ?, ?)",
-        (job_id, old_stage, new_stage, now),
-    )
-    conn.commit()
-    return {"id": job_id, "title": row["title"], "company_name": row["company_name"],
-            "from_stage": old_stage, "to_stage": new_stage}
-
-
 def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
                      period_key: str, calls: int, quota_limit: int | None = None) -> None:
     """Increment a source's call counter for the given period. Best-effort estimate

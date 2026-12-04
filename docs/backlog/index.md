@@ -1190,7 +1190,7 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |---|---|---|---|---|
 |  | V36 | Daily run on GitHub Actions: scheduled at 06:00 UTC, started between 15:19 and 18:51 UTC | To define | V14 |
 |  | V39 | Site: a run on demand starts only from GitHub, by its admin | Done | V36.2 |
-|  | V8 | Cleanup: old scripts and files still there | To define | V6, V14 |
+|  | V8 | Cleanup: old scripts and files still there | Done | V6, V14 |
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | To define | V34.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |

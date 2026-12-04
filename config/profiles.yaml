@@ -70,7 +70,7 @@ profiles:
       - Barcelona, Spain
       - Remote
     nearby_km: 30
-    viewer_language: es        # her HTML viewer's page texts in Spanish
+    viewer_language: es        # her jobs page's texts in Spanish
     companies: false           # no company list (French startup lists — not useful for her search)
     salary_min_employee: 0
     salary_min_independent: 0
@@ -103,7 +103,7 @@ profiles:
 #                          than yours. A city is written "City, Country" (Barcelona, Spain), or "City, State or
 #                          region, Country" when the country has several (San Diego, California, United States);
 #                          else the run stops.
-#   viewer_language: en    language of the HTML viewer's own texts — en or es
+#   viewer_language: en    language of the site's jobs page texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile
 #   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.

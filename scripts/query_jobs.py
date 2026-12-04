@@ -55,7 +55,7 @@ def main() -> None:
               f"{(r['title'] or '')[:45]:<45} @ {(r['company_name'] or '')[:25]:<25} ({remote_tag})")
 
     print(f"\nShowing {len(rows)} of {total:,} jobs of profile {args.profile} in the database.")
-    print("Move a job to a new stage: python scripts/set_job_stage.py <id> <stage>")
+    print("Move a job to a new stage on the site's jobs page.")
 
 
 if __name__ == "__main__":

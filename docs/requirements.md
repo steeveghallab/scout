@@ -6,10 +6,10 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 
 ## 1. How Scout must work
 
-1. **Daily file → master file → Turso → HTML viewer.** Every source the profile runs is fetched
-   once a day into the daily file. The user filters the rest in the viewer. No score or ranking.
+1. **Daily file → master file → Turso → site.** Every source the profile runs is fetched
+   once a day into the daily file. The user filters the rest on the site's jobs page. No score or ranking.
    `data/raw_jobs/<profile>/jobs_<date>.json` → `data/raw_jobs/<profile>/jobs_master.json` →
-   Turso → `viewer/scout_viewer_<profile>.html`.
+   Turso → the site's jobs page.
 2. **Companies to target** go to `data/raw_companies/<profile>/companies_master.json`.
 
 ---
@@ -192,8 +192,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 **Site**
 
 9. It shows what the HTML viewer shows today.
-10. A person sets a job's stage on the site. It's saved at once, with the same stages as
-    `set_job_stage.py`.
+10. A person sets a job's stage on the site. It's saved at once, with the stages of `STAGES` in
+    `src/db.py`.
 11. Optional, later: a person exports their own jobs to Excel.
 12. It works on a phone.
 13. A "last run" panel, admin only, shows each profile's last run and each source's result

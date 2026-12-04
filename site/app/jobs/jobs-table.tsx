@@ -1,5 +1,5 @@
 "use client";
-// The jobs page of viewer/template.html: filters, sort, descriptions, theme and page texts, plus each job's
+// The jobs page: filters, sort, descriptions, theme and page texts, plus each job's
 // last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
 // profiles (the admin), a profile picker. A description is read when it is first opened; a keyword is searched in the
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts

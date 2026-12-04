@@ -1,6 +1,6 @@
-// The jobs of one profile, read on the server: the columns generate_viewer.py reads plus `last_seen_at`, and
+// The jobs of one profile, read on the server: the columns of the jobs page plus `last_seen_at`, and
 // the description button and work modes saved with each job (listing_values of src/db.py); each description is
-// read on its own, when it is opened; a job's stage is set as set_job_stage of src/db.py sets it. The tables are in
+// read on its own, when it is opened; a job's stage is saved with its row of pipeline_history. The tables are in
 // SCHEMA of src/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql, type Generated } from "kysely";

@@ -1,12 +1,9 @@
 config/config.yaml
 config/secrets.yaml
 config/config.yaml.old
-data/scout.db
-data/scout.db.bak.*
 data/source_reports/
 data/exports/
 data/analysis/
-viewer/scout_viewer.html
 data/jobs_*.json
 cache/
 __pycache__/
@@ -18,8 +15,6 @@ dist/
 venv/
 *.webm
 *.mp4
-viewer/scout_viewer.html
-viewer/scout_viewer_*.html
 
 # Temporary test profiles (name ends in _test) keep their data in their own folders — never committed
 data/raw_jobs/*_test/

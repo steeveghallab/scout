@@ -6,7 +6,6 @@ scripts/daily.py — the whole daily routine in one command.
   3. send_jobs_to_turso.py   send the profile's jobs found today to Turso (`turso.database`)
   4. run_companies.py        collect company sources            -> data/raw_companies/<profile>/companies_master.json
                              (skipped when the profile has `companies: false`)
-  5. generate_viewer.py      rebuild the profile's HTML viewer (only where that script exists)
 
 Commits nothing. Stops at the first step that fails and says which.
 
@@ -35,8 +34,6 @@ def steps(profile: str, companies: bool = True) -> list[tuple[str, list[str]]]:
     ]
     if companies:
         plan.append(("Collect companies", ["scripts/run_companies.py", *who]))
-    if (ROOT / "scripts" / "generate_viewer.py").exists():
-        plan.append(("Rebuild the profile's HTML viewer", ["scripts/generate_viewer.py", *who]))
     return plan
 
 
