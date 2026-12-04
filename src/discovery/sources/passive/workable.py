@@ -21,7 +21,7 @@ the shared default wait applies).
 
 Remote / hybrid and the location come from the ad's own words (work_mode on title + description),
 not only from the site's workplace dropdown or the board's own city/state/country: a job the site
-flags remote whose ad describes partial home office, or a board job restricted to a country the
+flags remote whose ad names hybrid work or a split of office and home days, or a board job restricted to a country the
 board itself never names, is read from the ad (R9).
 """
 

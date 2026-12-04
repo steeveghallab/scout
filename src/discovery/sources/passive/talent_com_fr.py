@@ -6,7 +6,7 @@ via JobCard_* class prefix selectors (CSS module classes — prefix is stable, h
 redeploys). View links at /view?id={numeric_id}. No server-side pagination (?page=, ?start=,
 ?offset= return the same results); `l=` does not narrow the results.
 The ad is on the job page (`[class^=styles_jobDescriptionColumn]`, no JSON-LD). Work mode from the
-ad's words (`discovery/work_mode.py`): full remote → `remote: True`; partial home office
+ad's words (`discovery/work_mode.py`): full remote → `remote: True`; a split of office and home days
 ("télétravail jusqu'à 2 jours par semaine") → tag "hybrid", "(hybrid)" after the location, kept like an on-site job.
 The keep filter needs the ad, so job pages are loaded in `fetch()`; saved in `raw_data["detail"]`
 and reused on later runs.

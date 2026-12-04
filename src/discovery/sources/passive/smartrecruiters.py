@@ -14,7 +14,7 @@ whole in raw_data["detail"].
 
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`), the
 site's own `remote`/`hybrid` location flags only when the ad says nothing: a job the site flags
-remote whose ad describes partial home office, or a job restricted to a country the site's location
+remote whose ad names hybrid work or a split of office and home days, or a job restricted to a country the site's location
 never names, is read from the ad (R9). A hybrid job is tagged "(hybrid)" on its location and
 "hybrid" in its tags, kept like an on-site job (`BaseSource._matches_profile`). The location is
 built from the site's own `fullLocation` (its country spelled out, "Barcelona, , Spain"), not its

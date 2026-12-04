@@ -183,7 +183,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
   }
 
   const modeLabel: Record<string, string> = {
-    remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Work mode not stated"),
+    remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Not clear"),
   };
   // The page's address: the profile only when there is a picker.
   function pageFor(shownProfile: string, old: boolean): string {

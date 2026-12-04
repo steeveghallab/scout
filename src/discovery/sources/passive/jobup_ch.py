@@ -7,7 +7,7 @@ Each job's page `https://www.jobup.ch/en/jobs/detail/<id>/` carries a schema.org
 JSON-LD: full description, `jobBenefits`, `baseSalary`, `employmentType`, `datePosted`,
 `jobLocationType`. Work mode from the ad's own words (`discovery/work_mode.py`): full remote
 ("Remote" in the title, "fully remote", "100% remote"…, else `jobLocationType` TELECOMMUTE) →
-`remote: True`; partial home office ("home office", "remote work", "hybrid", "télétravail"…) →
+`remote: True`; hybrid work or a split of office and home days ("hybrid", "2 Tage Homeoffice"…) →
 tag "hybrid", location "<city>, Switzerland (hybrid)", `remote: False`, kept like an on-site job;
 anything else is an on-site Swiss job, dropped by the keep filter. The keep filter needs the job page, so job pages
 are loaded in `fetch()`; a kept job's page data is saved in `raw_data["detail"]` and reused.

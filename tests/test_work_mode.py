@@ -26,7 +26,7 @@ from discovery.work_mode import work_mode
     ("x", "Organisation du travail hybride", False, "hybrid"),
     ("x", "Télétravail : 2j/semaine", False, "hybrid"),
     ("x", "Hybrides Arbeitsmodell (Telearbeit/Präsenz)", False, "hybrid"),
-    ("x", "Ofrecemos trabajo en remoto.", False, "hybrid"),
+    ("x", "Ofrecemos trabajo en remoto.", False, None),
     # an ad that names hybrid work is hybrid even when it also names a remote week or a remote option
     ("x", "Hybrid working model (2-3 days working from home per week).\n4 weeks of Flex Work per year, "
           "allowing you to work fully remotely for one full week at a time.", False, "hybrid"),
@@ -70,3 +70,31 @@ def test_remoto_in_the_title_is_remote():
 def test_the_jobs_page_shows_one_work_mode_from_the_fetch_rules(job, expected):
     """V37: the jobs page's work mode is the fetch's (hybrid tag, then work_mode), one per job."""
     assert db.listing_values(job)[1] == expected
+
+
+@pytest.mark.parametrize("text, site_says_remote, expected", [
+    # vague remote words alone say nothing
+    ("Remote-friendly team.", False, None),
+    ("Home office possible.", False, None),
+    ("Télétravail possible.", False, None),
+    ("Ofrecemos trabajo en remoto.", False, None),
+    ("We offer work from home.", False, None),
+    ("Remote work options available.", False, None),
+    # a split of office and home days is hybrid
+    ("2 days in office, 3 from home.", False, "hybrid"),
+    ("2 days a week home office, 3 in our office.", False, "hybrid"),
+    ("Ofrece 2 días de teletrabajo.", False, "hybrid"),
+    ("Télétravail 2 jours / semaine", False, "hybrid"),
+    ("60% remote", False, "hybrid"),
+    ("We offer remote work flexibility, with the ability to work onsite twice per week.", False, "hybrid"),
+    ("2 días presencial en Madrid.", False, "hybrid"),
+    # a long leave next to a home word is no split
+    ("25 days of holiday, home office budget.", False, None),
+    # the site's remote flag reads as remote when the words say nothing clear
+    ("Home office possible.", True, "remote"),
+])
+def test_vague_remote_words_alone_are_not_clear(text, site_says_remote, expected):
+    """V37.2: vague remote words alone are no work mode; the jobs page shows them as unknown ("Not clear")."""
+    assert work_mode("x", text, site_says_remote) == expected
+    shown = db.listing_values({"title": "x", "remote": site_says_remote, "description": text})[1]
+    assert shown == f'["{expected or "unknown"}"]'

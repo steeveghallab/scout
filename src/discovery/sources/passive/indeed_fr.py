@@ -4,7 +4,7 @@ One search per profile keyword, written in quotes (a job found by several keywor
 Remote jobs only (`is_remote=True`), no date limit: JobSpy drops `is_remote` for Indeed whenever
 `hours_old` is set, and French on-site jobs are all dropped by the keep filter anyway.
 Indeed's remote flag includes hybrid jobs: work mode from the ad's own words
-(`discovery/work_mode.py`) — full remote → `remote: True`; partial home office → tag "hybrid",
+(`discovery/work_mode.py`) — full remote → `remote: True`; hybrid work or a split of office and home days → tag "hybrid",
 "(hybrid)" after the location, `remote: False`, kept like an on-site job; else Indeed's flag.
 """
 

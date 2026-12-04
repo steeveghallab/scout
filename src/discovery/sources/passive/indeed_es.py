@@ -17,7 +17,7 @@ one search (run_search): a search over `limits.stop_search_after_seconds` stops 
 its jobs dropped; a JobSpy error stops it, the jobs of its pieces read kept; either is printed, and the
 next search runs. The fetch is complete when every search ran to its end: not after a stopped search,
 at the page limit, or when one hour alone is still too large. Work mode from the ad's own words (`discovery/work_mode.py`) — full remote →
-`remote: True`; partial home office → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
+`remote: True`; hybrid work or a split of office and home days → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
 like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`).
 """
 

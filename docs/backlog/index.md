@@ -1208,9 +1208,10 @@ V36 is `Done` when V36.1–V36.2 are `Done`.
 
 ### V37 subtasks — improvements, one thing each
 
-V37 is `Done` when V37.1–V37.2 are `Done`.
+V37 is `Done` when V37.1–V37.3 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V37.1 | Work modes: the jobs page has its own rules, other than the fetch's, and can show several per job | Done | V34.4 |
-|  | V37.2 | Work modes: vague remote words, a site's remote flag alone or a silent ad are read as remote or hybrid, not as "Not clear" | To define | V37.1 |
+|  | V37.2 | Work modes: vague remote words are read as hybrid, not as "Not clear" | Done | V37.1 |
+|  | V37.3 | Work modes: a site's loose remote flag alone is shown as Remote, not as "Not clear" | To define | V37.2 |

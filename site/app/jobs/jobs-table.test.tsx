@@ -103,6 +103,14 @@ describe("jobs table", () => {
     expect(titles()).toEqual(["Agile Coach"]);
   });
 
+  it("an unclear job shows Not clear", () => {
+    show();
+    expect(screen.getByText("Not clear")).toBeTruthy();
+    cleanup();
+    show("es");
+    expect(screen.getByText("No está claro")).toBeTruthy();
+  });
+
   it("clears the filters, and says when nothing matches", async () => {
     searchKeyword.mockResolvedValue([]);
     show();

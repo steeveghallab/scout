@@ -16,7 +16,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Work mode": "Modalidad", "Remote": "Remoto", "Hybrid": "Híbrido", "On-site": "Presencial",
     "Hybrid (mentioned)": "Híbrido (mencionado)", "On-site (mentioned)": "Presencial (mencionado)",
     "Not stated (needs more info)": "Sin indicar (falta información)",
-    "Work mode not stated": "Modalidad sin indicar",
+    "Not clear": "No está claro",
     "Clear filters": "Borrar filtros", "of": "de", "jobs": "empleos",
     "Show jobs not seen for 14 days": "Mostrar los empleos no vistos en 14 días",
     "No jobs match these filters.": "Ningún empleo coincide con estos filtros.",
