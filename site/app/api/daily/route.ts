@@ -1,5 +1,5 @@
-// The daily start of the site (requirements §6.14): the Vercel Schedule `daily-fetch` (vercel.json) calls this
-// route, which starts GitHub's `daily.yml` for the profile and database of the Vercel settings (§6.16).
+// The daily starts of the site (requirements §6.14): the Vercel Schedules `daily-fetch-morning` and `daily-fetch`
+// (vercel.json) call this route, which starts GitHub's `daily.yml` for the profile and database of the Vercel settings (§6.16).
 import { dispatch } from "../../../lib/github";
 
 const SETTINGS = ["CRON_SECRET", "GITHUB_DISPATCH_TOKEN", "DAILY_PROFILE", "DAILY_DATABASE"] as const;

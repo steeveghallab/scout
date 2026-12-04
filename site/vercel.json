@@ -7,6 +7,12 @@
       "timezone": "Europe/Madrid",
       "path": "/api/daily",
       "requestMethod": "POST"
+    },
+    "daily-fetch-morning": {
+      "schedule": "0 8 * * *",
+      "timezone": "Europe/Madrid",
+      "path": "/api/daily",
+      "requestMethod": "POST"
     }
   }
 }

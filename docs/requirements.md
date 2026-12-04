@@ -201,7 +201,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 **Fetch**
 
-14. GitHub Actions runs each profile's fetch once a day, and on demand, with no laptop.
+14. GitHub Actions runs each profile's fetch twice a day (morning and lunchtime), and on demand, with no laptop.
 
 **Cost**
 
