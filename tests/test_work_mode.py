@@ -109,3 +109,20 @@ def test_vague_remote_words_alone_are_not_clear(text, site_says_remote, expected
 def test_a_loose_remote_flag_alone_is_not_clear(job, expected):
     """V37.3: a job whose site's remote flag is loose (tag "loose_remote") is not remote from that flag alone."""
     assert db.listing_values(job)[1] == expected
+
+
+@pytest.mark.parametrize("description, expected", [
+    ("Regularly meet on-site with customers to develop relationships.", '["unknown"]'),
+    ("Serve as the crisis team's on-site contact.", '["unknown"]'),
+    ("Engage government customers, onsite and remotely, with tailored demos.", '["unknown"]'),
+    ("Manage events onsite, including logistics.", '["unknown"]'),
+    ("This is an on-site role in Madrid.", '["onsite"]'),
+    ("You will work on-site in our Madrid office.", '["onsite"]'),
+    ("Fully onsite position.", '["onsite"]'),
+    ("This role is in-office only.", '["onsite"]'),
+    ("Trabajo presencial.", '["onsite"]'),
+])
+def test_on_site_counts_only_about_the_jobs_own_work(description, expected):
+    """V37.5: "on-site", "onsite" and "in-office" are an on-site job only about the job's own work, not about a
+    customer visit or an event."""
+    assert db.listing_values({"title": "x", "description": description})[1] == expected
