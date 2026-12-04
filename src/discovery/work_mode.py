@@ -62,14 +62,19 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
 
 
 ONSITE_RE = re.compile(r"\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b", re.I)
+# Tag of a job whose site's remote flag is loose (also set on hybrid or on-site jobs): the fetch keeps the job as
+# remote, the jobs page does not show it as remote from that flag alone.
+LOOSE_REMOTE = "loose_remote"
 
 
 def shown_work_mode(title: str, location: str, description: str, site_says_remote: bool, tags: list) -> str:
     """The one work mode the jobs page shows: 'hybrid' when the fetch tagged it, else `work_mode` on the
-    title, location and description, else 'onsite' when they say on-site (not negated), else 'unknown'."""
+    title, location and description (the site's remote flag not counted when tagged LOOSE_REMOTE), else 'onsite'
+    when they say on-site (not negated), else 'unknown'."""
     if "hybrid" in tags:
         return "hybrid"
     text = f"{title or ''}\n{location or ''}\n{description or ''}"
+    site_says_remote = site_says_remote and LOOSE_REMOTE not in tags
     return work_mode(title, text, site_says_remote) or ("onsite" if _said(ONSITE_RE, text) else "unknown")
 
 

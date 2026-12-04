@@ -3,6 +3,7 @@ import re
 from datetime import date, timedelta
 
 from conftest import with_settings
+import db
 import discovery.base as base
 import discovery.sources.passive.wellfound as wf
 from discovery.sources.passive.wellfound import WellfoundSource
@@ -266,7 +267,7 @@ def test_wellfound_keeps_a_hybrid_job_flagged_remote_by_the_site_as_hybrid(tmp_p
     full_remote = source.normalize(full_remote_raw)
 
     assert hybrid["remote"] is False
-    assert hybrid["tags"] == ["hybrid"]
+    assert hybrid["tags"] == ["hybrid", "loose_remote"]
     assert hybrid["location"] == "Barcelona (hybrid)"
     assert source._matches_profile(hybrid, profile) is True   # office near Barcelona
 
@@ -308,3 +309,15 @@ def test_wellfound_date_filter_still_applies_on_a_cache_hit(tmp_path, monkeypatc
     cached_source.since_date = date.today() - timedelta(days=7)
     cached_source.fetch({"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]})
     assert cached_source._since == cached_source.since_date
+
+
+def test_a_loose_remote_flag_is_tagged(tmp_path):
+    """V37.3: `remote` is loose (set on jobs whose ad says hybrid, and whose work type is ONSITE); the work type
+    (remoteConfig.kind REMOTE) is clear."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    raw = {"id": "1", "title": "Product Manager", "remote": True, "locationNames": ["Miami"],
+           "acceptedRemoteLocationNames": [], "description": "Join our team."}
+    loose = source.normalize({**raw, "remoteConfig": {"kind": "ONSITE_OR_REMOTE"}})
+    clear = source.normalize({**raw, "remoteConfig": {"kind": "REMOTE"}})
+    assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
+    assert (clear["remote"], "loose_remote" in clear["tags"], db.listing_values(clear)[1]) == (True, False, '["remote"]')

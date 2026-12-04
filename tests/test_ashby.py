@@ -4,6 +4,7 @@ decides remote, hybrid or on-site; its remote flag (isRemote, set on hybrid jobs
 the ad's words only when both are empty; every place of a job is in its location. Jobs from the live boards
 (2026-10-26). Fake answer, no network."""
 from conftest import with_settings
+import db
 import discovery.base as base
 from discovery.sources.passive import ashby
 
@@ -192,3 +193,14 @@ def test_a_board_over_its_time_limit_is_not_asked_for(monkeypatch, tmp_path, cap
     assert [s["search"] for s in source.searches_not_fetched] == ["board a", "board b", "board c"]
     assert "search board a stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
+
+
+def test_a_loose_remote_flag_is_tagged(tmp_path):
+    """V37.3: isRemote alone (work type empty, set on hybrid jobs too) is loose; the work type Remote is clear."""
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    flag_only = source.normalize(_live("Partner Consultant", "Remote (US)", [], True, None))
+    work_type = source.normalize(_live("Partner Consultant", "Remote (US)", [], True, "Remote"))
+    assert (flag_only["remote"], "loose_remote" in flag_only["tags"], db.listing_values(flag_only)[1]) == (
+        True, True, '["unknown"]')
+    assert (work_type["remote"], "loose_remote" in work_type["tags"], db.listing_values(work_type)[1]) == (
+        True, False, '["remote"]')

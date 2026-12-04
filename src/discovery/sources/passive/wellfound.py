@@ -12,7 +12,8 @@ not have lands on another list (`__NEXT_DATA__` `query` lacks its `role` or `loc
 reported, its page not kept. Each search (one keyword in one place) runs through `run_search`; a page
 with no `__NEXT_DATA__` (the site's 404 page, a block) is an error of its search. Every job is read from the page's
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
-`JobListingSearchResult:<id>` entries hold title, `remote`, `locationNames` (the job's office, "Job Location"),
+`JobListingSearchResult:<id>` entries hold title, `remote` (also on jobs whose ad says hybrid: tag LOOSE_REMOTE unless
+`remoteConfig.kind` is REMOTE), `locationNames` (the job's office, "Job Location"),
 `acceptedRemoteLocationNames` (countries a remote hire may live in, "Hires remotely in"; none listed: the job page
 says "Everywhere"), `compensation`, full
 `description` (Markdown), `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
@@ -33,7 +34,7 @@ from discovery.base import BaseSource
 from discovery.browser import fetch_rendered
 from discovery.dates import date_value
 from discovery.places import _cities, country_name
-from discovery.work_mode import wants_remote, work_mode
+from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "wellfound"
 SOURCE_TIER = "experimental"
@@ -168,6 +169,7 @@ class WellfoundSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         title = (raw.get("title") or "").strip()
         description = raw.get("description") or ""
+        loose_remote = bool(raw.get("remote")) and (raw.get("remoteConfig") or {}).get("kind") != "REMOTE"
         mode = work_mode(title, description, site_says_remote=bool(raw.get("remote")))
         remote = mode == "remote"
         places = raw.get("locationNames") or []
@@ -205,7 +207,8 @@ class WellfoundSource(BaseSource):
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": [t for t in (raw.get("jobType"), raw.get("primaryRoleTitle"),
-                                 "hybrid" if mode == "hybrid" else None) if t],
+                                 "hybrid" if mode == "hybrid" else None,
+                                 LOOSE_REMOTE if loose_remote else None) if t],
             "description": self._clean_description(description),
             "apply_url": None,
             "contact_email": None,

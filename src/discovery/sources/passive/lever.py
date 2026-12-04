@@ -7,7 +7,8 @@ A remote job's applicant must live in that location's country (a Contentsquare "
 "As an Account Executive based in Madrid, you will join our remote sales team"): REMOTE_PLACE_IS_RESIDENCE.
 
 Remote / hybrid comes from the ad's own words (title + description, `work_mode`), the site's own
-flag only when the ad says nothing. A hybrid job is tagged "(hybrid)" on its location and "hybrid"
+flag only when the ad says nothing: the work type (workplaceType remote), else "remote" in the location (tag
+LOOSE_REMOTE). A hybrid job is tagged "(hybrid)" on its location and "hybrid"
 in its tags, kept like an on-site job (`BaseSource._matches_profile`).
 """
 
@@ -17,7 +18,7 @@ from datetime import date
 from discovery.base import BaseSource
 from discovery.dates import date_value
 from discovery.places import with_country
-from discovery.work_mode import work_mode
+from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "lever"
 SOURCE_TIER = "core"
@@ -95,7 +96,8 @@ class LeverSource(BaseSource):
             )
         )
         workplace_type = (raw.get("workplaceType") or "").lower()
-        mode = work_mode(title, description, site_says_remote=workplace_type == "remote" or "remote" in location.lower())
+        loose_remote = workplace_type != "remote" and "remote" in location.lower()
+        mode = work_mode(title, description, site_says_remote=workplace_type == "remote" or loose_remote)
         if location and mode == "hybrid":
             location += " (hybrid)"
         return {
@@ -115,7 +117,7 @@ class LeverSource(BaseSource):
             "date_found": date.today().isoformat(),
             "tags": list(raw.get("tags") or []) + [
                 t for t in [cats.get("commitment"), cats.get("team"), cats.get("department")] if t
-            ] + (["hybrid"] if mode == "hybrid" else []),
+            ] + (["hybrid"] if mode == "hybrid" else []) + ([LOOSE_REMOTE] if loose_remote else []),
             "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,

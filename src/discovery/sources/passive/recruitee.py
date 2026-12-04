@@ -4,7 +4,8 @@ it redirects to) lists every offer in its page data; no token needed (the JSON A
 Add tokens to config/settings.yaml under recruitee.tokens: {token: "Company Name"}
 An offer's texts are in the site's language when the offer has it, else in the offer's own. Its date is only on its
 job page (JSON-LD datePosted). An offer can have several work models at once (remote, hybrid, onSite): each is
-offered. The ad's words decide (`work_mode`); when they say nothing, remote when it is offered, else hybrid. Its
+offered. The ad's words decide (`work_mode`); when they say nothing, remote when it is offered, else hybrid; remote
+offered with hybrid or on-site is tagged LOOSE_REMOTE. Its
 location is every place of `locationIds`, joined by ";".
 The job page's JSON-LD JobPosting is kept in raw_data["job_page"].
 """
@@ -15,7 +16,7 @@ from bs4 import BeautifulSoup
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.work_mode import work_mode
+from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "recruitee"
 SOURCE_TIER = "core"
@@ -101,6 +102,7 @@ class RecruiteeSource(BaseSource):
                 p for p in [text.get("descriptionHtml"), text.get("requirementsHtml")] if p
             ) or text.get("sharingDescription", "")
         )
+        loose_remote = bool(raw.get("remote")) and bool(raw.get("hybrid") or raw.get("onSite"))
         mode = (work_mode(text.get("title", ""), description, site_says_remote=bool(raw.get("remote")))
                 or ("hybrid" if raw.get("hybrid") else None))
         places = ([(in_lang(p).get("city"), in_lang(p).get("country")) for p in raw.get("_locations") or []]
@@ -130,6 +132,7 @@ class RecruiteeSource(BaseSource):
                     raw.get("experience"),
                     raw.get("category"),
                     "hybrid" if mode == "hybrid" else None,
+                    LOOSE_REMOTE if loose_remote else None,
                     salary_tag,
                 ] if t
             ],

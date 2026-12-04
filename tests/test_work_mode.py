@@ -98,3 +98,14 @@ def test_vague_remote_words_alone_are_not_clear(text, site_says_remote, expected
     assert work_mode("x", text, site_says_remote) == expected
     shown = db.listing_values({"title": "x", "remote": site_says_remote, "description": text})[1]
     assert shown == f'["{expected or "unknown"}"]'
+
+
+@pytest.mark.parametrize("job, expected", [
+    ({"title": "x", "remote": True, "tags": ["loose_remote"], "description": "Join our team."}, '["unknown"]'),
+    ({"title": "x", "remote": True, "tags": ["loose_remote"], "description": "Fully remote role."}, '["remote"]'),
+    ({"title": "x", "remote": True, "tags": ["loose_remote"], "description": "Empleo presencial."}, '["onsite"]'),
+    ({"title": "x", "remote": True, "tags": [], "description": "Join our team."}, '["remote"]'),
+])
+def test_a_loose_remote_flag_alone_is_not_clear(job, expected):
+    """V37.3: a job whose site's remote flag is loose (tag "loose_remote") is not remote from that flag alone."""
+    assert db.listing_values(job)[1] == expected

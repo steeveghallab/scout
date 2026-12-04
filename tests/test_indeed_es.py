@@ -4,6 +4,7 @@ import pytest
 import jobspy
 
 from conftest import with_settings
+import db
 from discovery.sources.passive.indeed_es import IndeedEsSource
 
 PROFILE = {"keywords": ["administrativa", "recursos humanos", "auxiliar administrativo"],
@@ -297,8 +298,8 @@ def test_remote_is_indeeds_own_flag(tmp_path):
     not_flagged, flagged = source.normalize({**job, "is_remote": False}), source.normalize({**job, "is_remote": True})
     hybrid = source.normalize({**job, "is_remote": True, "description": "Modelo híbrido: 2 días en oficina."})
     assert (not_flagged["remote"], not_flagged["tags"]) == (False, [])
-    assert (flagged["remote"], flagged["tags"]) == (True, ["remote"])
-    assert (hybrid["remote"], hybrid["tags"], hybrid["location"]) == (False, ["hybrid"], "En remoto, Spain (hybrid)")
+    assert (flagged["remote"], flagged["tags"]) == (True, ["remote", "loose_remote"])
+    assert (hybrid["remote"], hybrid["tags"], hybrid["location"]) == (False, ["hybrid", "loose_remote"], "En remoto, Spain (hybrid)")
 
 
 def _indeed_answers(monkeypatch, pages_of, sent):
@@ -405,3 +406,15 @@ def test_a_pay_that_is_not_yearly_is_a_tag(tmp_path):
     assert pay("daily", 80, 100) == (None, None, None, ["EUR 80–100 per day"])
     assert pay(None, None, None) == (None, None, None, [])
     assert not hasattr(indeed_es, "_annualize")
+
+
+def test_a_loose_remote_flag_is_tagged(tmp_path):
+    """V37.3: Indeed's "Teletrabajo" attribute is loose (checked live: part-time, optional and 1-day-a-week
+    telework carry it); the ad's words still decide."""
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    job = {"title": "Administrativo/a", "location": "Madrid, MD, Spain", "job_url": "https://es.indeed.com/viewjob?jk=1",
+           "is_remote": True}
+    loose = source.normalize({**job, "description": "Teletrabajo opcional."})
+    worded = source.normalize({**job, "description": "Teletrabajo 100%."})
+    assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
+    assert db.listing_values(worded)[1] == '["remote"]'

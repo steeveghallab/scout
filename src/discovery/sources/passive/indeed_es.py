@@ -18,7 +18,8 @@ its jobs dropped; a JobSpy error stops it, the jobs of its pieces read kept; eit
 next search runs. The fetch is complete when every search ran to its end: not after a stopped search,
 at the page limit, or when one hour alone is still too large. Work mode from the ad's own words (`discovery/work_mode.py`) — full remote →
 `remote: True`; hybrid work or a split of office and home days → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
-like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`).
+like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`: the attribute "Teletrabajo", also on
+part-time and optional telework, tag LOOSE_REMOTE).
 """
 
 import math
@@ -28,7 +29,7 @@ from urllib.parse import urlsplit
 from discovery.base import BaseSource
 from discovery.dates import date_value
 from discovery.places import city_name, remote_country_codes
-from discovery.work_mode import wants_remote, work_mode
+from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
@@ -191,7 +192,7 @@ class IndeedEsSource(BaseSource):
             "posting_language": "es" if home else None,
             "date_posted": date_posted,
             "date_found": date.today().isoformat(),
-            "tags": [t for t in (mode, salary_tag) if t],
+            "tags": [t for t in (mode, salary_tag, LOOSE_REMOTE if raw.get("is_remote") else None) if t],
             "description": description,
             "apply_url": url,
             "contact_email": contact_email,

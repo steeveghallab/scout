@@ -10,6 +10,7 @@ import html
 import json
 
 from conftest import with_settings
+import db
 from discovery import base
 from discovery.sources.passive import recruitee
 
@@ -209,3 +210,12 @@ def test_a_salary_not_per_year_is_a_tag(tmp_path, monkeypatch):
     assert (yearly["salary_min"], yearly["salary_max"], yearly["salary_currency"]) == (50000.0, 60000.0, "EUR")
     assert (monthly["salary_min"], monthly["salary_max"], monthly["salary_currency"]) == (None, None, None)
     assert "EUR 5500–9000 per month" in monthly["tags"]
+
+
+def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch):
+    """V37.3: remote offered with hybrid or on-site is loose; remote as the only work model is clear."""
+    _, [either] = read(tmp_path / "1", monkeypatch, offer(1, "Product Ops Manager", remote=True, hybrid=True))
+    _, [only] = read(tmp_path / "2", monkeypatch, offer(2, "Product Ops Manager", remote=True))
+    assert (either["remote"], "loose_remote" in either["tags"], db.listing_values(either)[1]) == (
+        True, True, '["unknown"]')
+    assert (only["remote"], "loose_remote" in only["tags"], db.listing_values(only)[1]) == (True, False, '["remote"]')

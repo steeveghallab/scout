@@ -13,6 +13,7 @@ is tried.
 P161 (R11, S8): each token's request is on the same host; each one after the first waits
 waits.pause_between_requests_seconds."""
 from conftest import with_settings
+import db
 import discovery.base as base
 from discovery.sources.passive import lever
 
@@ -199,3 +200,12 @@ def test_the_date_comes_from_the_shared_date_value(tmp_path, monkeypatch):
 
     assert seen == [1759312275000]
     assert job["date_posted"] == "2026-10-20"
+
+
+def test_a_loose_remote_flag_is_tagged(tmp_path):
+    """V37.3: "remote" in the location is loose; the work type (workplaceType remote) is clear."""
+    source = lever.LeverSource(with_settings({"cache_dir": str(tmp_path)}))
+    loose = source.normalize(_raw("Senior Data Engineer", "France Remote", "FR", workplace="unspecified"))
+    clear = source.normalize(_raw("Senior Data Engineer", "France Remote", "FR"))
+    assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
+    assert (clear["remote"], "loose_remote" in clear["tags"], db.listing_values(clear)[1]) == (True, False, '["remote"]')

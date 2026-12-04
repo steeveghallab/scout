@@ -3,8 +3,8 @@
 Add tokens to config/settings.yaml under ashby.tokens or extend DEFAULT_TOKENS.
 
 The job's work type (workplaceType: Remote, Hybrid, OnSite) decides remote, hybrid or on-site; its remote flag
-(isRemote, set on hybrid jobs too) only when the work type is empty; the ad's words (`work_mode`) only when both
-are empty. Its location is every place of the job (location, secondaryLocations), joined by ";", each written
+(isRemote, set on hybrid jobs too: tag LOOSE_REMOTE) only when the work type is empty; the ad's words (`work_mode`)
+only when both are empty. Its location is every place of the job (location, secondaryLocations), joined by ";", each written
 with the country the site gives it (address.postalAddress.addressCountry) unless it names one. A remote job's
 applicants must live in the countries of its places (the job page's applicantLocationRequirements: Preply "Kyiv",
 Ukraine): REMOTE_PLACE_IS_RESIDENCE.
@@ -15,7 +15,7 @@ from datetime import date
 
 from discovery.base import BaseSource
 from discovery.places import with_country
-from discovery.work_mode import work_mode
+from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "ashby"
 SOURCE_TIER = "core"
@@ -81,10 +81,12 @@ class AshbySource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         description = self._clean_description(raw.get("descriptionHtml") or raw.get("descriptionPlain", ""))
+        loose_remote = False
         if raw.get("workplaceType") in _WORK_TYPES:
             mode = _WORK_TYPES[raw["workplaceType"]]
         elif raw.get("isRemote") is not None:
             mode = "remote" if raw["isRemote"] else None
+            loose_remote = mode == "remote"
         else:
             mode = work_mode(raw.get("title", ""), description)
         places = [with_country(p.get("location"), ((p.get("address") or {}).get("postalAddress") or {}).get(
@@ -108,7 +110,8 @@ class AshbySource(BaseSource):
             "date_posted": (raw.get("publishedAt") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": [t for t in [raw.get("department"), raw.get("team"), raw.get("employmentType"),
-                                 "hybrid" if mode == "hybrid" else None] if t],
+                                 "hybrid" if mode == "hybrid" else None,
+                                 LOOSE_REMOTE if loose_remote else None] if t],
             "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,
