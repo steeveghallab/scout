@@ -1204,7 +1204,8 @@ V36 is `Done` when V36.1–V36.2 are `Done`.
 |---|---|---|---|---|
 |  | V36.1 | GitHub `schedule`: at 06:00 UTC, and fetches whatever ran earlier that day | Done | V14 |
 |  | V36.2 | Daily run: only GitHub's `schedule` starts it, hours late or dropped | Done | V36.3 |
-|  | V36.3 | Daily run: an automatic start skips the fetch when that day's run succeeded or is running | Open | V36.1 |
+|  | V36.3 | Daily run: an automatic start skips the fetch when that day's run succeeded or is running | Done | V36.1 |
+|  | V36.4 | Daily run: GitHub's `schedule` starts 6–20 hours late most days | Open | V36.2 |
 
 ### V37 subtasks — improvements, one thing each
 
