@@ -1216,6 +1216,6 @@ V37 is `Done` when V37.1–V37.6 are `Done`.
 |  | V37.1 | Work modes: the jobs page has its own rules, other than the fetch's, and can show several per job | Done | V34.4 |
 |  | V37.2 | Work modes: vague remote words are read as hybrid, not as "Not clear" | Done | V37.1 |
 |  | V37.3 | Work modes: a loose remote flag alone, on the enabled sources, is shown as Remote, not as "Not clear" | Done | V37.2 |
-|  | V37.4 | Work modes: a loose remote flag alone, on the sources not enabled, is shown as Remote, not as "Not clear" | To define | V37.3 |
+|  | V37.4 | Work modes: a loose remote flag alone, on the sources not enabled, is shown as Remote, not as "Not clear" | Done | V37.3 |
 |  | V37.5 | Work modes: "on-site" about a customer visit or an event is read as an on-site job | Done | V37.3 |
 |  | V37.6 | Work modes: Lever's work type hybrid is not used, a hybrid job with "Remote" in its location is remote | Done | V37.3 |

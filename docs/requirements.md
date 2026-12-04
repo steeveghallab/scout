@@ -139,6 +139,9 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 - Work mode comes from the job's own data or words. `remote: True` for every record only on a
   remote-only board.
+- A site's remote flag that is also set on hybrid or on-site jobs adds the tag `loose_remote`
+  (`LOOSE_REMOTE` of `src/discovery/work_mode.py`). A site's flag is checked on the site before the
+  plugin is enabled.
 - Country restrictions on remote jobs are read from the job (section 3).
 - An override of `_matches_profile` does not drop a job the profile accepts.
 
