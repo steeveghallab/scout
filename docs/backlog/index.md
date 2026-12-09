@@ -37,17 +37,9 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D97 | `docs/backlog/index.md`: P505's index line holds its status in the depends-on cell; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 |  | D106 | `docs/backlog/V27.md`, `docs/backlog/V22.md`, `docs/backlog/V8.1.md`: Their **Depends on** or **Status** differs from its index line; `test_each_item_written_once` fails and the push check refuses every push | Done |  |
 
-## Improvements (optional)
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
-|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
-
 ## MVP Version 2.0
 
-Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`.
+Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`; and the optional improvements.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -71,6 +63,14 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | D107.9 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/collective_work.py`: `test_raw_data_not_trimmed` reads code only for collective_work | Open | D107 |
 |  | D107.10 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/germantechjobs_de.py`: `test_raw_data_not_trimmed` reads code only for germantechjobs_de | Open | D107 |
 |  | D107.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D107 |
+
+### Improvements — MVP Version 2.0
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
+|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 
 ## Done
 
@@ -187,7 +187,11 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D73 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog.md`, `tests/test_docs_consistency.py`: "Read only this" never opens `requirements.md` or `architecture.md` | Done |  |
 |  | D93 | `.claude/skills/fix-item/SKILL.md`: The first live run in a ticket's worktree downloads the place data again (about 4 minutes) | Done |  |
 
-## Improvements (optional)
+## MVP Version 2.0
+
+The optional improvements.
+
+### Improvements — MVP Version 2.0
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1277,11 +1281,6 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |  | V36 | Daily run on GitHub Actions: scheduled at 06:00 UTC, started between 15:19 and 18:51 UTC | Done | V14 |
 |  | V39 | Site: a run on demand starts only from GitHub, by its admin | Done | V36.2 |
 |  | V8 | Cleanup: old scripts and files still there | Done | V6, V14 |
-|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
-|  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
-|  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
-|  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
-|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
 
 ### V36 subtasks — improvements, one thing each
 
@@ -1308,11 +1307,10 @@ V37 is `Done` when V37.1–V37.8 and V37.16 are `Done`.
 |  | V37.6 | Work modes: Lever's work type hybrid is not used, a hybrid job with "Remote" in its location is remote | Done | V37.3 |
 |  | V37.7 | Work modes: SmartRecruiters's hybrid flag is shown as Remote | Done | V37.4 |
 |  | V37.8 | Work modes: Adzuna's word "remote" anywhere in the ad is shown as Remote | Done | V37.4 |
-|  | V37.16 | Work modes: InfoJobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 
 ## MVP Version 2.0
 
-Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`. Same order as above.
+Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`; and the optional improvements. Same order as above.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1331,3 +1329,14 @@ V42 is `Done` when V42.1–V42.7 are `Done`.
 |  | V42.5 | Work modes: Findwork's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V42.6 | Work modes: Glassdoor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V42.7 | Work modes: Job-Room's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+
+### Improvements — MVP Version 2.0
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
+|  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
+|  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
+|  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
+|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
+|  | V37.16 | Work modes: InfoJobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
