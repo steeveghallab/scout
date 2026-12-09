@@ -19,7 +19,8 @@ Two routes, chosen by the config:
 
 Remote comes from the job's work-mode setting (one per job, checked on the site: "Solo teletrabajo", "Híbrido",
 "Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible", named in the API docs) is tagged
-LOOSE_REMOTE.
+LOOSE_REMOTE. A hybrid setting is tagged "(hybrid)" on the location and "hybrid" in the tags, kept like an on-site job
+(`BaseSource._matches_profile`).
 """
 
 import re
@@ -80,13 +81,16 @@ def _to_int(value) -> int | None:
     return int(digits) if digits else None
 
 
-def _remote_tags(setting: str, title: str) -> tuple[bool, list[str]]:
+def _work_mode_tags(setting: str, title: str) -> tuple[bool, list[str]]:
     """`remote` and its tag from the work-mode setting and the title: "Solo teletrabajo" or "remote" in the title is
-    clear; any other remote value is remote tagged LOOSE_REMOTE; 'Teletrabajo parcial' / 'Presencial' / 'Híbrido' are not."""
+    clear; 'Teletrabajo parcial' / 'Híbrido' are hybrid; 'Presencial' is not remote; any other remote value is remote
+    tagged LOOSE_REMOTE."""
     text = (setting or "").lower()
     if "remote" in (title or "").lower() or "solo teletrabajo" in text:
         return True, []
-    if any(w in text for w in ("parcial", "presencial", "híbrido", "hibrido")):
+    if any(w in text for w in ("parcial", "híbrido", "hibrido")):
+        return False, ["hybrid"]
+    if "presencial" in text:
         return False, []
     loose = any(w in text for w in ("teletrabajo", "remoto", "remote"))
     return loose, [LOOSE_REMOTE] if loose else []
@@ -397,9 +401,11 @@ class InfoJobsApiSource(BaseSource):
         elif period and not any(w in period for w in ("año", "ano", "year", "anual")):
             sal_min = sal_max = None  # per hour / day / unknown period: not an annual figure
 
-        remote, remote_tags = _remote_tags(teleworking, raw.get("title"))
+        remote, mode_tags = _work_mode_tags(teleworking, raw.get("title"))
+        if "hybrid" in mode_tags and location:
+            location += " (hybrid)"
         tags = [str(v) for v in (_pd(raw.get("contractType")), _pd(raw.get("workDay")),
-                                 _pd(raw.get("experienceMin")), _pd(raw.get("category")), teleworking) if v] + remote_tags
+                                 _pd(raw.get("experienceMin")), _pd(raw.get("category")), teleworking) if v] + mode_tags
 
         return {
             "source": SOURCE_NAME,
@@ -433,7 +439,9 @@ class InfoJobsApiSource(BaseSource):
         if province in ("None", city):
             province = "" if province == "None" else province
         location_str = raw.get("location") or ", ".join(x for x in (city, province) if x and x != "None")
-        remote, remote_tags = _remote_tags(raw.get("workplaceType") or raw.get("workMode"), title)
+        remote, mode_tags = _work_mode_tags(raw.get("workplaceType") or raw.get("workMode"), title)
+        if "hybrid" in mode_tags and location_str:
+            location_str += " (hybrid)"
 
         url = raw.get("url") or raw.get("sourceUrl", "")
 
@@ -452,7 +460,7 @@ class InfoJobsApiSource(BaseSource):
             "posting_language": self._detect_language(title),
             "date_posted": _published(raw) or None,
             "date_found": date.today().isoformat(),
-            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + remote_tags,
+            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + mode_tags,
             "description": self._clean_description(raw.get("description", "")),
             "apply_url": raw.get("applicationUrl"),
             "contact_email": None,

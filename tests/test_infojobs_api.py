@@ -387,3 +387,15 @@ def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch, value, loose, show
             make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})]
     for job in jobs:
         assert (job["remote"], LOOSE_REMOTE in job["tags"], db.listing_values(job)[1]) == (True, loose, shown)
+
+
+@pytest.mark.parametrize("value", ["Híbrido", "Teletrabajo parcial"])
+def test_the_sites_hybrid_setting_is_hybrid(tmp_path, monkeypatch, value):
+    """V37.17: on both routes the site's hybrid setting tags the job hybrid and its location "(hybrid)", so the jobs
+    page shows Hybrid; before: it only set remote False and the page read the ad's words alone."""
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
+    official = make(tmp_path).normalize(offer(1, teleworking={"value": value}))
+    apify = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": "Barcelona", "workplaceType": value})
+    for job in (official, apify):
+        assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
+            False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
