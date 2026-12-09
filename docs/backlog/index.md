@@ -1296,7 +1296,7 @@ V36 is `Done` when V36.1–V36.4 are `Done`.
 
 ### V37 subtasks — improvements, one thing each
 
-V37 is `Done` when V37.1–V37.8, V37.16 and V37.17 are `Done`.
+V37 is `Done` when V37.1–V37.8 and V37.16–V37.18 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1340,6 +1340,6 @@ V42 is `Done` when V42.1–V42.7 are `Done`.
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
-|  | V37.16 | Work modes: InfoJobs's loose remote values are shown as Remote | Open | V37.4 |
+|  | V37.16 | Work modes: InfoJobs's loose remote values are shown as Remote | Done | V37.4 |
 |  | V37.17 | Work modes: InfoJobs's hybrid setting is not used, a hybrid job is not shown as Hybrid | Done | V37.4 |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
