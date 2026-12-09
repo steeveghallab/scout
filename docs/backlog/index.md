@@ -44,18 +44,33 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
+
+## MVP Version 2.0
+
+Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Open | D99 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
-|  | D99.1 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/ageelink.py`: `test_raw_data_not_trimmed` reads code only for ageelink | Open | D99 |
-|  | D99.2 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/france_travail.py`: `test_raw_data_not_trimmed` reads code only for france_travail | Open | D99 |
-|  | D99.3 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/hellowork.py`: `test_raw_data_not_trimmed` reads code only for hellowork | Open | D99 |
-|  | D99.4 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/pagepersonnel_fr.py`: `test_raw_data_not_trimmed` reads code only for pagepersonnel_fr | Open | D99 |
-|  | D99.5 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/remotefr.py`: `test_raw_data_not_trimmed` reads code only for remotefr | Open | D99 |
-|  | D99.6 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/talent_com_fr.py`: `test_raw_data_not_trimmed` reads code only for talent_com_fr | Open | D99 |
-|  | D99.7 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/jobup_ch.py`: `test_raw_data_not_trimmed` reads code only for jobup_ch | Open | D99 |
-|  | D99.8 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/reed.py`: `test_raw_data_not_trimmed` reads code only for reed | Open | D99 |
-|  | D99.9 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/collective_work.py`: `test_raw_data_not_trimmed` reads code only for collective_work | Open | D99 |
-|  | D99.10 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/germantechjobs_de.py`: `test_raw_data_not_trimmed` reads code only for germantechjobs_de | Open | D99 |
-|  | D99.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D99 |
+
+### D107 subtasks — MVP Version 2.0
+
+D107 is `Done` when D107.1–D107.11 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | D107.1 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/ageelink.py`: `test_raw_data_not_trimmed` reads code only for ageelink | Open | D107 |
+|  | D107.2 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/france_travail.py`: `test_raw_data_not_trimmed` reads code only for france_travail | Open | D107 |
+|  | D107.3 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/hellowork.py`: `test_raw_data_not_trimmed` reads code only for hellowork | Open | D107 |
+|  | D107.4 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/pagepersonnel_fr.py`: `test_raw_data_not_trimmed` reads code only for pagepersonnel_fr | Open | D107 |
+|  | D107.5 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/remotefr.py`: `test_raw_data_not_trimmed` reads code only for remotefr | Open | D107 |
+|  | D107.6 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/talent_com_fr.py`: `test_raw_data_not_trimmed` reads code only for talent_com_fr | Open | D107 |
+|  | D107.7 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/jobup_ch.py`: `test_raw_data_not_trimmed` reads code only for jobup_ch | Open | D107 |
+|  | D107.8 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/reed.py`: `test_raw_data_not_trimmed` reads code only for reed | Open | D107 |
+|  | D107.9 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/collective_work.py`: `test_raw_data_not_trimmed` reads code only for collective_work | Open | D107 |
+|  | D107.10 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/germantechjobs_de.py`: `test_raw_data_not_trimmed` reads code only for germantechjobs_de | Open | D107 |
+|  | D107.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D107 |
 
 ## Done
 
@@ -445,23 +460,8 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S2.19 | P467 | jobgether: Not checked whether its jobs' language is detected | Done | S2 |
 |  | P122 | jobgether (2 fixes): Does not use the profile's keywords | Done |  |
 |  | P527 | jobgether: A title with a dash or accent is corrupted in the saved card | Done |  |
-| S3.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S3 |
-|  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
-| S4.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
-|  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.24 | P399 | jobgether: Its searches have no time limit |  | S18 |
-|  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
 | S2.20 | P468 | remotive: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.23 | remotive: no countries, market, languages or limits | Done | F7.1 |
-|  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
-|  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
-| S3.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S3 |
-|  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
-|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
-|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.43 | P418 | remotive: Its searches have no time limit |  | S18 |
-|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
-|  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
 |  | P311 | adzuna: Not checked | Open |  |
 | S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
 |  | P001 | adzuna: Does not use the profile's places |  |  |
@@ -493,9 +493,9 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S5 | shared (no plugin): Plugins stop at the page limit without saying so | Done |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run |  |  |
 
-### S4 subtasks — R7 dates since last run, one per plugin (54)
+### S4 subtasks — R7 dates since last run, one per plugin (4)
 
-Each plugin reads the date from the S4 helper, uses it as its group allows, and marks its fetch complete only when it read every page. A date never throws away jobs already downloaded. They need S5: it tells a plugin when the page limit stopped it. adzuna, infojobs_api and remotive last (quota or cost). S4.0 (the shared code) comes first; S4 is `Done` only when S4.0 and the 54 plugin subtasks are `Done`.
+Each plugin reads the date from the S4 helper, uses it as its group allows, and marks its fetch complete only when it read every page. A date never throws away jobs already downloaded. They need S5: it tells a plugin when the page limit stopped it. adzuna, infojobs_api and remotive last (quota or cost). S4.0 (the shared code) comes first; S4 is `Done` only when S4.0 and the 4 plugin subtasks are `Done`.
 
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
@@ -521,66 +521,20 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 </details>
 
 <details>
-<summary><b>B. Any number of days</b> (7)</summary>
+<summary><b>B. Any number of days</b> (1)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.B2 | P112 | job_room_swiss: Does not use the profile's last-run date |  | S5 |
-| S4.B4 | P102 | indeed_fr: Does not use the profile's last-run date |  | S5 |
-| S4.B5 | P256 | usajobs: Does not use the profile's last-run date |  | S5 |
 | S4.B6 | P166 | linkedin: Does not use the profile's last-run date | Replaced by P333 | S5 |
-| S4.B7 | P069 | glassdoor: Does not use the profile's last-run date |  | S5 |
 
 </details>
 
 <details>
-<summary><b>C. Fixed choices only</b> (13)</summary>
+<summary><b>E. Whole list, one page or one call per company: mark complete only</b> (1)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S4.C2 | P081 | hellowork: Does not use the profile's last-run date |  | S5 |
-| S4.C3 | P043 | findwork: Does not use the profile's last-run date |  | S5 |
-| S4.C4 | P149 | landing_jobs: Does not use the profile's last-run date |  | S5 |
-| S4.C6 | P196 | reed: Does not use the profile's last-run date |  | S5 |
-| S4.C8 | P232 | talent_com_fr: Does not use the profile's last-run date |  | S5 |
-| S4.C9 | P013 | apec_fr: Does not use the profile's last-run date | Not needed: apec_fr deleted (P431) | S5 |
-| S4.C10 | P055 | france_travail: Does not use the profile's last-run date |  | S5 |
-| S4.C12 | P129 | jobs_ch: Does not use the profile's last-run date |  | S5 |
-| S4.C13 | P139 | jobup_ch: Does not use the profile's last-run date |  | S5 |
-
-</details>
-
-<details>
-<summary><b>D. No filter, list sortable newest first: stop paging at the date</b> (14)</summary>
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-| S4.D1 | P279 | arbeitnow: Does not use the profile's last-run date |  | S5 |
-| S4.D3 | P285 | fourday_week: Does not use the profile's last-run date |  | S5 |
-| S4.D4 | P309 | themuse: Does not use the profile's last-run date |  | S5 |
-| S4.D5 | P288 | himalayas: Does not use the profile's last-run date |  | S5 |
-| S4.D7 | P299 | pagepersonnel_fr: Does not use the profile's last-run date |  | S5 |
-| S4.D9 | P286 | germantechjobs_de: Does not use the profile's last-run date |  | S5 |
-| S4.D11 | P295 | lennys_jobs: Does not use the profile's last-run date |  | S5 |
-| S4.D13 | P278 | ageelink: Does not use the profile's last-run date |  | S5 |
-
-</details>
-
-<details>
-<summary><b>E. Whole list, one page or one call per company: mark complete only</b> (19)</summary>
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-| S4.E4 | P301 | personio: Never marks its fetch complete |  | S5 |
-| S4.E6 | P308 | teamtailor: Never marks its fetch complete |  | S5 |
 | S4.E8 | P306 | remotive: Never marks its fetch complete | Done | S5; do last (quota or cost) |
-| S4.E9 | P292 | jobicy: Never marks its fetch complete |  | S5 |
-| S4.E10 | P305 | remoteok: Never marks its fetch complete |  | S5 |
-| S4.E11 | P307 | swissdevjobs_ch: Never marks its fetch complete |  | S5 |
-| S4.E14 | P298 | nodesk: Never marks its fetch complete |  | S5 |
-| S4.E15 | P304 | remotefr: Never marks its fetch complete |  | S5 |
-| S4.E16 | P293 | jobspresso: Never marks its fetch complete |  | S5 |
-| S4.E18 | P282 | collective_work: Never marks its fetch complete |  | S5 |
 
 </details>
 
@@ -596,42 +550,16 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  |  |
 |  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  |  |
 
-#### S3 subtasks — R9 remote country restriction, one per plugin (38)
+#### S3 subtasks — R9 remote country restriction, one per plugin (1)
 
 Each plugin's remote jobs that S3 drops are compared with their live page: is the location where the person must live, or only the company's office? LinkedIn first, then by jobs dropped in SG's master file.
 
 <details>
-<summary><b>Location of a remote job</b> (38)</summary>
+<summary><b>Location of a remote job</b> (1)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 | S3.1 | P341 | linkedin: Not checked whether the location of a remote job means where the person must live | Done | S3 |
-| S3.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live |  | S3 |
-| S3.35 | P506 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.36 | P507 | job_room_swiss: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-| S3.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 
 </details>
 
@@ -651,6 +579,150 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P125 | jobicy (4 fixes): Does not use the profile's keywords | Done |  |
+|  | P126 | jobicy (4 fixes): Caps the results of the profile's searches | Done |  |
+|  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile | Done |  |
+|  | P274 | working_nomads (3 fixes): Does not use the profile's keywords | Done |  |
+|  | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches | Done |  |
+|  | P079 | hellowork (5 fixes): Does not use the profile's keywords | Done |  |
+|  | P080 | hellowork (5 fixes): Does not read every page of the profile's searches | Done |  |
+|  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
+|  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords | Done |  |
+|  | P163 | linkedin (6 fixes): Does not use the profile's keywords | Replaced by P333 |  |
+|  | P164 | linkedin (6 fixes): Does not use the profile's places | Replaced by P333 |  |
+|  | P165 | linkedin (6 fixes): Does not read every page of the profile's searches | Replaced by P333 |  |
+|  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code | Done |  |
+|  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
+|  | P066 | glassdoor (7 fixes): Does not use the profile's keywords | Done |  |
+
+## Phase 5 — rate limits and limited sources (at the end)
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
+|  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
+|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
+
+## Checks to run
+
+Not yet known to be bugs: each line is a live check; a failed check becomes a bug line.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P317 | jobgether: Not checked | Done |  |
+
+## Features
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
+| S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
+| F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
+| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
+| F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
+| F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
+| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
+
+### F7 subtasks — features, one thing each
+
+F7 is `Done` when F7.1–F7.7 and F7.13–F7.23 are `Done`. Each subtask is proven by its own tests and its commit: no other ticket checks it.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Done |  |
+|  | F7.2 | `linkedin`, `indeed_es`, `indeed_fr`, `jobs_ch`, `jobup_ch`: no countries, market, languages or limits | Done | F7.1 |
+|  | F7.3 | `adzuna`, `ageelink`, `apec_fr`, `arbeitnow`, `ashby`: no countries, market, languages or limits | Done | F7.1 |
+|  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Done | F7.1 |
+|  | F7.5 | `fourday_week`, `france_travail`, `germantechjobs_de`, `glassdoor`, `greenhouse`: no countries, market, languages or limits | Done | F7.1 |
+|  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Done | F7.1 |
+|  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Done | F7.1 |
+
+## Phase 6 — improvements (at the end)
+
+Works today with these limits; fixed after everything else.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
+|  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
+|  | S21 | shared (no plugin), `base.py`, `places.py`: An on-site or hybrid job whose location is a country, a region or an area name is kept wherever it is | Done |  |
+
+#### S18 subtasks — R12 time limit per search, one per plugin (3)
+
+Each plugin runs its searches through S18's helper; then the source limit is removed (S18.55).
+
+<details>
+<summary><b>Time limit per search</b> (3)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S18.1 | P375 | linkedin: Its searches have no time limit | Done | S18 |
+| S18.54 | P429 | working_nomads: Its searches have no time limit | Done | S18 |
+| S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s | Done |  |
+
+</details>
+
+#### S19 subtasks — R10 jobs of ended searches kept, one per plugin (1)
+
+Each plugin that runs its searches through S18's helper passes the jobs of each search, so a killed or crashed fetch keeps them. LinkedIn first; the others added with their S18 subtask.
+
+<details>
+<summary><b>Jobs of ended searches kept</b> (1)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S19.1 | P376 | linkedin: A killed or crashed fetch loses every LinkedIn job | Done | S19 |
+
+</details>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
+|  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
+|  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
+|  | P437 | collective_work: The card's place, work mode and day rate are lost | Done |  |
+|  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
+|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
+|  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
+|  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
+|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
+|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
+|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
+|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
+|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
+
+## MVP Version 2.0
+
+Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`. Same order as above.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
+|  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
+|  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
+|  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
+| F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Open | F7.1 |
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S47.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live |  | S47 |
+|  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches |  |  |
+| S46.E17 | P291 | jobgether: Never marks its fetch complete |  | S5 |
+|  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| S48.24 | P399 | jobgether: Its searches have no time limit |  | S48 |
+|  | P124 | jobgether: Does not respect the site's rate limit |  | S8 |
+|  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
+|  | P213 | remotive (5 fixes): Does not use the profile's keywords |  |  |
+| S47.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live |  | S47 |
+|  | P215 | remotive (5 fixes): Caps the results of the profile's searches |  |  |
+|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches |  |  |
+|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
+| S48.43 | P418 | remotive: Its searches have no time limit |  | S48 |
+|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
+|  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
 |  | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P008 | ageelink (3 fixes): Does not read every page of the profile's searches |  |  |
 |  | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -683,10 +755,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P049 | fourday_week (5 fixes): Does not read every page of the profile's searches |  |  |
 |  | P051 | fourday_week (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P050 | fourday_week (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P125 | jobicy (4 fixes): Does not use the profile's keywords | Done |  |
-|  | P126 | jobicy (4 fixes): Caps the results of the profile's searches | Done |  |
 |  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P127 | jobicy (4 fixes): The site ignores what the plugin asks for the profile | Done |  |
 |  | P131 | jobs_ch (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P134 | jobspresso (4 fixes): Does not use the profile's keywords |  |  |
@@ -697,8 +766,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords |  |  |
 |  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P274 | working_nomads (3 fixes): Does not use the profile's keywords | Done |  |
-|  | P275 | working_nomads (3 fixes): Does not read every page of the profile's searches | Done |  |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P060 | germantechjobs_de (5 fixes): Does not use the profile's keywords |  |  |
 |  | P061 | germantechjobs_de (5 fixes): Does not read every page of the profile's searches |  |  |
@@ -721,11 +788,7 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P054 | france_travail (5 fixes): Does not read every page of the profile's searches, nor save each job's origin |  |  |
 |  | P057 | france_travail (5 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P079 | hellowork (5 fixes): Does not use the profile's keywords | Done |  |
-|  | P080 | hellowork (5 fixes): Does not read every page of the profile's searches | Done |  |
-|  | P083 | hellowork (5 fixes): Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
-|  | P099 | indeed_fr (5 fixes): Does not use the profile's keywords | Done |  |
 |  | P100 | indeed_fr (5 fixes): Does not use the profile's places |  |  |
 |  | P101 | indeed_fr (5 fixes): Caps the results of the profile's searches |  |  |
 |  | P103 | indeed_fr (5 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
@@ -757,24 +820,11 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P114 | job_room_swiss (6 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P113 | job_room_swiss (6 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P110 | job_room_swiss (6 fixes): Filters the contract type itself |  |  |
-|  | P163 | linkedin (6 fixes): Does not use the profile's keywords | Replaced by P333 |  |
-|  | P164 | linkedin (6 fixes): Does not use the profile's places | Replaced by P333 |  |
-|  | P165 | linkedin (6 fixes): Does not read every page of the profile's searches | Replaced by P333 |  |
-|  | P168 | linkedin (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code | Done |  |
-|  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
-|  | P066 | glassdoor (7 fixes): Does not use the profile's keywords | Done |  |
 |  | P067 | glassdoor (7 fixes): Does not use the profile's places |  |  |
 |  | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches |  |  |
 |  | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
 |  | P071 | glassdoor (7 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P070 | glassdoor (7 fixes): The site ignores what the plugin asks for the profile |  |  |
-
-## Phase 5 — rate limits and limited sources (at the end)
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
 |  | P010 | ageelink: Does not respect the site's rate limit |  | S8 |
 |  | P016 | apec_fr: Does not respect the site's rate limit | Not needed: apec_fr deleted (P431) | S8 |
 |  | P030 | collective_work: Does not respect the site's rate limit |  | S8 |
@@ -792,8 +842,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P142 | jobup_ch: Does not respect the site's rate limit |  | S8 |
 |  | P152 | landing_jobs: Does not respect the site's rate limit |  | S8 |
 |  | P157 | lennys_jobs: Does not respect the site's rate limit |  | S8 |
-|  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
-|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
 |  | P177 | nodesk: Does not respect the site's rate limit |  | S8 |
 |  | P183 | pagepersonnel_fr: Does not respect the site's rate limit |  | S8 |
 |  | P190 | personio: Does not respect the site's rate limit |  | S8 |
@@ -805,141 +853,179 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P252 | themuse: Does not respect the site's rate limit |  | S8 |
 |  | P260 | usajobs: Does not respect the site's rate limit |  | S8 |
 |  | P336 | arbeitnow: Does not respect the site's rate limit |  | S8 |
-
-## Checks to run
-
-Not yet known to be bugs: each line is a live check; a failed check becomes a bug line.
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
 |  | P314 | indeed_fr: Not checked | Open |  |
 |  | P315 | indeed_fr: Not checked | Open |  |
-|  | P317 | jobgether: Not checked | Done |  |
-
-## Features
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
-| S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
-| F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
-| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
-| F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
-| F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
-| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
-
-### F7 subtasks — features, one thing each
-
-F7 is `Done` when F7.1–F7.23 are `Done`. Each subtask is proven by its own tests and its commit: no other ticket checks it.
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | F7.1 | `config/sources.yaml`, `base.py`, `scripts/`: No list of sources; waits per site in `rate_limits`; nothing checks a fact against its site | Done |  |
-|  | F7.2 | `linkedin`, `indeed_es`, `indeed_fr`, `jobs_ch`, `jobup_ch`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.3 | `adzuna`, `ageelink`, `apec_fr`, `arbeitnow`, `ashby`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.4 | `careerjet`, `collective_work`, `dailyremote`, `dynamite_jobs`, `findwork`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.5 | `fourday_week`, `france_travail`, `germantechjobs_de`, `glassdoor`, `greenhouse`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Done | F7.1 |
-|  | F7.8 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
-|  | F7.9 | `personio`, `reed`: no countries, market, languages or limits | Open | F7.1 |
-|  | F7.10 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
-|  | F7.11 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
-|  | F7.12 | `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
-
-## Phase 6 — improvements (at the end)
-
-Works today with these limits; fixed after everything else.
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
-|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
-|  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
-|  | S21 | shared (no plugin), `base.py`, `places.py`: An on-site or hybrid job whose location is a country, a region or an area name is kept wherever it is | Done |  |
 
-#### S18 subtasks — R12 time limit per search, one per plugin (55)
+### S46 subtasks — R7 dates since last run, one per plugin (31)
 
-Each plugin runs its searches through S18's helper; then the source limit is removed (S18.55).
+S46 is `Done` when its 31 plugin subtasks are `Done`.
 
 <details>
-<summary><b>Time limit per search</b> (55)</summary>
+<summary><b>B. Any number of days</b> (4)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S18.1 | P375 | linkedin: Its searches have no time limit | Done | S18 |
-| S18.3 | P378 | ageelink: Its searches have no time limit |  | S18 |
-| S18.4 | P379 | apec_fr: Its searches have no time limit | Not needed: apec_fr deleted (P431) | S18 |
-| S18.5 | P380 | arbeitnow: Its searches have no time limit |  | S18 |
-| S18.8 | P383 | collective_work: Its searches have no time limit |  | S18 |
-| S18.11 | P386 | findwork: Its searches have no time limit |  | S18 |
-| S18.12 | P387 | fourday_week: Its searches have no time limit |  | S18 |
-| S18.13 | P388 | france_travail: Its searches have no time limit |  | S18 |
-| S18.14 | P389 | germantechjobs_de: Its searches have no time limit |  | S18 |
-| S18.15 | P390 | glassdoor: Its searches have no time limit |  | S18 |
-| S18.17 | P392 | hellowork: Its searches have no time limit |  | S18 |
-| S18.18 | P393 | himalayas: Its searches have no time limit |  | S18 |
-| S18.20 | P395 | indeed_fr: Its searches have no time limit |  | S18 |
-| S18.22 | P397 | job_room_swiss: Its searches have no time limit |  | S18 |
-| S18.25 | P400 | jobicy: Its searches have no time limit |  | S18 |
-| S18.26 | P401 | jobs_ch: Its searches have no time limit |  | S18 |
-| S18.27 | P402 | jobspresso: Its searches have no time limit |  | S18 |
-| S18.28 | P403 | jobup_ch: Its searches have no time limit |  | S18 |
-| S18.30 | P405 | landing_jobs: Its searches have no time limit |  | S18 |
-| S18.31 | P406 | lennys_jobs: Its searches have no time limit |  | S18 |
-| S18.34 | P409 | nodesk: Its searches have no time limit |  | S18 |
-| S18.35 | P410 | pagepersonnel_fr: Its searches have no time limit |  | S18 |
-| S18.37 | P412 | personio: Its searches have no time limit |  | S18 |
-| S18.39 | P414 | reed: Its searches have no time limit |  | S18 |
-| S18.41 | P416 | remotefr: Its searches have no time limit |  | S18 |
-| S18.42 | P417 | remoteok: Its searches have no time limit |  | S18 |
-| S18.45 | P420 | swissdevjobs_ch: Its searches have no time limit |  | S18 |
-| S18.46 | P421 | talent_com_fr: Its searches have no time limit |  | S18 |
-| S18.47 | P422 | teamtailor: Its searches have no time limit |  | S18 |
-| S18.49 | P424 | themuse: Its searches have no time limit |  | S18 |
-| S18.50 | P425 | usajobs: Its searches have no time limit |  | S18 |
-| S18.54 | P429 | working_nomads: Its searches have no time limit | Done | S18 |
-| S18.55 | S20 | shared (no plugin), `run_jobs.py`: A source's process is still killed after 900 s | Done |  |
+| S46.B2 | P112 | job_room_swiss: Does not use the profile's last-run date |  | S5 |
+| S46.B4 | P102 | indeed_fr: Does not use the profile's last-run date |  | S5 |
+| S46.B5 | P256 | usajobs: Does not use the profile's last-run date |  | S5 |
+| S46.B7 | P069 | glassdoor: Does not use the profile's last-run date |  | S5 |
 
 </details>
 
-#### S19 subtasks — R10 jobs of ended searches kept, one per plugin (1)
-
-Each plugin that runs its searches through S18's helper passes the jobs of each search, so a killed or crashed fetch keeps them. LinkedIn first; the others added with their S18 subtask.
-
 <details>
-<summary><b>Jobs of ended searches kept</b> (1)</summary>
+<summary><b>C. Fixed choices only</b> (9)</summary>
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S19.1 | P376 | linkedin: A killed or crashed fetch loses every LinkedIn job | Done | S19 |
+| S46.C2 | P081 | hellowork: Does not use the profile's last-run date |  | S5 |
+| S46.C3 | P043 | findwork: Does not use the profile's last-run date |  | S5 |
+| S46.C4 | P149 | landing_jobs: Does not use the profile's last-run date |  | S5 |
+| S46.C6 | P196 | reed: Does not use the profile's last-run date |  | S5 |
+| S46.C8 | P232 | talent_com_fr: Does not use the profile's last-run date |  | S5 |
+| S46.C9 | P013 | apec_fr: Does not use the profile's last-run date | Not needed: apec_fr deleted (P431) | S5 |
+| S46.C10 | P055 | france_travail: Does not use the profile's last-run date |  | S5 |
+| S46.C12 | P129 | jobs_ch: Does not use the profile's last-run date |  | S5 |
+| S46.C13 | P139 | jobup_ch: Does not use the profile's last-run date |  | S5 |
 
 </details>
 
+<details>
+<summary><b>D. No filter, list sortable newest first: stop paging at the date</b> (8)</summary>
+
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P339 | linkedin: Remote jobs listed in other countries are never searched | Done | P335, S18.1 |
-|  | P340 | linkedin: One keyword takes about 7 to 9 minutes | Done |  |
+| S46.D1 | P279 | arbeitnow: Does not use the profile's last-run date |  | S5 |
+| S46.D3 | P285 | fourday_week: Does not use the profile's last-run date |  | S5 |
+| S46.D4 | P309 | themuse: Does not use the profile's last-run date |  | S5 |
+| S46.D5 | P288 | himalayas: Does not use the profile's last-run date |  | S5 |
+| S46.D7 | P299 | pagepersonnel_fr: Does not use the profile's last-run date |  | S5 |
+| S46.D9 | P286 | germantechjobs_de: Does not use the profile's last-run date |  | S5 |
+| S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date |  | S5 |
+| S46.D13 | P278 | ageelink: Does not use the profile's last-run date |  | S5 |
+
+</details>
+
+<details>
+<summary><b>E. Whole list, one page or one call per company: mark complete only</b> (9)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S46.E4 | P301 | personio: Never marks its fetch complete |  | S5 |
+| S46.E6 | P308 | teamtailor: Never marks its fetch complete |  | S5 |
+| S46.E9 | P292 | jobicy: Never marks its fetch complete |  | S5 |
+| S46.E10 | P305 | remoteok: Never marks its fetch complete |  | S5 |
+| S46.E11 | P307 | swissdevjobs_ch: Never marks its fetch complete |  | S5 |
+| S46.E14 | P298 | nodesk: Never marks its fetch complete |  | S5 |
+| S46.E15 | P304 | remotefr: Never marks its fetch complete |  | S5 |
+| S46.E16 | P293 | jobspresso: Never marks its fetch complete |  | S5 |
+| S46.E18 | P282 | collective_work: Never marks its fetch complete |  | S5 |
+
+</details>
+
+### S47 subtasks — R9 remote country restriction, one per plugin (28)
+
+S47 is `Done` when its 28 plugin subtasks are `Done`.
+
+<details>
+<summary><b>Location of a remote job</b> (26)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S47.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live |  | S47 |
+| S47.35 | P506 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.36 | P507 | job_room_swiss: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+| S47.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
+
+</details>
+
+### F8 subtasks — features, one thing each
+
+F8 is `Done` when F8.1–F8.5 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.3 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.4 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.5 | `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
+
+### S48 subtasks — R12 time limit per search, one per plugin (32)
+
+S48 is `Done` when its 32 plugin subtasks are `Done`.
+
+<details>
+<summary><b>Time limit per search</b> (30)</summary>
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+| S48.3 | P378 | ageelink: Its searches have no time limit |  | S48 |
+| S48.4 | P379 | apec_fr: Its searches have no time limit | Not needed: apec_fr deleted (P431) | S48 |
+| S48.5 | P380 | arbeitnow: Its searches have no time limit |  | S48 |
+| S48.8 | P383 | collective_work: Its searches have no time limit |  | S48 |
+| S48.11 | P386 | findwork: Its searches have no time limit |  | S48 |
+| S48.12 | P387 | fourday_week: Its searches have no time limit |  | S48 |
+| S48.13 | P388 | france_travail: Its searches have no time limit |  | S48 |
+| S48.14 | P389 | germantechjobs_de: Its searches have no time limit |  | S48 |
+| S48.15 | P390 | glassdoor: Its searches have no time limit |  | S48 |
+| S48.17 | P392 | hellowork: Its searches have no time limit |  | S48 |
+| S48.18 | P393 | himalayas: Its searches have no time limit |  | S48 |
+| S48.20 | P395 | indeed_fr: Its searches have no time limit |  | S48 |
+| S48.22 | P397 | job_room_swiss: Its searches have no time limit |  | S48 |
+| S48.25 | P400 | jobicy: Its searches have no time limit |  | S48 |
+| S48.26 | P401 | jobs_ch: Its searches have no time limit |  | S48 |
+| S48.27 | P402 | jobspresso: Its searches have no time limit |  | S48 |
+| S48.28 | P403 | jobup_ch: Its searches have no time limit |  | S48 |
+| S48.30 | P405 | landing_jobs: Its searches have no time limit |  | S48 |
+| S48.31 | P406 | lennys_jobs: Its searches have no time limit |  | S48 |
+| S48.34 | P409 | nodesk: Its searches have no time limit |  | S48 |
+| S48.35 | P410 | pagepersonnel_fr: Its searches have no time limit |  | S48 |
+| S48.37 | P412 | personio: Its searches have no time limit |  | S48 |
+| S48.39 | P414 | reed: Its searches have no time limit |  | S48 |
+| S48.41 | P416 | remotefr: Its searches have no time limit |  | S48 |
+| S48.42 | P417 | remoteok: Its searches have no time limit |  | S48 |
+| S48.45 | P420 | swissdevjobs_ch: Its searches have no time limit |  | S48 |
+| S48.46 | P421 | talent_com_fr: Its searches have no time limit |  | S48 |
+| S48.47 | P422 | teamtailor: Its searches have no time limit |  | S48 |
+| S48.49 | P424 | themuse: Its searches have no time limit |  | S48 |
+| S48.50 | P425 | usajobs: Its searches have no time limit |  | S48 |
+
+</details>
+
+### Improvements — MVP Version 2.0
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
-|  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
-|  | P437 | collective_work: The card's place, work mode and day rate are lost | Done |  |
-|  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
 |  | P442 | working_nomads: The salary is read rounded from the search result |  |  |
-|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
-|  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
-|  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
-|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT`; 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py` | Open | S10 |
-|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
-|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
-|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
-|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -1176,8 +1262,6 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 
 ## Phase 7 — Cleanup
 
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
 
 ### V8 subtasks — phase 7, one thing each
 
@@ -1211,7 +1295,7 @@ V36 is `Done` when V36.1–V36.4 are `Done`.
 
 ### V37 subtasks — improvements, one thing each
 
-V37 is `Done` when V37.1–V37.16 are `Done`.
+V37 is `Done` when V37.1–V37.8 and V37.16 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1223,11 +1307,26 @@ V37 is `Done` when V37.1–V37.16 are `Done`.
 |  | V37.6 | Work modes: Lever's work type hybrid is not used, a hybrid job with "Remote" in its location is remote | Done | V37.3 |
 |  | V37.7 | Work modes: SmartRecruiters's hybrid flag is shown as Remote | Done | V37.4 |
 |  | V37.8 | Work modes: Adzuna's word "remote" anywhere in the ad is shown as Remote | Done | V37.4 |
-|  | V37.9 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.10 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.11 | Work modes: Teamtailor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.12 | Work modes: The Muse's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.13 | Work modes: Findwork's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.14 | Work modes: Glassdoor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-|  | V37.15 | Work modes: Job-Room's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V37.16 | Work modes: InfoJobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+
+## MVP Version 2.0
+
+Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`. Same order as above.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
+
+### V42 subtasks — MVP Version 2.0
+
+V42 is `Done` when V42.1–V42.7 are `Done`.
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V42.1 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.2 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.3 | Work modes: Teamtailor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.4 | Work modes: The Muse's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.5 | Work modes: Findwork's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.6 | Work modes: Glassdoor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V42.7 | Work modes: Job-Room's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
