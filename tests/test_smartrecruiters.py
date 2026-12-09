@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from conftest import with_settings
+import db
 import discovery.base as base
 import discovery.sources.passive.smartrecruiters as sr
 from discovery.sources.passive.smartrecruiters import SmartRecruitersSource
@@ -206,6 +207,18 @@ def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path, monkeypatch):
     ]
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, False, False, False]
 
+
+def test_the_sites_hybrid_flag_is_hybrid(tmp_path, monkeypatch):
+    """V37.7: each job has one location type on the site; a job flagged hybrid whose ad says nothing is
+    hybrid, one flagged remote whose ad says nothing is remote."""
+    monkeypatch.setattr(sr.requests, "get", lambda *a, **k: type("DetailResp", (Resp,), {
+        "json": lambda self: {"jobAd": {"sections": {"jobDescription": {"text": "Join our growing team."}}}}})())
+    source = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    hybrid = source.normalize(_raw("Product Ops Manager", "Berlin", "de", "Germany", hybrid=True))
+    remote = source.normalize(_raw("Product Ops Lead", "Berlin", "de", "Germany", remote=True))
+    assert (hybrid["remote"], hybrid["location"], "hybrid" in hybrid["tags"], db.listing_values(hybrid)[1]) == (
+        False, "Berlin, Germany (hybrid)", True, '["hybrid"]')
+    assert (remote["remote"], "hybrid" in remote["tags"], db.listing_values(remote)[1]) == (True, False, '["remote"]')
 
 def test_the_decide_pass_asks_for_no_detail_page(tmp_path, monkeypatch):
     """P226: the keep/drop pass decides from the job's own list data only; before: `_fetch_detail` had

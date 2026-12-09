@@ -13,9 +13,10 @@ Each job's own answer (/postings/<id>) is loaded once, for a kept job only, thro
 whole in raw_data["detail"].
 
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`), the
-site's own `remote`/`hybrid` location flags only when the ad says nothing: a job the site flags
-remote whose ad names hybrid work or a split of office and home days, or a job restricted to a country the site's location
-never names, is read from the ad (R9). A hybrid job is tagged "(hybrid)" on its location and
+site's own location flags only when the ad says nothing: `remote` remote, `hybrid` hybrid (each job has
+one location type, the postings list's `locationType` filter: Remote, Hybrid or On-site; never both
+flags). A job the site flags remote whose ad names hybrid work or a split of office and home days, or a
+job restricted to a country the site's location never names, is read from the ad (R9). A hybrid job is tagged "(hybrid)" on its location and
 "hybrid" in its tags, kept like an on-site job (`BaseSource._matches_profile`). The location is
 built from the site's own `fullLocation` (its country spelled out, "Barcelona, , Spain"), not its
 bare lowercase code (`country`): the shared place code reads a two-letter code next to an
@@ -157,7 +158,8 @@ class SmartRecruitersSource(BaseSource):
 
         # The ad's own words win over the site's remote/hybrid flags (base.py: "Hybrid model" in the
         # ad of a job the site flags remote).
-        mode = work_mode(title, description, site_says_remote=bool(location.get("remote") or location.get("hybrid")))
+        mode = (work_mode(title, description, site_says_remote=bool(location.get("remote")))
+                or ("hybrid" if location.get("hybrid") else None))
         if mode == "hybrid" and loc_str:
             loc_str += " (hybrid)"
 

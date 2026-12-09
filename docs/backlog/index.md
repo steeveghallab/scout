@@ -1219,7 +1219,7 @@ V37 is `Done` when V37.1–V37.16 are `Done`.
 |  | V37.4 | Work modes: a loose remote flag alone, on the sources not enabled, is shown as Remote, not as "Not clear" | Done | V37.3 |
 |  | V37.5 | Work modes: "on-site" about a customer visit or an event is read as an on-site job | Done | V37.3 |
 |  | V37.6 | Work modes: Lever's work type hybrid is not used, a hybrid job with "Remote" in its location is remote | Done | V37.3 |
-|  | V37.7 | Work modes: SmartRecruiters's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V37.7 | Work modes: SmartRecruiters's hybrid flag is shown as Remote | Done | V37.4 |
 |  | V37.8 | Work modes: Adzuna's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V37.9 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V37.10 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
