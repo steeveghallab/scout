@@ -168,7 +168,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |---|---|---|---|---|
 |  | D88 | `scripts/make_backlog_html.py`: A subtask line is shown only under its parent line | Done |  |
 |  | D103 | `scripts/make_backlog_html.py`: A `V<n>.<m>` subtask is shown as its own card, not under `V<n>` | Done |  |
-|  | D108 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`: A backlog page has no filter for the MVP or MVP Version 2.0 lines | Open |  |
+|  | D108 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`: A backlog page has no filter for the MVP or MVP Version 2.0 lines | Done |  |
 
 ## Phase 5 — Code checks
 
