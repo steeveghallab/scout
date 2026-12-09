@@ -228,6 +228,25 @@ def test_viewer_reads_split_backlog(tmp_path):
         assert sorted(shown) == sorted(expected), f"{name}.html does not hold the lines of backlog {name}"
 
 
+def test_viewer_marks_mvp_version_2_lines(tmp_path):
+    """A backlog page marks each line of its `## MVP Version 2.0` section `v2`, every other line not, and holds
+    the select All / MVP / Version 2.0 that filters on it."""
+    docs, scripts = tmp_path / "docs", tmp_path / "scripts"
+    scripts.mkdir()
+    shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
+    (scripts / "make_backlog_html.py").write_text(
+        (ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py"), "backlog"], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-300:]
+    page = (docs / "backlog.html").read_text(encoding="utf-8")
+    rows = json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
+    shown = [r for row in rows for r in [row, *row["subs"]]]
+    assert any(r["v2"] for r in shown) and not all(r["v2"] for r in shown)
+    assert all(r["v2"] == (r["phase"] == "MVP Version 2.0") for r in shown)
+    assert re.search(r'<select id="mvp"><option value="">All</option><option value="mvp">MVP</option>'
+                     r'<option value="v2">Version 2.0</option></select>', page)
+
+
 def _grep(command):
     """Run `grep -n|-l "<text>" <files>` in Python: the same output on Windows, which has no grep."""
     args = shlex.split(command)

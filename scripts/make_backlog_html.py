@@ -6,6 +6,7 @@ A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`
 (`S4.A1`, inside a <details> group of index.md) shown under its parent line when that line is above it,
 else as its own card. A line whose ID is `V<n>.<m>` is a subtask of `V<n>` the same way, grouped by the `### `
 heading above its table, with no number.
+A line of the `## MVP Version 2.0` section is marked `v2`; the page filters All / MVP / Version 2.0 on it.
 Each card copies `/build-item <ID>` on backlog backlog-vercel's page, `/fix-item <ID>` on the others.
 
 Usage:
@@ -59,7 +60,7 @@ for line in SECTION:
     if not cells[0] and not above:
         rank += 1
     n = cells[0] or ("" if above else str(rank))
-    item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
+    item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "v2": phase == "MVP Version 2.0", "rule": md_inline(rule), "bug": md_inline(bug),
             "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": SKILL + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "tested": state == "To be tested", "state": state or "Open", "subs": []}
     if above:
@@ -94,10 +95,11 @@ button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
 <header><h1>__TITLE__</h1><div class="bar">
 <input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All phases</option></select>
 <select id="st"><option value="">All</option><option value="open">Open</option><option value="testing">To be tested</option><option value="done">Done</option></select>
+<select id="mvp"><option value="">All</option><option value="mvp">MVP</option><option value="v2">Version 2.0</option></select>
 <span class="count" id="count"></span></div></header><main id="list"></main>
 <script>
 const ROWS=__ROWS__;
-const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st');
+const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st'),mvp=document.getElementById('mvp');
 [...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
 function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="copyCmd(this)">Copy</button></div>'}
 function copyOld(code){const sel=getSelection(),r=document.createRange();r.selectNodeContents(code);sel.removeAllRanges();sel.addRange(r);
@@ -115,11 +117,11 @@ for(const g of [...new Set(r.subs.map(x=>x.group))]){const l=r.subs.filter(x=>x.
 h+='<details class="grp"><summary>'+g+' ('+l.length+', '+done(l)+' done)</summary>'+l.map(x=>card(x,true)).join('')+'</details>'}
 return h+'</details>'}
 function draw(){const t=q.value.toLowerCase();let last='',html='',n=0,d=0;
-for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='open'&&(r.done||r.tested))continue;if(st.value==='testing'&&!r.tested)continue;if(st.value==='done'&&!r.done)continue;
+for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(mvp.value&&r.v2!==(mvp.value==='v2'))continue;if(st.value==='open'&&(r.done||r.tested))continue;if(st.value==='testing'&&!r.tested)continue;if(st.value==='done'&&!r.done)continue;
 if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
 if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;html+=card(r,false)}
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
-[q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
+[q,ph,st,mvp].forEach(e=>e.addEventListener('input',draw));draw();
 </script></body></html>"""
 (DOCS / f"{NAME}.html").write_text(page.replace("__TITLE__", TITLE).replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
 subs = [x for r in rows for x in r["subs"]]
