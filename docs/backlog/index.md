@@ -178,6 +178,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 |  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
 |  | D92 | `tests/test_code_rules.py`: `test_r1_no_written_job_title` fails on every run until the items of `JOB_TITLE_FIXES` are Done | Done |  |
 |  | D102 | `scripts/check_source_facts.py`: A feed proof prints a warning | Done |  |
+|  | D109 | `tests/test_infojobs_api.py`: 5 unit tests call api.infojobs.net | Open |  |
 
 ## Phase 6 — /fix-item skill
 
@@ -1340,4 +1341,5 @@ V42 is `Done` when V42.1–V42.7 are `Done`.
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
 |  | V37.16 | Work modes: InfoJobs's loose remote values are shown as Remote | Open | V37.4 |
-|  | V37.17 | Work modes: InfoJobs's hybrid setting is not used, a hybrid job is not shown as Hybrid | Open | V37.4 |
+|  | V37.17 | Work modes: InfoJobs's hybrid setting is not used, a hybrid job is not shown as Hybrid | Done | V37.4 |
+|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
