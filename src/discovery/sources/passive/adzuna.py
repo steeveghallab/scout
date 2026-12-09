@@ -7,12 +7,18 @@ Searches multiple country endpoints in one run — each page across each country
 one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
 25/minute, 250/day, 1,000/week, 2,500/month. scripts/run_jobs.py records an estimate
 of each run's calls; scripts/quota_status.py shows usage against those limits.
+
+Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`): a job has
+no remote field and the search no remote filter (developer.adzuna.com/swagger/spec/test2.json, `Job`).
+A hybrid job is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-site job
+(`BaseSource._matches_profile`).
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.work_mode import work_mode
 
 SOURCE_NAME = "adzuna"
 SOURCE_TIER = "core"
@@ -100,7 +106,9 @@ class AdzunaSource(BaseSource):
             salary_min = salary_max = None
 
         location_str = location.get("display_name", "")
-        is_remote = "remote" in (raw.get("title", "") + location_str + (raw.get("description") or "")).lower()
+        mode = work_mode(raw.get("title", ""), raw.get("description") or "")
+        if mode == "hybrid" and location_str:
+            location_str += " (hybrid)"
 
         created = (raw.get("created") or "")[:10] or None
 
@@ -112,14 +120,14 @@ class AdzunaSource(BaseSource):
             "company_domain": None,
             "url": raw.get("redirect_url", ""),
             "location": location_str,
-            "remote": is_remote,
+            "remote": mode == "remote",
             "salary_min": salary_min,
             "salary_max": salary_max,
             "salary_currency": None,  # Adzuna doesn't expose currency in search results
             "posting_language": self._detect_language(raw.get("title", "") + " " + (raw.get("description") or "")),
             "date_posted": created,
             "date_found": date.today().isoformat(),
-            "tags": [category.get("label", "")] if category.get("label") else [],
+            "tags": [t for t in (category.get("label"), "hybrid" if mode == "hybrid" else None) if t],
             "description": self._clean_description(raw.get("description", "")),
             "apply_url": None,   # TODO: verify when API key available
             "contact_email": None,  # TODO: verify when API key available

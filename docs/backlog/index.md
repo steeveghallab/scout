@@ -1195,6 +1195,8 @@ V6 is `Done` when V6.1–V6.2 are `Done`.
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
+|  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
+|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
 
 ### V36 subtasks — improvements, one thing each
 
@@ -1220,7 +1222,7 @@ V37 is `Done` when V37.1–V37.16 are `Done`.
 |  | V37.5 | Work modes: "on-site" about a customer visit or an event is read as an on-site job | Done | V37.3 |
 |  | V37.6 | Work modes: Lever's work type hybrid is not used, a hybrid job with "Remote" in its location is remote | Done | V37.3 |
 |  | V37.7 | Work modes: SmartRecruiters's hybrid flag is shown as Remote | Done | V37.4 |
-|  | V37.8 | Work modes: Adzuna's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+|  | V37.8 | Work modes: Adzuna's word "remote" anywhere in the ad is shown as Remote | Done | V37.4 |
 |  | V37.9 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V37.10 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 |  | V37.11 | Work modes: Teamtailor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |

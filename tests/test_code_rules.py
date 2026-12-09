@@ -226,7 +226,6 @@ KNOWN_OWN_COPIES = {
         "lennys_jobs.py": "own _parse_age counts back from today",
     },
     "work mode": {
-        "adzuna.py": '"remote" in the title, location and description',
         "ageelink.py": "own _FULL_REMOTE_RE",
         "collective_work.py": "own _REMOTE_RE (télétravail, à distance, remote)",
         "findwork.py": '"remote" in the title and location, and in a badge link',
