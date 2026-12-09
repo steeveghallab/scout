@@ -16,6 +16,10 @@ Two routes, chosen by the config:
    (free plan: $5/month, no card, runs are blocked when it is used up). Needs `apify.api_key`.
    3 keywords per run, `infojobs.apify_max_items` jobs in total (default 60), filtered by the
    profile's first non-Remote location.
+
+Remote comes from the job's work-mode setting (one per job, checked on the site: "Solo teletrabajo", "Híbrido",
+"Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible", named in the API docs) is tagged
+LOOSE_REMOTE.
 """
 
 import re
@@ -26,6 +30,7 @@ from datetime import date
 
 from discovery.base import BaseSource
 from discovery.places import city_name
+from discovery.work_mode import LOOSE_REMOTE
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
@@ -75,12 +80,16 @@ def _to_int(value) -> int | None:
     return int(digits) if digits else None
 
 
-def _is_remote(teleworking: str) -> bool:
-    """Fully remote only: 'Teletrabajo parcial' / 'Presencial' / 'Híbrido' are not."""
-    text = (teleworking or "").lower()
+def _remote_tags(setting: str, title: str) -> tuple[bool, list[str]]:
+    """`remote` and its tag from the work-mode setting and the title: "Solo teletrabajo" or "remote" in the title is
+    clear; any other remote value is remote tagged LOOSE_REMOTE; 'Teletrabajo parcial' / 'Presencial' / 'Híbrido' are not."""
+    text = (setting or "").lower()
+    if "remote" in (title or "").lower() or "solo teletrabajo" in text:
+        return True, []
     if any(w in text for w in ("parcial", "presencial", "híbrido", "hibrido")):
-        return False
-    return "teletrabajo" in text or "remoto" in text or "remote" in text
+        return False, []
+    loose = any(w in text for w in ("teletrabajo", "remoto", "remote"))
+    return loose, [LOOSE_REMOTE] if loose else []
 
 
 def _plain(text: str) -> str:
@@ -388,8 +397,9 @@ class InfoJobsApiSource(BaseSource):
         elif period and not any(w in period for w in ("año", "ano", "year", "anual")):
             sal_min = sal_max = None  # per hour / day / unknown period: not an annual figure
 
+        remote, remote_tags = _remote_tags(teleworking, raw.get("title"))
         tags = [str(v) for v in (_pd(raw.get("contractType")), _pd(raw.get("workDay")),
-                                 _pd(raw.get("experienceMin")), _pd(raw.get("category")), teleworking) if v]
+                                 _pd(raw.get("experienceMin")), _pd(raw.get("category")), teleworking) if v] + remote_tags
 
         return {
             "source": SOURCE_NAME,
@@ -399,7 +409,7 @@ class InfoJobsApiSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location,
-            "remote": _is_remote(teleworking) or "remote" in (raw.get("title") or "").lower(),
+            "remote": remote,
             "salary_min": sal_min,
             "salary_max": sal_max,
             "salary_currency": "EUR" if (sal_min or sal_max) else None,
@@ -423,9 +433,7 @@ class InfoJobsApiSource(BaseSource):
         if province in ("None", city):
             province = "" if province == "None" else province
         location_str = raw.get("location") or ", ".join(x for x in (city, province) if x and x != "None")
-        work_mode = (raw.get("workplaceType") or raw.get("workMode") or "").lower()
-
-        is_remote = any(w in work_mode for w in ("teletrabajo", "remoto", "remote")) or                     "remote" in title.lower()
+        remote, remote_tags = _remote_tags(raw.get("workplaceType") or raw.get("workMode"), title)
 
         url = raw.get("url") or raw.get("sourceUrl", "")
 
@@ -437,14 +445,14 @@ class InfoJobsApiSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location_str,
-            "remote": is_remote,
+            "remote": remote,
             "salary_min": raw.get("salaryMin"),
             "salary_max": raw.get("salaryMax"),
             "salary_currency": raw.get("salaryCurrency"),
             "posting_language": self._detect_language(title),
             "date_posted": _published(raw) or None,
             "date_found": date.today().isoformat(),
-            "tags": raw.get("requiredSkills") or raw.get("skills") or [],
+            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + remote_tags,
             "description": self._clean_description(raw.get("description", "")),
             "apply_url": raw.get("applicationUrl"),
             "contact_email": None,

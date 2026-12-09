@@ -5,7 +5,9 @@ import pytest
 import requests
 
 from conftest import with_settings
+import db
 import discovery.sources.passive.infojobs_api as ij
+from discovery.work_mode import LOOSE_REMOTE
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
 CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
@@ -369,3 +371,19 @@ def test_the_province_is_found_from_the_city_without_its_country(tmp_path, monke
                         payloads.append(json) or Resp(200, [{"offerId": "a1", "title": "Admin", "sourceUrl": "https://x"}]))
     make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
     assert [p["province"] for p in payloads] == ["9"] * len(payloads) and payloads
+
+
+APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title": "Administrativo/a", "companyName": "Acme",
+                "city": "Barcelona", "description": "Tareas administrativas"}
+
+
+@pytest.mark.parametrize("value,loose,shown", [("Solo teletrabajo", False, '["remote"]'),
+                                               ("Teletrabajo posible", True, '["unknown"]')])
+def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch, value, loose, shown):
+    """V37.16: on both routes "Solo teletrabajo" is a clear remote sign (one setting per job, checked on the site);
+    any other remote value keeps the job remote with the tag loose_remote, so the jobs page does not show it as Remote."""
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
+    jobs = [make(tmp_path).normalize(offer(1, teleworking={"value": value})),
+            make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})]
+    for job in jobs:
+        assert (job["remote"], LOOSE_REMOTE in job["tags"], db.listing_values(job)[1]) == (True, loose, shown)
