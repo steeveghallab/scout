@@ -372,7 +372,7 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 | S18.6 | P381 | ashby: Its searches have no time limit | Done | S18 |
 |  | P023 | ashby: Does not respect the site's rate limit | Done | S8 |
 |  | P510 | ashby: A remote job listed only in towns of other countries is kept | Done | S41 |
-|  | P531 | ashby: A job whose ad says hybrid is saved remote | To define |  |
+|  | P531 | ashby: A job whose ad says hybrid is saved remote | Done |  |
 | S2.11 | P459 | workable: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.18 | workable: no countries, market, languages or limits | Done | F7.1 |
 |  | P332 | workable: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
