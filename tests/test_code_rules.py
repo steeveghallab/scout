@@ -88,6 +88,9 @@ SITE_LIMITS = {
         "_MAX_HITS = 1000": "algolia.com/doc/api-reference/api-parameters/hitsPerPage",
         "_MIN_DESCRIPTION = 20": "dynamitejobs.com/remote-jobs",
     },
+    "src/discovery/sources/passive/infojobs_api.py": {
+        "_WAIT_PER_CALL = 60": "docs.apify.com/api/v2/act-runs-post",
+    },
 }
 
 # Scripts no one runs by hand, so their docstring has no run line, each with what runs them instead.

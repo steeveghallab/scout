@@ -17,7 +17,10 @@ Two routes, chosen by the config:
    3 keywords per run. Each keyword is searched in every InfoJobs province holding a town within the profile's
    `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of Spain for
    fully remote jobs (the actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most
-   `infojobs.apify_max_items` / keywords jobs (default 60).
+   `infojobs.apify_max_items` / keywords jobs (default 60). The actor fails some searches at random and still
+   ends the run SUCCEEDED, with 0 or some jobs; only the run's status message says "could not be completed"
+   (the same Madrid search, run three times: failed, worked, failed). So each run is started, waited for and
+   its status message read before its jobs; a failed search is run once more, then listed as not fetched.
 
 On both routes a keyword is one search (run_search): a keyword over `limits.stop_search_after_seconds` (a page
 not read yet, or the Apify call cut at the time left) or failed is printed and listed as not fetched, the next
@@ -49,8 +52,14 @@ _DETAIL_URLS = ("https://api.infojobs.net/api/7/offer/{id}", "https://api.infojo
 _PAGE_SIZE = 50  # the docs "strongly recommend" 50 or fewer
 
 _ACTOR_ID = "solidcode~infojobs-net-scraper"
-_RUN_URL = f"https://api.apify.com/v2/acts/{_ACTOR_ID}/run-sync-get-dataset-items"
+_RUNS_URL = f"https://api.apify.com/v2/acts/{_ACTOR_ID}/runs"
+_RUN_URL = "https://api.apify.com/v2/actor-runs/{id}"
+_ITEMS_URL = "https://api.apify.com/v2/datasets/{id}/items"
 _ACTOR_TIMEOUT = 90
+_WAIT_PER_CALL = 60   # waitForFinish maximum (docs.apify.com/api/v2/act-runs-post): one call waits this long at most
+_RUN_UNFINISHED = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
+# The actor's status message when its search failed: the run still ends SUCCEEDED, with 0 or some jobs
+_SEARCH_FAILED = "could not be completed"
 _MAX_KEYWORDS = 3  # Apify credit budget
 _DEFAULT_MAX_ITEMS = 60  # jobs per Apify run (about $0.07 at $0.00108 per job, no per-run fee)
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
@@ -242,11 +251,12 @@ class InfoJobsApiSource(BaseSource):
         billed: list[int] = []   # jobs Apify sent back for each search answered, the ones it bills
         for kw in keywords:
             for province, place, workplace in searches:
+                read: list[dict] = []
                 found = self.run_search(
                     f"'{kw}' {f'in {place}' if province else 'fully remote'}",
                     lambda: self._apify_search(kw, per_search, window, province, place, workplace, since, api_key,
-                                               seen_ids, billed),
-                    jobs_of=lambda f: f)
+                                               seen_ids, billed, read),
+                    jobs_of=lambda f: f, read=read)
                 all_records += found or []
 
         self._record_apify_spend(api_key, usage_before, calls=len(keywords) * len(searches), jobs=sum(billed))
@@ -254,11 +264,13 @@ class InfoJobsApiSource(BaseSource):
         return all_records
 
     def _apify_search(self, kw: str, per_search: int, window: str, province: str | None, place: str,
-                      workplace: str | None, since: str, api_key: str, seen_ids: set, billed: list) -> list[dict]:
-        """One search (a keyword in a province, or fully remote), one Apify run: its jobs not in `seen_ids`. The
-        call waits no longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any
-        other failure, or an answer with no job list, raises (the actor has crashed on a keyword with 0 results):
-        run_search lists the search as not fetched."""
+                      workplace: str | None, since: str, api_key: str, seen_ids: set, billed: list,
+                      read: list) -> list[dict]:
+        """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, added to `read`. A run
+        whose search failed (its status message says so, the run itself ends SUCCEEDED) is run once more, as the
+        actor's message asks; failing again, it raises with the jobs it returned kept in `read`. The calls wait no
+        longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any other failure,
+        or an answer with no job list, raises: run_search lists the search as not fetched."""
         # Newest first, published within `window`, at most per_search jobs, no "full details" surcharge.
         payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
                    "maxItems": per_search, "enrichDetails": False}
@@ -266,34 +278,57 @@ class InfoJobsApiSource(BaseSource):
             payload["province"] = province
         if workplace:
             payload["workplace"] = workplace
-        try:
-            # The key goes in the header: an error's message holds the full address, which is printed and saved.
-            resp = requests.post(_RUN_URL, params={"timeout": _ACTOR_TIMEOUT}, json=payload,
-                                 headers={"Authorization": f"Bearer {api_key}"},
-                                 timeout=self.search_timeout(_ACTOR_TIMEOUT + 10))
-        except requests.Timeout:
-            self.stop_if_search_over()
-            raise
-        resp.raise_for_status()
-        answer = resp.json()
-        batch = answer.get("items") if isinstance(answer, dict) else answer
-        if not isinstance(batch, list):
-            raise RuntimeError(f"no job list in Apify's answer: {str(answer)[:120]}")
-        billed.append(len(batch))
+        for attempt in (1, 2):
+            batch, failed = self._run_actor(payload, api_key)
+            billed.append(len(batch))
+            for record in batch:
+                rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
+                if rid and rid not in seen_ids:
+                    seen_ids.add(rid)
+                    if province and not record.get("province"):
+                        record["searchProvince"] = place   # the record only carries its city
+                    read.append(record)
+            if not failed:
+                break
+            if attempt == 2:
+                raise RuntimeError(f"Apify's search failed twice: {failed}")
+            print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
         if len(batch) >= per_search and all(_published(r) >= since for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
             # may have cut off more of them. Never silent — raise apify_max_items to be sure.
             print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_search} jobs and all of them are "
                   f"since {since}, so more may exist — raise apify_max_items")
-        new = []
-        for record in batch:
-            rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
-            if rid and rid not in seen_ids:
-                seen_ids.add(rid)
-                if province and not record.get("province"):
-                    record["searchProvince"] = place   # the record only carries its city
-                new.append(record)
-        return new
+        return read
+
+    def _run_actor(self, payload: dict, api_key: str) -> tuple[list[dict], str]:
+        """One Apify run of the actor: its jobs, and its status message when its search failed ('' when it did
+        not). The run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs read."""
+        # The key goes in the header: an error's message holds the full address, which is printed and saved.
+        headers = {"Authorization": f"Bearer {api_key}"}
+        try:
+            resp = requests.post(_RUNS_URL, params={"timeout": _ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL},
+                                 json=payload, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+            resp.raise_for_status()
+            run = resp.json()["data"]
+            while run.get("status") in _RUN_UNFINISHED:
+                self.stop_if_search_over()
+                resp = requests.get(_RUN_URL.format(id=run["id"]), params={"waitForFinish": _WAIT_PER_CALL},
+                                    headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+                resp.raise_for_status()
+                run = resp.json()["data"]
+            resp = requests.get(_ITEMS_URL.format(id=run["defaultDatasetId"]), params={"clean": "true"},
+                                headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL))
+        except requests.Timeout:
+            self.stop_if_search_over()
+            raise
+        resp.raise_for_status()
+        batch = resp.json()
+        if not isinstance(batch, list):
+            raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
+        message = run.get("statusMessage") or ""
+        if run.get("status") != "SUCCEEDED":
+            return batch, f"run {run.get('status')}: {message}"
+        return batch, message if _SEARCH_FAILED in message else ""
 
     def _apify_usage(self, api_key: str) -> dict | None:
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""

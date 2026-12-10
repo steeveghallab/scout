@@ -31,7 +31,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P316 | infojobs_api: Not checked | Open |  |
 |  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -989,6 +988,8 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
 |  | P106 | infojobs_api: Does not use the profile's places | Done |  |
+|  | P316 | infojobs_api: Not checked | Done |  |
+|  | P540 | infojobs_api: A search Apify could not complete counts as a search with no job | Done |  |
 |  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count | Done |  |
 |  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches | Not needed: apec_fr deleted (P431) |  |
 |  | P015 | apec_fr (3 fixes): Hides errors: the profile gets fewer jobs without being told | Not needed: apec_fr deleted (P431) |  |
