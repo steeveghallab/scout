@@ -237,12 +237,13 @@ class BaseSource(ABC):
                                    "running": running}, ensure_ascii=False, default=str), encoding="utf-8")
         tmp.replace(self.partial_path)
 
-    def mark_page_limit_reached(self) -> None:
-        """Call when the fetch stopped at limits.max_pages_per_source: the run status then says
-        "page limit reached"."""
+    def mark_page_limit_reached(self, what: str | None = None, setting: str = "limits.max_pages_per_source",
+                                pages: int | None = None) -> None:
+        """Call when the fetch, or its search `what`, stopped at the page limit (`setting`, `pages`; default
+        limits.max_pages_per_source): the run status then says "page limit reached"."""
         self.page_limit_reached = True
-        print(f"  WARN [{self._src_name()}]: stopped at the page limit "
-              f"(limits.max_pages_per_source={self.max_pages}); more jobs may exist")
+        print(f"  WARN [{self._src_name()}]: {f'{what}: ' if what else ''}stopped at the page limit "
+              f"({setting}={pages or self.max_pages}); more jobs may exist")
 
     def days_since(self) -> int:
         """Days to ask a site for, counted back from today, that reach the start of fetch_since()'s

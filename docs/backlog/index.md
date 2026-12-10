@@ -681,7 +681,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P001 | adzuna: Does not use the profile's places | Done |  |
 | S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told | Done |  |
-|  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
+|  | P002 | adzuna: Does not read every page of the profile's searches | Done |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
 |  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |

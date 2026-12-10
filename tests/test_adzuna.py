@@ -116,3 +116,45 @@ def test_a_failed_search_is_reported_without_the_key_and_not_cached(tmp_path, mo
     reason = source.searches_not_fetched[0]["reason"]
     assert "503" in reason and "app_id=<hidden>&app_key=<hidden>&" in reason
     assert source._load_cache() is None
+
+
+def pages(monkeypatch, sizes):
+    """Each call answers the next page of `sizes` jobs, every job new; returns the pages asked."""
+    asked = []
+
+    class Resp:
+        def __init__(self, n):
+            self.n = n
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": [{"id": f"{len(asked)}-{i}", "title": "PM"} for i in range(self.n)]}
+
+    def fake_get(url, params=None, **kw):
+        asked.append(int(url.rsplit("/", 1)[1]))
+        return Resp(sizes[len(asked) - 1])
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    return asked
+
+
+def test_a_search_stops_at_the_page_limit_and_says_so(tmp_path, monkeypatch, capsys):
+    """P002: before, every search stopped after 2 full pages (fixed in the code) and printed nothing."""
+    asked = pages(monkeypatch, [50, 50, 50, 50])
+    source = make(tmp_path)
+    source.config["adzuna"]["max_pages"] = 3
+    records = source.fetch({**SG, "locations": ["Barcelona, Spain"]})
+    assert asked == [1, 2, 3] and len(records) == 150
+    assert source.page_limit_reached
+    assert "stopped at the page limit (adzuna.max_pages=3)" in capsys.readouterr().out
+
+
+def test_a_search_stops_on_an_empty_page_without_a_warning(tmp_path, monkeypatch, capsys):
+    asked = pages(monkeypatch, [50, 0, 50])
+    source = make(tmp_path)
+    source.config["adzuna"]["max_pages"] = 3
+    records = source.fetch({**SG, "locations": ["Barcelona, Spain"]})
+    assert asked == [1, 2] and len(records) == 50
+    assert not source.page_limit_reached and "page limit" not in capsys.readouterr().out

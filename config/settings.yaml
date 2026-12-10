@@ -93,6 +93,7 @@ turso:
 
 adzuna:
   remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over each country of the profile's reach, for remote jobs (Adzuna has no remote filter)
+  max_pages: 2                        # Pages of 50 jobs read per search (each page one call against Adzuna's limits, config/sources.yaml); a search stopped by it is printed
 
 careerjet:
   locales:                            # Country code -> Careerjet locale of its edition; without a locale Careerjet answers with UK jobs. One per edition: its other locales return the same jobs with place names translated (saved twice). Arabic place names are not read by the place filter

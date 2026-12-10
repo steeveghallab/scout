@@ -5,7 +5,8 @@ Set adzuna.app_id and adzuna.app_key in config/secrets.yaml.
 
 Each keyword is searched in each of the profile's cities, on its country's Adzuna edition, within
 `nearby_km`; when the profile takes remote jobs, "<keyword> <remote word>" over each country of its
-reach that has an edition, with no place. Each page of each search costs one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
+reach that has an edition, with no place. Each search reads its pages up to `page_limit` (settings.yaml
+`adzuna.max_pages`); each page costs one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
 25/minute, 250/day, 1,000/week, 2,500/month. scripts/run_jobs.py records an estimate
 of each run's calls; scripts/quota_status.py shows usage against those limits.
 
@@ -37,6 +38,13 @@ def _profile_countries(profile: dict, config: dict) -> list[str]:
     takes remote jobs; each once."""
     cities = [cc for _, cc in city_countries(profile)]
     return list(dict.fromkeys(cities + (reach_countries(profile, config) if wants_remote(profile) else [])))
+
+
+def page_limit(config: dict) -> tuple[int, str]:
+    """Pages read per search, and the setting that sets them: settings.yaml `adzuna.max_pages`, or
+    `limits.max_pages_per_source` when lower."""
+    own, ceiling = config["adzuna"]["max_pages"], config["limits"]["max_pages_per_source"]
+    return (own, "adzuna.max_pages") if own <= ceiling else (ceiling, "limits.max_pages_per_source")
 
 
 def missing_editions(profile: dict, config: dict) -> list[str]:
@@ -79,9 +87,8 @@ class AdzunaSource(BaseSource):
         for cc in missing_editions(profile, self.config):
             print(f"  WARN [adzuna]: no Adzuna edition for {cc} — its searches are not run")
 
-        # Cap at 2 pages per search. The calls run back to back — nothing here keeps a run under
-        # Adzuna's 25/minute limit.
-        page_cap = min(self.max_pages, 2)
+        # The calls run back to back: nothing here keeps a run under Adzuna's 25/minute limit.
+        pages = page_limit(self.config)
 
         records: list[dict] = []
         seen_ids: set[str] = set()
@@ -91,18 +98,19 @@ class AdzunaSource(BaseSource):
         for country, search in searches(profile, self.config):
             what = f"{search['what']!r} in {search.get('where', 'the whole country')} ({country})"
             read: list[dict] = []
-            self.run_search(what, lambda: self._search(country, search, app_id, app_key, page_cap, seen_ids, read),
+            self.run_search(what, lambda: self._search(what, country, search, app_id, app_key, pages, seen_ids, read),
                             jobs_of=lambda found: found, read=read)
             records.extend(read)
 
         self._save_cache(records)
         return records
 
-    def _search(self, country: str, search: dict, app_id: str, app_key: str, page_cap: int, seen_ids: set,
-                read: list) -> list[dict]:
-        """The pages of one search, their new jobs added to `read`. An error is raised with the app_id and
-        app_key taken out of its text (the request's URL holds them)."""
-        for page in range(1, page_cap + 1):
+    def _search(self, what: str, country: str, search: dict, app_id: str, app_key: str, pages: tuple[int, str],
+                seen_ids: set, read: list) -> list[dict]:
+        """The pages of one search up to `pages` (page_limit), their new jobs added to `read`; a last page read
+        full marks the page limit reached. An error is raised with the app_id and app_key taken out of its
+        text (the request's URL holds them)."""
+        for page in range(1, pages[0] + 1):
             try:
                 resp = requests.get(
                     f"{_BASE}/{country}/search/{page}",
@@ -120,15 +128,14 @@ class AdzunaSource(BaseSource):
             except requests.RequestException as exc:
                 raise requests.RequestException(_KEYS_RE.sub(r"\1=<hidden>", str(exc))) from None
             batch = resp.json().get("results", [])
-            if not batch:
-                break
             new = [r for r in batch if str(r.get("id", "")) not in seen_ids]
             seen_ids.update(str(r.get("id", "")) for r in new)
             for r in new:
                 r["_country"] = country
             read.extend(new)
             if len(batch) < 50:
-                break
+                return read
+        self.mark_page_limit_reached(what, *reversed(pages))
         return read
 
     def normalize(self, raw: dict) -> dict:
