@@ -226,7 +226,7 @@ label (`F1`) or a subtask label (`S4.A1`); the page counts the lines and shows #
 
 ## Phase 0 — Spain plugins first
 
-S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe; adzuna (quota) and infojobs_api (paid) last. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
+S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared code the plugin lines below need) first. Then plugins that list jobs in Spain only, then international boards with jobs in Spain, then boards with remote jobs open to Europe. adzuna (quota) and infojobs_api (paid): phase 5. Inside each group: one plugin at a time, all its lines together, its S2 subtask first, a plugin with fewer open lines first. S2, S4, S3 and S18 subtasks keep their label and count in their group.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -466,25 +466,6 @@ S24, S25, S27, S2, S12.0, S23, S37, S29, S30, S31, S39, S40, S36 and S32 (shared
 |  | P527 | jobgether: A title with a dash or accent is corrupted in the saved card | Done |  |
 | S2.20 | P468 | remotive: Not checked whether its jobs' language is detected | Done | S2 |
 |  | F7.23 | remotive: no countries, market, languages or limits | Done | F7.1 |
-|  | P311 | adzuna: Not checked | Open |  |
-| S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
-|  | P001 | adzuna: Does not use the profile's places |  |  |
-| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
-| S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
-|  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
-| S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
-|  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
-|  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
-|  | P316 | infojobs_api: Not checked | Open |  |
-|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-|  | P106 | infojobs_api: Does not use the profile's places |  |  |
-|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
-| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
-| S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
-|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
-|  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 
 ## Phase 1 — shared fixes, in this order
 
@@ -495,6 +476,8 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S10 | shared (no plugin), `config/`: One personal file, `config/config.yaml`, holds profiles, keys and technical settings; 4 of its 5 technical settings (`timeouts.*`, `cache.*`) are read by nothing; each laptop has its own copy | Done |  |
 |  | S7 | shared (no plugin): The timeouts in config.yaml (`timeouts.api_seconds`) are read by nothing; the code reads another key name | Done | S10 |
 |  | S5 | shared (no plugin): Plugins stop at the page limit without saying so | Done |  |
+|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Open | F5 |
+|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run |  |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (4)
@@ -549,7 +532,6 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 | F5 | F5 | base.py (keep filter), profile: Places near a city are a list typed by hand (`nearby_locations`); a town not on the list is dropped | Done |  |
 |  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
-|  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Open | F5 |
 |  | S43 | shared (no plugin): A remote job saying "must live in Germany" is kept | Done | S3 |
 |  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  |  |
 |  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  |  |
@@ -569,13 +551,13 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S11 | shared (no plugin): The keep filter keeps every remote job without looking at the profile (`BaseSource._matches_profile`: a remote job is kept first) | Done | D76 |
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
 |  | S35 | shared (`work_mode.py`): "Remoto" or "Remota" in a title is not read as remote | Done |  |
 |  | S33 | shared (`base.py`): What the job page says never drops a job | Done |  |
+|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 
 ## Phase 4 — other plugins, fewest fixes first
 
@@ -599,14 +581,6 @@ Plugins sorted by number of fixes (rate limit excluded), all fixes of one plugin
 |  | P170 | linkedin (6 fixes): Uses its own copy instead of the shared code | Done |  |
 |  | P167 | linkedin (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P333 |  |
 |  | P066 | glassdoor (7 fixes): Does not use the profile's keywords | Done |  |
-
-## Phase 5 — rate limits and limited sources (at the end)
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
-|  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
-|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
 
 ## Checks to run
 
@@ -642,13 +616,12 @@ F7 is `Done` when F7.1–F7.7 and F7.13–F7.23 are `Done`. Each subtask is prov
 |  | F7.6 | `hellowork`, `himalayas`, `infojobs_api`, `job_room_swiss`, `jobfluent`: no countries, market, languages or limits | Done | F7.1 |
 |  | F7.7 | `jobgether`, `jobicy`, `jobspresso`, `kairosds`, `landing_jobs`: no countries, market, languages or limits | Done | F7.1 |
 
-## Phase 6 — improvements (at the end)
+## Phase 6 — improvements
 
-Works today with these limits; fixed after everything else.
+Works today with these limits; fixed before phase 5.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
 |  | S19 | shared (no plugin), `base.py`, `run_jobs.py`: A source's jobs are saved only once it has finished; a killed or crashed source loses them all | Done | S18 |
 |  | S21 | shared (no plugin), `base.py`, `places.py`: An on-site or hybrid job whose location is a country, a region or an area name is kept wherever it is | Done |  |
 
@@ -690,13 +663,40 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 |  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
-|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
-|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
 |  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
 |  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
+
+## Phase 5 — rate limits and limited sources (at the end)
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S8 | shared (no plugin): There is no list of site rate limits; each plugin sets its own wait or none | Done |  |
+|  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
+|  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
+|  | P311 | adzuna: Not checked | Open |  |
+| S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
+|  | P001 | adzuna: Does not use the profile's places |  |  |
+| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
+| S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
+|  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
+| S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
+|  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
+|  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+|  | P316 | infojobs_api: Not checked | Open |  |
+|  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
+|  | P106 | infojobs_api: Does not use the profile's places |  |  |
+|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
+| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
+| S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
+|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
+|  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
+|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 
 ## MVP Version 2.0
 
@@ -704,6 +704,8 @@ Lines of the sources whose countries in `config/sources.yaml` do not name Spain 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
+|  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
@@ -734,7 +736,6 @@ Lines of the sources whose countries in `config/sources.yaml` do not name Spain 
 |  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches |  |  |
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told |  |  |
-|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P188 | personio (3 fixes): Does not decide by the profile's work mode and country |  | S1/S3 |
 |  | P206 | remotefr (3 fixes): Does not use the profile's keywords |  |  |
 |  | P207 | remotefr (3 fixes): Does not read every page of the profile's searches |  |  |
@@ -1026,7 +1027,6 @@ S48 is `Done` when its 32 plugin subtasks are `Done`.
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
 |  | P432 | glassdoor: An hourly salary is saved with no unit |  |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card |  |  |
-|  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
 |  | P442 | working_nomads: The salary is read rounded from the search result |  |  |
