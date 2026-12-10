@@ -171,7 +171,7 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D86 | `tests/conftest.py`: In a ticket's worktree, `pytest` tests the main folder's code |  |  |
+|  | D86 | `tests/conftest.py`: In a ticket's worktree, `pytest` tests the main folder's code | Done |  |
 |  | D91 | `tests/test_docs_consistency.py`: The docs tests read the files of other tickets' worktrees | Done |  |
 |  | D92 | `tests/test_code_rules.py`: `test_r1_no_written_job_title` fails on every run until the items of `JOB_TITLE_FIXES` are Done | Done |  |
 |  | D102 | `scripts/check_source_facts.py`: A feed proof prints a warning | Done |  |
@@ -196,7 +196,7 @@ The optional improvements.
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
-|  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell |  |  |
+|  | D89 | `docs/backlog/index.md`: D86's Status is in its Depends on cell | Done |  |
 |  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
 <!-- backlog -->
 # Backlog — bugs and features
