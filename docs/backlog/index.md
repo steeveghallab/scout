@@ -677,7 +677,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P169 | linkedin: Does not respect the site's rate limit | Done | S8 |
 |  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
 |  | P311 | adzuna: Not checked | Done |  |
-| S12.7 | P499 | adzuna: A config read has a fallback written in the code |  | S12.0; do last (quota or cost) |
+| S12.7 | P499 | adzuna: A config read has a fallback written in the code | Done | S12.0; do last (quota or cost) |
 |  | P001 | adzuna: Does not use the profile's places |  |  |
 | S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |

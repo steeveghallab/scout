@@ -1,3 +1,5 @@
+import pytest
+
 from conftest import with_settings
 import db
 from discovery.sources.passive.adzuna import AdzunaSource
@@ -22,3 +24,10 @@ def test_work_mode_comes_from_the_ads_words(tmp_path):
     assert (bare["remote"], db.listing_values(bare)[1]) == (False, '["unknown"]')
     assert (full["remote"], db.listing_values(full)[1]) == (True, '["remote"]')
     assert (titled["remote"], db.listing_values(titled)[1]) == (True, '["remote"]')
+
+
+def test_a_missing_countries_stops_the_run_with_its_name(tmp_path):
+    config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}})
+    del config["adzuna"]["countries"]
+    with pytest.raises(KeyError, match="countries"):
+        AdzunaSource(config).fetch({"keywords": ["Jira Administrator"]})

@@ -81,10 +81,10 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     so this is a safe upper bound, not an exact count. Only called when the run
     actually hit the API (not when adzuna.py served the day's cache file).
     Weeks are ISO weeks (Mon-Sun); Adzuna doesn't document how it defines a week."""
-    adzuna_cfg = config.get("adzuna", {}) or {}
+    adzuna_cfg = config["adzuna"]
     if not adzuna_cfg.get("app_id") or not adzuna_cfg.get("app_key"):
         return  # adzuna.py skips itself without credentials — no calls made
-    countries = adzuna_cfg.get("countries") or []
+    countries = adzuna_cfg["countries"]
     keywords = (profile.get("keywords") or [])[:5]
     page_cap = 2  # matches adzuna.py's own cap
     calls = len(keywords) * len(countries) * page_cap

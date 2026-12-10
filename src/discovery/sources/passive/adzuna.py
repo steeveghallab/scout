@@ -34,16 +34,14 @@ class AdzunaSource(BaseSource):
         if cached is not None:
             return cached
 
-        app_id = self.config.get("adzuna", {}).get("app_id", "")
-        app_key = self.config.get("adzuna", {}).get("app_key", "")
+        adzuna = self.config["adzuna"]
+        app_id = adzuna.get("app_id", "")
+        app_key = adzuna.get("app_key", "")
         if not app_id or not app_key:
             print("  SKIPPED [adzuna]: no app_id/app_key — register at developer.adzuna.com")
             return []
 
-        countries = self.config.get("adzuna", {}).get("countries") or []
-        if not countries:
-            print("  SKIPPED [adzuna]: no countries configured — set adzuna.countries in config/settings.yaml")
-            return []
+        countries = adzuna["countries"]
 
         # Cap at 2 pages per keyword/country: 5 keywords × 5 countries × 2 pages = up to
         # 50 calls per run (limits: 250/day, 2,500/month). The calls run back to back —
