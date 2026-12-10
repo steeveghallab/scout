@@ -477,7 +477,7 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S7 | shared (no plugin): The timeouts in config.yaml (`timeouts.api_seconds`) are read by nothing; the code reads another key name | Done | S10 |
 |  | S5 | shared (no plugin): Plugins stop at the page limit without saying so | Done |  |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
-|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
+|  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Done |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run | Done |  |
 |  | P536 | shared (no plugin): The run's date line is printed twice when a plugin asks for both the day and the window | Done |  |
 |  | P537 | infojobs_api: The Apify key is printed in a failed keyword's error |  |  |
