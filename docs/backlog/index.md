@@ -557,11 +557,8 @@ Each plugin's remote jobs that S3 drops are compared with their live page: is th
 |---|---|---|---|---|
 |  | S11 | shared (no plugin): The keep filter keeps every remote job without looking at the profile (`BaseSource._matches_profile`: a remote job is kept first) | Done | D76 |
 |  | S16 | shared (`work_mode.py`): Hybrid jobs are marked remote, and some hybrid jobs are marked on-site | Done |  |
-|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
-|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
 |  | S35 | shared (`work_mode.py`): "Remoto" or "Remota" in a title is not read as remote | Done |  |
 |  | S33 | shared (`base.py`): What the job page says never drops a job | Done |  |
-|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 
 ## Phase 4 — other plugins, fewest fixes first
 
@@ -601,10 +598,9 @@ Not yet known to be bugs: each line is a live check; a failed check becomes a bu
 |  | P333 | linkedin: Searches only "product manager" remote jobs, one page, whatever the profile | Done |  |
 | S5.1 | P327 | linkedin: Does not say when it stops at the page limit | Done | S5, P333 |
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
-| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
-| F4 | F4 | daily.py, GitHub Actions: Manual runs only |  |  |
-| F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits |  |  |
-| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) |  | F7 |
+| F4 | F4 | daily.py, GitHub Actions: Manual runs only | Not needed: the daily run is on GitHub Actions (V14) |  |
+| F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits | Not needed: closed by the user |  |
+| F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) | Not needed: closed by the user | F7 |
 
 ### F7 subtasks — features, one thing each
 
@@ -664,14 +660,8 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
 |  | P437 | collective_work: The card's place, work mode and day rate are lost | Done |  |
 |  | P438 | germantechjobs_de, swissdevjobs_ch: The job cards are no longer found; title, company, place and salary are lost | Done |  |
-|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S26 | shared (no plugin), `base.py`: With `max_jobs_per_source`, every job of an ended search gets its job page loaded, not only the jobs kept | Done |  |
 |  | S28 | shared (no plugin), `base.py`, `dates.py`: A plugin that needs more than the description from a job page has to load it itself | Done |  |
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
-|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
-|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
-|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
-|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 
 ## Phase 5 — rate limits and limited sources (at the end)
 
@@ -707,10 +697,20 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 
 ## MVP Version 2.0
 
-Lines of the sources whose countries in `config/sources.yaml` do not name Spain (international, another country or unknown): not needed for the profile `colombiana`. Same order as above.
+Lines not needed for the MVP. The MVP plugins: the plugins already Done, adzuna and infojobs_api. Same order as above.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Open | S16 |
+|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done |  |  |
+|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
+| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused |  |  |
+|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
+|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
+|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
+|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
+|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
 |  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access |  |  |
