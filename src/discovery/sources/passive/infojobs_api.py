@@ -183,8 +183,8 @@ class InfoJobsApiSource(BaseSource):
 
     def _official_search(self, kw: str, creds: tuple[str, str], seen: set, read: list) -> list[dict]:
         """One keyword, every page until one brings no new offer: its offers not in `seen`, added to `read`
-        page by page. A failed request, or a 429 that persists, raises (run_search lists the keyword as not
-        fetched)."""
+        page by page. A failed request, a 429 that persists, or an answer with no job list raises (run_search
+        lists the keyword as not fetched)."""
         for page in range(1, self.max_pages + 1):
             with self.site_request(_LIST_URL):
                 resp = self._api_get(_LIST_URL, {"q": kw, "page": page, "maxResults": _PAGE_SIZE,
@@ -192,8 +192,11 @@ class InfoJobsApiSource(BaseSource):
             if resp is None:
                 raise RuntimeError(f"still 429 on page {page}")
             data = resp.json()
+            items = data.get("items") if isinstance(data, dict) else None
+            if not isinstance(items, list):
+                raise RuntimeError(f"no job list in the answer to page {page}: {str(data)[:120]}")
             here = seen | {o.get("id") for o in read}
-            new = [o for o in (data.get("items") or []) if o.get("id") not in here]
+            new = [o for o in items if o.get("id") not in here]
             read.extend(new)
             total_pages = data.get("totalPages")
             # No new offer = last page (or a site repeating a page): stop this keyword
@@ -253,8 +256,9 @@ class InfoJobsApiSource(BaseSource):
     def _apify_search(self, kw: str, per_keyword: int, window: str, province: str | None, location: str,
                       since: str, api_key: str, seen_ids: set, billed: list) -> list[dict]:
         """One keyword, one Apify run: its jobs not in `seen_ids`. The call waits no longer than the search's
-        time left; a call cut there stops the search (SearchTimedOut). Any other failure raises (the actor
-        has crashed on a keyword with 0 results): run_search lists the keyword as not fetched."""
+        time left; a call cut there stops the search (SearchTimedOut). Any other failure, or an answer with no
+        job list, raises (the actor has crashed on a keyword with 0 results): run_search lists the keyword as
+        not fetched."""
         # Newest first, published within `window`, at most per_keyword jobs, no "full details" surcharge.
         payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
                    "maxItems": per_keyword, "enrichDetails": False}
@@ -267,9 +271,10 @@ class InfoJobsApiSource(BaseSource):
             self.stop_if_search_over()
             raise
         resp.raise_for_status()
-        batch = resp.json()
+        answer = resp.json()
+        batch = answer.get("items") if isinstance(answer, dict) else answer
         if not isinstance(batch, list):
-            batch = batch.get("items", []) if isinstance(batch, dict) else []
+            raise RuntimeError(f"no job list in Apify's answer: {str(answer)[:120]}")
         billed.append(len(batch))
         if len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap

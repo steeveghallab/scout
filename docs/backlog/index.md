@@ -480,6 +480,7 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run | Done |  |
 |  | P536 | shared (no plugin): The run's date line is printed twice when a plugin asks for both the day and the window | Done |  |
+|  | P537 | infojobs_api: The Apify key is printed in a failed keyword's error |  |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (4)
 
@@ -696,7 +697,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P316 | infojobs_api: Not checked | Open |  |
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
-|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
 |  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |

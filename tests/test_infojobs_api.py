@@ -463,3 +463,33 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
     assert "search 'b' stopped after 60s" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
     assert s.fetch_completed is False
+
+
+def test_an_apify_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkeypatch, capsys):
+    def fake_post(url, params=None, json=None, timeout=None):
+        if json["keyword"] == "b":                     # a success code with an error body, no job list
+            return Resp(201, {"error": {"type": "run-failed", "message": "Actor run failed"}})
+        return Resp(201, [{"offerId": json["keyword"], "title": "Admin", "sourceUrl": "https://x"}])
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    s = make(tmp_path, APIFY_CFG)
+    recs = s.fetch({**PROFILE, "keywords": ["a", "b"]})
+    assert [r["offerId"] for r in recs] == ["a"]
+    assert "search 'b' failed" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert s.fetch_completed is False and not s._cache_path().exists()
+
+
+def test_an_official_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkeypatch, capsys):
+    def fake_get(url, params=None, **kw):
+        if params["q"] == "b":
+            return Resp(200, {"error": "service unavailable"})
+        return Resp(200, {"items": [offer(params["q"])], "totalPages": 1})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    s = make(tmp_path)
+    recs = s.fetch({"keywords": ["a", "b"]})
+    assert [r["id"] for r in recs] == ["oa"]
+    assert "search 'b' failed" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert s.fetch_completed is False and not s._cache_path().exists()
