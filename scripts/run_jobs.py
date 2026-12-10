@@ -79,12 +79,17 @@ ADZUNA_LIMITS = {"weekly": 1000, "monthly": 2500}
 def _adzuna_plan(config: dict, profile: dict) -> dict[str, str | None]:
     """The profile's keywords this run searches on Adzuna (adzuna.keywords_to_search), each with the day it
     was last searched in full (None: never), from those days and every profile's calls today, read in Turso.
-    Raises when Turso cannot be read."""
+    The calls today are those of every Turso database (turso_db.DATABASES): test and prod runs use the same
+    Adzuna account. Raises when one of them cannot be read."""
     today = date.today().isoformat()
     conn = _turso()
     searched = db.get_keyword_searches(conn, profile["_name"], "adzuna")
-    calls_today = db.get_calls_used(conn, "adzuna", "daily", today)
     conn.close()
+    calls_today = 0
+    for target in turso_db.DATABASES:
+        conn = _turso(target)
+        calls_today += db.get_calls_used(conn, "adzuna", "daily", today)
+        conn.close()
     return {keyword: searched.get(keyword) for keyword in keywords_to_search(profile, config, searched, calls_today, today)}
 
 
@@ -191,10 +196,10 @@ def split_by_fit(plugins: list[tuple], profile: dict, facts: dict,
     return kept, left_out
 
 
-def _turso():
-    """A new connection to the Turso database `turso.database` names. Raises SystemExit when its settings are
-    wrong or empty."""
-    return turso_db.connect()
+def _turso(target: str | None = None):
+    """A new connection to the Turso database `target`, else the one the run uses (turso_db.connect). Raises
+    SystemExit when its settings are wrong or empty."""
+    return turso_db.connect(target=target)
 
 
 class LastDateUnknown(Exception):

@@ -687,7 +687,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 | S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
-|  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count |  |  |
+|  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count | Done |  |
 |  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |
 |  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |

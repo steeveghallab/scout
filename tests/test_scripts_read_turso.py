@@ -48,3 +48,22 @@ def test_quota_status_reads_turso(tmp_path, monkeypatch, capsys):
     load_script("quota_status").main()
     out = capsys.readouterr().out
     assert "adzuna" in out and "2026-11-20" in out
+
+
+def test_quota_status_adds_up_every_database(tmp_path, monkeypatch, capsys):
+    """P533: before, quota_status showed only the calls of the database the run uses."""
+    paths = {target: tmp_path / f"{target}.db" for target in turso_db.DATABASES}
+    for calls, path in zip((2, 3), paths.values()):
+        conn = sqlite3.connect(path)
+        conn.executescript(db.SCHEMA)
+        db.record_api_call(conn, "adzuna", "daily", "2026-11-20", calls, 80)
+        conn.close()
+
+    def connect(config=None, target=None):
+        c = sqlite3.connect(paths[target or "test"])
+        c.row_factory = sqlite3.Row
+        return c
+    monkeypatch.setattr(turso_db, "connect", connect)
+    load_script("quota_status").main()
+    row = next(line for line in capsys.readouterr().out.splitlines() if "2026-11-20" in line)
+    assert row.split()[2] == "5"

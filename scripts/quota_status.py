@@ -1,6 +1,7 @@
 """
-scripts/quota_status.py — show recorded API call usage per source/period, read from the Turso
-database the run uses (src/turso_db.py).
+scripts/quota_status.py — show recorded API call usage per source/period, added up over every Turso
+database (src/turso_db.py DATABASES: test and prod runs use the same API accounts), and the money spent
+read from the database the run uses.
 
 This is a best-effort estimate based on each source's documented request
 pattern (see the call recorded in scripts/run_jobs.py for adzuna), not exact
@@ -48,14 +49,27 @@ def _print_spend(conn) -> None:
     print("Only runs made through Scout are listed; the account figure is Apify's own.\n")
 
 
+def _usage() -> list[dict]:
+    """Calls per source and period, added up over every Turso database; the highest limit, the latest update."""
+    usage: dict[tuple, dict] = {}
+    for target in turso_db.DATABASES:
+        conn = turso_db.connect(target=target)
+        for r in conn.execute("SELECT source, period_key, calls_used, quota_limit, last_updated FROM api_quota_usage"):
+            row = usage.setdefault((r["source"], r["period_key"]),
+                                   {"source": r["source"], "period_key": r["period_key"], "calls_used": 0,
+                                    "quota_limit": None, "last_updated": ""})
+            row["calls_used"] += r["calls_used"]
+            row["quota_limit"] = max(filter(None, (row["quota_limit"], r["quota_limit"])), default=None)
+            row["last_updated"] = max(row["last_updated"], r["last_updated"])
+        conn.close()
+    return [usage[key] for key in sorted(usage)]
+
+
 def main() -> None:
     conn = turso_db.connect()
-    rows = conn.execute(
-        "SELECT source, period_type, period_key, calls_used, quota_limit, last_updated "
-        "FROM api_quota_usage ORDER BY source, period_key"
-    ).fetchall()
     _print_spend(conn)
     conn.close()
+    rows = _usage()
 
     if not rows:
         print("No API quota usage recorded yet — run scripts/run_jobs.py first.")

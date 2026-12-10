@@ -22,11 +22,13 @@ class FakeSource:
 
 
 def use_temp_dbs(tmp_path, monkeypatch, turso=None):
-    """Turso as a local SQLite path; `turso` replaces the Turso connection."""
-    path = tmp_path / "turso.db"
-    sqlite3.connect(path).executescript(db.SCHEMA)
-    monkeypatch.setattr(rj, "_turso", turso or (lambda: sqlite3.connect(path)))
-    return path
+    """Turso as local SQLite paths: the run's database (test) and prod; `turso` replaces the Turso connection.
+    Returns the run's database's path."""
+    paths = {target: tmp_path / f"turso_{target}.db" for target in ("test", "prod")}
+    for path in paths.values():
+        sqlite3.connect(path).executescript(db.SCHEMA)
+    monkeypatch.setattr(rj, "_turso", turso or (lambda target=None: sqlite3.connect(paths[target or "test"])))
+    return paths["test"]
 
 
 def store(conn, profile, source, day):
@@ -108,3 +110,15 @@ def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others
     conn.close()
     assert rj._adzuna_plan(ADZUNA, {**profile, "_name": "next", "adzuna_daily_calls": 80}) == {   # P003
         "b": None, "c": None, "a": "2026-12-01"}
+
+
+def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypatch):
+    """P533: before, a run counted only the Adzuna calls recorded in its own database, though test and prod
+    runs use the same Adzuna account."""
+    use_temp_dbs(tmp_path, monkeypatch)
+    today = date.today().isoformat()
+    conn = sqlite3.connect(tmp_path / "turso_prod.db")
+    db.record_api_call(conn, "adzuna", "daily", today, 78)
+    conn.close()
+    profile = {"_name": "SG_test", "keywords": ["a", "b"], "locations": ["Barcelona, Spain"], "adzuna_daily_calls": 80}
+    assert rj._adzuna_plan(ADZUNA, profile) == {"a": None}   # 80 - 78 = 2 calls left: one keyword
