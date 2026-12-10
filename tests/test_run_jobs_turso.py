@@ -94,12 +94,17 @@ def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others
     profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Barcelona, Spain"],
                "adzuna_daily_calls": 4}
     today = date.today().isoformat()
-    assert rj._adzuna_plan(ADZUNA, profile) == ["a", "b"]       # 2 calls a keyword: Barcelona, 2 pages
+    assert rj._adzuna_plan(ADZUNA, profile) == {"a": None, "b": None}   # 2 calls a keyword: Barcelona, 2 pages
     rj._record_adzuna_quota(ADZUNA, profile, ["a", "b"], searched=True)
     conn = sqlite3.connect(path)
     assert db.get_keyword_searches(conn, "SG_test", "adzuna") == {"a": today, "b": today}
     assert conn.execute("SELECT calls_used, quota_limit FROM api_quota_usage WHERE period_type = 'daily'").fetchone() == (4, 80)
     conn.close()
-    assert rj._adzuna_plan(ADZUNA, profile) == []               # the profile's share of the day is used
+    assert rj._adzuna_plan(ADZUNA, profile) == {}               # the profile's share of the day is used
     rj._record_adzuna_quota(ADZUNA, {**profile, "_name": "other"}, ["c"], searched=False)
     assert db.get_keyword_searches(sqlite3.connect(path), "other", "adzuna") == {}   # not fetched: not recorded
+    conn = sqlite3.connect(path)
+    db.set_keywords_searched(conn, "next", "adzuna", ["a"], "2026-12-01")
+    conn.close()
+    assert rj._adzuna_plan(ADZUNA, {**profile, "_name": "next", "adzuna_daily_calls": 80}) == {   # P003
+        "b": None, "c": None, "a": "2026-12-01"}

@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 import requests
 
@@ -31,8 +33,10 @@ def test_work_mode_comes_from_the_ads_words(tmp_path):
 def test_missing_remote_words_stop_the_run_with_their_name(tmp_path):
     config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}, "sources": FACTS})
     del config["adzuna"]["remote_words"]
+    source = AdzunaSource(config)
+    source.keywords_today = dict.fromkeys(SG["keywords"])
     with pytest.raises(KeyError, match="remote_words"):
-        AdzunaSource(config).fetch(SG)
+        source.fetch(SG)
 
 
 FACTS = {"adzuna": {"countries": {"value": ["GB", "BE", "DE", "ES", "FR", "NL"]}}}
@@ -43,7 +47,7 @@ def make(tmp_path):
     source = AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
                                          "adzuna": {"app_id": "id", "app_key": "key", "remote_words": ["remoto", "remote"],
                                                     "remote_countries": ["ES", "BE", "LU"]}}))
-    source.keywords_today = SG["keywords"]
+    source.keywords_today = dict.fromkeys(SG["keywords"])
     return source
 
 
@@ -184,3 +188,27 @@ def test_keywords_rotate_under_the_daily_budget():
     assert adzuna.keywords_to_search(profile, config, searched, 74, "2026-12-04") == ["b"]
     # a profile with no share runs no search
     assert adzuna.keywords_to_search({**SG, "keywords": ["a"]}, config, {}, 0, "2026-12-04") == []
+
+
+def test_each_keyword_asks_for_jobs_since_its_last_search(tmp_path, monkeypatch, capsys):
+    """P003: before, no search sent max_days_old: every run read each keyword's newest jobs again, whatever
+    their date."""
+    asked = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": []}
+
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: asked.append(
+        (params["what"], params.get("max_days_old"))) or Resp())
+    source = make(tmp_path)
+    three_days_ago = (date.today() - timedelta(days=3)).isoformat()
+    source.keywords_today = {"Jira": three_days_ago, "Product Ops": None}
+    source.fetch({**SG, "locations": ["Barcelona, Spain"]})
+    assert asked == [("Jira", 4), ("Product Ops", 31)]   # the day last searched included; never searched: 30 days back
+    out = capsys.readouterr().out
+    assert f"'Jira': jobs from {three_days_ago} (last searched)" in out
+    assert "'Product Ops': jobs from" in out and "(first run: 30 days back)" in out

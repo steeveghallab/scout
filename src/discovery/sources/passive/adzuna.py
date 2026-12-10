@@ -11,6 +11,11 @@ to `page_limit` (settings.yaml `adzuna.max_pages`); each page costs one call. Ad
 the keywords that fit in the day's calls (`keywords_to_search`), chosen by scripts/run_jobs.py, which records
 an estimate of each run's calls; scripts/quota_status.py shows usage against those limits.
 
+Each keyword asks only for jobs published since the day it was last searched in full, that day included
+(`max_days_old`, a number of days: developer.adzuna.com/swagger/spec/test2.json); a keyword never searched,
+`first_run.days_back` days back. Keywords are searched on different days, so the source's own last-run day
+is not used.
+
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`): a job has
 no remote field and the search no remote filter (developer.adzuna.com/swagger/spec/test2.json, `Job`).
 A hybrid job is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-site job
@@ -94,8 +99,9 @@ def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], ca
 
 
 class AdzunaSource(BaseSource):
-    # The keywords this run searches (keywords_to_search), set by scripts/run_jobs.py.
-    keywords_today: list[str] = []
+    # The keywords this run searches (keywords_to_search), each with the day it was last searched in full
+    # (None: never), set by scripts/run_jobs.py.
+    keywords_today: dict[str, str | None] = {}
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -120,12 +126,15 @@ class AdzunaSource(BaseSource):
 
         # A search that fails is printed and listed as not fetched (run_search), the jobs of its pages read
         # kept: the other searches still run, and the fetch is not cached.
-        for country, search in searches(profile, self.config, self.keywords_today):
-            what = f"{search['what']!r} in {search.get('where', 'the whole country')} ({country})"
-            read: list[dict] = []
-            self.run_search(what, lambda: self._search(what, country, search, app_id, app_key, pages, seen_ids, read),
-                            jobs_of=lambda found: found, read=read)
-            records.extend(read)
+        for keyword, last_searched in self.keywords_today.items():
+            max_days_old = self.days_since(keyword, date.fromisoformat(last_searched) if last_searched else None)
+            for country, search in searches(profile, self.config, [keyword]):
+                search = {**search, "max_days_old": max_days_old}
+                what = f"{search['what']!r} in {search.get('where', 'the whole country')} ({country})"
+                read: list[dict] = []
+                self.run_search(what, lambda: self._search(what, country, search, app_id, app_key, pages, seen_ids, read),
+                                jobs_of=lambda found: found, read=read)
+                records.extend(read)
 
         self._save_cache(records)
         return records

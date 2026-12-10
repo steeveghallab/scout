@@ -112,3 +112,14 @@ def test_pick_window_takes_the_smallest_choice_that_reaches_the_day():
     assert plugin_since(14).pick_window(choices) == 15
     assert plugin_since(15).pick_window(choices) is None   # older than the largest: no filter
     assert plugin_since(3).pick_window((30, 3, 14)) == 14  # order of the choices does not matter
+
+
+def test_one_search_counts_back_to_its_own_last_day(capsys):
+    """P003: before, the day to fetch from was the source's only: a plugin whose searches run on different days
+    (adzuna's keywords) could not ask each one from its own last day."""
+    src = plugin_since(1)
+    assert src.days_since("Jira", TODAY - timedelta(days=3)) == 4         # the search's day, not the source's
+    assert src.days_since("Product Ops", None) == 31                      # never searched: 30 days back
+    out = capsys.readouterr().out
+    assert f"'Jira': jobs from {(TODAY - timedelta(days=3)).isoformat()} (last searched)" in out
+    assert "'Product Ops': jobs from" in out and "(first run: 30 days back)" in out

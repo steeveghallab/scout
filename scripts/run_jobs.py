@@ -76,16 +76,16 @@ def source_name(mod, cls) -> str:
 ADZUNA_LIMITS = {"weekly": 1000, "monthly": 2500}
 
 
-def _adzuna_plan(config: dict, profile: dict) -> list[str]:
-    """The profile's keywords this run searches on Adzuna (adzuna.keywords_to_search), from the days its
-    keywords were last searched and every profile's calls today, read in Turso. Raises when Turso cannot
-    be read."""
+def _adzuna_plan(config: dict, profile: dict) -> dict[str, str | None]:
+    """The profile's keywords this run searches on Adzuna (adzuna.keywords_to_search), each with the day it
+    was last searched in full (None: never), from those days and every profile's calls today, read in Turso.
+    Raises when Turso cannot be read."""
     today = date.today().isoformat()
     conn = _turso()
     searched = db.get_keyword_searches(conn, profile["_name"], "adzuna")
     calls_today = db.get_calls_used(conn, "adzuna", "daily", today)
     conn.close()
-    return keywords_to_search(profile, config, searched, calls_today, today)
+    return {keyword: searched.get(keyword) for keyword in keywords_to_search(profile, config, searched, calls_today, today)}
 
 
 def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searched: bool) -> None:
@@ -430,8 +430,8 @@ def _load_plugin(source_name: str) -> tuple | None:
 
 
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
-               result_path: Path, keywords: list[str] | None = None) -> None:
-    """Inside a source's own process: run that one source (Adzuna: on `keywords`) and write its outcome to `result_path`
+               result_path: Path, keywords: dict[str, str | None] | None = None) -> None:
+    """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
     error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
@@ -726,7 +726,7 @@ def main() -> None:
     work_dir = Path(tempfile.mkdtemp(prefix="scout_run_"))   # each source's result and log files
 
     tasks: list[SourceTask] = []
-    adzuna_keywords: list[str] = []   # the keywords Adzuna searches in this run
+    adzuna_keywords: dict[str, str | None] = {}   # the keywords Adzuna searches in this run: day last searched
     for position, (mod, cls) in enumerate(all_plugins, start=1):
         name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
@@ -830,7 +830,7 @@ def main() -> None:
 
         # Counted even when 0 jobs are kept — the API calls still happened.
         if task.name == "adzuna" and not outcome["error"] and not outcome["adzuna_from_cache"]:
-            _record_adzuna_quota(config, profile, adzuna_keywords, searched=not searches)
+            _record_adzuna_quota(config, profile, list(adzuna_keywords), searched=not searches)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial

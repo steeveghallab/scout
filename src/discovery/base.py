@@ -144,15 +144,18 @@ class BaseSource(ABC):
         """
         ...
 
-    def fetch_since(self) -> date:
+    def fetch_since(self, what: str | None = None, last_searched: date | None = None) -> date:
         """First publication day to fetch: the day of this profile's last complete fetch of this
-        source (that day included), else today − `first_run.days_back`. Prints where it comes from."""
-        if self.since_date:
-            since, origin = self.since_date, "last complete run"
+        source (that day included), else today − `first_run.days_back`. With `what` (one search run on
+        its own days), `last_searched`, the day that search was last run in full, replaces the
+        source's. Prints where it comes from."""
+        last, origin = (last_searched, "last searched") if what else (self.since_date, "last complete run")
+        if last:
+            since = last
         else:
             since = date.today() - timedelta(days=self.first_run_days)
             origin = f"first run: {self.first_run_days} days back"
-        print(f"  [{self._src_name()}] jobs from {since.isoformat()} ({origin})")
+        print(f"  [{self._src_name()}] {f'{what!r}: ' if what else ''}jobs from {since.isoformat()} ({origin})")
         return since
 
     def mark_fetch_complete(self) -> None:
@@ -245,10 +248,10 @@ class BaseSource(ABC):
         print(f"  WARN [{self._src_name()}]: {f'{what}: ' if what else ''}stopped at the page limit "
               f"({setting}={pages or self.max_pages}); more jobs may exist")
 
-    def days_since(self) -> int:
+    def days_since(self, what: str | None = None, last_searched: date | None = None) -> int:
         """Days to ask a site for, counted back from today, that reach the start of fetch_since()'s
-        day: 1 on a same-day rerun."""
-        return (date.today() - self.fetch_since()).days + 1
+        day (of the search `what` when given): 1 on a same-day rerun."""
+        return (date.today() - self.fetch_since(what, last_searched)).days + 1
 
     def pick_window(self, choices) -> int | None:
         """Smallest of a site's fixed "last N days" choices that reaches fetch_since()'s day; None
