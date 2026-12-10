@@ -1,6 +1,7 @@
 """query_jobs.py and quota_status.py read Turso (V18.2)."""
 
 import importlib.util
+import io
 import sqlite3
 import sys
 from pathlib import Path
@@ -67,3 +68,25 @@ def test_quota_status_adds_up_every_database(tmp_path, monkeypatch, capsys):
     load_script("quota_status").main()
     row = next(line for line in capsys.readouterr().out.splitlines() if "2026-11-20" in line)
     assert row.split()[2] == "5"
+
+
+def test_quota_status_prints_warning_on_cp1252_console(tmp_path, monkeypatch):
+    """P534: a period over 80% of its limit stopped quota_status on a cp1252 console."""
+    path = tmp_path / "turso.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(db.SCHEMA)
+    db.record_api_call(conn, "adzuna", "daily", "2026-11-20", 90, 100)
+    conn.close()
+
+    def connect(*_args, **_kwargs):
+        c = sqlite3.connect(path)
+        c.row_factory = sqlite3.Row
+        return c
+    monkeypatch.setattr(turso_db, "connect", connect)
+    monkeypatch.setattr(turso_db, "DATABASES", ("test",))
+    console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", console)
+    load_script("quota_status").main()
+    console.flush()
+    out = console.buffer.getvalue().decode(console.encoding)
+    assert "2026-11-20" in out and "⚠" in out

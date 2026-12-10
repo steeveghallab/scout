@@ -32,7 +32,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P316 | infojobs_api: Not checked | Open |  |
-|  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |
 |  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
@@ -1111,3 +1110,4 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 |  | D111.2 | `scripts/make_backlog_html.py`: `make_backlog_html.py <name>` builds one page per backlog | Done | D111.1 |
 |  | D111.3 | `tests/test_docs_consistency.py`, `tests/test_pre_push_check.py`: The tests read each backlog by its `<!-- <name> -->` line | Done | D111.2 |
 |  | D111.4 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`, `.claude/skills/run-error/SKILL.md`, `.claude/settings.json`: The skills find an item's backlog by its `<!-- <name> -->` line and rebuild `make_backlog_html.py <name>` | Done | D111.1 |
+|  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign | Done |  |

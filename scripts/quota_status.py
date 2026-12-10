@@ -35,7 +35,7 @@ def _print_spend(conn) -> None:
     print("Money spent (Apify)")
     print(f"{'Profile':<14} {'Runs':>5} {'Jobs billed':>12} {'Spent $':>9}  Kind")
     print("-" * 52)
-    where, args = ("WHERE cycle_end IS NULL OR substr(cycle_end, 1, 10) = ?", (cycle_end,)) if cycle_end         else ("", ())
+    where, args = ("WHERE cycle_end IS NULL OR substr(cycle_end, 1, 10) = ?", (cycle_end,)) if cycle_end else ("", ())
     for r in conn.execute(
         f"SELECT profile, COUNT(*) runs, COALESCE(SUM(jobs), 0) jobs, SUM(cost_usd) cost, "
         f"GROUP_CONCAT(DISTINCT cost_kind) kinds FROM spend_log {where} GROUP BY profile ORDER BY profile",
@@ -66,6 +66,7 @@ def _usage() -> list[dict]:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # the Windows console's cp1252 has no "⚠"
     conn = turso_db.connect()
     _print_spend(conn)
     conn.close()
