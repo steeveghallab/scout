@@ -371,7 +371,7 @@ class BaseSource(ABC):
     def wait_for_site(self, url: str) -> None:
         """Sleeps until site_wait_seconds() have passed since this source's last request to the same host
         ended (request_ended), else since this wait (a request site_request() does not wrap). Inside
-        run_search(), raises SearchTimedOut once the search is over its time limit."""
+        run_search(), raises SearchTimedOut once the search is over its time limit, before or after the wait."""
         self.stop_if_search_over()
         site = self._site(url)
         last = self._last_request.get(site)
@@ -379,6 +379,7 @@ class BaseSource(ABC):
             left = self.site_wait_seconds(url) - (time.monotonic() - last)
             if left > 0:
                 time.sleep(left)
+                self.stop_if_search_over()
         self._last_request[site] = time.monotonic()
 
     def stop_if_search_over(self) -> None:
