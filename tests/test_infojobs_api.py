@@ -41,6 +41,13 @@ def no_apify_usage_call(monkeypatch):
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: None)
 
 
+@pytest.fixture(autouse=True)
+def stub_detail_call(monkeypatch):
+    """An official offer's normalize makes one detail call; no test may reach the network for it.
+    A test that needs its own answer sets requests.get itself."""
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
+
+
 def make(tmp_path, config=None):
     return InfoJobsApiSource(with_settings({"cache_dir": str(tmp_path), **(CREDS if config is None else config)}))
 
@@ -379,10 +386,9 @@ APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title"
 
 @pytest.mark.parametrize("value,loose,shown", [("Solo teletrabajo", False, '["remote"]'),
                                                ("Teletrabajo posible", True, '["unknown"]')])
-def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch, value, loose, shown):
+def test_a_loose_remote_flag_is_tagged(tmp_path, value, loose, shown):
     """V37.16: on both routes "Solo teletrabajo" is a clear remote sign (one setting per job, checked on the site);
     any other remote value keeps the job remote with the tag loose_remote, so the jobs page does not show it as Remote."""
-    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
     jobs = [make(tmp_path).normalize(offer(1, teleworking={"value": value})),
             make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})]
     for job in jobs:
@@ -390,10 +396,9 @@ def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch, value, loose, show
 
 
 @pytest.mark.parametrize("value", ["Híbrido", "Teletrabajo parcial"])
-def test_the_sites_hybrid_setting_is_hybrid(tmp_path, monkeypatch, value):
+def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
     """V37.17: on both routes the site's hybrid setting tags the job hybrid and its location "(hybrid)", so the jobs
     page shows Hybrid; before: it only set remote False and the page read the ad's words alone."""
-    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
     official = make(tmp_path).normalize(offer(1, teleworking={"value": value}))
     apify = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": "Barcelona", "workplaceType": value})
     for job in (official, apify):
