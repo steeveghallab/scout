@@ -117,6 +117,7 @@ class BaseSource(ABC):
         self._partial_jobs: list[dict] = []
         self._profile: dict | None = None  # set by run(): the jobs of each ended search are kept-filtered
         self._max_jobs_announced = False  # the "stopped at max_jobs_per_source" line is printed once
+        self._since_announced: set = set()  # fetch_since()'s lines printed: (search, day), each printed once
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -148,14 +149,16 @@ class BaseSource(ABC):
         """First publication day to fetch: the day of this profile's last complete fetch of this
         source (that day included), else today − `first_run.days_back`. With `what` (one search run on
         its own days), `last_searched`, the day that search was last run in full, replaces the
-        source's. Prints where it comes from."""
+        source's. Prints where it comes from, once per search and day."""
         last, origin = (last_searched, "last searched") if what else (self.since_date, "last complete run")
         if last:
             since = last
         else:
             since = date.today() - timedelta(days=self.first_run_days)
             origin = f"first run: {self.first_run_days} days back"
-        print(f"  [{self._src_name()}] {f'{what!r}: ' if what else ''}jobs from {since.isoformat()} ({origin})")
+        if (what, since) not in self._since_announced:
+            self._since_announced.add((what, since))
+            print(f"  [{self._src_name()}] {f'{what!r}: ' if what else ''}jobs from {since.isoformat()} ({origin})")
         return since
 
     def mark_fetch_complete(self) -> None:

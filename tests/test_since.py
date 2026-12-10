@@ -123,3 +123,20 @@ def test_one_search_counts_back_to_its_own_last_day(capsys):
     out = capsys.readouterr().out
     assert f"'Jira': jobs from {(TODAY - timedelta(days=3)).isoformat()} (last searched)" in out
     assert "'Product Ops': jobs from" in out and "(first run: 30 days back)" in out
+
+
+def test_the_date_line_is_printed_once_per_search(capsys):
+    """P536: before, each call printed the line again: a plugin asking for both the day and the window
+    (infojobs_api) printed it twice."""
+    src = plugin_since(1)
+    src.fetch_since()
+    src.pick_window([1, 7])
+    src.days_since()
+    src.days_since("Jira", TODAY - timedelta(days=3))
+    src.days_since("Jira", TODAY - timedelta(days=3))
+    src.days_since("Product Ops", None)
+    out = capsys.readouterr().out
+    assert out.count("jobs from") == 3
+    assert out.count(f"] jobs from {(TODAY - timedelta(days=1)).isoformat()} (last complete run)") == 1
+    assert out.count("'Jira': jobs from") == 1
+    assert out.count("'Product Ops': jobs from") == 1
