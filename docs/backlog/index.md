@@ -685,7 +685,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
-|  | P106 | infojobs_api: Does not use the profile's places |  |  |
+|  | P106 | infojobs_api: Does not use the profile's places | Done |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
 |  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count | Done |  |
 |  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |

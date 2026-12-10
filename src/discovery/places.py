@@ -550,6 +550,33 @@ def reach_countries(profile: dict | None, settings: dict) -> list[str]:
     return list(dict.fromkeys([cc for _, cc in city_countries(profile)] + remote_country_codes(profile, settings)))
 
 
+def provinces_within_reach(profile: dict | None, provinces: dict[str, list[str]], country: str) -> list[str]:
+    """Keys of the site's `provinces` (key → its names, "Vizcaya", "Bizkaia") in `country` that hold a place with
+    people or a seat within the profile's `nearby_km` of one of its cities, nearest first: ["9"] for Barcelona,
+    Spain. [] when no city is in `country`."""
+    radius = (profile or {}).get("nearby_km", DEFAULT_NEARBY_KM)
+    nearest: dict[tuple[str, str], float] = {}
+    for lat, lon, cc in _resolve(tuple(_cities(profile))):
+        if cc != country:
+            continue
+        span = radius / 111 + 0.01   # degrees of latitude covering the radius
+        for admin1, admin2, plat, plon in _db().execute(
+                "SELECT admin1, admin2, lat, lon FROM seat WHERE cc = ? AND admin2 != '' AND lat BETWEEN ? AND ?",
+                (cc, lat - span, lat + span)):
+            km = _km((lat, lon), (plat, plon))
+            if km <= radius and km < nearest.get((admin1, admin2), math.inf):
+                nearest[(admin1, admin2)] = km
+    names: dict[tuple[str, str], set[str]] = {}
+    for name, admin1, admin2 in _db().execute("SELECT name, admin1, admin2 FROM province WHERE cc = ?", (country,)):
+        names.setdefault((admin1, admin2), set()).add(name)
+    found = {}
+    for key, own in provinces.items():
+        areas = [area for area in nearest if names.get(area, set()) & {_fold(n) for n in own}]
+        if areas:
+            found[key] = min(nearest[area] for area in areas)
+    return sorted(found, key=found.get)
+
+
 def _countries_named(text: str, in_title: bool = False) -> set[str] | None:
     """Countries a location or title names ("Remote: CA, US" → {"CA", "US"}); None when it names the
     whole world. Each part is read whole: "Sales Manager Germany" names nothing, and a country whose own

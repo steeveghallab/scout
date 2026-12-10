@@ -6,7 +6,7 @@ import pytest
 
 from conftest import with_settings
 from discovery import places
-from discovery.places import city_name, distance_km, profile_cities, residence
+from discovery.places import city_name, distance_km, profile_cities, provinces_within_reach, residence
 from discovery.sources.passive.indeed_es import IndeedEsSource
 from discovery.sources.passive.indeed_fr import IndeedFrSource
 from discovery.sources.passive.jobup_ch import JobupChSource
@@ -555,3 +555,17 @@ def test_a_foreign_country_name_shared_with_a_small_town_is_the_country():
 def test_a_location_saying_only_remote_in_any_language_is_remote(location):
     """S43: "Remoto", "Télétravail", "Op afstand" or "Weltweit" alone says only that the job is remote."""
     assert places.remote_only(location) is True
+
+
+SITE_PROVINCES = {"9": ["Barcelona"], "51": ["Vizcaya", "Bizkaia"], "33": ["Madrid"]}
+
+
+@pytest.mark.parametrize("locations, km, expected", [
+    (["Barcelona, Spain", "Remote"], 30, ["9"]),               # Badalona, 9 km away, is in the Barcelona province
+    (["Barcelona, Spain", "Bilbao, Spain"], 30, ["51", "9"]),   # every city, nearest province first
+    (["Barcelona, Spain"], 5, []),                              # no town of a province within 5 km
+    (["Paris, France", "Remote"], 30, []),                      # no city in the site's country
+    (["Remote"], 30, []),
+])
+def test_the_provinces_within_reach_of_the_profile_cities(locations, km, expected):
+    assert provinces_within_reach({"locations": locations, "nearby_km": km}, SITE_PROVINCES, "ES") == expected

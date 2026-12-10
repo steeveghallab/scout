@@ -14,8 +14,10 @@ Two routes, chosen by the config:
 
 2. **Apify actor** (fallback, OFF unless `use_apify: true` is set on the profile or in `infojobs:`, and no InfoJobs credentials are set; the key is the profile's own `apify_api_key`, else the global `apify.api_key`): spends Apify credit
    (free plan: $5/month, no card, runs are blocked when it is used up). Needs `apify.api_key`.
-   3 keywords per run, `infojobs.apify_max_items` jobs in total (default 60), filtered by the
-   profile's first non-Remote location.
+   3 keywords per run. Each keyword is searched in every InfoJobs province holding a town within the profile's
+   `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of Spain for
+   fully remote jobs (the actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most
+   `infojobs.apify_max_items` / keywords jobs (default 60).
 
 On both routes a keyword is one search (run_search): a keyword over `limits.stop_search_after_seconds` (a page
 not read yet, or the Apify call cut at the time left) or failed is printed and listed as not fetched, the next
@@ -29,13 +31,12 @@ LOOSE_REMOTE. A hybrid setting is tagged "(hybrid)" on the location and "hybrid"
 
 import re
 import time
-import unicodedata
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.places import city_name
-from discovery.work_mode import LOOSE_REMOTE
+from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
+from discovery.work_mode import LOOSE_REMOTE, wants_remote
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
@@ -68,7 +69,8 @@ _PROVINCES = {"Madrid": "33", "Barcelona": "9", "Valencia/València": "49", "Isl
               "Salamanca": "41", "Huesca": "25", "Lugo": "32", "Albacete": "3", "Huelva": "24", "Ciudad Real": "16",
               "Jaén": "27", "Cáceres": "11", "Ourense": "38", "Palencia": "39", "Segovia": "42", "Cuenca": "18",
               "Teruel": "47", "Zamora": "52", "Ávila": "7", "Soria": "44", "Melilla": "35", "Ceuta": "15"}
-_APIFY_WARN_SHARE = 0.8    # print a warning once this share of the monthly credit is spent
+_FULLY_REMOTE = "2"        # the actor's `workplace` value "Fully remote (Solo teletrabajo)"
+_APIFY_WARN_SHARE = 0.8   # print a warning once this share of the monthly credit is spent
 
 
 def _pd(value):
@@ -100,20 +102,6 @@ def _work_mode_tags(setting: str, title: str) -> tuple[bool, list[str]]:
         return False, []
     loose = any(w in text for w in ("teletrabajo", "remoto", "remote"))
     return loose, [LOOSE_REMOTE] if loose else []
-
-
-def _plain(text: str) -> str:
-    """Lower case without accents, for matching a profile city to a province name."""
-    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(c) != "Mn").strip()
-
-
-def _province_id(location: str) -> str | None:
-    """The actor's province id for a profile location such as "Barcelona" (None if it is not a province)."""
-    wanted = _plain(location)
-    for title, pid in _PROVINCES.items():
-        if wanted in [_plain(part) for part in title.split("/")]:
-            return pid
-    return None
 
 
 def _published(record: dict) -> str:
@@ -221,49 +209,63 @@ class InfoJobsApiSource(BaseSource):
         source = "the profile's own key" if profile.get("apify_api_key") else "the global apify.api_key"
         print(f"  [infojobs_api] profile {name}: Apify via {source} (…{api_key[-4:]})")
 
-        # Apify bills per job returned, so the run is capped: `infojobs.apify_max_items` jobs in total
-        # (default 60), shared between the first _MAX_KEYWORDS keywords, filtered by the profile's city.
+        # Apify bills per job returned, so each search is capped: `infojobs.apify_max_items` (default 60)
+        # divided by the first _MAX_KEYWORDS keywords.
         budget = int(profile.get("apify_max_items", cfg.get("apify_max_items", _DEFAULT_MAX_ITEMS)))
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()][:_MAX_KEYWORDS]
         if not keywords:
             print("  SKIPPED [infojobs_api]: no keywords in profile")
             return []
-        per_keyword = max(1, budget // len(keywords))
-        location = next((city_name(loc) for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
+        per_search = max(1, budget // len(keywords))
+        # (province id, its name, workplace) of each search: each province within reach of a city, then remote
+        names = {pid: title.split("/") for title, pid in _PROVINCES.items()}
+        provinces = provinces_within_reach(profile, names, "ES")
+        searches = [(pid, names[pid][0], None) for pid in provinces]
+        if wants_remote(profile):
+            searches.append((None, "", _FULLY_REMOTE))
+        cities = [loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
+        if cities and not provinces:
+            print(f"  WARN [infojobs_api]: no InfoJobs province within {profile.get('nearby_km', DEFAULT_NEARBY_KM)}"
+                  f" km of {'; '.join(cities)} — no on-site search")
+        if not searches:
+            print(f"  SKIPPED [infojobs_api]: profile {name} has no city in Spain and takes no remote job")
+            return []
 
         since = self.fetch_since().isoformat()   # R7: jobs since the last complete run (first run: one month back)
         window = _WINDOWS.get(self.pick_window(_WINDOWS), "ANY")
-        province = _province_id(location) if location else None
-        if location and not province:
-            print(f"  WARN [infojobs_api]: '{location}' is not an InfoJobs province — searching all of Spain")
-        print(f"  [infojobs_api] window {window}, province {province or 'all'}")
+        print(f"  [infojobs_api] window {window}, provinces {', '.join(provinces) or 'none'}"
+              f"{', fully remote in all of Spain' if wants_remote(profile) else ''}")
 
         usage_before = self._apify_usage(api_key)
         seen_ids: set = set()
         all_records: list = []
-        billed: list[int] = []   # jobs Apify sent back for each keyword answered, the ones it bills
+        billed: list[int] = []   # jobs Apify sent back for each search answered, the ones it bills
         for kw in keywords:
-            found = self.run_search(
-                f"'{kw}'", lambda: self._apify_search(kw, per_keyword, window, province, location, since, api_key,
-                                                      seen_ids, billed),
-                jobs_of=lambda f: f)
-            all_records += found or []
+            for province, place, workplace in searches:
+                found = self.run_search(
+                    f"'{kw}' {f'in {place}' if province else 'fully remote'}",
+                    lambda: self._apify_search(kw, per_search, window, province, place, workplace, since, api_key,
+                                               seen_ids, billed),
+                    jobs_of=lambda f: f)
+                all_records += found or []
 
-        self._record_apify_spend(api_key, usage_before, calls=len(keywords), jobs=sum(billed))
-        self.mark_fetch_complete()   # every keyword answered: the last-run day may move forward
+        self._record_apify_spend(api_key, usage_before, calls=len(keywords) * len(searches), jobs=sum(billed))
+        self.mark_fetch_complete()   # every search answered: the last-run day may move forward
         return all_records
 
-    def _apify_search(self, kw: str, per_keyword: int, window: str, province: str | None, location: str,
-                      since: str, api_key: str, seen_ids: set, billed: list) -> list[dict]:
-        """One keyword, one Apify run: its jobs not in `seen_ids`. The call waits no longer than the search's
-        time left; a call cut there stops the search (SearchTimedOut). Any other failure, or an answer with no
-        job list, raises (the actor has crashed on a keyword with 0 results): run_search lists the keyword as
-        not fetched."""
-        # Newest first, published within `window`, at most per_keyword jobs, no "full details" surcharge.
+    def _apify_search(self, kw: str, per_search: int, window: str, province: str | None, place: str,
+                      workplace: str | None, since: str, api_key: str, seen_ids: set, billed: list) -> list[dict]:
+        """One search (a keyword in a province, or fully remote), one Apify run: its jobs not in `seen_ids`. The
+        call waits no longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any
+        other failure, or an answer with no job list, raises (the actor has crashed on a keyword with 0 results):
+        run_search lists the search as not fetched."""
+        # Newest first, published within `window`, at most per_search jobs, no "full details" surcharge.
         payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
-                   "maxItems": per_keyword, "enrichDetails": False}
+                   "maxItems": per_search, "enrichDetails": False}
         if province:
             payload["province"] = province
+        if workplace:
+            payload["workplace"] = workplace
         try:
             # The key goes in the header: an error's message holds the full address, which is printed and saved.
             resp = requests.post(_RUN_URL, params={"timeout": _ACTOR_TIMEOUT}, json=payload,
@@ -278,10 +280,10 @@ class InfoJobsApiSource(BaseSource):
         if not isinstance(batch, list):
             raise RuntimeError(f"no job list in Apify's answer: {str(answer)[:120]}")
         billed.append(len(batch))
-        if len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
+        if len(batch) >= per_search and all(_published(r) >= since for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
             # may have cut off more of them. Never silent — raise apify_max_items to be sure.
-            print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_keyword} jobs and all of them are "
+            print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_search} jobs and all of them are "
                   f"since {since}, so more may exist — raise apify_max_items")
         new = []
         for record in batch:
@@ -289,7 +291,7 @@ class InfoJobsApiSource(BaseSource):
             if rid and rid not in seen_ids:
                 seen_ids.add(rid)
                 if province and not record.get("province"):
-                    record["searchProvince"] = location   # the record only carries its city
+                    record["searchProvince"] = place   # the record only carries its city
                 new.append(record)
         return new
 

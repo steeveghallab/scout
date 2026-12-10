@@ -909,3 +909,4 @@
 4839292	quebec	quebec		41.66121	-72.77954	P	PPL	US		CT				72808				
 3533052	Alemania	Alemania		17.31889	-99.31889	P	PPL	MX		12				9				
 3038788	Allemagne	Allemagne		48.66667	6.51667	P	PPL	FR		44				404				
+6355230	Barcelona	Barcelona	Barcelone,Provincia de Barcelona	41.66667	1.83333	A	ADM2	ES		56	B			5743402				

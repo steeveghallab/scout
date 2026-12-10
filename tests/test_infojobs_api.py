@@ -169,7 +169,7 @@ def test_detail_falls_back_to_version_9_on_a_404(tmp_path, monkeypatch):
     assert urls == ["https://api.infojobs.net/api/7/offer/o1", "https://api.infojobs.net/api/9/offer/o1"]
 
 
-def test_apify_run_is_capped_and_filtered_by_the_profile_city(tmp_path, monkeypatch):
+def apify_payloads(monkeypatch):
     payloads = []
 
     def fake_post(url, params=None, json=None, headers=None, timeout=None):
@@ -178,14 +178,40 @@ def test_apify_run_is_capped_and_filtered_by_the_profile_city(tmp_path, monkeypa
 
     monkeypatch.setattr(requests, "post", fake_post)
     monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("the official API must not be called"))
+    return payloads
+
+
+def test_each_keyword_is_searched_in_each_province_within_reach_and_once_fully_remote(tmp_path, monkeypatch):
+    payloads = apify_payloads(monkeypatch)
     s = make(tmp_path, {"apify": {"api_key": "k"}, "infojobs": {"use_apify": True, "apify_max_items": 30}})
     recs = s.fetch({"keywords": ["administrativo", "auxiliar administrativo", "secretaria", "recepcionista"],
-                    "locations": ["Remote", "Barcelona"]})
-    assert len(payloads) == 3                                   # first 3 keywords only
-    assert all(p["maxItems"] == 10 and p["province"] == "9" for p in payloads)          # 30 shared by 3; Barcelona = 9
+                    "locations": ["Barcelona, Spain", "Bilbao, Spain", "Remote"]})
+    searched = [(p["keyword"], p.get("province"), p.get("workplace")) for p in payloads]
+    assert searched == [(kw, where, mode) for kw in ("administrativo", "auxiliar administrativo", "secretaria")
+                        for where, mode in (("51", None), ("9", None), (None, "2"))]   # Bilbao, Barcelona, remote
+    assert all(p["maxItems"] == 10 for p in payloads)                   # 30 / 3 keywords, for every search
     assert all(p["sort_by"] == "PUBLICATION_DATE" and p["enrichDetails"] is False for p in payloads)
-    assert [p["keyword"] for p in payloads][0] == "administrativo"                       # single words allowed
-    assert len(recs) == 3
+    assert len(recs) == 9
+
+
+def test_no_remote_search_when_the_profile_refuses_remote_jobs(tmp_path, monkeypatch):
+    payloads = apify_payloads(monkeypatch)
+    make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
+    assert [(p.get("province"), p.get("workplace")) for p in payloads] == [("9", None)]
+
+
+def test_a_profile_with_no_city_in_spain_gets_only_the_remote_search(tmp_path, monkeypatch, capsys):
+    payloads = apify_payloads(monkeypatch)
+    make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Paris, France", "Remote"]})
+    assert [(p.get("province"), p.get("workplace")) for p in payloads] == [(None, "2")]
+    assert "no InfoJobs province" in capsys.readouterr().out
+
+
+def test_a_profile_with_nothing_to_search_on_infojobs_calls_nothing(tmp_path, monkeypatch):
+    payloads = apify_payloads(monkeypatch)
+    s = make(tmp_path, APIFY_CFG)
+    assert s.fetch({**PROFILE, "locations": ["Paris, France"]}) == [] and payloads == []
+    assert s.fetch_completed is False
 
 
 def test_apify_is_off_by_default_even_with_an_apify_key(tmp_path, monkeypatch):
@@ -208,21 +234,22 @@ def apify_post_spy(monkeypatch):
 def test_a_profile_uses_its_own_apify_key(tmp_path, monkeypatch):
     tokens = apify_post_spy(monkeypatch)
     s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}})
-    s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True, "apify_api_key": "ADMINKEY"})
+    s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True, "apify_api_key": "ADMINKEY",
+             "locations": ["Remote"]})
     assert tokens == ["ADMINKEY"]
 
 
 def test_without_a_profile_key_the_global_key_is_used(tmp_path, monkeypatch):
     tokens = apify_post_spy(monkeypatch)
     s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}, "infojobs": {"use_apify": True}})
-    s.fetch({"_name": "SG", "keywords": ["administrativo"]})
+    s.fetch({"_name": "SG", "keywords": ["administrativo"], "locations": ["Remote"]})
     assert tokens == ["GLOBALKEY"]
 
 
 def test_profile_can_switch_apify_off_even_when_globally_on(tmp_path, monkeypatch):
     tokens = apify_post_spy(monkeypatch)
     s = make(tmp_path, {"apify": {"api_key": "GLOBALKEY"}, "infojobs": {"use_apify": True}})
-    assert s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": False}) == []
+    assert s.fetch({"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": False, "locations": ["Remote"]}) == []
     assert tokens == []
 
 
@@ -231,14 +258,14 @@ def test_profile_can_set_its_own_item_cap(tmp_path, monkeypatch):
     monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, headers=None, timeout=None:
                         payloads.append(json) or Resp(200, []))
     s = make(tmp_path, {"apify": {"api_key": "k"}})
-    s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_max_items": 10})
+    s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_max_items": 10, "locations": ["Remote"]})
     assert [p["maxItems"] for p in payloads] == [5, 5]
 
 
 # ── last-run date filter and spend counter (Apify route) ──────────────────────
 
 APIFY_CFG = {"apify": {"api_key": "k"}}
-PROFILE = {"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True}
+PROFILE = {"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True, "locations": ["Remote"]}
 
 
 def job_on(n, day):
@@ -355,12 +382,6 @@ def test_the_date_and_window_come_from_the_shared_helper(tmp_path, monkeypatch, 
     assert f"({origin})" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("name, pid", [("Barcelona", "9"), ("barcelona", "9"), ("Málaga", "34"),
-                                       ("Malaga", "34"), ("Valencia", "49"), ("Alicante", "4"), ("Paris", None)])
-def test_profile_city_to_province_id(name, pid):
-    assert ij._province_id(name) == pid
-
-
 def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_path, monkeypatch):
     rec = {"id": "//www.infojobs.net/terrassa/x/of-i1", "offerCode": "2170f274", "url": "https://www.infojobs.net/terrassa/x/of-i1",
            "title": "ADMINISTRATIU/VA POLIVALENT", "companyName": "SELEX", "workplaceType": "Presencial",
@@ -368,22 +389,13 @@ def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_
            "salaryCurrency": "EUR", "description": "Tareas administrativas"}
     monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, [rec]))
     s = make(tmp_path, APIFY_CFG)
-    (raw,) = s.fetch({**PROFILE, "locations": ["Remote", "Barcelona"]})
+    (raw,) = s.fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
     job = s.normalize(raw)
     assert job["external_id"] == "2170f274" and job["company_name"] == "SELEX"
     assert job["location"] == "Terrassa, Barcelona"         # so the Barcelona keep filter accepts it
     assert job["date_posted"] == "2026-09-25" and job["remote"] is False and job["salary_min"] == 20000
     remote = s.normalize({**rec, "workplaceType": "Solo teletrabajo"})
     assert remote["remote"] is True
-
-
-def test_the_province_is_found_from_the_city_without_its_country(tmp_path, monkeypatch):
-    """P330: "Barcelona, Spain" is looked up as "Barcelona", so the search names its province."""
-    payloads = []
-    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, headers=None, timeout=None:
-                        payloads.append(json) or Resp(200, [{"offerId": "a1", "title": "Admin", "sourceUrl": "https://x"}]))
-    make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
-    assert [p["province"] for p in payloads] == ["9"] * len(payloads) and payloads
 
 
 APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title": "Administrativo/a", "companyName": "Acme",
@@ -460,8 +472,8 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
     recs = s.fetch({**PROFILE, "keywords": ["a", "b", "c"]})
     assert [r["offerId"] for r in recs] == ["a", "c"]
     assert timeouts[1] == 60                          # cut from the request's own 100 s to the search's 60 s
-    assert "search 'b' stopped after 60s" in capsys.readouterr().out
-    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert "search 'b' fully remote stopped after 60s" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b' fully remote"]
     assert s.fetch_completed is False
 
 
@@ -475,8 +487,8 @@ def test_an_apify_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkey
     s = make(tmp_path, APIFY_CFG)
     recs = s.fetch({**PROFILE, "keywords": ["a", "b"]})
     assert [r["offerId"] for r in recs] == ["a"]
-    assert "search 'b' failed" in capsys.readouterr().out
-    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert "search 'b' fully remote failed" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b' fully remote"]
     assert s.fetch_completed is False and not s._cache_path().exists()
 
 
@@ -510,5 +522,5 @@ def test_the_apify_key_is_never_in_the_address(tmp_path, monkeypatch, capsys):
     assert sent[0].headers["Authorization"] == "Bearer SECRETKEY"
     assert "SECRETKEY" not in sent[0].url
     out = capsys.readouterr().out
-    assert "search 'administrativo' failed" in out and "SECRETKEY" not in out
+    assert "search 'administrativo' fully remote failed" in out and "SECRETKEY" not in out
     assert s.searches_not_fetched and "SECRETKEY" not in str(s.searches_not_fetched)
