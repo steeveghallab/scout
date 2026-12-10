@@ -480,7 +480,7 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Done |  |
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run | Done |  |
 |  | P536 | shared (no plugin): The run's date line is printed twice when a plugin asks for both the day and the window | Done |  |
-|  | P537 | infojobs_api: The Apify key is printed in a failed keyword's error |  |  |
+|  | P537 | infojobs_api: The Apify key is printed in a failed keyword's error | Done |  |
 |  | P538 | shared (no plugin): A search whose time runs out during the wait between two requests is reported as failed, not stopped | Done |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (4)

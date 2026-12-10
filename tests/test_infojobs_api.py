@@ -172,7 +172,7 @@ def test_detail_falls_back_to_version_9_on_a_404(tmp_path, monkeypatch):
 def test_apify_run_is_capped_and_filtered_by_the_profile_city(tmp_path, monkeypatch):
     payloads = []
 
-    def fake_post(url, params=None, json=None, timeout=None):
+    def fake_post(url, params=None, json=None, headers=None, timeout=None):
         payloads.append(json)
         return Resp(200, [{"offerId": f"a{len(payloads)}", "title": "Admin", "sourceUrl": "https://x"}])
 
@@ -197,8 +197,8 @@ def test_apify_is_off_by_default_even_with_an_apify_key(tmp_path, monkeypatch):
 def apify_post_spy(monkeypatch):
     tokens = []
 
-    def fake_post(url, params=None, json=None, timeout=None):
-        tokens.append(params["token"])
+    def fake_post(url, params=None, json=None, headers=None, timeout=None):
+        tokens.append(headers["Authorization"].removeprefix("Bearer "))
         return Resp(200, [{"offerId": f"a{len(tokens)}", "title": "Admin", "sourceUrl": "https://x"}])
 
     monkeypatch.setattr(requests, "post", fake_post)
@@ -228,7 +228,7 @@ def test_profile_can_switch_apify_off_even_when_globally_on(tmp_path, monkeypatc
 
 def test_profile_can_set_its_own_item_cap(tmp_path, monkeypatch):
     payloads = []
-    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, headers=None, timeout=None:
                         payloads.append(json) or Resp(200, []))
     s = make(tmp_path, {"apify": {"api_key": "k"}})
     s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_max_items": 10})
@@ -346,7 +346,7 @@ def test_a_counter_that_has_not_caught_up_falls_back_to_the_estimate(tmp_path, m
 ])
 def test_the_date_and_window_come_from_the_shared_helper(tmp_path, monkeypatch, capsys, days_ago, expected, origin):
     payloads = []
-    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, headers=None, timeout=None:
                         payloads.append(json) or Resp(200, []))
     s = make(tmp_path, APIFY_CFG)
     s.since_date = None if days_ago is None else date.today() - timedelta(days=days_ago)
@@ -380,7 +380,7 @@ def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_
 def test_the_province_is_found_from_the_city_without_its_country(tmp_path, monkeypatch):
     """P330: "Barcelona, Spain" is looked up as "Barcelona", so the search names its province."""
     payloads = []
-    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, headers=None, timeout=None:
                         payloads.append(json) or Resp(200, [{"offerId": "a1", "title": "Admin", "sourceUrl": "https://x"}]))
     make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
     assert [p["province"] for p in payloads] == ["9"] * len(payloads) and payloads
@@ -447,7 +447,7 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
     clock = Clock(monkeypatch)
     timeouts = []
 
-    def fake_post(url, params=None, json=None, timeout=None):
+    def fake_post(url, params=None, json=None, headers=None, timeout=None):
         timeouts.append(timeout)
         if json["keyword"] == "b":                     # Apify answers "b" after 200 s
             clock.now += timeout
@@ -466,7 +466,7 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
 
 
 def test_an_apify_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkeypatch, capsys):
-    def fake_post(url, params=None, json=None, timeout=None):
+    def fake_post(url, params=None, json=None, headers=None, timeout=None):
         if json["keyword"] == "b":                     # a success code with an error body, no job list
             return Resp(201, {"error": {"type": "run-failed", "message": "Actor run failed"}})
         return Resp(201, [{"offerId": json["keyword"], "title": "Admin", "sourceUrl": "https://x"}])
@@ -493,3 +493,22 @@ def test_an_official_answer_without_a_job_list_is_a_failed_keyword(tmp_path, mon
     assert "search 'b' failed" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
     assert s.fetch_completed is False and not s._cache_path().exists()
+
+
+def test_the_apify_key_is_never_in_the_address(tmp_path, monkeypatch, capsys):
+    sent = []
+
+    def fake_post(url, params=None, json=None, headers=None, timeout=None):
+        # The request as requests builds it: on an HTTP error, its message holds the full address.
+        req = requests.Request("POST", url, params=params, headers=headers, json=json).prepare()
+        sent.append(req)
+        raise requests.HTTPError(f"404 Client Error: Not Found for url: {req.url}")
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    s = make(tmp_path, {"apify": {"api_key": "SECRETKEY"}})
+    assert s.fetch(PROFILE) == []
+    assert sent[0].headers["Authorization"] == "Bearer SECRETKEY"
+    assert "SECRETKEY" not in sent[0].url
+    out = capsys.readouterr().out
+    assert "search 'administrativo' failed" in out and "SECRETKEY" not in out
+    assert s.searches_not_fetched and "SECRETKEY" not in str(s.searches_not_fetched)

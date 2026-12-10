@@ -265,7 +265,9 @@ class InfoJobsApiSource(BaseSource):
         if province:
             payload["province"] = province
         try:
-            resp = requests.post(_RUN_URL, params={"token": api_key, "timeout": _ACTOR_TIMEOUT}, json=payload,
+            # The key goes in the header: an error's message holds the full address, which is printed and saved.
+            resp = requests.post(_RUN_URL, params={"timeout": _ACTOR_TIMEOUT}, json=payload,
+                                 headers={"Authorization": f"Bearer {api_key}"},
                                  timeout=self.search_timeout(_ACTOR_TIMEOUT + 10))
         except requests.Timeout:
             self.stop_if_search_over()
