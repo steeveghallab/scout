@@ -222,6 +222,14 @@ def test_a_country_whose_own_name_holds_and_is_read_whole(source, title, locatio
     assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
 
 
+@pytest.mark.parametrize("title, location, expected", [
+    ("Sales Engineer (EMEA)", "Ireland; United Kingdom", False),   # the location's countries decide
+    ("Sales Engineer (EMEA)", "Remote", True),                     # no country in the location: the title decides
+])
+def test_a_location_naming_countries_decides_over_a_title_region(source, title, location, expected):
+    assert source._matches_profile({"remote": True, "title": title, "location": location}, SG) is expected
+
+
 def test_remote_country_reach_printed():
     assert residence(SG) == ("lives in Barcelona, Spain; remote jobs kept when open to "
                              "Spain, EU, Europe, EMEA, Schengen, EEA, Iberia or worldwide")

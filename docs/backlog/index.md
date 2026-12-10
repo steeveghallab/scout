@@ -536,7 +536,7 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | P329 | careerjet: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | S1 | shared (no plugin): Hybrid jobs are kept anywhere for a profile without `nearby_locations` (e.g. Swiss hybrid jobs for SG) | Done | F5 |
 |  | S43 | shared (no plugin): A remote job saying "must live in Germany" is kept | Done | S3 |
-|  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  |  |
+|  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") | Done |  |
 |  | S50 | shared (no plugin): A remote job saying "You must live in the United States" in its description is kept | Done | S43 |
 |  | S51 | shared (no plugin): No profile says which other countries the person may work for (SG: a US work permit) | Done | S50 |
 
