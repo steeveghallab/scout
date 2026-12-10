@@ -21,6 +21,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | **Keywords** | The jobs to search for |
 | **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives. `Remote` when the person takes remote jobs: every profile has it unless the person refuses them |
 | **Languages** | The posting languages the person reads; else the run stops |
+| **Work permits** | Other countries the person may work for (optional): a remote job asking for a permit to work in one of them is kept |
 | **Nearby km** | On-site and hybrid jobs within this distance of one of the cities are kept (default 30). A city is written "City, Country" (Barcelona, Spain), or "City, State or region, Country" when the country has several (San Diego, California, United States); else the run stops |
 
 - **Country of residence** is worked out from the locations (Barcelona → Spain). The run prints it
@@ -49,6 +50,9 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
 | Remote, on a source whose place is where the person must live (checked on the site), its place only in other countries ("Remote · Manchester") | Dropped |
+| Remote, location and title naming no country, description limiting where the person lives to other countries ("must live in the US", "US residents only") | Dropped |
+| Remote, location and title naming no country, description asking for a permit to work in other countries than the profile's, its regions and its work permits ("authorized to work in the UK") | Dropped |
+| Remote, a country named in the description outside these limits ("our office in New York") | Kept |
 | Remote, restriction unknown | Kept |
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |

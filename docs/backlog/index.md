@@ -536,6 +536,8 @@ Each plugin reads the date from the S4 helper, uses it as its group allows, and 
 |  | S43 | shared (no plugin): A remote job saying "must live in Germany" is kept | Done | S3 |
 |  | S44 | shared (no plugin): A remote job saying only "Remote - UK" is dropped, though it may not limit where the person lives |  |  |
 |  | S45 | shared (no plugin): A remote job limited to other countries is kept when its title names a region holding the profile's country ("(EMEA)") |  |  |
+|  | S50 | shared (no plugin): A remote job saying "You must live in the United States" in its description is kept | Done | S43 |
+|  | S51 | shared (no plugin): No profile says which other countries the person may work for (SG: a US work permit) | Done | S50 |
 
 #### S3 subtasks — R9 remote country restriction, one per plugin (1)
 
@@ -684,7 +686,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P002 | adzuna: Does not read every page of the profile's searches | Done |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date | Done | S5; do last (quota or cost) |
-|  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
+|  | P004 | adzuna: Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile | Done |  |

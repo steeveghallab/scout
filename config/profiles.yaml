@@ -27,6 +27,8 @@ profiles:
       - Barcelona, Spain       # On-site
       - Remote                 # Fully remote — any country, no restriction
     nearby_km: 30              # On-site and hybrid jobs within this distance of a city are kept
+    work_permits:              # Other countries you may work for: a remote job asking for a permit to work there is kept
+      - United States
     salary_min_employee: 50000      # EUR/year. Not used yet: no job is dropped or marked for salary
     salary_min_independent: 70000   # EUR/year (freelance/contract). Not used yet
     salary_currency: EUR
@@ -105,6 +107,9 @@ profiles:
 #                          than yours. A city is written "City, Country" (Barcelona, Spain), or "City, State or
 #                          region, Country" when the country has several (San Diego, California, United States);
 #                          else the run stops.
+#   work_permits: []       other countries the person may work for (United States): a remote job whose description
+#                          asks for a permit to work there is kept. Absent = only the country of the first city and
+#                          remote_countries (settings.yaml)
 #   viewer_language: en    language of the site's jobs page texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile

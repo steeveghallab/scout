@@ -19,7 +19,8 @@ is not used.
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`): a job has
 no remote field and the search no remote filter (developer.adzuna.com/swagger/spec/test2.json, `Job`).
 A hybrid job is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-site job
-(`BaseSource._matches_profile`).
+(`BaseSource._matches_profile`). The location's display_name has no country ("Ny State Campus, Albany County"): its
+country, the first of `area` ("US", "España"), is written after it (`with_country`).
 """
 
 import re
@@ -27,7 +28,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
+from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries, with_country
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "adzuna"
@@ -186,7 +187,7 @@ class AdzunaSource(BaseSource):
         except (ValueError, TypeError):
             salary_min = salary_max = None
 
-        location_str = location.get("display_name", "")
+        location_str = with_country(location.get("display_name", ""), (location.get("area") or [None])[0]) or ""
         mode = work_mode(raw.get("title", ""), raw.get("description") or "")
         if mode == "hybrid" and location_str:
             location_str += " (hybrid)"

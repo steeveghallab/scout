@@ -473,6 +473,54 @@ def test_a_residence_limit_in_the_job_s_words_limits_it_to_that_country(profile,
     assert places.remote_open_to(job, profile) is expected
 
 
+@pytest.mark.parametrize("description, expected", [
+    ("You must live in the United States to apply.", False),
+    ("Candidates must be based in the UK and have 5 years of Jira experience.", False),
+    ("This role is open to US residents only.", False),
+    ("Remote (US-based only). Great benefits.", False),
+    ("Debe residir en Alemania para aplicar.", False),
+    ("Le candidat doit résider en Allemagne.", False),
+    ("You must be based in Europe or the US.", True),             # Europe holds Spain
+    ("Must live in Spain.", True),
+    ("Applicants must be based in Europe or anywhere in the world.", True),    # the whole world
+    ("Our office in New York serves clients in Canada.", None),   # countries named, no limit
+    ("You must live in a European time zone.", True),             # "a European": Europe
+    ("You must live in a time zone close to ours.", None),        # no country named
+    ("Join our fully remote team.", None),
+    ("Location: remote (India only). Experience: 2 years.", False),
+    ("Open to candidates outside the United States only.", None),  # the countries left out
+    ("Manchester, UK, only 1 or 2 days to office.", None),          # "only" inside the sentence
+    ("Please note we can only accept candidates over 18.", None),  # "can" is no country code
+])
+def test_a_residence_limit_in_the_description_limits_a_remote_job(description, expected):
+    """S50 (R9): a remote job whose location and title name no country was kept whatever its description said
+    ("You must live in the United States"); a limit to where the person lives, in the description, now decides."""
+    job = {"remote": True, "title": "Jira Administrator", "location": "Remote", "description": description}
+    assert places.remote_open_to(job, SG) is expected
+
+
+def test_a_limit_in_the_location_wins_over_the_description():
+    """S50: the description is read only when the location and title name no country."""
+    job = {"remote": True, "title": "Jira Administrator", "location": "Remote – EU", "description": "Must live in the US."}
+    assert places.remote_open_to(job, SG) is True
+
+
+@pytest.mark.parametrize("description, permits, expected", [
+    ("You must be authorized to work in the United States.", ["United States"], True),
+    ("You must be authorized to work in the United States.", [], False),
+    ("Valid UK work permit required.", ["United States"], False),
+    ("Must be eligible to work in the EU.", [], True),               # the EU holds Spain
+    ("Se requiere permiso de trabajo en Francia.", [], False),
+    ("Autorisation de travail en Allemagne exigée.", [], False),
+    ("You must be authorized to work in the US and live in the US. Must live in the US.", ["United States"], False),
+])
+def test_a_work_permit_limit_in_the_description_is_open_to_the_profiles_work_permits(description, permits, expected):
+    """S51 (R9): a remote job asking for a permit to work in another country is kept only when the profile's
+    `work_permits` name that country; a limit to where the person lives still drops it."""
+    job = {"remote": True, "title": "Jira Administrator", "location": "Remote", "description": description}
+    assert places.remote_open_to(job, {**SG, "work_permits": permits}) is expected
+
+
 def test_every_language_scout_reads_has_its_words():
     """S43: each language Scout reads has its remote, filler, world and region words."""
     assert set(places._WORDS) == set(places._LANGS)

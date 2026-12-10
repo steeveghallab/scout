@@ -19,7 +19,10 @@ world; it is limited to other countries when it names only others ("Remote – U
 nothing, says nothing, except on a source whose remote job's place is where the person must live
 (`REMOTE_PLACE_IS_RESIDENCE`): there a place in one of those countries opens it, a place only in others
 ("Remote · Manchester") limits it; a place with no people or seat counts when the name has no other. Its
-words ("only", "must live in", "worldwide", "Europe") are read in every language Scout reads (`_WORDS`).
+words ("only", "must live in", "worldwide", "Europe") are read in every language Scout reads (`_WORDS`). When
+its location and title name no country, its description's limits decide (`_LIMITS`): where the person must live
+("must live in the US"), and where they may work ("authorized to work in the US", also open to the profile's
+`work_permits`).
 """
 
 import io
@@ -148,6 +151,45 @@ _WORDS = {
                        "LATAM": ["latijns-amerika", "zuid-amerika", "midden-amerika"],
                        "APAC": ["azie", "azie-pacific", "oceanie"]}},
 }
+# Phrases of an ad's description (folded) that limit a remote job: to where the person lives (`lives`) or to where
+# they may work (`permit`). `before` is followed by the countries or regions it names ("must live in the US",
+# "authorized to work in the UK"); `after` follows them ("US residents only", "UK work permit"). English, Spanish and
+# French: the languages every profile reads.
+_LIMITS = {
+    "lives": {
+        "before": [r"(?:must|should|need to|needs to|required to)(?: currently)?(?: be)? (?:live|living|reside|residing"
+                   r"|based|located|resident|a resident)(?: in| of| within)",
+                   r"(?:candidates|applicants|residents|people)(?: who are| currently)? (?:based|located|living|residing) in",
+                   r"(?:open|available) (?:only )?to (?:candidates |applicants |residents |people )?in",
+                   r"residents of",
+                   r"(?:debe|deben|debes|es necesario|imprescindible)(?: [a-z]+){0,2} (?:residir|vivir|estar (?:basado|basada"
+                   r"|ubicado|ubicada)) en",
+                   r"(?:solo|solamente|unicamente|exclusivamente) (?:para )?(?:candidatos |candidatas |personas )?"
+                   r"(?:residentes|que residan|ubicad[oa]s|basad[oa]s) en",
+                   r"(?:doit|devez|devra|devrez)(?: [a-z]+){0,2} (?:resider|habiter|vivre|etre (?:base|basee|situe|situee"
+                   r"|domicilie|domiciliee)) (?:en|au|aux|a)",
+                   r"(?:uniquement|seulement|exclusivement) (?:ouvert )?(?:aux |pour les )?(?:candidats |personnes )?"
+                   r"(?:residant|residents|bases|basees|situes) (?:en|au|aux|a)"],
+        "after": [r"(?:residents?|based)? ?only(?=\s*(?:[.;:!?)\],\n]|$))"],
+    },
+    "permit": {
+        "before": [r"(?:authori[sz]ed|eligible|entitled|permitted|allowed|right|authori[sz]ation|permit|visa) to work (?:in|for)",
+                   r"work (?:authori[sz]ation|permit|visa|rights?) (?:in|for)",
+                   r"(?:permiso|autorizacion) (?:de trabajo|para trabajar) (?:en|para)",
+                   r"autorizad[oa]s? (?:a|para) trabajar en",
+                   r"(?:permis|autorisation) de travail (?:en|pour|au|aux)",
+                   r"autorise(?:e|s|es)? a travailler (?:en|au|aux)"],
+        "after": [r"work (?:authori[sz]ation|permit|visa)"],
+    },
+}
+# The end of the countries a phrase names: the end of its sentence or its bracket.
+_LIMIT_END = re.compile(r"[;!?\n()]|\.(?=\s|$)")
+# Countries after these words are the ones left out ("candidates outside the United States only").
+_LIMIT_EXCEPT = re.compile(r"(?<!\w)(?:outside(?: of)?|except|excluding|fuera de|excepto|salvo|hors de|en dehors de|sauf)(?!\w)")
+_LIMIT_BEFORE = {kind: re.compile(r"(?<!\w)(?:" + "|".join(phrases["before"]) + r")(?!\w)")
+                 for kind, phrases in _LIMITS.items()}
+_LIMIT_AFTER = {kind: re.compile(r"(?<!\w)(?:" + "|".join(phrases["after"]) + r")(?!\w)")
+                for kind, phrases in _LIMITS.items()}
 # Regions a remote job can be open to: name shown → countries; the folded names that mean it, in every language.
 _REGIONS = {name: (countries, list(dict.fromkeys(n for words in _WORDS.values() for n in words["regions"].get(name, []))))
             for name, countries in _REGION_COUNTRIES.items()}
@@ -548,7 +590,8 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
     """For a remote job: True when its location or title names the profile's country, one of the countries
     `also` (remote_countries), a region containing one of them or the whole world, or its place is within
     reach of the profile's cities; False when it names only other countries or regions ("Remote – US only");
-    None when it names no country (a city, nothing) or the profile has no city. `place_is_residence` (the job's
+    when it names no country (a city, nothing), its description's limits decide (description_open_to); None when
+    the profile has no city. `place_is_residence` (the job's
     place is where the person must live): a location that names no country but places with people or a seat, or
     only places without them, is True when one of them is in those countries ("Remote · Valencia"), False when
     none is ("Remote · Manchester": England and New Hampshire; "Remote · Llay, Wrexham": a place in GB with no
@@ -567,8 +610,63 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
     if not named and place_is_residence:
         named = _place_countries(job.get("location"))
     if not named:
-        return None
+        return description_open_to(job.get("description"), profile, also)
     return bool(named & ({country} | _named(list(also))[0]))
+
+
+def _limit_countries(text: str, kind: str) -> set[str] | None:
+    """Countries and regions the description's `kind` phrases (_LIMITS: "lives" or "permit") name ("must live in the
+    US" → {"US"}); None when one names the whole world. The countries after a `before` phrase are the most of its
+    next 1 to 8 words, in its sentence or bracket, that name one ("the United States to apply" → "the united
+    states"); the countries before an `after` phrase are its last 1 to 4 words that name one ("open to US residents
+    only" → "us"). Codes are read as in a title (only US, USA, UK: "is", "can", "and" are words); countries after
+    "outside" or "except" (_LIMIT_EXCEPT) are no limit."""
+    text = re.sub(r"-(?=based\b)", " ", _fold(text))
+    named = set()
+    for match in _LIMIT_BEFORE[kind].finditer(text):
+        rest = text[match.end():]
+        words = rest[:(_LIMIT_END.search(rest) or re.search(r"$", rest)).start()].split()
+        for size in range(min(8, len(words)), 0, -1):
+            found = _countries_named(" ".join(words[:size]), in_title=True)
+            if found is None:
+                return None
+            if found:
+                if not _LIMIT_EXCEPT.search(" ".join(words[:size])):
+                    named |= found
+                break
+    for match in _LIMIT_AFTER[kind].finditer(text):
+        words = re.split(r"[;!?\n()]|\.(?=\s)", text[:match.start()])[-1].split()
+        for size in range(1, min(4, len(words)) + 1):
+            found = _countries_named(" ".join(words[-size:]), in_title=True)
+            if found is None:
+                return None
+            if found:
+                if not _LIMIT_EXCEPT.search(" ".join(words[-size - 2:-size])):
+                    named |= found
+                break
+    return named
+
+
+def description_open_to(description: str | None, profile: dict | None, also: list[str] = ()) -> bool | None:
+    """For a remote job whose location and title name no country: True when its description's limits are open to the
+    profile, False when one is not, None when it states none. A limit to where the person lives ("must live in the
+    US", "US residents only") is open when it names the profile's country, one of the countries `also`
+    (remote_countries) or a region containing one of them; a limit to where the person may work ("authorized to
+    work in the US") also when it names one of the profile's `work_permits` ("United States"). A limit naming the
+    whole world is open; a country named outside these phrases ("our office in New York") is no limit."""
+    country = profile_country(profile)
+    if not country or not description:
+        return None
+    home = {country} | _named(list(also))[0]
+    may_work = home | _named(list((profile or {}).get("work_permits") or []))[0]
+    verdicts = []
+    for kind, open_to in (("lives", home), ("permit", may_work)):
+        named = _limit_countries(description, kind)
+        if named is None:
+            verdicts.append(True)
+        elif named:
+            verdicts.append(bool(named & open_to))
+    return all(verdicts) if verdicts else None
 
 
 def _place_countries(location: str | None) -> set[str]:

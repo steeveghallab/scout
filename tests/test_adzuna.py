@@ -30,6 +30,35 @@ def test_work_mode_comes_from_the_ads_words(tmp_path):
     assert (titled["remote"], db.listing_values(titled)[1]) == (True, '["remote"]')
 
 
+@pytest.mark.parametrize("title, city, description, kept", [
+    ("Jira Administrator", "Remote – US only", "The position is 100% remote.", False),
+    ("Jira Administrator", "Madrid", "Hybrid role: 2 days a week in our office.", False),
+    ("Jira Administrator", "España", "The position is 100% remote.", True),
+    ("Jira Administrator", "Remote – EU", "The position is 100% remote.", True),
+    ("Jira Administrator", "Barcelona", "Join our team.", True),
+])
+def test_adzuna_jobs_are_kept_by_the_profiles_work_mode_and_country(tmp_path, title, city, description, kept):
+    """P004: an Adzuna job is kept or dropped by the shared keep filter, from its work mode (work_mode) and its
+    place: a remote job limited to other countries and a hybrid job outside the profile's places are dropped."""
+    source = AdzunaSource(with_settings({"cache_dir": str(tmp_path)}))
+    assert source._matches_profile(source.normalize(_raw(title, city, description)), SG) is kept
+
+
+@pytest.mark.parametrize("title, area, description, kept", [
+    ("Project Coordinator", ["US", "New York", "Albany County", "Ny State Campus"], "This is a fully remote opportunity.", False),
+    ("Project Operations Coordinator", ["US", "New York", "Albany County", "Ny State Campus"], "Join our team.", False),
+    ("Project Manager", ["España", "Comunidad de Madrid", "Madrid", "Madrid"], "The position is 100% remote.", True),
+])
+def test_the_country_adzuna_gives_a_job_is_read(tmp_path, title, area, description, kept):
+    """P004: Adzuna's display_name has no country ("Ny State Campus, Albany County"): a US job, remote or on-site, was
+    kept as a place not found. Its country (location.area[0]) is now written after its place."""
+    source = AdzunaSource(with_settings({"cache_dir": str(tmp_path)}))
+    raw = {**_raw(title, area[-1], description), "location": {"display_name": f"{area[-1]}, {area[-2]}", "area": area}}
+    job = source.normalize(raw)
+    assert job["location"] == f"{area[-1]}, {area[-2]}, {area[0]}"
+    assert source._matches_profile(job, SG) is kept
+
+
 def test_missing_remote_words_stop_the_run_with_their_name(tmp_path):
     config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}, "sources": FACTS})
     del config["adzuna"]["remote_words"]

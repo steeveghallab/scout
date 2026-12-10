@@ -760,7 +760,8 @@ class BaseSource(ABC):
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Keep filter: keep if remote=True or the location says only "Remote", the profile's `locations` include "Remote" and the job is
         not limited to other countries than the profile's and its `remote_countries` ("Remote – US only"; on a source with
-        REMOTE_PLACE_IS_RESIDENCE, also "Remote · Manchester"); else keep a job within
+        REMOTE_PLACE_IS_RESIDENCE, also "Remote · Manchester"; when its location and title name no country, by its
+        description: "must live in the US"); else keep a job within
         the profile's `nearby_km` of one of its cities (on-site or hybrid, e.g. Sabadell for Barcelona)
         or whose place cannot be found, unless its location names only other countries than the profile's
         ("United Arab Emirates"). Any other remote job is kept only when its location names one of the
