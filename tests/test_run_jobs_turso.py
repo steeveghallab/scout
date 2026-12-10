@@ -62,8 +62,9 @@ def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
     ev = {"service": "apify", "jobs": 40, "cost_usd": 0.07, "cost_kind": "measured",
           "account_month_usd": None, "account_limit_usd": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}
     rj._record_run_outcome("SG_test", "infojobs_api", FakeSource(True, [ev]))
-    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "countries": ["es"]}},
-                            {"keywords": ["ops"]})
+    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"]},
+                             "sources": {"adzuna": {"countries": {"value": ["ES"]}}}},
+                            {"keywords": ["ops"], "locations": ["Barcelona, Spain"]})
     conn = sqlite3.connect(path)
     assert db.get_last_complete_date(conn, "SG_test", "infojobs_api") == today
     assert [tuple(r) for r in conn.execute("SELECT profile, service, run_date, jobs, cost_usd, "
@@ -77,6 +78,7 @@ def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
 def test_turso_write_error_warns_and_the_run_goes_on(tmp_path, monkeypatch, capsys):
     use_temp_dbs(tmp_path, monkeypatch, unreachable)
     rj._record_run_outcome("SG_test", "remoteok", FakeSource(True))
-    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "countries": ["es"]}},
-                            {"keywords": ["ops"]})
+    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"]},
+                             "sources": {"adzuna": {"countries": {"value": ["ES"]}}}},
+                            {"keywords": ["ops"], "locations": ["Barcelona, Spain"]})
     assert capsys.readouterr().out.count("WARN") == 2

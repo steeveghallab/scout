@@ -1,4 +1,5 @@
 import pytest
+import requests
 
 from conftest import with_settings
 import db
@@ -26,8 +27,92 @@ def test_work_mode_comes_from_the_ads_words(tmp_path):
     assert (titled["remote"], db.listing_values(titled)[1]) == (True, '["remote"]')
 
 
-def test_a_missing_countries_stops_the_run_with_its_name(tmp_path):
-    config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}})
-    del config["adzuna"]["countries"]
-    with pytest.raises(KeyError, match="countries"):
-        AdzunaSource(config).fetch({"keywords": ["Jira Administrator"]})
+def test_missing_remote_words_stop_the_run_with_their_name(tmp_path):
+    config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}, "sources": FACTS})
+    del config["adzuna"]["remote_words"]
+    with pytest.raises(KeyError, match="remote_words"):
+        AdzunaSource(config).fetch(SG)
+
+
+FACTS = {"adzuna": {"countries": {"value": ["GB", "BE", "DE", "ES", "FR", "NL"]}}}
+SG = {"keywords": ["Project Manager"], "languages": ["en"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 25}
+
+
+def make(tmp_path):
+    return AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
+                                       "adzuna": {"app_id": "id", "app_key": "key", "remote_words": ["remoto", "remote"]}}))
+
+
+def record(monkeypatch):
+    """(country edition, parameters) of every request sent to the API, in order; each answers no job."""
+    calls = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": []}
+
+    def fake_get(url, params=None, **kw):
+        calls.append((url.split("/jobs/")[1].split("/")[0], {k: v for k, v in params.items() if k in ("what", "where", "distance")}))
+        return Resp()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    return calls
+
+
+def test_searches_come_from_the_profiles_places(tmp_path, monkeypatch):
+    """P001: before, every keyword was searched over the whole of es, gb, fr, de and nl (adzuna.countries),
+    never in the profile's city and never for remote jobs."""
+    calls = record(monkeypatch)
+    make(tmp_path).fetch(SG)
+    assert calls == [("es", {"what": "Project Manager", "where": "Barcelona", "distance": 25}),
+                     ("es", {"what": "Project Manager remoto"}), ("es", {"what": "Project Manager remote"}),
+                     ("be", {"what": "Project Manager remoto"}), ("be", {"what": "Project Manager remote"})]
+
+
+def test_a_profile_without_remote_runs_no_remote_search(tmp_path, monkeypatch):
+    calls = record(monkeypatch)
+    make(tmp_path).fetch({**SG, "locations": ["Barcelona, Spain"]})
+    assert calls == [("es", {"what": "Project Manager", "where": "Barcelona", "distance": 25})]
+
+
+def test_a_country_without_an_adzuna_edition_is_printed_and_skipped(tmp_path, monkeypatch, capsys):
+    calls = record(monkeypatch)
+    source = make(tmp_path)
+    source.config["remote_countries"] = {"en": ["Belgium", "Luxembourg"]}
+    source.fetch(SG)
+    assert "no Adzuna edition for LU" in capsys.readouterr().out
+    assert {cc for cc, _ in calls} == {"es", "be"}
+
+
+def test_a_failed_search_is_reported_without_the_key_and_not_cached(tmp_path, monkeypatch):
+    """P005: before, a failed search printed a WARN with the app_id and app_key in its URL, the run went on
+    and the jobs of the other searches were cached as the day's complete answer."""
+    calls = []
+
+    class Resp:
+        def __init__(self, url, status):
+            self.url, self.status_code = url, status
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.HTTPError(f"{self.status_code} Server Error: Service Temporarily Unavailable for url: {self.url}")
+
+        def json(self):
+            return {"results": [{"id": len(calls), "title": "PM"}]}
+
+    def fake_get(url, params=None, **kw):
+        calls.append(params["what"])
+        full = url + "?" + "&".join(f"{k}={v}" for k, v in params.items())
+        return Resp(full, 503 if len(calls) == 1 else 200)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = make(tmp_path)
+    records = source.fetch(SG)
+    assert len(calls) == 5 and len(records) == 4                     # the other searches still ran
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Project Manager' in Barcelona (es)"]
+    reason = source.searches_not_fetched[0]["reason"]
+    assert "503" in reason and "app_id=<hidden>&app_key=<hidden>&" in reason
+    assert source._load_cache() is None

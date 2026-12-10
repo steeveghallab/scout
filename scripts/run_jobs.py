@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
+from discovery.sources.passive.adzuna import searches as adzuna_searches  # noqa: E402
 from discovery.places import city_countries, profile_cities, residence, update_places  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
@@ -76,7 +77,7 @@ ADZUNA_LIMITS = {"daily": 250, "weekly": 1000, "monthly": 2500}
 
 def _record_adzuna_quota(config: dict, profile: dict) -> None:
     """Estimate this run's Adzuna call count and record it against the daily,
-    weekly and monthly limits. Uses the worst-case formula (keywords x countries
+    weekly and monthly limits. Uses the worst-case formula (adzuna.py's searches
     x page_cap) — adzuna.py's pagination can exit early on a partial/empty page,
     so this is a safe upper bound, not an exact count. Only called when the run
     actually hit the API (not when adzuna.py served the day's cache file).
@@ -84,10 +85,8 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
     adzuna_cfg = config["adzuna"]
     if not adzuna_cfg.get("app_id") or not adzuna_cfg.get("app_key"):
         return  # adzuna.py skips itself without credentials — no calls made
-    countries = adzuna_cfg["countries"]
-    keywords = (profile.get("keywords") or [])[:5]
     page_cap = 2  # matches adzuna.py's own cap
-    calls = len(keywords) * len(countries) * page_cap
+    calls = len(adzuna_searches(profile, config)) * page_cap
     if calls == 0:
         return
     today = date.today()

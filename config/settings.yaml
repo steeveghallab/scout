@@ -92,12 +92,7 @@ turso:
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:
-  countries:                          # Adzuna country codes to search. Each run: keywords × countries × 2 pages calls.
-    - es
-    - gb
-    - fr
-    - de
-    - nl
+  remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over each country of the profile's reach, for remote jobs (Adzuna has no remote filter)
 
 careerjet:
   locales:                            # Country code -> Careerjet locale of its edition; without a locale Careerjet answers with UK jobs. One per edition: its other locales return the same jobs with place names translated (saved twice). Arabic place names are not read by the place filter

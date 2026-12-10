@@ -678,15 +678,16 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P335 | linkedin: No remote search: remote jobs listed under another city or country are never found | Done | P333, P169, S16 |
 |  | P311 | adzuna: Not checked | Done |  |
 | S12.7 | P499 | adzuna: A config read has a fallback written in the code | Done | S12.0; do last (quota or cost) |
-|  | P001 | adzuna: Does not use the profile's places |  |  |
+|  | P001 | adzuna: Does not use the profile's places | Done |  |
 | S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
-|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told |  |  |
+|  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P002 | adzuna: Does not read every page of the profile's searches |  |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date |  | S5; do last (quota or cost) |
 |  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
-|  | L1 | adzuna: Adzuna: only 5 keywords × 5 countries × 2 pages per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+|  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+|  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
