@@ -681,19 +681,19 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 | S18.2 | P377 | adzuna: Its searches have no time limit | Done | S18 |
 |  | P006 | adzuna: Does not respect the site's rate limit | Done | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile | Done |  |
-|  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
-|  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count |  |  |
-|  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |
-|  | P316 | infojobs_api: Not checked | Open |  |
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
-|  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told | Done |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
-|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
+|  | P106 | infojobs_api: Does not use the profile's places |  |  |
+|  | P316 | infojobs_api: Not checked | Open |  |
+|  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count |  |  |
+|  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |
+|  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
-|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+|  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 
 ## MVP Version 2.0
 
@@ -713,6 +713,7 @@ Lines not needed for the MVP. The MVP plugins: the plugins already Done, adzuna 
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
+|  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
 |  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access |  |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
