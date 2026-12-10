@@ -84,7 +84,7 @@ def test_turso_write_error_warns_and_the_run_goes_on(tmp_path, monkeypatch, caps
     assert capsys.readouterr().out.count("WARN") == 2
 
 
-ADZUNA = {"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"], "remote_countries": ["ES"],
+ADZUNA = {"adzuna": {"app_id": "a", "app_key": "k", "remote_words": {"en": ["remote"]}, "remote_countries": ["ES"],
                      "daily_calls": 80, "max_pages": 2},
           "limits": {"max_pages_per_source": 20},
           "sources": {"adzuna": {"countries": {"value": ["ES"]}}}}

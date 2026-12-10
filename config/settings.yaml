@@ -92,7 +92,9 @@ turso:
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:
-  remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over each country of the profile's reach in remote_countries, for remote jobs (Adzuna has no remote filter)
+  remote_words:                       # Language -> words: each keyword is also searched followed by each word of the profile's languages, over each country of the profile's reach in remote_countries, for remote jobs (Adzuna has no remote filter)
+    es: [remoto]
+    en: [remote]
   remote_countries: [ES]              # The countries of a profile's reach searched for remote jobs
   max_pages: 2                        # Pages of 50 jobs read per search (each page one call against Adzuna's limits, config/sources.yaml); a search stopped by it is printed
   daily_calls: 80                     # Calls a day for every profile together: 2,500 a month / 31. Each profile's share: its adzuna_daily_calls (config/profiles.yaml)

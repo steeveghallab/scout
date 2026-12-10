@@ -4,12 +4,13 @@ Register at https://developer.adzuna.com to get app_id + app_key.
 Set adzuna.app_id and adzuna.app_key in config/secrets.yaml.
 
 Each keyword is searched in each of the profile's cities, on its country's Adzuna edition, within
-`nearby_km`; when the profile takes remote jobs, "<keyword> <remote word>" over each country of its
-reach that has an edition and is in `adzuna.remote_countries`, with no place. Each search reads its pages up
-to `page_limit` (settings.yaml `adzuna.max_pages`); each page costs one call. Adzuna's default limits
-(developer.adzuna.com/docs/terms_of_service): 25/minute, 250/day, 1,000/week, 2,500/month. A run searches
-the keywords that fit in the day's calls (`keywords_to_search`), chosen by scripts/run_jobs.py, which records
-an estimate of each run's calls; scripts/quota_status.py shows usage against those limits.
+`nearby_km`; when the profile takes remote jobs, "<keyword> <remote word>" for each remote word of its
+languages, over each country of its reach that has an edition and is in `adzuna.remote_countries`, with no
+place. Each search reads its pages up to `page_limit` (settings.yaml `adzuna.max_pages`); each page costs one
+call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service): 25/minute, 250/day, 1,000/week,
+2,500/month. A run searches the keywords that fit in the day's calls (`keywords_to_search`), chosen by
+scripts/run_jobs.py, which records an estimate of each run's calls; scripts/quota_status.py shows usage against
+those limits.
 
 Each keyword asks only for jobs published since the day it was last searched in full, that day included
 (`max_days_old`, a number of days: developer.adzuna.com/swagger/spec/test2.json); a keyword never searched,
@@ -29,6 +30,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.language import profile_languages
 from discovery.places import (DEFAULT_NEARBY_KM, city_countries, description_open_to, reach_countries,
                               remote_countries, with_country)
 from discovery.work_mode import wants_remote, work_mode
@@ -65,15 +67,16 @@ def missing_editions(profile: dict, config: dict) -> list[str]:
 def searches(profile: dict, config: dict, keywords: list[str]) -> list[tuple[str, dict]]:
     """(country edition, request parameters) of each search, per keyword of `keywords`: each city of the
     profile within `nearby_km` of it, on its country's edition; when the profile takes remote jobs,
-    "<keyword> <remote word>" (settings.yaml `adzuna.remote_words`) over each country of its reach that has
-    an edition and is in `adzuna.remote_countries`."""
+    "<keyword> <remote word>" (settings.yaml `adzuna.remote_words` of the profile's languages) over each country
+    of its reach that has an edition and is in `adzuna.remote_countries`."""
     editions = config["sources"][SOURCE_NAME]["countries"]["value"]
-    words = config["adzuna"]["remote_words"]
+    words_of = config["adzuna"]["remote_words"]
     remote_countries = config["adzuna"]["remote_countries"]
     radius = profile.get("nearby_km") or DEFAULT_NEARBY_KM
     cities = [(city, cc) for city, cc in city_countries(profile) if cc in editions]
     reach = [cc for cc in reach_countries(profile, config) if cc in editions and cc in remote_countries] \
         if wants_remote(profile) else []
+    words = [word for language in profile_languages(profile) for word in words_of.get(language, [])] if reach else []
     found = []
     for keyword in keywords:
         found += [(cc.lower(), {"what": keyword, "where": city, "distance": radius}) for city, cc in cities]
