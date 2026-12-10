@@ -158,7 +158,6 @@ Lines are in order of importance, most important first. Status `Needs answer` = 
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D32 | `.claude/settings.json`: Nothing stops `git add -A`, `git add .` or `git commit -a` | Open |  |
 |  | D33 | `.claude/settings.json`: Nothing stops `--force`, `--no-verify` or `--force-with-lease` | Open |  |
 |  | D34 | `.claude/settings.json`: `config/secrets.yaml`, `docs/*.html` and `viewer/scout_viewer*.html` can be edited | Open |  |
 
