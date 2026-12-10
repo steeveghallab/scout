@@ -372,8 +372,7 @@ class BaseSource(ABC):
         """Sleeps until site_wait_seconds() have passed since this source's last request to the same host
         ended (request_ended), else since this wait (a request site_request() does not wrap). Inside
         run_search(), raises SearchTimedOut once the search is over its time limit."""
-        if self._search_deadline is not None and time.monotonic() > self._search_deadline:
-            raise SearchTimedOut()
+        self.stop_if_search_over()
         site = self._site(url)
         last = self._last_request.get(site)
         if last is not None:
@@ -381,6 +380,18 @@ class BaseSource(ABC):
             if left > 0:
                 time.sleep(left)
         self._last_request[site] = time.monotonic()
+
+    def stop_if_search_over(self) -> None:
+        """Inside run_search(), raises SearchTimedOut once the search is over its time limit."""
+        if self._search_deadline is not None and time.monotonic() >= self._search_deadline:
+            raise SearchTimedOut()
+
+    def search_timeout(self, seconds: float) -> float:
+        """A request's timeout: `seconds`, cut inside run_search() to the time the search has left, so one
+        long request ends within the search's time limit (then stop_if_search_over())."""
+        if self._search_deadline is None:
+            return seconds
+        return max(min(seconds, self._search_deadline - time.monotonic()), 0.001)
 
     def retry_wait_seconds(self) -> float:
         """Wait after a 429 that gives no Retry-After (`waits.after_429_seconds`)."""

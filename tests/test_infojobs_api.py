@@ -410,3 +410,56 @@ def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
     for job in (official, apify):
         assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
             False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
+
+
+# ── time limit per search (R12) ───────────────────────────────────────────────
+
+class Clock:
+    """time.monotonic that a fake request moves forward."""
+
+    def __init__(self, monkeypatch):
+        self.now = 1000.0
+        monkeypatch.setattr(ij.time, "monotonic", lambda: self.now)
+        monkeypatch.setattr(ij.time, "sleep", lambda s: None)
+
+
+LIMIT_60 = {"limits": {"stop_search_after_seconds": 60}, "waits": {"pause_between_requests_seconds": 0}}
+
+
+def test_a_keyword_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+
+    def fake_get(url, params=None, **kw):
+        q, page = params["q"], params["page"]
+        clock.now += 50 if q == "b" else 1            # each page of "b" takes 50 s
+        return Resp(200, {"items": [offer(f"{q}{page}")], "totalPages": 3})
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    s = make(tmp_path, {**CREDS, **LIMIT_60})
+    recs = s.fetch({"keywords": ["a", "b", "c"]})
+    assert [r["id"] for r in recs] == ["oa1", "oa2", "oa3", "oc1", "oc2", "oc3"]
+    assert "search 'b' stopped after 60s" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert s.fetch_completed is False and not s._cache_path().exists()
+
+
+def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypatch, capsys):
+    clock = Clock(monkeypatch)
+    timeouts = []
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        timeouts.append(timeout)
+        if json["keyword"] == "b":                     # Apify answers "b" after 200 s
+            clock.now += timeout
+            raise requests.ReadTimeout("read timed out")
+        clock.now += 1
+        return Resp(200, [{"offerId": json["keyword"], "title": "Admin", "sourceUrl": "https://x"}])
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    s = make(tmp_path, {**APIFY_CFG, **LIMIT_60})
+    recs = s.fetch({**PROFILE, "keywords": ["a", "b", "c"]})
+    assert [r["offerId"] for r in recs] == ["a", "c"]
+    assert timeouts[1] == 60                          # cut from the request's own 100 s to the search's 60 s
+    assert "search 'b' stopped after 60s" in capsys.readouterr().out
+    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
+    assert s.fetch_completed is False

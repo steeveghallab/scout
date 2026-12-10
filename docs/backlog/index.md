@@ -696,7 +696,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
 | S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
-| S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
+| S18.21 | P396 | infojobs_api: Its searches have no time limit | Done | S18 |
 |  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
 |  | P007 | adzuna: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |

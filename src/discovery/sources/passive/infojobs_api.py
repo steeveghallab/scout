@@ -17,6 +17,10 @@ Two routes, chosen by the config:
    3 keywords per run, `infojobs.apify_max_items` jobs in total (default 60), filtered by the
    profile's first non-Remote location.
 
+On both routes a keyword is one search (run_search): a keyword over `limits.stop_search_after_seconds` (a page
+not read yet, or the Apify call cut at the time left) or failed is printed and listed as not fetched, the next
+keyword runs, and the fetch is neither complete nor cached. Rejected InfoJobs credentials stop the source.
+
 Remote comes from the job's work-mode setting (one per job, checked on the site: "Solo teletrabajo", "Híbrido",
 "Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible", named in the API docs) is tagged
 LOOSE_REMOTE. A hybrid setting is tagged "(hybrid)" on the location and "hybrid" in the tags, kept like an on-site job
@@ -133,12 +137,8 @@ class InfoJobsApiSource(BaseSource):
             return cached
 
         creds = self._credentials()
-        if creds:
-            records, complete = self._fetch_official(profile, creds)
-            self.fetch_completed = complete
-        else:
-            records, complete = self._fetch_apify(profile), self.fetch_completed
-        if complete:
+        records = self._fetch_official(profile, creds) if creds else self._fetch_apify(profile)
+        if self.fetch_completed:
             self._save_cache(records)
         return records
 
@@ -146,11 +146,12 @@ class InfoJobsApiSource(BaseSource):
         """One call to the official API. A 429 is retried once after a wait; None if it persists."""
         for attempt in (1, 2):
             resp = requests.get(url, params=params, auth=creds,
-                                headers={"Accept": "application/json"}, timeout=self.timeout_api)
+                                headers={"Accept": "application/json"}, timeout=self.search_timeout(self.timeout_api))
             if resp.status_code in (401, 403):
-                raise RuntimeError(
+                self._rejected = RuntimeError(
                     f"InfoJobs rejected the credentials (HTTP {resp.status_code}) — check "
                     f"infojobs.client_id / infojobs.client_secret in config/secrets.yaml: {resp.text[:120]}")
+                raise self._rejected
             if resp.status_code != 429:
                 resp.raise_for_status()
                 return resp
@@ -163,42 +164,42 @@ class InfoJobsApiSource(BaseSource):
                 time.sleep(wait)
         return None
 
-    def _fetch_official(self, profile: dict, creds: tuple[str, str]) -> tuple[list[dict], bool]:
+    def _fetch_official(self, profile: dict, creds: tuple[str, str]) -> list[dict]:
         keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records: list[dict] = []
         seen: set[str] = set()
-        complete = True
-
+        self._rejected = None
         for kw in keywords:
-            for page in range(1, self.max_pages + 1):
-                try:
-                    resp = self._api_get(
-                        _LIST_URL,
-                        {"q": kw, "page": page, "maxResults": _PAGE_SIZE, "order": "updated-desc"},
-                        creds,
-                    )
-                except requests.RequestException as exc:
-                    if not records:
-                        raise
-                    print(f"  WARN [infojobs_api/{kw}] page {page} failed ({exc}) — keeping what was fetched, not cached")
-                    complete = False
-                    break
-                if resp is None:
-                    print(f"  WARN [infojobs_api/{kw}] still 429 on page {page} — keeping what was fetched, not cached")
-                    complete = False
-                    break
+            read: list[dict] = []
+            found = self.run_search(f"'{kw}'", lambda: self._official_search(kw, creds, seen, read),
+                                    jobs_of=lambda f: f, read=read)
+            if self._rejected:
+                raise self._rejected      # every keyword would be refused the same way
+            for offer in found or []:
+                seen.add(offer.get("id"))
+                records.append(offer)
+        self.mark_fetch_complete()        # not when a keyword was not fetched (search_not_fetched)
+        return records
 
-                data = resp.json()
-                new = [o for o in (data.get("items") or []) if o.get("id") not in seen]
-                seen.update(o.get("id") for o in new)
-                records.extend(new)
-                total_pages = data.get("totalPages")
-                # No new offer = last page (or a site repeating a page): stop this keyword
-                if not new or (isinstance(total_pages, int) and page >= total_pages):
-                    break
-                time.sleep(delay)
-        return records, complete
+    def _official_search(self, kw: str, creds: tuple[str, str], seen: set, read: list) -> list[dict]:
+        """One keyword, every page until one brings no new offer: its offers not in `seen`, added to `read`
+        page by page. A failed request, or a 429 that persists, raises (run_search lists the keyword as not
+        fetched)."""
+        for page in range(1, self.max_pages + 1):
+            with self.site_request(_LIST_URL):
+                resp = self._api_get(_LIST_URL, {"q": kw, "page": page, "maxResults": _PAGE_SIZE,
+                                                 "order": "updated-desc"}, creds)
+            if resp is None:
+                raise RuntimeError(f"still 429 on page {page}")
+            data = resp.json()
+            here = seen | {o.get("id") for o in read}
+            new = [o for o in (data.get("items") or []) if o.get("id") not in here]
+            read.extend(new)
+            total_pages = data.get("totalPages")
+            # No new offer = last page (or a site repeating a page): stop this keyword
+            if not new or (isinstance(total_pages, int) and page >= total_pages):
+                break
+        return read
 
     def _fetch_apify(self, profile: dict) -> list[dict]:
         # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify and
@@ -237,47 +238,53 @@ class InfoJobsApiSource(BaseSource):
         usage_before = self._apify_usage(api_key)
         seen_ids: set = set()
         all_records: list = []
-        returned = 0   # jobs Apify sent back, the ones it bills
-        failed = False
+        billed: list[int] = []   # jobs Apify sent back for each keyword answered, the ones it bills
         for kw in keywords:
-            # Newest first, published within `window`, at most per_keyword jobs, no "full details" surcharge.
-            payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
-                       "maxItems": per_keyword, "enrichDetails": False}
-            if province:
-                payload["province"] = province
-            try:
-                resp = requests.post(
-                    _RUN_URL,
-                    params={"token": api_key, "timeout": _ACTOR_TIMEOUT},
-                    json=payload,
-                    timeout=_ACTOR_TIMEOUT + 10,
-                )
-                resp.raise_for_status()
-                batch = resp.json()
-                if not isinstance(batch, list):
-                    batch = batch.get("items", []) if isinstance(batch, dict) else []
-                returned += len(batch)
-                if len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
-                    # Newest first: if even the oldest job returned is still inside the period, the cap
-                    # may have cut off more of them. Never silent — raise apify_max_items to be sure.
-                    print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_keyword} jobs and all of them are "
-                          f"since {since}, so more may exist — raise apify_max_items")
-                for record in batch:
-                    rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
-                    if rid and rid not in seen_ids:
-                        seen_ids.add(rid)
-                        if province and not record.get("province"):
-                            record["searchProvince"] = location   # the record only carries its city
-                        all_records.append(record)
-            except requests.RequestException as exc:
-                # The actor has crashed on a keyword with 0 results: isolate each call and go on
-                failed = True
-                print(f"  WARN [infojobs_api/{kw}]: {exc} — skipping keyword")
+            found = self.run_search(
+                f"'{kw}'", lambda: self._apify_search(kw, per_keyword, window, province, location, since, api_key,
+                                                      seen_ids, billed),
+                jobs_of=lambda f: f)
+            all_records += found or []
 
-        self._record_apify_spend(api_key, usage_before, calls=len(keywords), jobs=returned)
-        if not failed:
-            self.mark_fetch_complete()   # every keyword answered: the last-run day may move forward
+        self._record_apify_spend(api_key, usage_before, calls=len(keywords), jobs=sum(billed))
+        self.mark_fetch_complete()   # every keyword answered: the last-run day may move forward
         return all_records
+
+    def _apify_search(self, kw: str, per_keyword: int, window: str, province: str | None, location: str,
+                      since: str, api_key: str, seen_ids: set, billed: list) -> list[dict]:
+        """One keyword, one Apify run: its jobs not in `seen_ids`. The call waits no longer than the search's
+        time left; a call cut there stops the search (SearchTimedOut). Any other failure raises (the actor
+        has crashed on a keyword with 0 results): run_search lists the keyword as not fetched."""
+        # Newest first, published within `window`, at most per_keyword jobs, no "full details" surcharge.
+        payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
+                   "maxItems": per_keyword, "enrichDetails": False}
+        if province:
+            payload["province"] = province
+        try:
+            resp = requests.post(_RUN_URL, params={"token": api_key, "timeout": _ACTOR_TIMEOUT}, json=payload,
+                                 timeout=self.search_timeout(_ACTOR_TIMEOUT + 10))
+        except requests.Timeout:
+            self.stop_if_search_over()
+            raise
+        resp.raise_for_status()
+        batch = resp.json()
+        if not isinstance(batch, list):
+            batch = batch.get("items", []) if isinstance(batch, dict) else []
+        billed.append(len(batch))
+        if len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
+            # Newest first: if even the oldest job returned is still inside the period, the cap
+            # may have cut off more of them. Never silent — raise apify_max_items to be sure.
+            print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_keyword} jobs and all of them are "
+                  f"since {since}, so more may exist — raise apify_max_items")
+        new = []
+        for record in batch:
+            rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
+            if rid and rid not in seen_ids:
+                seen_ids.add(rid)
+                if province and not record.get("province"):
+                    record["searchProvince"] = location   # the record only carries its city
+                new.append(record)
+        return new
 
     def _apify_usage(self, api_key: str) -> dict | None:
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""
