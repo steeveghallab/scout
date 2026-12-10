@@ -10,13 +10,13 @@ item, propose doing both on this branch, one commit naming each item, each with 
 ## Read only this
 
 1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
-   the ID), and its backlog `<name>`: the last line above it in `grep -n "<!-- " docs/backlog/index.md`
-   (`<!-- <name> -->`).
-   For a subtask (`S4.B3`) also the group lines at the top of its section in `docs/backlog/index.md`.
+   the ID).
+   For a subtask (`S46.B3`) also its parent line (same grep) and the subtask labels in the header of
+   `docs/backlog/index.md`.
 2. The item's line: `docs/backlog/$ARGUMENTS.md`.
 3. The index line of each item in its **Depends on** cell (same grep, one per ID).
 4. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
-5. For a line of backlog `backlog`: the section of `docs/requirements.md` its Requirement cell names,
+5. For a P, S, F or L line: the section of `docs/requirements.md` its Requirement cell names,
    the section "Requirements for every plugin" of `docs/requirements.md`, and `docs/architecture.md`.
 6. `.claude/rules/testing.md`.
 
@@ -71,7 +71,7 @@ the report when the item is not proven (step 6) follow this:
 7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
    `.py` file of `src/` or `scripts/` changed) and
    **Status** to `Done`; in its index line, **Status** to `Done`; run
-   `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
+   `python scripts/make_backlog_html.py`.
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
    commit message: the same facts, no history, no `Co-Authored-By` or `Generated with` line (the

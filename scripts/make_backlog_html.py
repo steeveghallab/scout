@@ -1,37 +1,25 @@
-"""Build docs/<name>.html, the readable view of one backlog (default name: backlog), from docs/backlog/ only:
-the section of index.md after the line `<!-- <name> -->`, each item's row read from docs/backlog/<ID>.md.
+"""Build docs/backlog.html, the readable view of the backlog, from docs/backlog/ only: the lines of index.md,
+each item's row read from docs/backlog/<ID>.md, under their `## ` release.
 
 The # shown is the position of the line in index.md, counted here: no order number is written down.
 A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask
-(`S4.A1`, inside a <details> group of index.md) shown under its parent line when that line is above it,
-else as its own card. A line whose ID is `V<n>.<m>` is a subtask of `V<n>` the same way, grouped by the `### `
-heading above its table, with no number.
-A line of the `## MVP Version 2.0` section is marked `v2`; the page filters All / MVP / Version 2.0 on it.
-Each card copies `/build-item <ID>` on backlog backlog-vercel's page, `/fix-item <ID>` on the others.
+(`S46.B2`) shown under its parent line when that line is above it in the same release, else as its own
+card. A line whose ID is `V<n>.<m>` is a subtask of `V<n>` the same way, grouped by the `### ` heading above
+its table, with no number.
+The page filters on the release. A V card copies `/build-item <ID>`, every other card `/fix-item <ID>`.
 
 Usage:
-    python scripts/make_backlog_html.py [name]   # then open docs/<name>.html in a browser
+    python scripts/make_backlog_html.py   # then open docs/backlog.html in a browser
 """
 import html
 import json
 import re
-import sys
 from pathlib import Path
 
 DOCS = Path(__file__).parent.parent / "docs"
 SPLIT = DOCS / "backlog"
-NAME = sys.argv[1] if len(sys.argv) > 1 else "backlog"
-TITLE = "Scout — " + NAME
-SKILL = "/build-item " if NAME == "backlog-vercel" else "/fix-item "
-SECTION, inside = [], False
-for line in (SPLIT / "index.md").read_text(encoding="utf-8").splitlines():
-    mark = re.fullmatch(r"<!-- (\S+) -->", line)
-    if mark:
-        inside = mark.group(1) == NAME
-    elif inside:
-        SECTION.append(line)
-if not SECTION:
-    sys.exit(f"no <!-- {NAME} --> section in {SPLIT / 'index.md'}")
+TITLE = "Scout backlog"
+LINES = (SPLIT / "index.md").read_text(encoding="utf-8").splitlines()
 
 
 def md_inline(text):
@@ -42,7 +30,7 @@ def md_inline(text):
 
 LABEL = re.compile(r"|F\d+|S\d+\.[A-Z]?\d+")
 rows, phase, group, rank = [], "", "", 0
-for line in SECTION:
+for line in LINES:
     if line.startswith("## "):
         phase = line[3:].strip()
         continue
@@ -56,12 +44,12 @@ for line in SECTION:
     row = (SPLIT / f"{cells[1]}.md").read_text(encoding="utf-8").splitlines()[-1]
     _, iid, plugin, rule, bug, fix, check, data, unit, after, state = [c.strip() for c in row.strip().strip("|").split("|")]
     parent = re.match(r"(S\d+)\.", cells[0]) or re.fullmatch(r"(V\d+)\.\d+", cells[1])
-    above = parent and next((r for r in rows if r["id"] == parent.group(1)), None)
+    above = parent and next((r for r in rows if r["id"] == parent.group(1) and r["phase"] == phase), None)
     if not cells[0] and not above:
         rank += 1
     n = cells[0] or ("" if above else str(rank))
-    item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "v2": phase == "MVP Version 2.0", "rule": md_inline(rule), "bug": md_inline(bug),
-            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": SKILL + iid,
+    item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
+            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": ("/build-item " if iid.startswith("V") else "/fix-item ") + iid,
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "tested": state == "To be tested", "state": state or "Open", "subs": []}
     if above:
         item["group"] = group
@@ -93,13 +81,12 @@ summary{cursor:pointer;font-weight:600}details.subs{margin-top:10px}details.grp{
 button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
 </style></head><body>
 <header><h1>__TITLE__</h1><div class="bar">
-<input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All phases</option></select>
+<input id="q" placeholder="Search plugin, issue, bug…"><select id="ph"><option value="">All releases</option></select>
 <select id="st"><option value="">All</option><option value="open">Open</option><option value="testing">To be tested</option><option value="done">Done</option></select>
-<select id="mvp"><option value="">All</option><option value="mvp">MVP</option><option value="v2">Version 2.0</option></select>
 <span class="count" id="count"></span></div></header><main id="list"></main>
 <script>
 const ROWS=__ROWS__;
-const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st'),mvp=document.getElementById('mvp');
+const ph=document.getElementById('ph'),q=document.getElementById('q'),st=document.getElementById('st');
 [...new Set(ROWS.map(r=>r.phase))].forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;ph.appendChild(o)});
 function cmdBox(c){return '<div class="cmd"><code>'+c+'</code><button onclick="copyCmd(this)">Copy</button></div>'}
 function copyOld(code){const sel=getSelection(),r=document.createRange();r.selectNodeContents(code);sel.removeAllRanges();sel.addRange(r);
@@ -117,13 +104,13 @@ for(const g of [...new Set(r.subs.map(x=>x.group))]){const l=r.subs.filter(x=>x.
 h+='<details class="grp"><summary>'+g+' ('+l.length+', '+done(l)+' done)</summary>'+l.map(x=>card(x,true)).join('')+'</details>'}
 return h+'</details>'}
 function draw(){const t=q.value.toLowerCase();let last='',html='',n=0,d=0;
-for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(mvp.value&&r.v2!==(mvp.value==='v2'))continue;if(st.value==='open'&&(r.done||r.tested))continue;if(st.value==='testing'&&!r.tested)continue;if(st.value==='done'&&!r.done)continue;
+for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='open'&&(r.done||r.tested))continue;if(st.value==='testing'&&!r.tested)continue;if(st.value==='done'&&!r.done)continue;
 if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
 if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;html+=card(r,false)}
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
-[q,ph,st,mvp].forEach(e=>e.addEventListener('input',draw));draw();
+[q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
 </script></body></html>"""
-(DOCS / f"{NAME}.html").write_text(page.replace("__TITLE__", TITLE).replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
+(DOCS / "backlog.html").write_text(page.replace("__TITLE__", TITLE).replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
 subs = [x for r in rows for x in r["subs"]]
-print(f"{NAME}.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
+print(f"backlog.html: {len(rows)} lines, {sum(r['done'] for r in rows)} done; "
       f"{len(subs)} subtasks, {sum(x['done'] for x in subs)} done")

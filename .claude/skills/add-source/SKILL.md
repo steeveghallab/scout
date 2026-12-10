@@ -12,10 +12,8 @@ ending, words joined by `_` (`www.jobteaser.com` → `jobteaser`). `<ID>` = the 
 ## Read only this
 
 1. `docs/dead-sources.md`: `grep -n -i "<site>" docs/dead-sources.md`.
-2. The site's index line, if one exists: `grep -n -i "<site>" docs/backlog/index.md`, and its
-   backlog `<name>`: the last line above it in `grep -n "<!-- " docs/backlog/index.md`
-   (`<!-- <name> -->`). With no index line: the header of the `backlog` section of
-   `docs/backlog/index.md` (the fields of a line and where a new one goes).
+2. The site's index line, if one exists: `grep -n -i "<site>" docs/backlog/index.md`. With no index
+   line: the header of `docs/backlog/index.md` (the fields of a line and where a new one goes).
 3. The item's line: `docs/backlog/<ID>.md`.
 4. The index line of each item in its **Depends on** cell (`grep -n "| <ID> |"`, one per ID).
 5. `docs/requirements.md` §5 "Requirements for every plugin" (R1–R13), and the model plugin it
@@ -84,7 +82,7 @@ Every message that presents the item (step 3 below) starts with this section:
    (`testing.md` rule 10). Not proven = not done: leave the item open.
 11. In `docs/backlog/<ID>.md`, set its **Unit test** cell to the test's name and **Status** to
     `Done`; in its index line, **Status** to `Done`; run
-    `python scripts/make_backlog_html.py <name>` (`<name>` = its backlog, e.g. `backlog-docs`).
+    `python scripts/make_backlog_html.py`.
 12. Report in plain words, facts only: what Scout now searches that it did not before; then the
     evidence (`testing.md` item 15): the command run, before → after job counts, the jobs compared.
     Propose the commit message, starting with the ID. The user's OK means: commit the files by name

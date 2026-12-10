@@ -1,6 +1,6 @@
 ---
 name: build-item
-description: Build one new feature or improvement from backlog backlog-vercel (docs/backlog/), by its Issue ID (e.g. V1.3, V5).
+description: Build one new feature or improvement from the backlog's V lines (docs/backlog/), by its Issue ID (e.g. V1.3, V5).
 disable-model-invocation: true
 ---
 
@@ -10,9 +10,8 @@ backlog item, propose doing both on this branch, one commit per item, each with 
 ## Read only this
 
 1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
-   the ID). It is below `<!-- backlog-vercel -->`; if not, stop and tell the user to use `/fix-item`.
-   For a subtask `V<n>.<m>` also its phase line `V<n>` (same grep) and the group lines above the
-   subtask's table in `docs/backlog/index.md`.
+   the ID). Its ID starts with `V`; if not, stop and tell the user to use `/fix-item`.
+   For a subtask `V<n>.<m>` also its parent line `V<n>` (same grep).
 2. The item's line: `docs/backlog/$ARGUMENTS.md`.
 3. The index line of each item in its **Depends on** cell (same grep, one per ID).
 4. The file(s) the line names, completely (those that exist).
@@ -72,7 +71,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    Not proven = not done: leave the item open.
 10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)
     and **Status** to `Done`; in its index line, **Status** to `Done`; run
-    `python scripts/make_backlog_html.py backlog-vercel`.
+    `python scripts/make_backlog_html.py`.
 11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK
     means: commit the files by name in the worktree, then `git rebase main` in it; in the main folder,

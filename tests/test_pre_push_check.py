@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).p
 ppc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ppc)
 
-INDEX = "<!-- t -->\n|  | P1 | p: open item | Open |  |\n|  | P2 | p: done item | Done |  |\n"
+INDEX = "|  | P1 | p: open item | Open |  |\n|  | P2 | p: done item | Done |  |\n"
 
 
 def git(cwd, *args):
