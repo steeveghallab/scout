@@ -481,6 +481,7 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run | Done |  |
 |  | P536 | shared (no plugin): The run's date line is printed twice when a plugin asks for both the day and the window | Done |  |
 |  | P537 | infojobs_api: The Apify key is printed in a failed keyword's error |  |  |
+|  | P538 | shared (no plugin): A search whose time runs out during the wait between two requests is reported as failed, not stopped |  |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (4)
 
@@ -688,8 +689,8 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P002 | adzuna: Does not read every page of the profile's searches | Done |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date | Done | S5; do last (quota or cost) |
 |  | P004 | adzuna: Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
-|  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
+| S18.2 | P377 | adzuna: Its searches have no time limit | Done | S18 |
+|  | P006 | adzuna: Does not respect the site's rate limit | Done | S8 |
 |  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile | Done |  |
 |  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
 |  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count |  |  |

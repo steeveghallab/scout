@@ -119,7 +119,6 @@ class AdzunaSource(BaseSource):
         for cc in missing_editions(profile, self.config):
             print(f"  WARN [adzuna]: no Adzuna edition for {cc} — its searches are not run")
 
-        # The calls run back to back: nothing here keeps a run under Adzuna's 25/minute limit.
         pages = page_limit(self.config)
 
         records: list[dict] = []
@@ -143,22 +142,25 @@ class AdzunaSource(BaseSource):
     def _search(self, what: str, country: str, search: dict, app_id: str, app_key: str, pages: tuple[int, str],
                 seen_ids: set, read: list) -> list[dict]:
         """The pages of one search up to `pages` (page_limit), their new jobs added to `read`; a last page read
-        full marks the page limit reached. An error is raised with the app_id and app_key taken out of its
-        text (the request's URL holds them)."""
+        full marks the page limit reached. Each call waits through site_request (sources.yaml `wait_seconds`,
+        Adzuna's 25/minute) and ends within the search's time left (search_timeout). An error is raised with
+        the app_id and app_key taken out of its text (the request's URL holds them)."""
         for page in range(1, pages[0] + 1):
+            url = f"{_BASE}/{country}/search/{page}"
             try:
-                resp = requests.get(
-                    f"{_BASE}/{country}/search/{page}",
-                    params={
-                        "app_id": app_id,
-                        "app_key": app_key,
-                        "results_per_page": 50,
-                        **search,
-                        "sort_by": "date",
-                    },
-                    headers={"Accept": "application/json"},
-                    timeout=self.timeout_api,
-                )
+                with self.site_request(url):
+                    resp = requests.get(
+                        url,
+                        params={
+                            "app_id": app_id,
+                            "app_key": app_key,
+                            "results_per_page": 50,
+                            **search,
+                            "sort_by": "date",
+                        },
+                        headers={"Accept": "application/json"},
+                        timeout=self.search_timeout(self.timeout_api),
+                    )
                 resp.raise_for_status()
             except requests.RequestException as exc:
                 raise requests.RequestException(_KEYS_RE.sub(r"\1=<hidden>", str(exc))) from None

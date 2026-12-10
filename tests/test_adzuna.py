@@ -1,3 +1,4 @@
+import time
 from datetime import date, timedelta
 
 import pytest
@@ -74,6 +75,7 @@ SG = {"keywords": ["Project Manager"], "languages": ["en"], "locations": ["Barce
 
 def make(tmp_path):
     source = AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
+                                         "waits": {"pause_between_requests_seconds": 0},
                                          "adzuna": {"app_id": "id", "app_key": "key", "remote_words": ["remoto", "remote"],
                                                     "remote_countries": ["ES", "BE", "LU"]}}))
     source.keywords_today = dict.fromkeys(SG["keywords"])
@@ -195,6 +197,61 @@ def test_a_search_stops_on_an_empty_page_without_a_warning(tmp_path, monkeypatch
     records = source.fetch({**SG, "locations": ["Barcelona, Spain"]})
     assert asked == [1, 2] and len(records) == 50
     assert not source.page_limit_reached and "page limit" not in capsys.readouterr().out
+
+
+class Clock:
+    """time.monotonic that a fake request or a wait moves forward; `sleeps`: each wait."""
+
+    def __init__(self, monkeypatch):
+        self.now, self.sleeps = 1000.0, []
+        monkeypatch.setattr(time, "monotonic", lambda: self.now)
+        monkeypatch.setattr(time, "sleep", self.sleep)
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, monkeypatch, capsys):
+    """P377: before, nothing checked a search's time: a search that hung was never stopped."""
+    clock = Clock(monkeypatch)
+    timeouts = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": [{"id": f"{len(timeouts)}-{i}", "title": "PM"} for i in range(50)]}
+
+    def fake_get(url, params=None, timeout=None, **kw):
+        timeouts.append(timeout)
+        clock.now += 50 if "/es/" in url and params["what"] == "Project Manager remoto" else 1   # each page: 50 s
+        return Resp()
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    source = make(tmp_path)
+    source.config["limits"]["stop_search_after_seconds"] = 60
+    source.config["waits"]["api_seconds"] = 100
+    source.config["adzuna"]["max_pages"] = 3
+    source.timeout_api = 100
+    records = source.fetch(SG)
+    assert "search 'Project Manager remoto' in the whole country (es) stopped after 60s" in capsys.readouterr().out
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Project Manager remoto' in the whole country (es)"]
+    assert len(timeouts) == 3 + 2 + 3 + 3 + 3 and len(records) == 4 * 150 + 100   # its 3rd page never asked
+    assert timeouts[4] == 10                         # cut from the request's own 100 s to the search's 10 s left
+    assert source.fetch_completed is False and source._load_cache() is None
+
+
+def test_adzuna_waits_between_two_calls(tmp_path, monkeypatch):
+    """P006: before, the calls ran back to back, nothing kept them under Adzuna's 25/minute."""
+    clock = Clock(monkeypatch)
+    pages(monkeypatch, [50, 50, 0])
+    source = make(tmp_path)
+    source.config["sources"] = {"adzuna": {**FACTS["adzuna"], "wait_seconds": 2.4}}
+    source.config["adzuna"]["max_pages"] = 3
+    source.fetch({**SG, "locations": ["Barcelona, Spain"]})
+    assert clock.sleeps == pytest.approx([2.4, 2.4])
 
 
 def test_keywords_rotate_under_the_daily_budget():
