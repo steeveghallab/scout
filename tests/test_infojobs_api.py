@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 import requests
@@ -248,13 +248,13 @@ def job_on(n, day):
     return rec
 
 
-def test_since_date_keeps_that_day_and_newer_and_jobs_without_a_date(tmp_path, monkeypatch):
+def test_every_job_apify_returns_is_kept_whatever_its_date(tmp_path, monkeypatch):
     batch = [job_on(1, "2026-09-01"), job_on(2, "2026-09-23"), job_on(3, "2026-09-25"), job_on(4, None)]
     monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(200, batch))
     s = make(tmp_path, APIFY_CFG)
     s.since_date = date(2026, 9, 23)
     recs = s.fetch(PROFILE)
-    assert [r["offerId"] for r in recs] == ["a2", "a3", "a4"]   # 23/09 itself is kept (overlap)
+    assert [r["offerId"] for r in recs] == ["a1", "a2", "a3", "a4"]   # a date never throws away a downloaded job
     assert s.fetch_completed is True
 
 
@@ -335,18 +335,24 @@ def test_a_counter_that_has_not_caught_up_falls_back_to_the_estimate(tmp_path, m
     assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.00108)
 
 
-@pytest.mark.parametrize("last_run, expected", [
-    (None, "ANY"),
-    (date(2026, 9, 26), "_24_HOURS"),     # same day
-    (date(2026, 9, 25), "_7_DAYS"),       # yesterday: 24 h would miss yesterday morning
-    (date(2026, 9, 23), "_7_DAYS"),       # the 3-day example
-    (date(2026, 9, 20), "_7_DAYS"),
-    (date(2026, 9, 19), "_15_DAYS"),
-    (date(2026, 9, 12), "_15_DAYS"),
-    (date(2026, 9, 11), "ANY"),
+@pytest.mark.parametrize("days_ago, expected, origin", [
+    (None, "ANY", "first run: 30 days back"),
+    (0, "_24_HOURS", "last complete run"),    # same day
+    (1, "_7_DAYS", "last complete run"),      # yesterday: 24 h would miss yesterday morning
+    (6, "_7_DAYS", "last complete run"),
+    (7, "_15_DAYS", "last complete run"),
+    (14, "_15_DAYS", "last complete run"),
+    (15, "ANY", "last complete run"),
 ])
-def test_the_smallest_window_that_covers_the_gap(last_run, expected):
-    assert ij._since_window(last_run, date(2026, 9, 26)) == expected
+def test_the_date_and_window_come_from_the_shared_helper(tmp_path, monkeypatch, capsys, days_ago, expected, origin):
+    payloads = []
+    monkeypatch.setattr(requests, "post", lambda url, params=None, json=None, timeout=None:
+                        payloads.append(json) or Resp(200, []))
+    s = make(tmp_path, APIFY_CFG)
+    s.since_date = None if days_ago is None else date.today() - timedelta(days=days_ago)
+    s.fetch(PROFILE)
+    assert [p["since_date"] for p in payloads] == [expected]
+    assert f"({origin})" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("name, pid", [("Barcelona", "9"), ("barcelona", "9"), ("Málaga", "34"),

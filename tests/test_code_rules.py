@@ -258,9 +258,7 @@ KNOWN_OWN_COPIES = {
     "salary": {
         "nodesk.py": "own _parse_annual_salary",
     },
-    "date to ask from": {
-        "infojobs_api.py": "reads self.since_date and picks InfoJobs' window itself (_since_window)",
-    },
+    "date to ask from": {},
     "rate limit": {
         "ageelink.py": "own time.sleep between pages",
         "arbeitnow.py": "own time.sleep between pages and after a 429",

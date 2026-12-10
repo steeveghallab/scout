@@ -478,7 +478,8 @@ Shared code first; S4's subtasks, S9 and S12–S15 also change plugins. Each lin
 |  | S5 | shared (no plugin): Plugins stop at the page limit without saying so | Done |  |
 |  | S3 | shared (no plugin): Remote jobs limited to other countries are kept: ~2,000 for SG ("US only", "Canada"…) | Done | F5 |
 |  | S18 | shared (no plugin), `run_jobs.py`: A source's process is killed after 900 s, whatever searches it has left | Open |  |
-|  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run |  |  |
+|  | S4 | shared (no plugin): Only one plugin asks for jobs since the last run; there is no one-month default for a first run | Done |  |
+|  | P536 | shared (no plugin): The run's date line is printed twice when a plugin asks for both the day and the window |  |  |
 
 ### S4 subtasks — R7 dates since last run, one per plugin (4)
 
@@ -694,7 +695,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |
 |  | P107 | infojobs_api: Hides errors: the profile gets fewer jobs without being told |  |  |
-| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way |  | S5; do last (quota or cost) |
+| S4.C1 | P289 | infojobs_api: Reads the last-run date its own way | Done | S5; do last (quota or cost) |
 | S18.21 | P396 | infojobs_api: Its searches have no time limit |  | S18 |
 |  | P338 | infojobs_api: Does not respect the site's rate limit |  | S8 |
 |  | L2 | infojobs_api: Apify (InfoJobs): only 3 keywords; spend per job not measured reliably |  |  |
@@ -709,6 +710,7 @@ Lines of the sources whose countries in `config/sources.yaml` do not name Spain 
 |---|---|---|---|---|
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs |  |  |
+|  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access |  |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |

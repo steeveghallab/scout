@@ -51,7 +51,9 @@ _DEFAULT_MAX_ITEMS = 60  # jobs per Apify run (about $0.07 at $0.00108 per job, 
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
 _APIFY_RUN_PRICE = 0.0     # the actor charges per job only; used when the usage counter is unreadable or lags
 _APIFY_JOB_PRICE = 0.00108  # free plan, without the full-details option
-# InfoJobs offers only these "published within" windows; the province ids are the actor's own list.
+# InfoJobs offers only these "published within" windows (days: the actor's value), else ANY
+_WINDOWS = {1: "_24_HOURS", 7: "_7_DAYS", 15: "_15_DAYS"}
+# The actor's own province ids
 _PROVINCES = {"Madrid": "33", "Barcelona": "9", "Valencia/València": "49", "Islas Baleares/Illes Balears": "26",
               "Málaga": "34", "Zaragoza": "53", "Sevilla": "43", "Alicante/Alacant": "4", "A Coruña": "28",
               "Vizcaya/Bizkaia": "51", "Girona": "19", "Las Palmas": "20", "Murcia": "36", "Tarragona": "45",
@@ -113,22 +115,6 @@ def _province_id(location: str) -> str | None:
 def _published(record: dict) -> str:
     """Publication day (YYYY-MM-DD) of an Apify record, '' when it has none."""
     return str(record.get("publishedAt") or record.get("publicationDate") or "")[:10]
-
-
-def _since_window(since: date | None, today: date) -> str:
-    """Smallest InfoJobs "published within" window that still reaches back to the start of `since`.
-    The site offers only 24 hours, 7 days, 15 days or any date, and a window counts back from now,
-    so a same-day rerun is the only case the 24-hour window covers."""
-    if since is None:
-        return "ANY"
-    gap = (today - since).days
-    if gap <= 0:
-        return "_24_HOURS"
-    if gap <= 6:
-        return "_7_DAYS"
-    if gap <= 14:
-        return "_15_DAYS"
-    return "ANY"
 
 
 class InfoJobsApiSource(BaseSource):
@@ -241,14 +227,12 @@ class InfoJobsApiSource(BaseSource):
         per_keyword = max(1, budget // len(keywords))
         location = next((city_name(loc) for loc in (profile.get("locations") or []) if loc.lower() != "remote"), "")
 
-        since = str(self.since_date)[:10] if self.since_date else None
-        window = _since_window(self.since_date, date.today())
+        since = self.fetch_since().isoformat()   # R7: jobs since the last complete run (first run: one month back)
+        window = _WINDOWS.get(self.pick_window(_WINDOWS), "ANY")
         province = _province_id(location) if location else None
         if location and not province:
             print(f"  WARN [infojobs_api]: '{location}' is not an InfoJobs province — searching all of Spain")
         print(f"  [infojobs_api] window {window}, province {province or 'all'}")
-        if since:
-            print(f"  [infojobs_api] profile {name}: jobs published from {since} on (the day of the last complete run)")
 
         usage_before = self._apify_usage(api_key)
         seen_ids: set = set()
@@ -273,7 +257,7 @@ class InfoJobsApiSource(BaseSource):
                 if not isinstance(batch, list):
                     batch = batch.get("items", []) if isinstance(batch, dict) else []
                 returned += len(batch)
-                if since and len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
+                if len(batch) >= per_keyword and all(_published(r) >= since for r in batch):
                     # Newest first: if even the oldest job returned is still inside the period, the cap
                     # may have cut off more of them. Never silent — raise apify_max_items to be sure.
                     print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_keyword} jobs and all of them are "
@@ -291,13 +275,8 @@ class InfoJobsApiSource(BaseSource):
                 print(f"  WARN [infojobs_api/{kw}]: {exc} — skipping keyword")
 
         self._record_apify_spend(api_key, usage_before, calls=len(keywords), jobs=returned)
-        # A run where every keyword answered is complete: the last-run day may move forward.
-        self.fetch_completed = not failed
-        if since:
-            # A job without a publication date is kept: nothing is dropped for missing data.
-            kept = [r for r in all_records if not _published(r) or _published(r) >= since]
-            print(f"  [infojobs_api] date filter: {len(kept)} of {len(all_records)} jobs published since {since}")
-            all_records = kept
+        if not failed:
+            self.mark_fetch_complete()   # every keyword answered: the last-run day may move forward
         return all_records
 
     def _apify_usage(self, api_key: str) -> dict | None:
