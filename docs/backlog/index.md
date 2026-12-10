@@ -683,7 +683,7 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P311 | adzuna: Not checked | Done |  |
 | S12.7 | P499 | adzuna: A config read has a fallback written in the code | Done | S12.0; do last (quota or cost) |
 |  | P001 | adzuna: Does not use the profile's places | Done |  |
-| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live |  | S3, S41 |
+| S3.17 | P357 | adzuna: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P005 | adzuna: Hides errors: the profile gets fewer jobs without being told | Done |  |
 |  | P002 | adzuna: Does not read every page of the profile's searches | Done |  |
 | S4.B1 | P003 | adzuna: Does not use the profile's last-run date | Done | S5; do last (quota or cost) |

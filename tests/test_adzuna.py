@@ -73,6 +73,24 @@ FACTS = {"adzuna": {"countries": {"value": ["GB", "BE", "DE", "ES", "FR", "NL"]}
 SG = {"keywords": ["Project Manager"], "languages": ["en"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 25}
 
 
+@pytest.mark.parametrize("profile, description, kept", [
+    (SG, "This is a fully remote role. You must live in the US.", False),
+    (SG, "Join our fully remote team.", True),
+    ({**SG, "locations": ["Barcelona, Spain"]}, "Join our fully remote team.", False),
+])
+def test_the_town_adzuna_gives_a_remote_job_is_not_read(tmp_path, profile, description, kept):
+    """P357: Adzuna gives a remote job a town of its edition's country, whatever the job's own limit ("Marketing
+    Operations Project Manager (Remote, La Paz)", open to Latin America or South Africa: "Asturias"). A town near the
+    profile's city kept a remote job limited to other countries, and a remote job for a profile without "Remote".
+    Only its country is read, then its description's limits."""
+    source = AdzunaSource(with_settings({"cache_dir": str(tmp_path)}))
+    raw = {**_raw("Project Manager", "Barcelona", description),
+           "location": {"display_name": "Barcelona, Cataluña", "area": ["España", "Cataluña", "Barcelona"]}}
+    job = source.normalize(raw)
+    assert job["location"] == "Barcelona, Cataluña, España"
+    assert source._matches_profile(job, profile) is kept
+
+
 def make(tmp_path):
     source = AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
                                          "waits": {"pause_between_requests_seconds": 0},

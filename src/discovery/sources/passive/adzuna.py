@@ -20,7 +20,8 @@ Remote / hybrid / on-site comes from the ad's own words (title + description, `w
 no remote field and the search no remote filter (developer.adzuna.com/swagger/spec/test2.json, `Job`).
 A hybrid job is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-site job
 (`BaseSource._matches_profile`). The location's display_name has no country ("Ny State Campus, Albany County"): its
-country, the first of `area` ("US", "España"), is written after it (`with_country`).
+country, the first of `area` ("US", "España"), is written after it (`with_country`). A remote job's town is one of
+its edition's country, whatever the job's own limit: only its country and its description decide (`_matches_profile`).
 """
 
 import re
@@ -28,7 +29,8 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
-from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries, with_country
+from discovery.places import (DEFAULT_NEARBY_KM, city_countries, description_open_to, reach_countries,
+                              remote_countries, with_country)
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "adzuna"
@@ -174,6 +176,17 @@ class AdzunaSource(BaseSource):
                 return read
         self.mark_page_limit_reached(what, *reversed(pages))
         return read
+
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """A remote job's town is one of its edition's country, whatever the job's own limit ("Marketing Operations
+        Project Manager (Remote, La Paz)", open to Latin America or South Africa: "Asturias"): only its country
+        (location.area[0]) is read, then its description's limits ("must live in the US")."""
+        if not normalized.get("remote"):
+            return super()._matches_profile(normalized, profile)
+        area = ((normalized.get("raw_data") or {}).get("location") or {}).get("area")
+        job = {**normalized, "location": area[0] if area else normalized.get("location")}
+        return super()._matches_profile(job, profile) and description_open_to(
+            normalized.get("description"), profile, remote_countries(profile, self.config)) is not False
 
     def normalize(self, raw: dict) -> dict:
         company = raw.get("company") or {}
