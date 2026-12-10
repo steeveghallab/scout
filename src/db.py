@@ -98,6 +98,15 @@ CREATE TABLE IF NOT EXISTS run_results (
     PRIMARY KEY (profile, run_started_at, source)
 );
 
+-- Day each keyword of a profile was last searched on a source with a daily call budget (Adzuna)
+CREATE TABLE IF NOT EXISTS keyword_searches (
+    profile TEXT NOT NULL,
+    source TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    last_searched TEXT NOT NULL,
+    PRIMARY KEY (profile, source, keyword)
+);
+
 CREATE TABLE IF NOT EXISTS test_rotation (
     source TEXT PRIMARY KEY,
     last_passed TEXT NOT NULL,
@@ -287,6 +296,30 @@ def record_run_result(conn: sqlite3.Connection, profile: str, run_started_at: st
         "INSERT INTO run_results (profile, run_started_at, source, status, jobs, note, finished_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (profile, run_started_at, source, status, jobs, note, _now()),
+    )
+    conn.commit()
+
+
+def get_calls_used(conn: sqlite3.Connection, source: str, period_type: str, period_key: str) -> int:
+    """A source's calls recorded for the given period; 0 when none."""
+    row = conn.execute(
+        "SELECT calls_used FROM api_quota_usage WHERE source = ? AND period_type = ? AND period_key = ?",
+        (source, period_type, period_key),
+    ).fetchone()
+    return row[0] if row else 0
+
+
+def get_keyword_searches(conn: sqlite3.Connection, profile: str, source: str) -> dict[str, str]:
+    """Each keyword of `profile` searched on `source`: its day (YYYY-MM-DD) of last search."""
+    return {row[0]: row[1] for row in conn.execute(
+        "SELECT keyword, last_searched FROM keyword_searches WHERE profile = ? AND source = ?", (profile, source))}
+
+
+def set_keywords_searched(conn: sqlite3.Connection, profile: str, source: str, keywords: list[str], day: str) -> None:
+    conn.executemany(
+        "INSERT INTO keyword_searches (profile, source, keyword, last_searched) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(profile, source, keyword) DO UPDATE SET last_searched = excluded.last_searched",
+        [(profile, source, keyword, day) for keyword in keywords],
     )
     conn.commit()
 

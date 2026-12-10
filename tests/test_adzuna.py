@@ -3,6 +3,7 @@ import requests
 
 from conftest import with_settings
 import db
+from discovery.sources.passive import adzuna
 from discovery.sources.passive.adzuna import AdzunaSource
 
 
@@ -39,8 +40,11 @@ SG = {"keywords": ["Project Manager"], "languages": ["en"], "locations": ["Barce
 
 
 def make(tmp_path):
-    return AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
-                                       "adzuna": {"app_id": "id", "app_key": "key", "remote_words": ["remoto", "remote"]}}))
+    source = AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
+                                         "adzuna": {"app_id": "id", "app_key": "key", "remote_words": ["remoto", "remote"],
+                                                    "remote_countries": ["ES", "BE", "LU"]}}))
+    source.keywords_today = SG["keywords"]
+    return source
 
 
 def record(monkeypatch):
@@ -158,3 +162,25 @@ def test_a_search_stops_on_an_empty_page_without_a_warning(tmp_path, monkeypatch
     records = source.fetch({**SG, "locations": ["Barcelona, Spain"]})
     assert asked == [1, 2] and len(records) == 50
     assert not source.page_limit_reached and "page limit" not in capsys.readouterr().out
+
+
+def test_keywords_rotate_under_the_daily_budget():
+    """L1: before, only the first 5 keywords were ever searched, whatever the calls left in Adzuna's quota.
+    A keyword costs 6 calls here (Barcelona, "remoto" and "remote" in Spain only, 2 pages each)."""
+    config = with_settings({"sources": FACTS, "remote_countries": {"en": ["Belgium"]},
+                            "adzuna": {"remote_words": ["remoto", "remote"], "remote_countries": ["ES"], "daily_calls": 80}})
+    profile = {**SG, "keywords": ["a", "b", "c", "d", "e"], "adzuna_daily_calls": 12}
+    assert adzuna.keyword_calls(profile, config) == 6
+    searched: dict[str, str] = {}
+    days = []
+    for day in ("2026-12-01", "2026-12-02", "2026-12-03"):
+        picked = adzuna.keywords_to_search(profile, config, searched, 0, day)
+        days.append(picked)
+        searched.update(dict.fromkeys(picked, day))
+    assert days == [["a", "b"], ["c", "d"], ["e", "a"]]
+    # a rerun the same day: the profile's share is used
+    assert adzuna.keywords_to_search(profile, config, searched, 0, "2026-12-03") == []
+    # every profile's calls of the day count against adzuna.daily_calls
+    assert adzuna.keywords_to_search(profile, config, searched, 74, "2026-12-04") == ["b"]
+    # a profile with no share runs no search
+    assert adzuna.keywords_to_search({**SG, "keywords": ["a"]}, config, {}, 0, "2026-12-04") == []

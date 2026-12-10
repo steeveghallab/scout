@@ -686,8 +686,10 @@ Each plugin that runs its searches through S18's helper passes the jobs of each 
 |  | P004 | adzuna: Does not decide by the profile's work mode and country |  | S1/S3 |
 | S18.2 | P377 | adzuna: Its searches have no time limit |  | S18 |
 |  | P006 | adzuna: Does not respect the site's rate limit |  | S8 |
-|  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile |  |  |
+|  | L1 | adzuna: Adzuna: only 5 keywords, each searched in each city of the profile and with each remote word in each country of its reach that has an Adzuna edition, 2 pages each, per run; the monthly quota allows ~80 calls a day, shared by every profile | Done |  |
 |  | P532 | adzuna: The remote words are the same for every profile, whatever its languages |  |  |
+|  | P533 | adzuna: Its calls are counted per database: test runs' calls are missing from the production count |  |  |
+|  | P534 | quota_status.py: Stops on a Windows console when it prints the warning sign |  |  |
 |  | P316 | infojobs_api: Not checked | Open |  |
 |  | P330 | infojobs_api: Sends "Barcelona, Spain" to the site instead of the city | Done | F5 |
 |  | P106 | infojobs_api: Does not use the profile's places |  |  |

@@ -62,25 +62,44 @@ def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
     ev = {"service": "apify", "jobs": 40, "cost_usd": 0.07, "cost_kind": "measured",
           "account_month_usd": None, "account_limit_usd": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}
     rj._record_run_outcome("SG_test", "infojobs_api", FakeSource(True, [ev]))
-    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"], "max_pages": 2},
-                             "limits": {"max_pages_per_source": 20},
-                             "sources": {"adzuna": {"countries": {"value": ["ES"]}}}},
-                            {"keywords": ["ops"], "locations": ["Barcelona, Spain"]})
+    rj._record_adzuna_quota(ADZUNA, {"_name": "SG_test", "keywords": ["ops"], "locations": ["Barcelona, Spain"]},
+                            ["ops"], searched=True)
     conn = sqlite3.connect(path)
     assert db.get_last_complete_date(conn, "SG_test", "infojobs_api") == today
     assert [tuple(r) for r in conn.execute("SELECT profile, service, run_date, jobs, cost_usd, "
                                            "account_limit_usd FROM spend_log")] == [("SG_test", "apify", today, 40, 0.07, 5.0)]
     assert [tuple(r) for r in conn.execute("SELECT period_type, calls_used, quota_limit "
                                            "FROM api_quota_usage ORDER BY period_type")] == [
-        ("daily", 2, 250), ("monthly", 2, 2500), ("weekly", 2, 1000)]
+        ("daily", 2, 80), ("monthly", 2, 2500), ("weekly", 2, 1000)]
     conn.close()
 
 
 def test_turso_write_error_warns_and_the_run_goes_on(tmp_path, monkeypatch, capsys):
     use_temp_dbs(tmp_path, monkeypatch, unreachable)
     rj._record_run_outcome("SG_test", "remoteok", FakeSource(True))
-    rj._record_adzuna_quota({"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"], "max_pages": 2},
-                             "limits": {"max_pages_per_source": 20},
-                             "sources": {"adzuna": {"countries": {"value": ["ES"]}}}},
-                            {"keywords": ["ops"], "locations": ["Barcelona, Spain"]})
+    rj._record_adzuna_quota(ADZUNA, {"_name": "SG_test", "keywords": ["ops"], "locations": ["Barcelona, Spain"]},
+                            ["ops"], searched=True)
     assert capsys.readouterr().out.count("WARN") == 2
+
+
+ADZUNA = {"adzuna": {"app_id": "a", "app_key": "k", "remote_words": ["remote"], "remote_countries": ["ES"],
+                     "daily_calls": 80, "max_pages": 2},
+          "limits": {"max_pages_per_source": 20},
+          "sources": {"adzuna": {"countries": {"value": ["ES"]}}}}
+
+
+def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others(tmp_path, monkeypatch):
+    """L1: before, every run searched the same first 5 keywords and nothing recorded which were searched."""
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Barcelona, Spain"],
+               "adzuna_daily_calls": 4}
+    today = date.today().isoformat()
+    assert rj._adzuna_plan(ADZUNA, profile) == ["a", "b"]       # 2 calls a keyword: Barcelona, 2 pages
+    rj._record_adzuna_quota(ADZUNA, profile, ["a", "b"], searched=True)
+    conn = sqlite3.connect(path)
+    assert db.get_keyword_searches(conn, "SG_test", "adzuna") == {"a": today, "b": today}
+    assert conn.execute("SELECT calls_used, quota_limit FROM api_quota_usage WHERE period_type = 'daily'").fetchone() == (4, 80)
+    conn.close()
+    assert rj._adzuna_plan(ADZUNA, profile) == []               # the profile's share of the day is used
+    rj._record_adzuna_quota(ADZUNA, {**profile, "_name": "other"}, ["c"], searched=False)
+    assert db.get_keyword_searches(sqlite3.connect(path), "other", "adzuna") == {}   # not fetched: not recorded

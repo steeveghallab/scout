@@ -5,10 +5,11 @@ Set adzuna.app_id and adzuna.app_key in config/secrets.yaml.
 
 Each keyword is searched in each of the profile's cities, on its country's Adzuna edition, within
 `nearby_km`; when the profile takes remote jobs, "<keyword> <remote word>" over each country of its
-reach that has an edition, with no place. Each search reads its pages up to `page_limit` (settings.yaml
-`adzuna.max_pages`); each page costs one call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service):
-25/minute, 250/day, 1,000/week, 2,500/month. scripts/run_jobs.py records an estimate
-of each run's calls; scripts/quota_status.py shows usage against those limits.
+reach that has an edition and is in `adzuna.remote_countries`, with no place. Each search reads its pages up
+to `page_limit` (settings.yaml `adzuna.max_pages`); each page costs one call. Adzuna's default limits
+(developer.adzuna.com/docs/terms_of_service): 25/minute, 250/day, 1,000/week, 2,500/month. A run searches
+the keywords that fit in the day's calls (`keywords_to_search`), chosen by scripts/run_jobs.py, which records
+an estimate of each run's calls; scripts/quota_status.py shows usage against those limits.
 
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`): a job has
 no remote field and the search no remote filter (developer.adzuna.com/swagger/spec/test2.json, `Job`).
@@ -53,24 +54,48 @@ def missing_editions(profile: dict, config: dict) -> list[str]:
     return [cc for cc in _profile_countries(profile, config) if cc not in editions]
 
 
-def searches(profile: dict, config: dict) -> list[tuple[str, dict]]:
-    """(country edition, request parameters) of each search, per keyword: each city of the profile within
-    `nearby_km` of it, on its country's edition; when the profile takes remote jobs, "<keyword> <remote
-    word>" (settings.yaml `adzuna.remote_words`) over each country of its reach that has an edition."""
+def searches(profile: dict, config: dict, keywords: list[str]) -> list[tuple[str, dict]]:
+    """(country edition, request parameters) of each search, per keyword of `keywords`: each city of the
+    profile within `nearby_km` of it, on its country's edition; when the profile takes remote jobs,
+    "<keyword> <remote word>" (settings.yaml `adzuna.remote_words`) over each country of its reach that has
+    an edition and is in `adzuna.remote_countries`."""
     editions = config["sources"][SOURCE_NAME]["countries"]["value"]
     words = config["adzuna"]["remote_words"]
+    remote_countries = config["adzuna"]["remote_countries"]
     radius = profile.get("nearby_km") or DEFAULT_NEARBY_KM
     cities = [(city, cc) for city, cc in city_countries(profile) if cc in editions]
-    reach = [cc for cc in reach_countries(profile, config) if cc in editions] if wants_remote(profile) else []
-    # The first 5 keywords only: Adzuna's call limits (config/sources.yaml `adzuna.limits`).
+    reach = [cc for cc in reach_countries(profile, config) if cc in editions and cc in remote_countries] \
+        if wants_remote(profile) else []
     found = []
-    for keyword in (profile.get("keywords") or [])[:5]:
+    for keyword in keywords:
         found += [(cc.lower(), {"what": keyword, "where": city, "distance": radius}) for city, cc in cities]
         found += [(cc.lower(), {"what": f"{keyword} {word}"}) for cc in reach for word in words]
     return found
 
 
+def keyword_calls(profile: dict, config: dict) -> int:
+    """Calls one keyword costs: its searches, `page_limit` pages each."""
+    return len(searches(profile, config, ["keyword"])) * page_limit(config)[0]
+
+
+def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], calls_today: int, today: str) -> list[str]:
+    """The profile's keywords a run searches on `today`: never searched first, then searched longest ago
+    (`searched`: keyword -> day), ties in the profile's order; as many as fit in the profile's share of the
+    day (its `adzuna_daily_calls`, less the calls of its keywords searched today) and in what every profile
+    has left of `adzuna.daily_calls` (`calls_today`: every profile's calls today)."""
+    cost = keyword_calls(profile, config)
+    keywords = list(dict.fromkeys(profile.get("keywords") or []))
+    if not cost:
+        return []
+    used = cost * sum(1 for keyword in keywords if searched.get(keyword) == today)
+    left = min(profile.get("adzuna_daily_calls", 0) - used, config["adzuna"]["daily_calls"] - calls_today)
+    order = sorted(keywords, key=lambda keyword: (keyword in searched, searched.get(keyword, "")))
+    return order[:max(left, 0) // cost]
+
+
 class AdzunaSource(BaseSource):
+    # The keywords this run searches (keywords_to_search), set by scripts/run_jobs.py.
+    keywords_today: list[str] = []
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -95,7 +120,7 @@ class AdzunaSource(BaseSource):
 
         # A search that fails is printed and listed as not fetched (run_search), the jobs of its pages read
         # kept: the other searches still run, and the fetch is not cached.
-        for country, search in searches(profile, self.config):
+        for country, search in searches(profile, self.config, self.keywords_today):
             what = f"{search['what']!r} in {search.get('where', 'the whole country')} ({country})"
             read: list[dict] = []
             self.run_search(what, lambda: self._search(what, country, search, app_id, app_key, pages, seen_ids, read),

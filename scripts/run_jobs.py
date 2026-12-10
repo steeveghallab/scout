@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
-from discovery.sources.passive.adzuna import page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
+from discovery.sources.passive.adzuna import keywords_to_search, page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
 from discovery.places import city_countries, profile_cities, residence, update_places  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
@@ -71,21 +71,34 @@ def source_name(mod, cls) -> str:
 
 # Adzuna's published default limits (developer.adzuna.com/docs/terms_of_service):
 # 25/minute, 250/day, 1,000/week, 2,500/month. The per-minute limit isn't tracked here —
-# it can only be respected inside adzuna.py itself (a pause between calls).
-ADZUNA_LIMITS = {"daily": 250, "weekly": 1000, "monthly": 2500}
+# it can only be respected inside adzuna.py itself (a pause between calls). The daily limit
+# recorded is Scout's own: adzuna.daily_calls.
+ADZUNA_LIMITS = {"weekly": 1000, "monthly": 2500}
 
 
-def _record_adzuna_quota(config: dict, profile: dict) -> None:
-    """Estimate this run's Adzuna call count and record it against the daily,
-    weekly and monthly limits. Uses the worst-case formula (adzuna.py's searches
-    x its page limit) — adzuna.py's pagination can exit early on a partial/empty page,
-    so this is a safe upper bound, not an exact count. Only called when the run
-    actually hit the API (not when adzuna.py served the day's cache file).
+def _adzuna_plan(config: dict, profile: dict) -> list[str]:
+    """The profile's keywords this run searches on Adzuna (adzuna.keywords_to_search), from the days its
+    keywords were last searched and every profile's calls today, read in Turso. Raises when Turso cannot
+    be read."""
+    today = date.today().isoformat()
+    conn = _turso()
+    searched = db.get_keyword_searches(conn, profile["_name"], "adzuna")
+    calls_today = db.get_calls_used(conn, "adzuna", "daily", today)
+    conn.close()
+    return keywords_to_search(profile, config, searched, calls_today, today)
+
+
+def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searched: bool) -> None:
+    """Estimate this run's Adzuna call count for `keywords` and record it against the daily,
+    weekly and monthly limits; when `searched` (every search fetched), record `keywords` as searched
+    today. Uses the worst-case formula (adzuna.py's searches x its page limit) — adzuna.py's pagination
+    can exit early on a partial/empty page, so this is a safe upper bound, not an exact count. Only
+    called when the run actually hit the API (not when adzuna.py served the day's cache file).
     Weeks are ISO weeks (Mon-Sun); Adzuna doesn't document how it defines a week."""
     adzuna_cfg = config["adzuna"]
     if not adzuna_cfg.get("app_id") or not adzuna_cfg.get("app_key"):
         return  # adzuna.py skips itself without credentials — no calls made
-    calls = len(adzuna_searches(profile, config)) * adzuna_page_limit(config)[0]
+    calls = len(adzuna_searches(profile, config, keywords)) * adzuna_page_limit(config)[0]
     if calls == 0:
         return
     today = date.today()
@@ -99,10 +112,12 @@ def _record_adzuna_quota(config: dict, profile: dict) -> None:
         conn = _turso()
         for period_type, period_key in periods.items():
             db.record_api_call(conn, "adzuna", period_type, period_key, calls,
-                               quota_limit=ADZUNA_LIMITS[period_type])
+                               quota_limit=ADZUNA_LIMITS.get(period_type, adzuna_cfg["daily_calls"]))
+        if searched:
+            db.set_keywords_searched(conn, profile["_name"], "adzuna", keywords, today.isoformat())
         conn.close()
     except (Exception, SystemExit) as e:
-        print(f"  WARN [adzuna]: API calls not saved in Turso ({e})")
+        print(f"  WARN [adzuna]: API calls / keywords searched not saved in Turso ({e})")
 
 
 def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) -> str:
@@ -415,8 +430,8 @@ def _load_plugin(source_name: str) -> tuple | None:
 
 
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
-               result_path: Path) -> None:
-    """Inside a source's own process: run that one source and write its outcome to `result_path`
+               result_path: Path, keywords: list[str] | None = None) -> None:
+    """Inside a source's own process: run that one source (Adzuna: on `keywords`) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
     error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
@@ -443,6 +458,8 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             # The day of this profile's last complete fetch of this source: a source that supports
             # it fetches from that day on (that day included, so nothing published since is missed).
             source.since_date = date.fromisoformat(since) if since else None
+            if keywords is not None:
+                source.keywords_today = keywords
             # Adzuna serves a same-day rerun from its cache file without calling the API — checked
             # before running so quota tracking only counts real API calls.
             if source_name == "adzuna":
@@ -584,6 +601,7 @@ def main() -> None:
     parser.add_argument("--worker", metavar="NAME", help=argparse.SUPPRESS)
     parser.add_argument("--result-file", help=argparse.SUPPRESS)
     parser.add_argument("--since", help=argparse.SUPPRESS)
+    parser.add_argument("--keywords", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     # Every line shows up at once even when the output goes to a file; a character the console
@@ -628,7 +646,8 @@ def main() -> None:
         [str(p) for p in sorted(RAW_JOBS_ROOT.glob("*/jobs_master.json"))] + [str(out_path)])
 
     if args.worker:
-        run_worker(args.worker, config, profile, args.since, args.refresh, Path(args.result_file))
+        run_worker(args.worker, config, profile, args.since, args.refresh, Path(args.result_file),
+                   json.loads(args.keywords) if args.keywords else None)
         return
 
     print(f"Profile:   {profile_name}")
@@ -707,6 +726,7 @@ def main() -> None:
     work_dir = Path(tempfile.mkdtemp(prefix="scout_run_"))   # each source's result and log files
 
     tasks: list[SourceTask] = []
+    adzuna_keywords: list[str] = []   # the keywords Adzuna searches in this run
     for position, (mod, cls) in enumerate(all_plugins, start=1):
         name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
@@ -730,6 +750,21 @@ def main() -> None:
             cmd.append("--refresh")
         if since:
             cmd += ["--since", since.isoformat()]
+        if name == "adzuna":
+            try:
+                adzuna_keywords = _adzuna_plan(config, profile)
+            except (Exception, SystemExit) as e:
+                print(f"[{position}/{total}] ERR {name}: not run, keywords searched not read from Turso ({e})")
+                sources_failed += 1
+                record(name, "ERR", 0, 0.0, f"keywords searched not read from Turso: {e}")
+                continue
+            if not adzuna_keywords:
+                print(f"[{position}/{total}] SKIPPED {name}: no Adzuna calls left today for this profile "
+                      f"(adzuna_daily_calls, adzuna.daily_calls)")
+                record(name, "SKIPPED", 0, 0.0, "no Adzuna calls left today")
+                continue
+            print(f"[{position}/{total}] {name} searches today: {', '.join(adzuna_keywords)}")
+            cmd += ["--keywords", json.dumps(adzuna_keywords)]
         tasks.append(SourceTask(name, position, cmd, result_path,
                                 work_dir / f"{name}.log", needs_browser,
                                 SAME_SITE.get(name)))
@@ -795,7 +830,7 @@ def main() -> None:
 
         # Counted even when 0 jobs are kept — the API calls still happened.
         if task.name == "adzuna" and not outcome["error"] and not outcome["adzuna_from_cache"]:
-            _record_adzuna_quota(config, profile)
+            _record_adzuna_quota(config, profile, adzuna_keywords, searched=not searches)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial

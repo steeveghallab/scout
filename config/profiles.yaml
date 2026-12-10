@@ -71,6 +71,7 @@ profiles:
       - Remote
     nearby_km: 30
     viewer_language: es        # her jobs page's texts in Spanish
+    adzuna_daily_calls: 80     # her share of adzuna.daily_calls (config/settings.yaml)
     companies: false           # no company list (French startup lists — not useful for her search)
     salary_min_employee: 0
     salary_min_independent: 0
@@ -94,6 +95,7 @@ profiles:
     salary_min_independent: 70000
     salary_currency: EUR
     max_jobs_per_source: 5     # live tests stay short
+    adzuna_daily_calls: 12     # 2 keywords a day: the 3 keywords take turns
     companies: false
     test_rotation: 3           # runs the 3 sources of test_rotation_sources tested longest ago
 
@@ -106,6 +108,8 @@ profiles:
 #   viewer_language: en    language of the site's jobs page texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_max_items: 60    jobs per Apify run for this profile
+#   adzuna_daily_calls: 80 Adzuna calls a day for this profile, out of adzuna.daily_calls (settings.yaml); its keywords
+#                          searched longest ago first, as many as fit. Absent = no Adzuna search
 #   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.
 #                          Absent or empty = every source enabled in config/sources.yaml.
 #   companies: true        false = daily.py skips the company list for this profile

@@ -15,7 +15,7 @@ def test_creates_all_tables_empty(tmp_path):
     turso_init.create_tables(conn, per_request=100)
     turso_init.create_tables(conn, per_request=100)
     assert turso_init.row_counts(conn) == {
-        "account": 0, "api_quota_usage": 0, "jobs": 0, "pipeline_history": 0, "run_results": 0, "session": 0,
+        "account": 0, "api_quota_usage": 0, "jobs": 0, "keyword_searches": 0, "pipeline_history": 0, "run_results": 0, "session": 0,
         "source_runs": 0, "spend_log": 0, "test_rotation": 0, "user": 0, "verification": 0,
     }
 
