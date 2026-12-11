@@ -27,6 +27,16 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
+## Release 1.0.3: A profile runs only the sources of its sectors
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Open |  |
+| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | Open | S53 |
+| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | Open | S53 |
+| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | Open | S53 |
+| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | Open | S53 |
+
 ## Release 1.1: Spain complete
 
 | # | ID | Title | Status | Depends on |
@@ -42,7 +52,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Open |  |
 |  | V43 | `site/`: The admin cannot add a person, so a profile with no login is seen by no one | Open |  |
 
-S46 is `Done` when its plugin subtasks are `Done`; S48 the same.
+S46 is `Done` when its plugin subtasks are `Done`; S48 and S53 the same.
 
 ## Release 1.2: Remote correct
 
