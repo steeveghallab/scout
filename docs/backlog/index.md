@@ -31,11 +31,11 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | To be tested |  |
-| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
-| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | To be tested | S53 |
-| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
-| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
+|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Done |  |
+| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
+| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | Done | S53 |
+| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
+| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | Done | S53 |
 |  | P550 | manfred: A proof of its market is no longer on its page | Done |  |
 |  | P551 | tecnoempleo: A proof of its countries is no longer on its page | Done |  |
 |  | D113 | `.claude/rules/testing.md`, `config/profiles.yaml`: Every live test runs on `SG_test`, whatever the profile the change is for | Done |  |
@@ -45,6 +45,13 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
+
+## Release 1.0.5: InfoJobs runs
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open |  |
+|  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Open |  |
 
 ## Release 1.1: Spain complete
 
