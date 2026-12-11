@@ -33,6 +33,7 @@ DEFAULT_TOKENS: dict[str, str] = {
     "dataiku": "Dataiku",
     "doctolib": "Doctolib",
     "mirakl": "Mirakl",
+    "aircallioinc": "Aircall",
 }
 
 

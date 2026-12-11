@@ -32,7 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P542 | dynamite_jobs: Finds no job: the search key is never read |  |  |
-|  | P543 | lever; greenhouse: Aircall's jobs are lost every run |  |  |
+|  | P543 | lever; greenhouse: Aircall's jobs are lost every run | Done |  |
 |  | D112 | `.claude/skills/finish-release/SKILL.md`, `config/profiles.yaml`: Nothing says what is done when every line of a release is `Done` | Done | P108 |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs_consistency.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
@@ -798,6 +798,12 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S46.D13 | P278 | ageelink: Does not use the profile's last-run date |  | S5 |
 | S48.3 | P378 | ageelink: Its searches have no time limit |  | S48 |
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+
+### greenhouse; ashby
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run |  |  |
 
 ## Release 1.7: International boards B
 

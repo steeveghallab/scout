@@ -28,10 +28,7 @@ NEEDS_BROWSER = False
 _API_URL = "https://api.lever.co/v0/postings/{token}?mode=json"
 
 DEFAULT_TOKENS: dict[str, str] = {
-    # "thiga": "Thiga",  # moved ATS — token stale as of 2026-09-07
-    # "ledger": "Ledger",  # left Lever — token stale as of 2026-10-29 (own site at careers.ledger.com)
     "qonto": "Qonto",
-    "aircall": "Aircall",
     "contentsquare": "Contentsquare",
     "swile": "Swile",
     "pigment": "Pigment",

@@ -149,3 +149,12 @@ def test_remotecom_is_not_watched_any_more():
     """P521: Remote.com's board (token remotecom) answers 404 live; it is dropped from DEFAULT_TOKENS
     so greenhouse no longer reports PARTIAL because of it."""
     assert "remotecom" not in greenhouse.DEFAULT_TOKENS
+
+
+def test_aircall_is_read_from_greenhouse_not_lever():
+    """P543 (R10, §1): Aircall's board is Greenhouse's aircallioinc (linked from aircall.io/careers);
+    its Lever token answers 404."""
+    from discovery.sources.passive import lever
+
+    assert "aircall" not in lever.DEFAULT_TOKENS
+    assert greenhouse.DEFAULT_TOKENS["aircallioinc"] == "Aircall"
