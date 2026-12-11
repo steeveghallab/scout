@@ -339,6 +339,13 @@ def record_test_pass(conn: sqlite3.Connection, source: str, day: str) -> None:
     conn.commit()
 
 
+def get_spend(conn: sqlite3.Connection, profile: str, service: str, day: str) -> float:
+    """Money `profile` spent through `service` on `day` (YYYY-MM-DD); 0 when none."""
+    row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM spend_log WHERE profile = ? AND service = ? AND run_date = ?",
+                       (profile, service, day)).fetchone()
+    return float(row[0])
+
+
 def record_spend(conn: sqlite3.Connection, profile: str, service: str, run_date: str, jobs: int | None,
                  cost_usd: float, cost_kind: str, account_month_usd: float | None = None,
                  account_limit_usd: float | None = None, cycle_end: str | None = None) -> None:

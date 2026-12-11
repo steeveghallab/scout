@@ -27,7 +27,6 @@ KNOWN_MISSING_KEYS = {
     "workable.tokens": "companies added to workable.py's own list",
     "careerjet.user_ip": "a commented-out line in secrets.example.yaml",
     "infojobs.use_apify": "used when the profile has no use_apify",
-    "infojobs.apify_max_items": "used when the profile has no apify_max_items",
 }
 
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
@@ -90,6 +89,7 @@ SITE_LIMITS = {
     },
     "src/discovery/sources/passive/infojobs_api.py": {
         "_WAIT_PER_CALL = 60": "docs.apify.com/api/v2/act-runs-post",
+        "_COST_SETTLE_SECONDS = 10": "docs.apify.com/api/v2/actor-run-get",
     },
 }
 
@@ -153,9 +153,6 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/infojobs_api.py": {
         "MIN_EXPECTED_RESULTS = 5": "S15",
         "_ACTOR_TIMEOUT = 90": "S9",
-        "_DEFAULT_MAX_ITEMS = 60": "S14",
-        "_MAX_KEYWORDS = 3": "S14",
-        "fallback infojobs.apify_max_items = _DEFAULT_MAX_ITEMS": "S12",
         "timeout=15": "S9",
     },
     "src/discovery/sources/passive/job_room_swiss.py": {"MIN_EXPECTED_RESULTS = 1": "S15", "_PAGE_SIZE = 50": "S13"},

@@ -1,7 +1,7 @@
 """
 scripts/quota_status.py — show recorded API call usage per source/period, added up over every Turso
 database (src/turso_db.py DATABASES: test and prod runs use the same API accounts), and the money spent
-read from the database the run uses.
+read from the database the run uses, with each profile's Apify spend today against its apify_daily_usd.
 
 This is a best-effort estimate based on each source's documented request
 pattern (see the call recorded in scripts/run_jobs.py for adzuna), not exact
@@ -14,15 +14,20 @@ Usage:
 """
 
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+import db  # noqa: E402
 import turso_db  # noqa: E402
+from config import load_config  # noqa: E402
+from discovery.sources.passive.infojobs_api import apify_setting  # noqa: E402
 
 
-def _print_spend(conn) -> None:
-    """Money spent through paid services (Apify), per profile, for the current billing cycle."""
+def _print_spend(conn, config: dict | None = None) -> None:
+    """Money spent through paid services (Apify), per profile, for the current billing cycle, then each profile's
+    spend today against its `apify_daily_usd` (from `config`; '?' without it)."""
     latest = conn.execute(
         "SELECT account_month_usd, account_limit_usd, cycle_end FROM spend_log "
         "WHERE account_month_usd IS NOT NULL ORDER BY id DESC LIMIT 1"
@@ -46,6 +51,13 @@ def _print_spend(conn) -> None:
         left = latest["account_limit_usd"] - latest["account_month_usd"]
         print(f"\nAccount this cycle: ${latest['account_month_usd']:.2f} of ${latest['account_limit_usd']:.2f} "
               f"(${left:.2f} left); resets after {cycle_end}")
+    today = date.today().isoformat()
+    profiles = (config or {}).get("profiles") or {}
+    for (name,) in conn.execute("SELECT DISTINCT profile FROM spend_log WHERE service = 'apify' AND run_date = ? "
+                                "ORDER BY profile", (today,)).fetchall():
+        budget = apify_setting(profiles.get(name) or {}, config or {}, "apify_daily_usd")
+        print(f"Today {name}: ${db.get_spend(conn, name, 'apify', today):.4f} of "
+              f"{f'${float(budget):.2f}' if budget is not None else '?'} a day")
     print("Only runs made through Scout are listed; the account figure is Apify's own.\n")
 
 
@@ -67,8 +79,13 @@ def _usage() -> list[dict]:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # the Windows console's cp1252 has no "⚠"
+    try:
+        config = load_config()
+    except Exception as e:
+        print(f"WARN: config not read ({e}); daily budgets shown as ?")
+        config = None
     conn = turso_db.connect()
-    _print_spend(conn)
+    _print_spend(conn, config)
     conn.close()
     rows = _usage()
 

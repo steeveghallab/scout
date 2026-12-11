@@ -99,6 +99,10 @@ adzuna:
   max_pages: 2                        # Pages of 50 jobs read per search (each page one call against Adzuna's limits, config/sources.yaml); a search stopped by it is printed
   daily_calls: 80                     # Calls a day for every profile together: 2,500 a month / 31. Each profile's share: its adzuna_daily_calls (config/profiles.yaml)
 
+infojobs:
+  apify_jobs_per_search: 10           # InfoJobs through Apify: jobs at most per search (one keyword = one search per province within reach, one fully remote); Apify bills $0.00108 per job returned
+  apify_daily_usd: 0.15               # Dollars a day each profile may spend through Apify (its own account: $5 free a month, 0.15 x 31 = 4.65); its keywords searched longest ago first, as many as fit
+
 careerjet:
   locales:                            # Country code -> Careerjet locale of its edition; without a locale Careerjet answers with UK jobs. One per edition: its other locales return the same jobs with place names translated (saved twice). Arabic place names are not read by the place filter
     AE: [en_AE]

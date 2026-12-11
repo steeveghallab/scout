@@ -19,6 +19,7 @@ with no shared helper yet is a backlog line.
 | Cache | `_load_cache`, `_save_cache` (`base.py`) |
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
 | Rate limit | `with site_request(url):` around each request (the wait counts from the end of the previous request to the same host); a request sent by a library: `wait_for_site` before it, `request_ended` after it; `site_wait_seconds`; after a 429: `retry_wait_seconds`, `max_throttled` (`base.py`); seconds between two requests of a source to the same host: its `wait_seconds` (`config/sources.yaml`), else `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
+| A wait a site's own docs ask for before reading an answer | `pause` (`base.py`) |
 | Page limit reached | `mark_page_limit_reached` (`base.py`) |
 | Time limit per search | `run_search` (`base.py`), stopped at its next `wait_for_site`; seconds: `limits.stop_search_after_seconds` |
 | Search not fetched, jobs of ended searches kept | `run_search(..., jobs_of, read)` (an error stops that search only; the jobs of its pages read, added to `read`, kept; the jobs written to `partial_path`), `search_not_fetched` (`base.py`); read by `source_outcome` (`run_jobs.py`): source `PARTIAL`, `ERR` when no job is kept |

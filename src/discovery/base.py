@@ -382,6 +382,10 @@ class BaseSource(ABC):
                 self.stop_if_search_over()
         self._last_request[site] = time.monotonic()
 
+    def pause(self, seconds: float) -> None:
+        """Waits `seconds` that a site's own docs ask for before reading an answer (a rate limit: site_request)."""
+        time.sleep(seconds)
+
     def stop_if_search_over(self) -> None:
         """Inside run_search(), raises SearchTimedOut once the search is over its time limit."""
         if self._search_deadline is not None and time.monotonic() >= self._search_deadline:

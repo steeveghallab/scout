@@ -33,7 +33,6 @@ profiles:
     salary_min_independent: 70000   # EUR/year (freelance/contract). Not used yet
     salary_currency: EUR
     use_apify: true                 # InfoJobs through Apify, with the apify.api_key in secrets.yaml
-    apify_max_items: 20             # Apify bills per job: at most 20 jobs (~$0.02) per run
     followup_reminder_days: 7
     outreach_targets:
       titles:
@@ -53,7 +52,7 @@ profiles:
         - "IT Consulting"
 
   colombiana:                # Friend's profile — administrative / HR-support jobs in Spain. Her Apify key: secrets.yaml
-    keywords:                  # order matters: indeed_es uses the 1st, infojobs_api the first 3
+    keywords:                  # order matters: indeed_es uses the 1st
       - "administrativa"
       - "recursos humanos"
       - "auxiliar administrativo"
@@ -112,7 +111,8 @@ profiles:
 #                          remote_countries (settings.yaml)
 #   viewer_language: en    language of the site's jobs page texts — en or es
 #   use_apify: false       true = InfoJobs may use Apify for this profile
-#   apify_max_items: 60    jobs per Apify run for this profile
+#   apify_jobs_per_search: 10  jobs at most per Apify search for this profile, over infojobs.apify_jobs_per_search
+#   apify_daily_usd: 0.15  dollars a day this profile may spend through Apify, over infojobs.apify_daily_usd
 #   adzuna_daily_calls: 80 Adzuna calls a day for this profile, out of adzuna.daily_calls (settings.yaml); its keywords
 #                          searched longest ago first, as many as fit. Absent = no Adzuna search
 #   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.

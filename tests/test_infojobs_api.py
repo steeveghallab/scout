@@ -31,8 +31,10 @@ class Resp:
 
 @pytest.fixture(autouse=True)
 def no_apify_usage_call(monkeypatch):
-    """The Apify route reads the account's usage counter; no test may reach the network for it."""
+    """The Apify route reads the account's usage counter, waits for each run's cost to settle, then reads it; no
+    test may reach the network for them or wait."""
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: None)
+    monkeypatch.setattr(ij, "_COST_SETTLE_SECONDS", 0)
 
 
 def make(tmp_path, config=None):
@@ -88,15 +90,15 @@ def apify_payloads(monkeypatch):
 
 def test_each_keyword_is_searched_in_each_province_within_reach_and_once_fully_remote(tmp_path, monkeypatch):
     payloads = apify_payloads(monkeypatch)
-    s = make(tmp_path, {"apify": {"api_key": "k"}, "infojobs": {"use_apify": True, "apify_max_items": 30}})
-    recs = s.fetch({"keywords": ["administrativo", "auxiliar administrativo", "secretaria", "recepcionista"],
-                    "locations": ["Barcelona, Spain", "Bilbao, Spain", "Remote"]})
+    s = make(tmp_path, {"apify": {"api_key": "k"}, "infojobs": {"use_apify": True, "apify_jobs_per_search": 10}})
+    keywords = ["administrativo", "auxiliar administrativo", "secretaria", "recepcionista"]
+    recs = s.fetch({"keywords": keywords, "locations": ["Barcelona, Spain", "Bilbao, Spain", "Remote"]})
     searched = [(p["keyword"], p.get("province"), p.get("workplace")) for p in payloads]
-    assert searched == [(kw, where, mode) for kw in ("administrativo", "auxiliar administrativo", "secretaria")
+    assert searched == [(kw, where, mode) for kw in keywords
                         for where, mode in (("51", None), ("9", None), (None, "2"))]   # Bilbao, Barcelona, remote
-    assert all(p["maxItems"] == 10 for p in payloads)                   # 30 / 3 keywords, for every search
+    assert all(p["maxItems"] == 10 for p in payloads)                   # apify_jobs_per_search, for every search
     assert all(p["sort_by"] == "PUBLICATION_DATE" and p["enrichDetails"] is False for p in payloads)
-    assert len(recs) == 9
+    assert len(recs) == 12
 
 
 def test_no_remote_search_when_the_profile_refuses_remote_jobs(tmp_path, monkeypatch):
@@ -161,7 +163,8 @@ def test_profile_can_switch_apify_off_even_when_globally_on(tmp_path, monkeypatc
 def test_profile_can_set_its_own_item_cap(tmp_path, monkeypatch):
     payloads = fake_apify(monkeypatch, lambda payload, headers: [])
     s = make(tmp_path, {"apify": {"api_key": "k"}})
-    s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_max_items": 10, "locations": ["Remote"]})
+    s.fetch({"_name": "ADMIN", "keywords": ["a", "b"], "use_apify": True, "apify_jobs_per_search": 5,
+             "locations": ["Remote"]})
     assert [p["maxItems"] for p in payloads] == [5, 5]
 
 
@@ -196,7 +199,7 @@ def test_without_a_since_date_nothing_is_dropped(tmp_path, monkeypatch):
 
 def test_hitting_the_cap_with_a_since_date_warns(tmp_path, monkeypatch, capsys):
     fake_apify(monkeypatch, lambda payload, headers: [job_on(1, "2026-09-25"), job_on(2, "2026-09-25")])
-    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_max_items": 2}})
+    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_jobs_per_search": 2}})
     s.since_date = date(2026, 9, 23)
     s.fetch(PROFILE)
     assert "more may exist" in capsys.readouterr().out
@@ -218,30 +221,43 @@ def test_a_skipped_run_is_not_complete_and_spends_nothing(tmp_path):
     assert s.fetch_completed is False and s.spend_events == []
 
 
-def test_spend_is_the_difference_of_the_account_counter(tmp_path, monkeypatch):
-    readings = iter([{"used": 1.00, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"},
-                     {"used": 1.12, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}])
-    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: next(readings))
-    fake_apify(monkeypatch, lambda payload, headers: [job_on(1, "2026-09-25")])
+def test_spend_is_what_apify_charged_for_each_run(tmp_path, monkeypatch):
+    """L2: before, the spend was the account's usage counter before and after the runs, which lags (a run of
+    60 jobs recorded as $0.000008)."""
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: {
+        "used": 1.12, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"})   # the same before and after
+    charged = {"1": 0.0108, "2": 0.0}
+    monkeypatch.setattr(InfoJobsApiSource, "_run_cost", lambda self, run_id, key: charged[run_id])
+    answers = iter([[job_on(n, None) for n in range(10)], []])
+    fake_apify(monkeypatch, lambda payload, headers: next(answers))
     s = make(tmp_path, APIFY_CFG)
-    s.fetch(PROFILE)
+    s.fetch({**PROFILE, "keywords": ["a", "b"]})
     (ev,) = s.spend_events
-    assert ev["cost_kind"] == "measured" and ev["cost_usd"] == pytest.approx(0.12)
+    assert ev["cost_kind"] == "measured" and ev["cost_usd"] == pytest.approx(0.0108) and ev["jobs"] == 10
     assert ev["account_month_usd"] == 1.12 and ev["cycle_end"].startswith("2026-10-16")
+
+
+def test_a_run_whose_cost_cannot_be_read_counts_its_jobs_at_the_actors_price(tmp_path, monkeypatch):
+    charged = {"1": 0.00216, "2": None}
+    monkeypatch.setattr(InfoJobsApiSource, "_run_cost", lambda self, run_id, key: charged[run_id])
+    fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None), job_on(2, None)])
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch({**PROFILE, "keywords": ["a", "b"]})
+    (ev,) = s.spend_events
+    assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.00216 + 2 * 0.00108)
 
 
 def test_spend_falls_back_to_the_price_list_when_the_counter_is_unreadable(tmp_path, monkeypatch):
     fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None), job_on(2, None)])
     s = make(tmp_path, APIFY_CFG)
-    s.fetch({**PROFILE, "keywords": ["a", "b"], "apify_max_items": 10})
+    s.fetch({**PROFILE, "keywords": ["a", "b"]})
     (ev,) = s.spend_events
     assert ev["cost_kind"] == "estimate"
     assert ev["cost_usd"] == pytest.approx(4 * 0.00108)   # 2 runs, 2 jobs each (billed 4), no per-run fee
 
 
 def test_a_high_spend_prints_a_warning(tmp_path, monkeypatch, capsys):
-    readings = iter([{"used": 3.9, "limit": 5.0, "cycle_end": "x"}, {"used": 4.1, "limit": 5.0, "cycle_end": "x"}])
-    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: next(readings))
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: {"used": 4.1, "limit": 5.0, "cycle_end": "x"})
     fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None)])
     make(tmp_path, APIFY_CFG).fetch(PROFILE)
     assert "82% of the Apify monthly credit" in capsys.readouterr().out
@@ -249,20 +265,36 @@ def test_a_high_spend_prints_a_warning(tmp_path, monkeypatch, capsys):
 
 def test_no_cap_warning_when_the_oldest_job_returned_is_before_the_since_date(tmp_path, monkeypatch, capsys):
     fake_apify(monkeypatch, lambda payload, headers: [job_on(1, "2026-09-25"), job_on(2, "2026-09-10")])
-    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_max_items": 2}})
+    s = make(tmp_path, {**APIFY_CFG, "infojobs": {"apify_jobs_per_search": 2}})
     s.since_date = date(2026, 9, 23)
     s.fetch(PROFILE)
     assert "more may exist" not in capsys.readouterr().out
 
 
-def test_a_counter_that_has_not_caught_up_falls_back_to_the_estimate(tmp_path, monkeypatch):
-    same = {"used": 0.4755, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"}
-    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: same)   # before == after
-    fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None)] * 1)
+# ── keywords of the day under the daily budget (L2) ───────────────────────────
+
+def test_apify_keywords_rotate_under_the_daily_budget():
+    """L2: before, only the first 3 keywords were ever searched through Apify."""
+    keywords = [f"k{n}" for n in range(12)]
+    profile = {"keywords": keywords, "locations": ["Barcelona, Spain", "Remote"]}   # 2 searches a keyword
+    config = with_settings({"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.15}})
+    # A keyword costs 2 x 10 jobs x $0.00108 = $0.0216: 6 fit in $0.15
+    assert ij.keywords_to_search(profile, config, {}, 0.0) == keywords[:6]
+    searched = {k: "2026-12-09" for k in keywords[:6]}
+    assert ij.keywords_to_search(profile, config, searched, 0.0) == keywords[6:]          # never searched first
+    searched = {k: "2026-12-09" for k in keywords} | {"k7": "2026-12-01"}
+    assert ij.keywords_to_search(profile, config, searched, 0.0) == ["k7", "k0", "k1", "k2", "k3", "k4"]   # oldest
+    assert ij.keywords_to_search(profile, config, {}, 0.11) == keywords[:1]   # $0.04 left today: one keyword
+    assert ij.keywords_to_search(profile, config, {}, 0.15) == []
+    assert ij.keywords_to_search({**profile, "apify_daily_usd": 0.05}, config, {}, 0.0) == keywords[:2]
+
+
+def test_the_apify_route_searches_only_the_keywords_of_the_day(tmp_path, monkeypatch):
+    payloads = apify_payloads(monkeypatch)
     s = make(tmp_path, APIFY_CFG)
-    s.fetch(PROFILE)
-    (ev,) = s.spend_events
-    assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.00108)
+    s.keywords_today = ["c"]
+    s.fetch({**PROFILE, "keywords": ["a", "b", "c"]})
+    assert [p["keyword"] for p in payloads] == ["c"]
 
 
 @pytest.mark.parametrize("days_ago, expected, origin", [
@@ -449,6 +481,6 @@ def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monke
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", _APIFY_USAGE)
     s = make(tmp_path, {**APIFY_CFG, "waits": {"pause_between_requests_seconds": 2}})
     s.fetch({**PROFILE, "keywords": ["a", "b"]})
-    assert [c[0].split("/")[0] for c in calls] == ["users", "acts", "actor-runs", "datasets",
-                                                   "acts", "actor-runs", "datasets", "users"]   # usage, 2 searches, usage
-    assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 7
+    assert [c[0].split("/")[0] for c in calls] == ["acts", "actor-runs", "datasets", "acts", "actor-runs", "datasets",
+                                                   "actor-runs", "actor-runs", "users"]   # 2 searches, their costs, usage
+    assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 8

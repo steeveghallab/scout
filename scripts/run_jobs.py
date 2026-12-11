@@ -48,6 +48,7 @@ from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import keywords_to_search, page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
+from discovery.sources.passive.infojobs_api import apify_setting, keywords_to_search as apify_keywords_to_search  # noqa: E402
 from discovery.places import city_countries, profile_cities, residence, update_places  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
@@ -91,6 +92,32 @@ def _adzuna_plan(config: dict, profile: dict) -> dict[str, str | None]:
         calls_today += db.get_calls_used(conn, "adzuna", "daily", today)
         conn.close()
     return {keyword: searched.get(keyword) for keyword in keywords_to_search(profile, config, searched, calls_today, today)}
+
+
+def _uses_apify(config: dict, profile: dict) -> bool:
+    """InfoJobs runs for this profile: use_apify on."""
+    return bool(apify_setting(profile, config, "use_apify"))
+
+
+def _apify_plan(config: dict, profile: dict) -> list[str]:
+    """The profile's keywords this run searches on InfoJobs through Apify (infojobs_api.keywords_to_search), from
+    the days they were last searched and the profile's Apify spend today, read in the Turso database the run uses.
+    Raises when it cannot be read."""
+    conn = _turso()
+    searched = db.get_keyword_searches(conn, profile["_name"], "infojobs_api")
+    spent = db.get_spend(conn, profile["_name"], "apify", date.today().isoformat())
+    conn.close()
+    return apify_keywords_to_search(profile, config, searched, spent)
+
+
+def _record_keywords_searched(profile: dict, source: str, keywords: list[str]) -> None:
+    """Record `keywords` as searched today on `source`, in Turso; a Turso that cannot be written gives a warning."""
+    try:
+        conn = _turso()
+        db.set_keywords_searched(conn, profile["_name"], source, keywords, date.today().isoformat())
+        conn.close()
+    except (Exception, SystemExit) as e:
+        print(f"  WARN [{source}]: keywords searched not saved in Turso ({e})")
 
 
 def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searched: bool) -> None:
@@ -216,6 +243,12 @@ def _last_complete_date(profile_name: str, source_name: str):
     except (Exception, SystemExit) as e:
         raise LastDateUnknown(str(e)) from e
     return date.fromisoformat(day) if day else None
+
+
+def _store_outcome(profile_name: str, source_name: str, outcome: dict) -> None:
+    """A source's process outcome (source_outcome), whatever its status: its last-run day and its spend, in Turso."""
+    _record_run_outcome(profile_name, source_name, SimpleNamespace(
+        fetch_completed=outcome["fetch_completed"], spend_events=outcome["spend_events"]))
 
 
 def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
@@ -436,7 +469,8 @@ def _load_plugin(source_name: str) -> tuple | None:
 
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
                result_path: Path, keywords: dict[str, str | None] | None = None) -> None:
-    """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched) and write its outcome to `result_path`
+    """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
+    InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
     error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
@@ -732,6 +766,7 @@ def main() -> None:
 
     tasks: list[SourceTask] = []
     adzuna_keywords: dict[str, str | None] = {}   # the keywords Adzuna searches in this run: day last searched
+    apify_keywords: list[str] = []                 # the keywords InfoJobs searches through Apify in this run
     for position, (mod, cls) in enumerate(all_plugins, start=1):
         name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
@@ -770,6 +805,20 @@ def main() -> None:
                 continue
             print(f"[{position}/{total}] {name} searches today: {', '.join(adzuna_keywords)}")
             cmd += ["--keywords", json.dumps(adzuna_keywords)]
+        if name == "infojobs_api" and _uses_apify(config, profile):
+            try:
+                apify_keywords = _apify_plan(config, profile)
+            except (Exception, SystemExit) as e:
+                print(f"[{position}/{total}] ERR {name}: not run, keywords searched or Apify spend not read from Turso ({e})")
+                sources_failed += 1
+                record(name, "ERR", 0, 0.0, f"keywords searched or Apify spend not read from Turso: {e}")
+                continue
+            if not apify_keywords:
+                print(f"[{position}/{total}] SKIPPED {name}: no Apify budget left today for this profile (apify_daily_usd)")
+                record(name, "SKIPPED", 0, 0.0, "no Apify budget left today")
+                continue
+            print(f"[{position}/{total}] {name} searches today: {', '.join(apify_keywords)}")
+            cmd += ["--keywords", json.dumps(apify_keywords)]
         tasks.append(SourceTask(name, position, cmd, result_path,
                                 work_dir / f"{name}.log", needs_browser,
                                 SAME_SITE.get(name)))
@@ -801,6 +850,7 @@ def main() -> None:
             sources_failed += 1
         else:
             sources_run += 1
+        _store_outcome(profile_name, task.name, outcome)   # an ERR source may have spent money too
         if status == "ERR":
             record(task.name, status, 0, seconds, note, searches)
             return
@@ -828,14 +878,14 @@ def main() -> None:
                 new_jobs.append(job)
         fetched_new += len(new_jobs)
 
-        _record_run_outcome(profile_name, task.name, SimpleNamespace(
-            fetch_completed=outcome["fetch_completed"], spend_events=outcome["spend_events"]))
         if _record_test_pass(config, profile, task.name, status):
             passed_now.add(task.name)
 
         # Counted even when 0 jobs are kept — the API calls still happened.
         if task.name == "adzuna" and not outcome["error"] and not outcome["adzuna_from_cache"]:
             _record_adzuna_quota(config, profile, list(adzuna_keywords), searched=not searches)
+        if task.name == "infojobs_api" and apify_keywords and not outcome["error"] and not searches:
+            _record_keywords_searched(profile, "infojobs_api", apify_keywords)
 
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial

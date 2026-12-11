@@ -112,6 +112,22 @@ def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others
         "b": None, "c": None, "a": "2026-12-01"}
 
 
+def test_apify_keywords_of_the_day_come_from_turso_and_are_recorded_once_searched(tmp_path, monkeypatch):
+    """L2: before, every run searched the same first 3 keywords through Apify, whatever was spent that day."""
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    config = {"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.05}}
+    profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Remote"]}   # $0.0108 a keyword
+    today = date.today().isoformat()
+    assert rj._apify_plan(config, profile) == ["a", "b", "c"]
+    conn = sqlite3.connect(path)
+    db.record_spend(conn, "SG_test", "apify", today, 30, 0.0324, "measured")
+    conn.close()
+    assert rj._apify_plan(config, profile) == ["a"]            # $0.0176 left today: one keyword
+    rj._record_keywords_searched(profile, "infojobs_api", ["a"])
+    assert db.get_keyword_searches(sqlite3.connect(path), "SG_test", "infojobs_api") == {"a": today}
+    assert rj._apify_plan(config, {**profile, "_name": "other"}) == ["a", "b", "c"]   # another profile's day
+
+
 def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypatch):
     """P533: before, a run counted only the Adzuna calls recorded in its own database, though test and prod
     runs use the same Adzuna account."""

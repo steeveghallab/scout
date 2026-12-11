@@ -2,10 +2,12 @@
 
 OFF unless `use_apify: true` is set on the profile or in `infojobs:`; the key is the profile's own `apify_api_key`, else
 the global `apify.api_key`. Spends Apify credit (free plan: $5/month, no card, runs are blocked when it is used up).
-3 keywords per run. Each keyword is searched in every InfoJobs province holding a town within the profile's `nearby_km`
-of one of its cities, and, when the profile's locations include Remote, once in all of Spain for fully remote jobs (the
-actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most `infojobs.apify_max_items` / keywords jobs
-(default 60). The actor fails some searches at random and still ends the run SUCCEEDED, with 0 or some jobs; only the
+A run searches the keywords run_jobs.py picks (`keywords_to_search`): searched longest ago first, as many as fit in
+what is left of the profile's `apify_daily_usd` today. Each keyword is searched in every InfoJobs province holding a town
+within the profile's `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of
+Spain for fully remote jobs (the actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most
+`apify_jobs_per_search` jobs. The spend is each run's own `usageTotalUsd`: the actor bills $0.00108 per job returned and
+nothing else. The actor fails some searches at random and still ends the run SUCCEEDED, with 0 or some jobs; only the
 run's status message says "could not be completed" (the same Madrid search, run three times: failed, worked, failed).
 So each run is started, waited for and its status message read before its jobs; a failed search is run once more, then
 listed as not fetched.
@@ -40,11 +42,9 @@ _WAIT_PER_CALL = 60   # waitForFinish maximum (docs.apify.com/api/v2/act-runs-po
 _RUN_UNFINISHED = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
 # The actor's status message when its search failed: the run still ends SUCCEEDED, with 0 or some jobs
 _SEARCH_FAILED = "could not be completed"
-_MAX_KEYWORDS = 3  # Apify credit budget
-_DEFAULT_MAX_ITEMS = 60  # jobs per Apify run (about $0.07 at $0.00108 per job, no per-run fee)
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
-_APIFY_RUN_PRICE = 0.0     # the actor charges per job only; used when the usage counter is unreadable or lags
-_APIFY_JOB_PRICE = 0.00108  # free plan, without the full-details option
+_APIFY_JOB_PRICE = 0.00108  # free plan, without the full-details option (apify.com/solidcode/infojobs-net-scraper)
+_COST_SETTLE_SECONDS = 10  # a run's cost is stable this long after it ends (docs.apify.com/api/v2/actor-run-get)
 # InfoJobs offers only these "published within" windows (days: the actor's value), else ANY
 _WINDOWS = {1: "_24_HOURS", 7: "_7_DAYS", 15: "_15_DAYS"}
 # The actor's own province ids
@@ -77,12 +77,44 @@ def _work_mode_tags(setting: str, title: str) -> tuple[bool, list[str]]:
     return loose, [LOOSE_REMOTE] if loose else []
 
 
+def apify_searches(profile: dict) -> list[tuple[str | None, str, str | None]]:
+    """(province id, its name, workplace) of each search one keyword gets: each InfoJobs province within reach
+    of a city of the profile, then fully remote in all of Spain when the profile takes remote jobs."""
+    names = {pid: title.split("/") for title, pid in _PROVINCES.items()}
+    searches = [(pid, names[pid][0], None) for pid in provinces_within_reach(profile, names, "ES")]
+    if wants_remote(profile):
+        searches.append((None, "", _FULLY_REMOTE))
+    return searches
+
+
+def apify_setting(profile: dict, config: dict, key: str):
+    """A profile's Apify setting: its own value, else `infojobs.<key>` (config/settings.yaml)."""
+    return profile.get(key, (config.get("infojobs") or {}).get(key))
+
+
+def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], spent_today: float) -> list[str]:
+    """The profile's keywords a run searches through Apify: never searched first, then searched longest ago
+    (`searched`: keyword -> day), ties in the profile's order; as many as fit in what is left of the profile's
+    `apify_daily_usd` today (`spent_today`), each keyword costing its searches x `apify_jobs_per_search` jobs at
+    the actor's price."""
+    keywords = list(dict.fromkeys(k for k in (profile.get("keywords") or []) if k.strip()))
+    cost = len(apify_searches(profile)) * int(apify_setting(profile, config, "apify_jobs_per_search")) * _APIFY_JOB_PRICE
+    if not cost:
+        return []
+    left = float(apify_setting(profile, config, "apify_daily_usd")) - spent_today
+    order = sorted(keywords, key=lambda keyword: (keyword in searched, searched.get(keyword, "")))
+    return order[:max(int(round(left / cost, 6)), 0)]
+
+
 def _published(record: dict) -> str:
     """Publication day (YYYY-MM-DD) of an Apify record, '' when it has none."""
     return str(record.get("publishedAt") or record.get("publicationDate") or "")[:10]
 
 
 class InfoJobsApiSource(BaseSource):
+    # The keywords the Apify route searches in this run (keywords_to_search), set by scripts/run_jobs.py;
+    # None: every keyword of the profile.
+    keywords_today: list[str] | None = None
 
     # ── fetch ─────────────────────────────────────────────────────────────
 
@@ -97,8 +129,9 @@ class InfoJobsApiSource(BaseSource):
         return records
 
     def _fetch_apify(self, profile: dict) -> list[dict]:
-        # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify and
-        # apify_max_items. A value set on the profile wins over the global infojobs.* / apify.api_key.
+        # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify,
+        # apify_jobs_per_search and apify_daily_usd. A value set on the profile wins over the global infojobs.* /
+        # apify.api_key.
         cfg = self.config.get("infojobs", {}) or {}
         name = profile.get("_name", "?")
         if not profile.get("use_apify", cfg.get("use_apify")):
@@ -113,20 +146,16 @@ class InfoJobsApiSource(BaseSource):
         source = "the profile's own key" if profile.get("apify_api_key") else "the global apify.api_key"
         print(f"  [infojobs_api] profile {name}: Apify via {source} (…{api_key[-4:]})")
 
-        # Apify bills per job returned, so each search is capped: `infojobs.apify_max_items` (default 60)
-        # divided by the first _MAX_KEYWORDS keywords.
-        budget = int(profile.get("apify_max_items", cfg.get("apify_max_items", _DEFAULT_MAX_ITEMS)))
-        keywords = [k for k in (profile.get("keywords") or []) if k.strip()][:_MAX_KEYWORDS]
+        # Apify bills per job returned, so each search is capped at `apify_jobs_per_search`.
+        per_search = int(apify_setting(profile, self.config, "apify_jobs_per_search"))
+        keywords = self.keywords_today
+        if keywords is None:
+            keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
         if not keywords:
             print("  SKIPPED [infojobs_api]: no keywords in profile")
             return []
-        per_search = max(1, budget // len(keywords))
-        # (province id, its name, workplace) of each search: each province within reach of a city, then remote
-        names = {pid: title.split("/") for title, pid in _PROVINCES.items()}
-        provinces = provinces_within_reach(profile, names, "ES")
-        searches = [(pid, names[pid][0], None) for pid in provinces]
-        if wants_remote(profile):
-            searches.append((None, "", _FULLY_REMOTE))
+        searches = apify_searches(profile)
+        provinces = [pid for pid, _, workplace in searches if not workplace]
         cities = [loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
         if cities and not provinces:
             print(f"  WARN [infojobs_api]: no InfoJobs province within {profile.get('nearby_km', DEFAULT_NEARBY_KM)}"
@@ -140,26 +169,25 @@ class InfoJobsApiSource(BaseSource):
         print(f"  [infojobs_api] window {window}, provinces {', '.join(provinces) or 'none'}"
               f"{', fully remote in all of Spain' if wants_remote(profile) else ''}")
 
-        usage_before = self._apify_usage(api_key)
+        runs: list[tuple[str, int]] = []   # (run id, jobs it returned) of each Apify run
         seen_ids: set = set()
         all_records: list = []
-        billed: list[int] = []   # jobs Apify sent back for each search answered, the ones it bills
         for kw in keywords:
             for province, place, workplace in searches:
                 read: list[dict] = []
                 found = self.run_search(
                     f"'{kw}' {f'in {place}' if province else 'fully remote'}",
                     lambda: self._apify_search(kw, per_search, window, province, place, workplace, since, api_key,
-                                               seen_ids, billed, read),
+                                               seen_ids, runs, read),
                     jobs_of=lambda f: f, read=read)
                 all_records += found or []
 
-        self._record_apify_spend(api_key, usage_before, calls=len(keywords) * len(searches), jobs=sum(billed))
+        self._record_apify_spend(api_key, runs)
         self.mark_fetch_complete()   # every search answered: the last-run day may move forward
         return all_records
 
     def _apify_search(self, kw: str, per_search: int, window: str, province: str | None, place: str,
-                      workplace: str | None, since: str, api_key: str, seen_ids: set, billed: list,
+                      workplace: str | None, since: str, api_key: str, seen_ids: set, runs: list,
                       read: list) -> list[dict]:
         """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, added to `read`. A run
         whose search failed (its status message says so, the run itself ends SUCCEEDED) is run once more, as the
@@ -174,8 +202,7 @@ class InfoJobsApiSource(BaseSource):
         if workplace:
             payload["workplace"] = workplace
         for attempt in (1, 2):
-            batch, failed = self._run_actor(payload, api_key)
-            billed.append(len(batch))
+            batch, failed = self._run_actor(payload, api_key, runs)
             for record in batch:
                 rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
                 if rid and rid not in seen_ids:
@@ -190,14 +217,15 @@ class InfoJobsApiSource(BaseSource):
             print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
         if len(batch) >= per_search and all(_published(r) >= since for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
-            # may have cut off more of them. Never silent — raise apify_max_items to be sure.
+            # may have cut off more of them. Never silent — raise apify_jobs_per_search to be sure.
             print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_search} jobs and all of them are "
-                  f"since {since}, so more may exist — raise apify_max_items")
+                  f"since {since}, so more may exist — raise apify_jobs_per_search")
         return read
 
-    def _run_actor(self, payload: dict, api_key: str) -> tuple[list[dict], str]:
+    def _run_actor(self, payload: dict, api_key: str, runs: list) -> tuple[list[dict], str]:
         """One Apify run of the actor: its jobs, and its status message when its search failed ('' when it did
-        not). The run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs read."""
+        not). The run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs read;
+        (its id, its jobs) is added to `runs`."""
         # The key goes in the header: an error's message holds the full address, which is printed and saved.
         headers = {"Authorization": f"Bearer {api_key}"}
         try:
@@ -224,6 +252,7 @@ class InfoJobsApiSource(BaseSource):
         batch = resp.json()
         if not isinstance(batch, list):
             raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
+        runs.append((run["id"], len(batch)))
         message = run.get("statusMessage") or ""
         if run.get("status") != "SUCCEEDED":
             return batch, f"run {run.get('status')}: {message}"
@@ -244,19 +273,31 @@ class InfoJobsApiSource(BaseSource):
         except (requests.RequestException, KeyError, TypeError, ValueError):
             return None
 
-    def _record_apify_spend(self, api_key: str, before: dict | None, calls: int, jobs: int) -> None:
-        """Queue one spend entry for run_jobs.py to store, and print it. The cost is the difference of
-        the account's own usage counter before and after the runs ('measured'); if the counter cannot
-        be read, the price list x jobs ('estimate')."""
+    def _run_cost(self, run_id: str, api_key: str) -> float | None:
+        """Read-only call, free: what Apify charged for one run (its `usageTotalUsd`). None when it cannot be read."""
+        try:
+            with self.site_request(_RUN_URL):
+                resp = requests.get(_RUN_URL.format(id=run_id), headers={"Authorization": f"Bearer {api_key}"},
+                                    timeout=15)
+            resp.raise_for_status()
+            return float(resp.json()["data"]["usageTotalUsd"])
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            return None
+
+    def _record_apify_spend(self, api_key: str, runs: list[tuple[str, int]]) -> None:
+        """Queue one spend entry for run_jobs.py to store, and print it. The cost is what Apify charged for each
+        run ('measured'), read _COST_SETTLE_SECONDS after the last one ended; a run whose cost cannot be read
+        counts its jobs at the actor's price ('estimate')."""
+        if runs:
+            self.pause(_COST_SETTLE_SECONDS)
+        cost, kind = 0.0, "measured"
+        for run_id, jobs in runs:
+            charged = self._run_cost(run_id, api_key)
+            if charged is None:
+                charged, kind = jobs * _APIFY_JOB_PRICE, "estimate"
+            cost += charged
+        jobs = sum(jobs for _, jobs in runs)
         after = self._apify_usage(api_key)
-        estimate = calls * _APIFY_RUN_PRICE + jobs * _APIFY_JOB_PRICE
-        measured = max(after["used"] - before["used"], 0.0) if before and after else None
-        if measured:
-            cost, kind = measured, "measured"
-        else:
-            # No reading, or the account's counter has not caught up yet (right after a run it can still
-            # show the old total, seen 2026-09-26): use the price list so the spend is never recorded as 0.
-            cost, kind = estimate, "estimate"
         event = {"service": "apify", "jobs": jobs, "cost_usd": round(cost, 6), "cost_kind": kind}
         if after:
             event.update(account_month_usd=after["used"], account_limit_usd=after["limit"],

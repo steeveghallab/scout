@@ -66,3 +66,21 @@ def test_a_database_write_failure_never_stops_the_run(tmp_path, monkeypatch, cap
     monkeypatch.setattr(rj, "_turso", no_turso)
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(True))
     assert "WARN" in capsys.readouterr().out
+
+
+def test_a_source_ending_in_error_still_stores_its_spend(tmp_path, monkeypatch):
+    """P541: before, a source with 0 jobs and every search not fetched (ERR) stored no spend, though Apify billed it."""
+    import json
+    use_temp_db(tmp_path, monkeypatch)
+    result = tmp_path / "infojobs_api.json"
+    result.write_text(json.dumps({"jobs": [], "error": None, "fetch_completed": False, "page_limit_reached": False,
+                                  "adzuna_from_cache": False,
+                                  "searches_not_fetched": [{"search": "'a' fully remote", "reason": "failed"}],
+                                  "spend_events": [{"service": "apify", "jobs": 3, "cost_usd": 0.00324,
+                                                    "cost_kind": "measured"}]}), encoding="utf-8")
+    outcome = rj.source_outcome(result, 0)
+    assert outcome["status"] == "ERR"
+    rj._store_outcome("ADMIN", "infojobs_api", outcome)
+    conn = rj._turso()
+    assert conn.execute("SELECT profile, jobs, cost_usd FROM spend_log").fetchall() == [("ADMIN", 3, 0.00324)]
+    assert rj._last_complete_date("ADMIN", "infojobs_api") is None
