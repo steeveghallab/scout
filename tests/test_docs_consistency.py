@@ -324,7 +324,7 @@ def test_viewer_command_per_id(tmp_path):
 
 def test_live_test_profile():
     """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
-    assert "Every live test runs on the profile `SG_test`" in (
+    assert "Every live test runs on the test profile of the profile the change is for" in (
         ROOT / ".claude" / "rules" / "testing.md").read_text(encoding="utf-8")
     lines = _lines()
     header = next(line for line in lines if line.startswith("| **Test live** |"))
