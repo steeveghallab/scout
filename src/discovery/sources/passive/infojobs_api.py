@@ -1,39 +1,24 @@
-"""InfoJobs — Spain's largest job board.
+"""InfoJobs — Spain's largest job board, read through an Apify actor.
 
-Two routes, chosen by the config:
+OFF unless `use_apify: true` is set on the profile or in `infojobs:`; the key is the profile's own `apify_api_key`, else
+the global `apify.api_key`. Spends Apify credit (free plan: $5/month, no card, runs are blocked when it is used up).
+3 keywords per run. Each keyword is searched in every InfoJobs province holding a town within the profile's `nearby_km`
+of one of its cities, and, when the profile's locations include Remote, once in all of Spain for fully remote jobs (the
+actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most `infojobs.apify_max_items` / keywords jobs
+(default 60). The actor fails some searches at random and still ends the run SUCCEEDED, with 0 or some jobs; only the
+run's status message says "could not be completed" (the same Madrid search, run three times: failed, worked, failed).
+So each run is started, waited for and its status message read before its jobs; a failed search is run once more, then
+listed as not fetched.
 
-1. **Official InfoJobs API** (free to register at https://developer.infojobs.net) — used when
-   `infojobs.client_id` and `infojobs.client_secret` are set in config/secrets.yaml. HTTP basic
-   authentication with the app credentials, role "public", scope "none" (no user login):
-     - list:   GET https://api.infojobs.net/api/9/offer   (q, page, maxResults <= 50, order, ...)
-     - detail: GET https://api.infojobs.net/api/7/offer/{id}   (full `description`; /api/9/ is tried on a 404)
-   One search per profile keyword, every page until one brings no new offer. The list has no full
-   description, so kept jobs load their detail (and reuse a saved description).
-   Field names below come from the operation pages on developer.infojobs.net (2026-09-25); they
-   have not been checked against a live response yet — `raw_data` keeps the complete payload.
-
-2. **Apify actor** (fallback, OFF unless `use_apify: true` is set on the profile or in `infojobs:`, and no InfoJobs credentials are set; the key is the profile's own `apify_api_key`, else the global `apify.api_key`): spends Apify credit
-   (free plan: $5/month, no card, runs are blocked when it is used up). Needs `apify.api_key`.
-   3 keywords per run. Each keyword is searched in every InfoJobs province holding a town within the profile's
-   `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of Spain for
-   fully remote jobs (the actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most
-   `infojobs.apify_max_items` / keywords jobs (default 60). The actor fails some searches at random and still
-   ends the run SUCCEEDED, with 0 or some jobs; only the run's status message says "could not be completed"
-   (the same Madrid search, run three times: failed, worked, failed). So each run is started, waited for and
-   its status message read before its jobs; a failed search is run once more, then listed as not fetched.
-
-On both routes a keyword is one search (run_search): a keyword over `limits.stop_search_after_seconds` (a page
-not read yet, or the Apify call cut at the time left) or failed is printed and listed as not fetched, the next
-keyword runs, and the fetch is neither complete nor cached. Rejected InfoJobs credentials stop the source.
+A keyword is one search (run_search): a search over `limits.stop_search_after_seconds` (the Apify call cut at the time
+left) or failed is printed and listed as not fetched, the next search runs, and the fetch is neither complete nor cached.
 
 Remote comes from the job's work-mode setting (one per job, checked on the site: "Solo teletrabajo", "Híbrido",
-"Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible", named in the API docs) is tagged
-LOOSE_REMOTE. A hybrid setting is tagged "(hybrid)" on the location and "hybrid" in the tags, kept like an on-site job
+"Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible") is tagged LOOSE_REMOTE. A hybrid
+setting is tagged "(hybrid)" on the location and "hybrid" in the tags, kept like an on-site job
 (`BaseSource._matches_profile`).
 """
 
-import re
-import time
 import requests
 from datetime import date
 
@@ -45,11 +30,6 @@ SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
-
-_LIST_URL = "https://api.infojobs.net/api/9/offer"
-# The operation page says version 7; a public project calls /api/9/offer/{id}. Try 7, then 9 on a 404.
-_DETAIL_URLS = ("https://api.infojobs.net/api/7/offer/{id}", "https://api.infojobs.net/api/9/offer/{id}")
-_PAGE_SIZE = 50  # the docs "strongly recommend" 50 or fewer
 
 _ACTOR_ID = "solidcode~infojobs-net-scraper"
 _RUNS_URL = f"https://api.apify.com/v2/acts/{_ACTOR_ID}/runs"
@@ -82,22 +62,6 @@ _FULLY_REMOTE = "2"        # the actor's `workplace` value "Fully remote (Solo t
 _APIFY_WARN_SHARE = 0.8   # print a warning once this share of the monthly credit is spent
 
 
-def _pd(value):
-    """A dictionary entity ({"id": .., "value": ..}) or a plain value → its value.
-    The docs say `value`; a public project reads `name` for teleworking, so both are accepted."""
-    if isinstance(value, dict):
-        return value.get("value") if value.get("value") is not None else value.get("name")
-    return value
-
-
-def _to_int(value) -> int | None:
-    """'18.000', '18000,50', 18000 → 18000; anything without digits → None."""
-    if value is None:
-        return None
-    digits = re.sub(r"[^\d]", "", str(value).split(",")[0])
-    return int(digits) if digits else None
-
-
 def _work_mode_tags(setting: str, title: str) -> tuple[bool, list[str]]:
     """`remote` and its tag from the work-mode setting and the title: "Solo teletrabajo" or "remote" in the title is
     clear; 'Teletrabajo parcial' / 'Híbrido' are hybrid; 'Presencial' is not remote; any other remote value is remote
@@ -122,84 +86,15 @@ class InfoJobsApiSource(BaseSource):
 
     # ── fetch ─────────────────────────────────────────────────────────────
 
-    def _credentials(self) -> tuple[str, str] | None:
-        cfg = self.config.get("infojobs", {}) or {}
-        if cfg.get("client_id") and cfg.get("client_secret"):
-            return cfg["client_id"], cfg["client_secret"]
-        return None
-
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
         if cached is not None:
             return cached
 
-        creds = self._credentials()
-        records = self._fetch_official(profile, creds) if creds else self._fetch_apify(profile)
+        records = self._fetch_apify(profile)
         if self.fetch_completed:
             self._save_cache(records)
         return records
-
-    def _api_get(self, url: str, params: dict | None, creds: tuple[str, str]):
-        """One call to the official API. A 429 is retried once after a wait; None if it persists."""
-        for attempt in (1, 2):
-            resp = requests.get(url, params=params, auth=creds,
-                                headers={"Accept": "application/json"}, timeout=self.search_timeout(self.timeout_api))
-            if resp.status_code in (401, 403):
-                self._rejected = RuntimeError(
-                    f"InfoJobs rejected the credentials (HTTP {resp.status_code}) — check "
-                    f"infojobs.client_id / infojobs.client_secret in config/secrets.yaml: {resp.text[:120]}")
-                raise self._rejected
-            if resp.status_code != 429:
-                resp.raise_for_status()
-                return resp
-            if attempt == 1:
-                try:
-                    wait = int(resp.headers.get("Retry-After", ""))
-                except ValueError:
-                    wait = self.retry_wait_seconds()
-                print(f"  WARN [infojobs_api] 429 — waiting {wait}s, retrying once")
-                time.sleep(wait)
-        return None
-
-    def _fetch_official(self, profile: dict, creds: tuple[str, str]) -> list[dict]:
-        keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
-        records: list[dict] = []
-        seen: set[str] = set()
-        self._rejected = None
-        for kw in keywords:
-            read: list[dict] = []
-            found = self.run_search(f"'{kw}'", lambda: self._official_search(kw, creds, seen, read),
-                                    jobs_of=lambda f: f, read=read)
-            if self._rejected:
-                raise self._rejected      # every keyword would be refused the same way
-            for offer in found or []:
-                seen.add(offer.get("id"))
-                records.append(offer)
-        self.mark_fetch_complete()        # not when a keyword was not fetched (search_not_fetched)
-        return records
-
-    def _official_search(self, kw: str, creds: tuple[str, str], seen: set, read: list) -> list[dict]:
-        """One keyword, every page until one brings no new offer: its offers not in `seen`, added to `read`
-        page by page. A failed request, a 429 that persists, or an answer with no job list raises (run_search
-        lists the keyword as not fetched)."""
-        for page in range(1, self.max_pages + 1):
-            with self.site_request(_LIST_URL):
-                resp = self._api_get(_LIST_URL, {"q": kw, "page": page, "maxResults": _PAGE_SIZE,
-                                                 "order": "updated-desc"}, creds)
-            if resp is None:
-                raise RuntimeError(f"still 429 on page {page}")
-            data = resp.json()
-            items = data.get("items") if isinstance(data, dict) else None
-            if not isinstance(items, list):
-                raise RuntimeError(f"no job list in the answer to page {page}: {str(data)[:120]}")
-            here = seen | {o.get("id") for o in read}
-            new = [o for o in items if o.get("id") not in here]
-            read.extend(new)
-            total_pages = data.get("totalPages")
-            # No new offer = last page (or a site repeating a page): stop this keyword
-            if not new or (isinstance(total_pages, int) and page >= total_pages):
-                break
-        return read
 
     def _fetch_apify(self, profile: dict) -> list[dict]:
         # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify and
@@ -207,7 +102,7 @@ class InfoJobsApiSource(BaseSource):
         cfg = self.config.get("infojobs", {}) or {}
         name = profile.get("_name", "?")
         if not profile.get("use_apify", cfg.get("use_apify")):
-            print(f"  SKIPPED [infojobs_api]: no InfoJobs credentials, and the Apify route is off for profile "
+            print(f"  SKIPPED [infojobs_api]: Apify is off for profile "
                   f"{name} (set use_apify: true on the profile, or infojobs.use_apify: true — it uses an Apify account)")
             return []
         api_key = profile.get("apify_api_key") or self.config.get("apify", {}).get("api_key", "")
@@ -306,18 +201,22 @@ class InfoJobsApiSource(BaseSource):
         # The key goes in the header: an error's message holds the full address, which is printed and saved.
         headers = {"Authorization": f"Bearer {api_key}"}
         try:
-            resp = requests.post(_RUNS_URL, params={"timeout": _ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL},
-                                 json=payload, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+            with self.site_request(_RUNS_URL):
+                resp = requests.post(_RUNS_URL, params={"timeout": _ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL},
+                                     json=payload, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
             resp.raise_for_status()
             run = resp.json()["data"]
             while run.get("status") in _RUN_UNFINISHED:
-                self.stop_if_search_over()
-                resp = requests.get(_RUN_URL.format(id=run["id"]), params={"waitForFinish": _WAIT_PER_CALL},
-                                    headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+                url = _RUN_URL.format(id=run["id"])
+                with self.site_request(url):
+                    resp = requests.get(url, params={"waitForFinish": _WAIT_PER_CALL},
+                                        headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
                 resp.raise_for_status()
                 run = resp.json()["data"]
-            resp = requests.get(_ITEMS_URL.format(id=run["defaultDatasetId"]), params={"clean": "true"},
-                                headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL))
+            url = _ITEMS_URL.format(id=run["defaultDatasetId"])
+            with self.site_request(url):
+                resp = requests.get(url, params={"clean": "true"}, headers=headers,
+                                    timeout=self.search_timeout(_WAIT_PER_CALL))
         except requests.Timeout:
             self.stop_if_search_over()
             raise
@@ -333,7 +232,8 @@ class InfoJobsApiSource(BaseSource):
     def _apify_usage(self, api_key: str) -> dict | None:
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""
         try:
-            resp = requests.get(_APIFY_LIMITS_URL, headers={"Authorization": f"Bearer {api_key}"}, timeout=15)
+            with self.site_request(_APIFY_LIMITS_URL):
+                resp = requests.get(_APIFY_LIMITS_URL, headers={"Authorization": f"Bearer {api_key}"}, timeout=15)
             resp.raise_for_status()
             data = resp.json().get("data", {})
             return {
@@ -373,95 +273,6 @@ class InfoJobsApiSource(BaseSource):
     # ── normalize ─────────────────────────────────────────────────────────
 
     def normalize(self, raw: dict) -> dict:
-        if "link" in raw and "author" in raw:
-            return self._normalize_official(raw)
-        return self._normalize_apify(raw)
-
-    def _offer_description(self, offer_id: str, url: str) -> str | None:
-        """Full description: reused when saved, else one detail call. Nothing while run() is only
-        deciding keep/drop, and None when the detail call fails (it is tried again next run)."""
-        if self._defer_details or not offer_id:
-            return None
-        known = self._known_description(url)
-        if known:
-            self._count_detail(reused=True)
-            return known
-        if offer_id in self._description_cache:
-            return self._description_cache[offer_id]
-        text = None
-        creds = self._credentials()
-        if creds and not self._details_paused:
-            try:
-                resp = None
-                for template in _DETAIL_URLS:
-                    try:
-                        resp = self._api_get(template.format(id=offer_id), None, creds)
-                        break
-                    except requests.HTTPError as exc:
-                        if getattr(exc.response, "status_code", None) != 404 or template == _DETAIL_URLS[-1]:
-                            raise
-                if resp is not None:
-                    text = self._clean_description(resp.json().get("description") or "")
-                    self._throttled_in_a_row = 0
-                else:
-                    self._throttled_in_a_row += 1
-                    if self._throttled_in_a_row >= self.max_throttled():
-                        self._details_paused = True
-                        print("  WARN [infojobs_api] 429 on detail calls — no more this run; the jobs are saved "
-                              "without a description and get one on a later run")
-            except Exception as exc:
-                print(f"  WARN [infojobs_api] detail call failed for offer {offer_id}: {exc}")
-        self._description_cache[offer_id] = text
-        self._count_detail(reused=False)
-        return text
-
-    def _normalize_official(self, raw: dict) -> dict:
-        offer_id = raw.get("id", "")
-        url = raw.get("link", "")
-        city = raw.get("city") or ""
-        province = _pd(raw.get("province")) or ""
-        location = ", ".join(p for p in (city, province) if p)
-        teleworking = _pd(raw.get("teleworking")) or ""
-
-        period = (_pd(raw.get("salaryPeriod")) or "").lower()
-        sal_min, sal_max = _to_int(_pd(raw.get("salaryMin"))), _to_int(_pd(raw.get("salaryMax")))
-        if "mes" in period or "month" in period:
-            sal_min = sal_min * 12 if sal_min else sal_min
-            sal_max = sal_max * 12 if sal_max else sal_max
-        elif period and not any(w in period for w in ("año", "ano", "year", "anual")):
-            sal_min = sal_max = None  # per hour / day / unknown period: not an annual figure
-
-        remote, mode_tags = _work_mode_tags(teleworking, raw.get("title"))
-        if "hybrid" in mode_tags and location:
-            location += " (hybrid)"
-        tags = [str(v) for v in (_pd(raw.get("contractType")), _pd(raw.get("workDay")),
-                                 _pd(raw.get("experienceMin")), _pd(raw.get("category")), teleworking) if v] + mode_tags
-
-        return {
-            "source": SOURCE_NAME,
-            "external_id": offer_id,
-            "title": raw.get("title", ""),
-            "company_name": (raw.get("author") or {}).get("name", ""),
-            "company_domain": None,
-            "url": url,
-            "location": location,
-            "remote": remote,
-            "salary_min": sal_min,
-            "salary_max": sal_max,
-            "salary_currency": "EUR" if (sal_min or sal_max) else None,
-            "posting_language": self._detect_language(raw.get("title", "")),
-            "date_posted": (raw.get("published") or "")[:10] or None,
-            "date_found": date.today().isoformat(),
-            "tags": tags,
-            "description": self._offer_description(offer_id, url),
-            "apply_url": url,
-            "contact_email": None,
-            "contact_name": None,
-            "contact_phone": None,
-            "raw_data": raw,
-        }
-
-    def _normalize_apify(self, raw: dict) -> dict:
         # Records of the current actor (solidcode) and of the earlier one (cached the same day) both work.
         title = raw.get("title", "")
         city = raw.get("city") or ""

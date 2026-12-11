@@ -2,7 +2,7 @@
 """scripts/move_secrets.py — one-time move from config/config.yaml to the three config files (S10),
 then a live test. Run it once on each laptop, after `git pull`.
 
-1. Writes config/secrets.yaml from config/config.yaml: the API keys (adzuna, jooble, infojobs,
+1. Writes config/secrets.yaml from config/config.yaml: the API keys (adzuna, jooble,
    apify, careerjet) and each profile's sender_name, sender_email and apify_api_key.
 2. Prints every other value of config.yaml that differs from config/settings.yaml or
    config/profiles.yaml. Nothing is changed in those files: fix them by hand if a value is yours.
@@ -32,7 +32,6 @@ CONFIG_DIR = PROJECT_ROOT / "config"
 SECRET_KEYS = {
     "adzuna": ("app_id", "app_key"),
     "jooble": ("api_key",),
-    "infojobs": ("client_id", "client_secret"),
     "apify": ("api_key",),
     "careerjet": ("api_key", "user_ip"),
 }

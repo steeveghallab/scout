@@ -6,21 +6,15 @@ import requests
 
 from conftest import with_settings
 import db
+import discovery.base as base
 import discovery.sources.passive.infojobs_api as ij
 from discovery.work_mode import LOOSE_REMOTE
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
-CREDS = {"infojobs": {"client_id": "id", "client_secret": "secret"}, "waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 0},
-         "limits": {"detail_429s_in_a_row": 3}}
-
-
-def offer(n, **extra):
-    base = {"id": f"o{n}", "title": f"Administrativo/a {n}", "link": f"https://www.infojobs.net/o{n}",
-            "city": "Barcelona", "province": {"id": 9, "value": "Barcelona"},
-            "author": {"name": "Acme SL"}, "published": "2026-09-24T10:00:00.000Z",
-            "contractType": {"value": "Indefinido"}, "teleworking": {"value": "Presencial"}}
-    base.update(extra)
-    return base
+@pytest.fixture(autouse=True)
+def no_real_wait(monkeypatch):
+    """The pause between two Apify calls (site_request) passes at once; a test that counts it sets its own sleep."""
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
 
 
 class Resp:
@@ -41,108 +35,14 @@ def no_apify_usage_call(monkeypatch):
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: None)
 
 
-@pytest.fixture(autouse=True)
-def stub_detail_call(monkeypatch):
-    """An official offer's normalize makes one detail call; no test may reach the network for it.
-    A test that needs its own answer sets requests.get itself."""
-    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"description": "Tareas administrativas"}))
-
-
 def make(tmp_path, config=None):
-    return InfoJobsApiSource(with_settings({"cache_dir": str(tmp_path), **(CREDS if config is None else config)}))
+    return InfoJobsApiSource(with_settings({"cache_dir": str(tmp_path), **(config or {})}))
 
 
-def test_official_offer_is_normalized(tmp_path):
-    n = make(tmp_path).normalize(offer(1, salaryMin={"value": "18.000"}, salaryMax={"value": "22.000"},
-                                       salaryPeriod={"value": "Bruto/año"}))
-    assert n["external_id"] == "o1" and n["company_name"] == "Acme SL"
-    assert n["location"] == "Barcelona, Barcelona" and n["date_posted"] == "2026-09-24"
-    assert (n["salary_min"], n["salary_max"], n["salary_currency"]) == (18000, 22000, "EUR")
-    assert n["remote"] is False and "Indefinido" in n["tags"]
-    assert n["raw_data"]["id"] == "o1"
-
-
-@pytest.mark.parametrize("value,expected", [("Solo teletrabajo", True), ("Teletrabajo parcial", False),
-                                            ("Presencial", False), ("", False)])
-def test_remote_only_when_fully_remote(tmp_path, value, expected):
-    assert make(tmp_path).normalize(offer(1, teleworking={"value": value}))["remote"] is expected
-
-
-def test_monthly_salary_becomes_annual_and_hourly_is_dropped(tmp_path):
-    s = make(tmp_path)
-    m = s.normalize(offer(1, salaryMin={"value": "1.500"}, salaryPeriod={"value": "Bruto/mes"}))
-    assert m["salary_min"] == 18000
-    h = s.normalize(offer(2, salaryMin={"value": "12"}, salaryPeriod={"value": "Bruto/hora"}))
-    assert h["salary_min"] is None and h["salary_currency"] is None
-
-
-def test_fetch_searches_each_keyword_and_pages_until_no_new_offer(tmp_path, monkeypatch):
-    calls = []
-
-    def fake_get(url, params=None, auth=None, **kw):
-        calls.append((params["q"], params["page"], auth))
-        pages = {("a", 1): [offer(1), offer(2)], ("a", 2): [offer(3)], ("a", 3): [offer(3)],
-                 ("b", 1): [offer(2), offer(4)], ("b", 2): []}
-        return Resp(200, {"items": pages.get((params["q"], params["page"]), [])})
-
-    monkeypatch.setattr(requests, "get", fake_get)
-    monkeypatch.setattr(ij.time, "sleep", lambda s: None)
-    recs = make(tmp_path).fetch({"keywords": ["a", "b"]})
-    assert [r["id"] for r in recs] == ["o1", "o2", "o3", "o4"]      # duplicates across keywords dropped
-    assert all(c[2] == ("id", "secret") for c in calls)             # basic auth with the app credentials
-    assert [(c[0], c[1]) for c in calls] == [("a", 1), ("a", 2), ("a", 3), ("b", 1), ("b", 2)]
-
-
-def test_rejected_credentials_give_a_clear_error(tmp_path, monkeypatch):
-    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(401))
-    with pytest.raises(RuntimeError, match="rejected the credentials"):
-        make(tmp_path).fetch({"keywords": ["a"]})
-
-
-def test_a_persistent_429_keeps_earlier_pages_and_skips_the_cache(tmp_path, monkeypatch):
-    seq = iter([Resp(200, {"items": [offer(1)]}), Resp(429), Resp(429)])
-    monkeypatch.setattr(requests, "get", lambda *a, **k: next(seq))
-    monkeypatch.setattr(ij.time, "sleep", lambda s: None)
-    s = make(tmp_path)
-    assert [r["id"] for r in s.fetch({"keywords": ["a"]})] == ["o1"]
-    assert not s._cache_path().exists()
-
-
-def test_no_credentials_and_no_apify_key_runs_nothing(tmp_path, monkeypatch):
+def test_no_apify_key_runs_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
     monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("Apify must not be called"))
     assert make(tmp_path, {}).fetch({"keywords": ["a b"]}) == []
-
-
-def test_credentials_set_means_apify_is_never_used(tmp_path, monkeypatch):
-    monkeypatch.setattr(requests, "get", lambda *a, **k: Resp(200, {"items": []}))
-    monkeypatch.setattr(requests, "post", lambda *a, **k: pytest.fail("Apify must not be called"))
-    make(tmp_path, {**CREDS, "apify": {"api_key": "x"}}).fetch({"keywords": ["a b"]})
-
-
-def test_description_comes_from_the_detail_call_and_only_for_kept_jobs(tmp_path, monkeypatch):
-    urls = []
-
-    def fake_get(url, params=None, **kw):
-        urls.append(url)
-        return Resp(200, {"description": "<p>Full text of the offer</p>"})
-
-    monkeypatch.setattr(requests, "get", fake_get)
-    s = make(tmp_path)
-    s._defer_details = True
-    assert s.normalize(offer(1))["description"] is None and urls == []   # keep/drop pass: no call
-    s._defer_details = False
-    assert s.normalize(offer(1))["description"] == "Full text of the offer"
-    assert urls == ["https://api.infojobs.net/api/7/offer/o1"]
-
-
-def test_saved_description_is_reused_without_a_call(tmp_path, monkeypatch):
-    master = tmp_path / "jobs_master.json"
-    master.write_text(json.dumps([{"url": "https://www.infojobs.net/o1", "description": "saved text"}]),
-                      encoding="utf-8")
-    monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("no request expected"))
-    s = make(tmp_path, {**CREDS, "known_jobs_files": [str(master)]})
-    assert s.normalize(offer(1))["description"] == "saved text"
 
 
 def test_apify_records_still_normalize(tmp_path):
@@ -152,27 +52,10 @@ def test_apify_records_still_normalize(tmp_path):
     assert n["external_id"] == "9" and n["remote"] is True and n["description"] == "d"
 
 
-def test_a_dictionary_entity_may_carry_name_instead_of_value(tmp_path):
-    n = make(tmp_path).normalize(offer(1, teleworking={"id": 3, "name": "Solo teletrabajo"}))
-    assert n["remote"] is True
-
-
-def test_detail_falls_back_to_version_9_on_a_404(tmp_path, monkeypatch):
-    urls = []
-
-    def fake_get(url, params=None, **kw):
-        urls.append(url)
-        return Resp(404) if "/api/7/" in url else Resp(200, {"description": "<p>Text</p>"})
-
-    monkeypatch.setattr(requests, "get", fake_get)
-    assert make(tmp_path).normalize(offer(1))["description"] == "Text"
-    assert urls == ["https://api.infojobs.net/api/7/offer/o1", "https://api.infojobs.net/api/9/offer/o1"]
-
-
 def fake_apify(monkeypatch, answer):
     """Apify's calls: start a run (it answers RUNNING), wait for it (SUCCEEDED, with its status message), read its
     jobs. `answer(payload, headers)` gives the run's jobs, or (its jobs, its status message). Returns the payloads
-    sent. Any other address fails the test (the official API must not be called)."""
+    sent. Any other address fails the test."""
     payloads, runs = [], {}
 
     def post(url, params=None, json=None, headers=None, timeout=None):
@@ -423,23 +306,19 @@ APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title"
 @pytest.mark.parametrize("value,loose,shown", [("Solo teletrabajo", False, '["remote"]'),
                                                ("Teletrabajo posible", True, '["unknown"]')])
 def test_a_loose_remote_flag_is_tagged(tmp_path, value, loose, shown):
-    """V37.16: on both routes "Solo teletrabajo" is a clear remote sign (one setting per job, checked on the site);
-    any other remote value keeps the job remote with the tag loose_remote, so the jobs page does not show it as Remote."""
-    jobs = [make(tmp_path).normalize(offer(1, teleworking={"value": value})),
-            make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})]
-    for job in jobs:
-        assert (job["remote"], LOOSE_REMOTE in job["tags"], db.listing_values(job)[1]) == (True, loose, shown)
+    """V37.16: "Solo teletrabajo" is a clear remote sign (one setting per job, checked on the site); any other remote
+    value keeps the job remote with the tag loose_remote, so the jobs page does not show it as Remote."""
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})
+    assert (job["remote"], LOOSE_REMOTE in job["tags"], db.listing_values(job)[1]) == (True, loose, shown)
 
 
 @pytest.mark.parametrize("value", ["Híbrido", "Teletrabajo parcial"])
 def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
-    """V37.17: on both routes the site's hybrid setting tags the job hybrid and its location "(hybrid)", so the jobs
-    page shows Hybrid; before: it only set remote False and the page read the ad's words alone."""
-    official = make(tmp_path).normalize(offer(1, teleworking={"value": value}))
-    apify = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": "Barcelona", "workplaceType": value})
-    for job in (official, apify):
-        assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
-            False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
+    """V37.17: the site's hybrid setting tags the job hybrid and its location "(hybrid)", so the jobs page shows
+    Hybrid."""
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": "Barcelona", "workplaceType": value})
+    assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
+        False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
 
 
 # ── time limit per search (R12) ───────────────────────────────────────────────
@@ -449,28 +328,10 @@ class Clock:
 
     def __init__(self, monkeypatch):
         self.now = 1000.0
-        monkeypatch.setattr(ij.time, "monotonic", lambda: self.now)
-        monkeypatch.setattr(ij.time, "sleep", lambda s: None)
+        monkeypatch.setattr(base.time, "monotonic", lambda: self.now)
 
 
 LIMIT_60 = {"limits": {"stop_search_after_seconds": 60}, "waits": {"pause_between_requests_seconds": 0}}
-
-
-def test_a_keyword_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path, monkeypatch, capsys):
-    clock = Clock(monkeypatch)
-
-    def fake_get(url, params=None, **kw):
-        q, page = params["q"], params["page"]
-        clock.now += 50 if q == "b" else 1            # each page of "b" takes 50 s
-        return Resp(200, {"items": [offer(f"{q}{page}")], "totalPages": 3})
-
-    monkeypatch.setattr(requests, "get", fake_get)
-    s = make(tmp_path, {**CREDS, **LIMIT_60})
-    recs = s.fetch({"keywords": ["a", "b", "c"]})
-    assert [r["id"] for r in recs] == ["oa1", "oa2", "oa3", "oc1", "oc2", "oc3"]
-    assert "search 'b' stopped after 60s" in capsys.readouterr().out
-    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
-    assert s.fetch_completed is False and not s._cache_path().exists()
 
 
 def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypatch, capsys):
@@ -511,21 +372,6 @@ def test_an_apify_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkey
     assert [r["offerId"] for r in recs] == ["a"]
     assert "search 'b' fully remote failed" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'b' fully remote"]
-    assert s.fetch_completed is False and not s._cache_path().exists()
-
-
-def test_an_official_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkeypatch, capsys):
-    def fake_get(url, params=None, **kw):
-        if params["q"] == "b":
-            return Resp(200, {"error": "service unavailable"})
-        return Resp(200, {"items": [offer(params["q"])], "totalPages": 1})
-
-    monkeypatch.setattr(requests, "get", fake_get)
-    s = make(tmp_path)
-    recs = s.fetch({"keywords": ["a", "b"]})
-    assert [r["id"] for r in recs] == ["oa"]
-    assert "search 'b' failed" in capsys.readouterr().out
-    assert [n["search"] for n in s.searches_not_fetched] == ["'b'"]
     assert s.fetch_completed is False and not s._cache_path().exists()
 
 
@@ -573,3 +419,36 @@ def test_an_apify_search_that_fails_twice_is_not_fetched_and_keeps_its_jobs(tmp_
     assert "search 'administrativo' fully remote failed" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'administrativo' fully remote"]
     assert s.fetch_completed is False and not s._cache_path().exists()
+
+
+# ── rate limit (R11) ──────────────────────────────────────────────────────────
+
+_APIFY_USAGE = InfoJobsApiSource._apify_usage   # the real one: the autouse stub replaces it
+
+
+def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monkeypatch):
+    now = [1000.0]
+    calls = []                                         # (address, start, end) of each call, 5 s each
+    monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(base.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    fake_apify(monkeypatch, lambda payload, headers: [job_on(payload["keyword"], None)])
+    start_run, read_run = requests.post, requests.get
+    usage = {"data": {"current": {"monthlyUsageUsd": 1.0}, "limits": {"maxMonthlyUsageUsd": 5.0},
+                      "monthlyUsageCycle": {"endAt": "2026-12-31"}}}
+
+    def timed(send):
+        def call(url, *a, **k):
+            start = now[0]
+            now[0] += 5
+            calls.append((url.split("/v2/")[1], start, now[0]))
+            return Resp(200, usage) if url == ij._APIFY_LIMITS_URL else send(url, *a, **k)
+        return call
+
+    monkeypatch.setattr(requests, "post", timed(start_run))
+    monkeypatch.setattr(requests, "get", timed(read_run))
+    monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", _APIFY_USAGE)
+    s = make(tmp_path, {**APIFY_CFG, "waits": {"pause_between_requests_seconds": 2}})
+    s.fetch({**PROFILE, "keywords": ["a", "b"]})
+    assert [c[0].split("/")[0] for c in calls] == ["users", "acts", "actor-runs", "datasets",
+                                                   "acts", "actor-runs", "datasets", "users"]   # usage, 2 searches, usage
+    assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 7
