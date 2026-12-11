@@ -35,15 +35,17 @@ paths:
 ## Live tests
 
 5. **Test profile.**
-   - Every live test runs on the profile `SG_test`, with keywords that return results.
+   - Every live test runs on the test profile of the profile the change is for, with keywords that
+     return results: `SG_test` for SG, `colombiana_test` for colombiana (Spanish, administrative / HR
+     jobs in Barcelona). A change for every profile runs on the test profile whose search shows the case.
    - Every live test runs with `--refresh`, so the site is always asked again. Exception: a test of
      the cache itself runs without it.
-   - A test that needs other keywords, places, languages or settings changes them in `SG_test`.
-   - A test fetches at most 5 jobs per source (`max_jobs_per_source: 5` in `SG_test`). When 5 jobs
+   - A test that needs other keywords, places, languages or settings changes them in the test profile.
+   - A test fetches at most 5 jobs per source (`max_jobs_per_source: 5` in the test profile). When 5 jobs
      are not enough to prove the fix, the test removes that line and fetches as many jobs as needed.
    - 0 jobs is a failure (checked as rule 10 says, its item stays open).
 6. **Several sources: one run.** A change to several sources is tested live in one run of all of them at
-   once: for the test only, `SG_test` lists them in `sources` (enabled or not) without `test_rotation`, and
+   once: for the test only, the test profile lists them in `sources` (enabled or not) without `test_rotation`, and
    `limits.sources_at_once` is their number. Other live checks of the same change run at the same time.
 7. **Database: test only.** Set `SCOUT_TURSO_DATABASE=test`; before reporting, check the Turso
    prod database got no test write.

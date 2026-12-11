@@ -31,11 +31,14 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Open |  |
-| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | Open | S53 |
-| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | Open | S53 |
-| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | Open | S53 |
-| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | Open | S53 |
+|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | To be tested |  |
+| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
+| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | To be tested | S53 |
+| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
+| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | To be tested | S53 |
+|  | P550 | manfred: A proof of its market is no longer on its page | Done |  |
+|  | P551 | tecnoempleo: A proof of its countries is no longer on its page | Done |  |
+|  | D113 | `.claude/rules/testing.md`, `config/profiles.yaml`: Every live test runs on `SG_test`, whatever the profile the change is for | Done |  |
 
 ## Release 1.1: Spain complete
 

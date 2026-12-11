@@ -1,4 +1,5 @@
-"""run_jobs.py runs an enabled source for a profile only when it fits the profile's languages and countries (V22)."""
+"""run_jobs.py runs an enabled source for a profile only when it fits the profile's languages, countries (V22)
+and sectors (S53)."""
 
 import importlib.util
 from pathlib import Path
@@ -13,10 +14,11 @@ SPANISH_IN_SPAIN = {"_name": "colombiana", "languages": ["es"], "locations": ["B
 SPAIN = ["ES"]
 
 
-def facts(countries="unknown", market="unknown", languages="unknown"):
+def facts(countries="unknown", market="unknown", languages="unknown", sectors="unknown"):
     def fact(value):
         return value if value == "unknown" else {"value": value, "proof": []}
-    return {"enabled": True, "countries": fact(countries), "market": fact(market), "languages": fact(languages)}
+    return {"enabled": True, "countries": fact(countries), "market": fact(market), "languages": fact(languages),
+            "sectors": fact(sectors)}
 
 
 def test_a_source_in_no_language_of_the_profile_does_not_fit():
@@ -47,6 +49,23 @@ def test_an_unknown_fact_fits():
     assert rj.source_misfit(facts(), SPANISH_IN_SPAIN, ["FR"]) is None
     assert rj.source_misfit(facts(["ES"], "unknown", ["es"]), SPANISH_IN_SPAIN, ["FR"]) is None
     assert rj.source_misfit(facts("unknown", 1, ["es"]), SPANISH_IN_SPAIN, ["FR"]) is None
+
+
+def test_a_source_in_no_sector_of_the_profile_does_not_fit():
+    admin = {**SPANISH_IN_SPAIN, "sectors": ["administration"]}
+    assert rj.source_misfit(facts(["ES"], 1, ["es"], ["tech"]), admin, SPAIN) == "sector"
+
+
+def test_a_source_fits_a_profile_with_its_sector_or_with_no_sectors():
+    tech = {**SPANISH_IN_SPAIN, "sectors": ["tech"]}
+    assert rj.source_misfit(facts(["ES"], 1, ["es"], ["tech"]), tech, SPAIN) is None
+    assert rj.source_misfit(facts(["ES"], 1, ["es"], ["tech"]), SPANISH_IN_SPAIN, SPAIN) is None
+
+
+def test_a_source_with_any_or_unknown_sector_fits_every_profile():
+    admin = {**SPANISH_IN_SPAIN, "sectors": ["administration"]}
+    assert rj.source_misfit(facts(["ES"], 1, ["es"], []), admin, SPAIN) is None
+    assert rj.source_misfit(facts(["ES"], 1, ["es"]), admin, SPAIN) is None
 
 
 def plugin(name):

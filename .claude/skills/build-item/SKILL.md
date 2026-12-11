@@ -60,7 +60,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - A TypeScript file (site): the test the line names. When `testing.md` has no rule for
      it: stop, ask the user how to test it, and propose that rule as a new backlog line (not in this
      item).
-7. If the line names a live test, run it, only on profile `SG_test` with `SCOUT_TURSO_DATABASE=test`
+7. If the line names a live test, run it, only on the test profile `testing.md` rule 5 names, with `SCOUT_TURSO_DATABASE=test`
    (`testing.md` rule 7), and keep the result: this is "before".
 8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
    `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel

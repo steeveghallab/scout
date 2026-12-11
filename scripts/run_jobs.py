@@ -197,7 +197,8 @@ def _fact(entry: dict, name: str):
 def source_misfit(entry: dict, profile: dict, city_codes: list[str]) -> str | None:
     """Why an enabled source does not fit the profile: "language" when none of its `languages` is among the
     profile's ([] = any), "country" when it is domestic (market 1, or 2 for a profile that does not want
-    remote jobs) and none of the profile's cities (`city_codes`) is in its `countries`. None when it fits;
+    remote jobs) and none of the profile's cities (`city_codes`) is in its `countries`, "sector" when none of its
+    `sectors` is among the profile's ([] = any; a profile with no `sectors` = any). None when it fits;
     an unknown fact fits."""
     languages = _fact(entry, "languages")
     if languages and not set(languages) & set(profile.get("languages") or []):
@@ -206,6 +207,9 @@ def source_misfit(entry: dict, profile: dict, city_codes: list[str]) -> str | No
     domestic = market == 1 or (market == 2 and not wants_remote(profile))
     if domestic and countries and not set(countries) & set(city_codes):
         return "country"
+    sectors = _fact(entry, "sectors")
+    if sectors and profile.get("sectors") and not set(sectors) & set(profile["sectors"]):
+        return "sector"
     return None
 
 
@@ -726,7 +730,8 @@ def main() -> None:
                                              [cc for _, cc in city_countries(profile)])
         print(f"Sources:   {len(all_plugins)} enabled in config/sources.yaml that fit the profile")
         for name, why in left_out:
-            print(f"  left out {name}: does not fit the profile's {'languages' if why == 'language' else 'countries'}")
+            print(f"  left out {name}: does not fit the profile's "
+                  f"{ {'language': 'languages', 'country': 'countries', 'sector': 'sectors'}[why]}")
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.

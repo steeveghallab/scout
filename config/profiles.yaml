@@ -27,6 +27,7 @@ profiles:
       - Barcelona, Spain       # On-site
       - Remote                 # Fully remote — any country, no restriction
     nearby_km: 30              # On-site and hybrid jobs within this distance of a city are kept
+    sectors: [tech]            # sources listing other sectors only are left out
     work_permits:              # Other countries you may work for: a remote job asking for a permit to work there is kept
       - United States
     salary_min_employee: 50000      # EUR/year. Not used yet: no job is dropped or marked for salary
@@ -72,12 +73,42 @@ profiles:
       - Remote
     nearby_km: 30
     viewer_language: es        # her jobs page's texts in Spanish
+    sectors: [administration]  # sources listing other sectors only are left out
     adzuna_daily_calls: 80     # her share of adzuna.daily_calls (config/settings.yaml)
     companies: false           # no company list (French startup lists — not useful for her search)
     salary_min_employee: 0
     salary_min_independent: 0
     salary_currency: EUR
     use_apify: true
+
+  colombiana_test:           # Test profile for live tests of colombiana's search (Spanish, administrative / HR jobs)
+    keywords:
+      - "administrativa"
+      - "recursos humanos"
+      - "auxiliar administrativo"
+      - "administrativo"
+      - "asistente administrativo"
+      - "secretaria"
+      - "recepcionista"
+      - "auxiliar de recursos humanos"
+      - "técnico de recursos humanos"
+      - "asistente de recursos humanos"
+      - "administrativo de personal"
+      - "gestión de nóminas"
+    languages:
+      - es
+    locations:
+      - Barcelona, Spain
+      - Remote
+    nearby_km: 30
+    viewer_language: es
+    sectors: [administration]
+    companies: false
+    salary_min_employee: 0
+    salary_min_independent: 0
+    salary_currency: EUR
+    use_apify: true
+    max_jobs_per_source: 5     # live tests stay short
 
   launch_test:               # Production check of /finish-release: one real daily run on the prod database, then its rows deleted
     keywords:
@@ -138,7 +169,7 @@ profiles:
     max_jobs_per_source: 5     # live tests stay short
     adzuna_daily_calls: 12     # 2 keywords a day: the 3 keywords take turns
     companies: false
-    test_rotation: 3           # runs the 3 sources of test_rotation_sources tested longest ago
+    sectors: [administration]  # live test S53
 
 # Optional per-profile keys:
 #   nearby_km: 30          on-site and hybrid jobs within this many km of one of your cities are kept; farther
@@ -150,6 +181,8 @@ profiles:
 #                          asks for a permit to work there is kept. Absent = only the country of the first city and
 #                          remote_countries (settings.yaml)
 #   viewer_language: en    language of the site's jobs page texts — en or es
+#   sectors: [tech]        the kinds of jobs searched: a source whose `sectors` (sources.yaml) holds none of them is left
+#                          out. Absent = every source
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_jobs_per_search: 10  jobs at most per Apify search for this profile, over infojobs.apify_jobs_per_search
 #   apify_daily_usd: 0.15  dollars a day this profile may spend through Apify, over infojobs.apify_daily_usd

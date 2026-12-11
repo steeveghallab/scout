@@ -8,6 +8,8 @@
 #               2 = domestic plus remote jobs open to people in other countries
 #               3 = international
 # languages     ISO language codes of its postings; [] = any
+# sectors       the kinds of jobs it lists (tech); [] = any. A profile with `sectors` runs it only when one is
+#               among the profile's
 # limits
 #   published     what the site's own pages say: a rate limit, a paid quota, a cap set by the site;
 #                 or value "not published" with `checked`: the pages read
@@ -592,6 +594,11 @@ sources:
       proof:
         - backlog: P492
           quote: 'the oldest dated card says "added 14 days ago"'
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://www.jobfluent.com/
+          quote: "All Startup Jobs in tech hubs in Europe"
     limits:
       published:
         value: not published
@@ -752,6 +759,13 @@ sources:
       proof:
         - url: https://jobs.kairosds.com/
           quote: 'lang="es"'
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://jobs.kairosds.com/
+          quote: "Buscamos personas que quieran transformar las empresas a través de la tecnología"
+        - backlog: P547
+          quote: "Corporate holds one job: Engineering Lead (PMO)"
     limits:
       published:
         value: not published
@@ -859,8 +873,8 @@ sources:
       proof:
         - url: https://www.getmanfred.com/ofertas-empleo/8497/centellic-product-analytics-pendo-specialist-oct26
           quote: "Can I apply from anywhere? Nope, you need to be based in Spain"
-        - url: https://www.getmanfred.com/ofertas-empleo/8498/grayhair-software-engineer-usa-eastern-time-oct26
-          quote: "Remoto 100% desde cualquier punto de España"
+        - url: https://www.getmanfred.com/ofertas-empleo/8522/mlean-software-engineer-dic26
+          quote: "100% Remoto desde cualquier punto de España"
         - url: https://www.getmanfred.com/ofertas-empleo/8506/citibox-ios-engineer-oct26
           quote: "Apuestan por una modalidad 100% Remoto desde España"
     languages:
@@ -870,6 +884,11 @@ sources:
           quote: "Filter by the language in which the job offer is published."
         - url: https://www.getmanfred.com/en/job-offers
           quote: '"languages":[{"code":"ES","id":1,"name":{"ES":"Español","EN":"Spanish"},"showInOffer":true},{"code":"EN","id":2,"name":{"ES":"Inglés","EN":"English"},"showInOffer":true}]'
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://www.getmanfred.com/
+          quote: "Conectamos Talento Tech con Empresas de primer nivel"
     limits:
       published:
         value: not published
@@ -1100,7 +1119,7 @@ sources:
           quote: '"addressCountry": "ES"'
         - url: https://www.tecnoempleo.com/product-owner-senior-agile-jira-confluence-pss/product-owner-scrum/rf-f23d1d4242ad536c9f44
           quote: '"addressCountry": "ES"'
-        - url: https://www.tecnoempleo.com/plm-product-owner-sopra-steria/3dexperience-product-owner/rf-152814f822e8e3436044
+        - url: https://www.tecnoempleo.com/lider-banca-digital-cajamar-tecnologia/pmp-scrum/rf-776114c8c254d380764a
           quote: '"addressCountry": "ES"'
     market:
       value: 1  # inferred: a country site, every ad read located in Spain
@@ -1108,6 +1127,11 @@ sources:
         - url: https://www.tecnoempleo.com/product-management-lead-arelance/product-management-agile/rf-a3c716ee62ccc3efa544
           quote: '"addressCountry": "ES"'
     languages: unknown
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://www.tecnoempleo.com/
+          quote: "Portal de Empleo en Informática y Telecomunicaciones"
     limits:
       published: unknown
       seen_in_runs: unknown
