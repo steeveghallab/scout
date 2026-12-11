@@ -99,6 +99,26 @@ profiles:
     apify_daily_usd: 0.05
     companies: false
 
+  prod_release:              # Production profile of /finish-release: one daily run on GitHub Actions on the prod database; its rows stay
+    keywords:
+      - "Project Manager"
+    languages:
+      - en
+      - es
+    locations:
+      - Barcelona, Spain
+      - Remote
+    nearby_km: 30
+    salary_min_employee: 50000
+    salary_min_independent: 70000
+    salary_currency: EUR
+    max_jobs_per_source: 5     # few jobs, few paid calls
+    adzuna_daily_calls: 1
+    use_apify: true
+    apify_jobs_per_search: 5
+    apify_daily_usd: 0.05
+    companies: false
+
   SG_test:                   # Test profile for live tests
     keywords:
       - "Jira Administrator"
