@@ -225,5 +225,6 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 17. The first profile is `colombiana`.
 18. A profile runs only plugins with no open backlog item.
+19. The jobs page shows the search of the profile shown: its jobs, places and languages, read only.
 
 ---

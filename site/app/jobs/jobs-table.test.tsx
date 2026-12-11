@@ -46,9 +46,42 @@ function show(lang: "en" | "es" = "en", withOld = false, profiles = ["SG_test"])
   render(<JobsTable jobs={JOBS} profile="SG_test" profiles={profiles} lang={lang} withOld={withOld} />);
 }
 
+const SEARCH = {
+  keywords: ["administrativa", "recepcionista"], locations: ["Barcelona, Spain", "Remote"], nearbyKm: 30,
+  languages: ["es"],
+};
+
+function showSearch(lang: "en" | "es") {
+  render(<JobsTable jobs={JOBS} profile="colombiana" profiles={["colombiana"]} lang={lang} withOld={false}
+    profileSearch={SEARCH} />);
+  return screen.getByTestId("search").textContent;
+}
+
 const titles = () => screen.queryAllByRole("link").map((a) => a.textContent);
 const count = () => screen.getByTestId("count").textContent;
 const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("profile search", () => {
+  it("shows the profile's jobs, places with their km, and languages, read only", () => {
+    expect(showSearch("en")).toBe(
+      "Jobs searched: administrativa, recepcionista" +
+      "Where: Barcelona, Spain (30 km), Remote" +
+      "Languages: Spanish");
+    expect(screen.queryByRole("textbox", { name: /searched/i })).toBeNull();
+  });
+
+  it("is in the profile's viewer language", () => {
+    expect(showSearch("es")).toBe(
+      "Empleos buscados: administrativa, recepcionista" +
+      "Dónde: Barcelona, Spain (30 km), Remoto" +
+      "Idiomas: español");
+  });
+
+  it("is not shown when the page has no search", () => {
+    show();
+    expect(screen.queryByTestId("search")).toBeNull();
+  });
+});
 
 describe("jobs table", () => {
   it("shows the viewer's columns, the last-seen date, newest found first, and the count", () => {

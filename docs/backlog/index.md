@@ -40,6 +40,12 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P551 | tecnoempleo: A proof of its countries is no longer on its page | Done |  |
 |  | D113 | `.claude/rules/testing.md`, `config/profiles.yaml`: Every live test runs on `SG_test`, whatever the profile the change is for | Done |  |
 
+## Release 1.0.4: The jobs page shows the profile's search
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
+
 ## Release 1.1: Spain complete
 
 | # | ID | Title | Status | Depends on |
@@ -54,6 +60,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
 |  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Open |  |
 |  | V43 | `site/`: The admin cannot add a person, so a profile with no login is seen by no one | Open |  |
+|  | V45 | `site/`: A person cannot change her own search | To define | V44 |
 
 S46 is `Done` when its plugin subtasks are `Done`; S48 and S53 the same.
 

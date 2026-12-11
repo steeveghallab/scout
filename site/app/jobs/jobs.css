@@ -32,6 +32,9 @@ body {
 }
 .header-actions button:hover { background: var(--row-hover); }
 h1 { font-size: 20px; margin: 0; }
+.profile-search { margin-bottom: 16px; }
+.profile-search p { margin: 2px 0; }
+
 .filters {
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
   padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px;

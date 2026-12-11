@@ -29,6 +29,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Run finished": "Búsqueda terminada", "Run failed": "Búsqueda fallida",
     "A run for this profile is already going": "Ya hay una búsqueda en curso para este perfil",
     "The run could not start": "No se pudo iniciar la búsqueda",
+    "Jobs searched": "Empleos buscados", "Where": "Dónde", "Languages": "Idiomas",
   },
 };
 

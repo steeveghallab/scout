@@ -1,13 +1,13 @@
 "use client";
 // The jobs page: filters, sort, descriptions, theme and page texts, plus each job's
 // last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
-// profiles (the admin), a profile picker. A description is read when it is first opened; a keyword is searched in the
+// profiles (the admin), a profile picker; under the title, the shown profile's search, read only. A description is read when it is first opened; a keyword is searched in the
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
-import type { ViewerLanguage } from "../../lib/profiles";
+import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
 import { STAGES } from "../../lib/stages";
 import type { Run } from "../../lib/github";
@@ -54,8 +54,8 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
   });
 }
 
-export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
-  jobs: Job[]; profile: string; profiles: string[]; lang: ViewerLanguage; withOld: boolean;
+export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearch }: {
+  jobs: Job[]; profile: string; profiles: string[]; lang: ViewerLanguage; withOld: boolean; profileSearch?: ProfileSearch;
 }) {
   const router = useRouter();
   const t = (key: string) => translate(lang, key);
@@ -225,6 +225,16 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld }: {
           <SignOut label={t("Sign out")} />
         </div>
       </div>
+
+      {profileSearch && (
+        <div className="profile-search" data-testid="search">
+          <p><strong>{t("Jobs searched")}:</strong> {profileSearch.keywords.join(", ")}</p>
+          <p><strong>{t("Where")}:</strong> {profileSearch.locations.map((place) => place === "Remote" ? t("Remote")
+            : profileSearch.nearbyKm === null ? place : `${place} (${profileSearch.nearbyKm} km)`).join(", ")}</p>
+          <p><strong>{t("Languages")}:</strong> {profileSearch.languages.map((code) =>
+            new Intl.DisplayNames([LOCALE[lang]], { type: "language" }).of(code) ?? code).join(", ")}</p>
+        </div>
+      )}
 
       <div className="filters">
         <div className="field">
