@@ -53,7 +53,7 @@ profiles:
         - "IT Consulting"
 
   colombiana:                # Friend's profile — administrative / HR-support jobs in Spain. Her Apify key: secrets.yaml
-    keywords:                  # order matters: indeed_es uses the 1st
+    keywords:
       - "administrativa"
       - "recursos humanos"
       - "auxiliar administrativo"

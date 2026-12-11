@@ -46,17 +46,20 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
 
-## Release 1.0.5: InfoJobs runs
+## Release 1.0.5: colombiana's keyword comment
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open |  |
-|  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Open |  |
+|  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Done |  |
 
 ## Release 1.1: Spain complete
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P553 | infojobs_api: Most Apify searches fail | Open |  |
+|  | P554 | infojobs_api: The jobs returned do not match the keyword | Open |  |
+|  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
+|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555 |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
 |  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Open |  |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
