@@ -40,6 +40,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
 |  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Open |  |
+|  | V43 | `site/`: The admin cannot add a person, so a profile with no login is seen by no one | Open |  |
 
 S46 is `Done` when its plugin subtasks are `Done`; S48 the same.
 
