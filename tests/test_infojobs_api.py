@@ -353,6 +353,20 @@ def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
         False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
 
 
+def test_work_mode_and_date_come_from_the_shared_helpers(tmp_path, monkeypatch):
+    """P108: the ad's own words decide the work mode (work_mode.py), the site's setting backs it; the date is
+    read by dates.date_value. Real record: set "Presencial", its ad names a home day each week."""
+    read = []
+    monkeypatch.setattr(ij, "date_value", lambda value: read.append(value) or "2026-09-25")
+    job = make(tmp_path, APIFY_CFG).normalize({
+        **APIFY_RECORD, "title": "HR Generalist", "province": "Barcelona", "workplaceType": "Presencial",
+        "publishedAt": "2026-09-25T16:36:11+00:00",
+        "description": "Trabajo presencial en Parets y tras el período de formación 1 día de teletrabajo a la semana."})
+    assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
+        False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
+    assert (read, job["date_posted"]) == (["2026-09-25T16:36:11+00:00"], "2026-09-25")
+
+
 # ── time limit per search (R12) ───────────────────────────────────────────────
 
 class Clock:

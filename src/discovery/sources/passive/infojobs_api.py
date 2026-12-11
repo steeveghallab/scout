@@ -15,18 +15,19 @@ listed as not fetched.
 A keyword is one search (run_search): a search over `limits.stop_search_after_seconds` (the Apify call cut at the time
 left) or failed is printed and listed as not fetched, the next search runs, and the fetch is neither complete nor cached.
 
-Remote comes from the job's work-mode setting (one per job, checked on the site: "Solo teletrabajo", "Híbrido",
-"Presencial") or "remote" in the title. Any other remote value ("Teletrabajo posible") is tagged LOOSE_REMOTE. A hybrid
-setting is tagged "(hybrid)" on the location and "hybrid" in the tags, kept like an on-site job
-(`BaseSource._matches_profile`).
+Work mode: `work_mode()` on the title and the ad, the job's work-mode setting (one per job, checked on the site:
+"Solo teletrabajo", "Híbrido", "Presencial") as the site's word (_SETTINGS). "Teletrabajo posible" is the site saying
+remote, tagged LOOSE_REMOTE. A hybrid job is tagged "(hybrid)" on the location and "hybrid" in the tags,
+kept like an on-site job (`BaseSource._matches_profile`).
 """
 
 import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
-from discovery.work_mode import LOOSE_REMOTE, wants_remote
+from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
@@ -60,21 +61,19 @@ _PROVINCES = {"Madrid": "33", "Barcelona": "9", "Valencia/València": "49", "Isl
               "Teruel": "47", "Zamora": "52", "Ávila": "7", "Soria": "44", "Melilla": "35", "Ceuta": "15"}
 _FULLY_REMOTE = "2"        # the actor's `workplace` value "Fully remote (Solo teletrabajo)"
 _APIFY_WARN_SHARE = 0.8   # print a warning once this share of the monthly credit is spent
+# What each work-mode setting of a job says: remote, hybrid, or remote also set on other jobs (loose); any other
+# setting ("Presencial") says nothing
+_SETTINGS = {"Solo teletrabajo": "remote", "Híbrido": "hybrid", "Teletrabajo parcial": "hybrid",
+             "Teletrabajo posible": "loose", "Teletrabajo": "loose"}
 
 
-def _work_mode_tags(setting: str, title: str) -> tuple[bool, list[str]]:
-    """`remote` and its tag from the work-mode setting and the title: "Solo teletrabajo" or "remote" in the title is
-    clear; 'Teletrabajo parcial' / 'Híbrido' are hybrid; 'Presencial' is not remote; any other remote value is remote
-    tagged LOOSE_REMOTE."""
-    text = (setting or "").lower()
-    if "remote" in (title or "").lower() or "solo teletrabajo" in text:
-        return True, []
-    if any(w in text for w in ("parcial", "híbrido", "hibrido")):
-        return False, ["hybrid"]
-    if "presencial" in text:
-        return False, []
-    loose = any(w in text for w in ("teletrabajo", "remoto", "remote"))
-    return loose, [LOOSE_REMOTE] if loose else []
+def _work_mode(setting: str, title: str, description: str) -> tuple[str | None, bool]:
+    """('remote', 'hybrid' or None; True when the setting is loose): `work_mode()` on the title and the ad, the
+    setting (_SETTINGS) as the site's word; a hybrid setting makes the job hybrid when the ad says nothing clear."""
+    said = _SETTINGS.get(setting)
+    mode = work_mode(title, description, site_says_remote=said in ("remote", "loose")) or (
+        "hybrid" if said == "hybrid" else None)
+    return mode, said == "loose"
 
 
 def apify_searches(profile: dict) -> list[tuple[str | None, str, str | None]]:
@@ -104,11 +103,6 @@ def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], sp
     left = float(apify_setting(profile, config, "apify_daily_usd")) - spent_today
     order = sorted(keywords, key=lambda keyword: (keyword in searched, searched.get(keyword, "")))
     return order[:max(int(round(left / cost, 6)), 0)]
-
-
-def _published(record: dict) -> str:
-    """Publication day (YYYY-MM-DD) of an Apify record, '' when it has none."""
-    return str(record.get("publishedAt") or record.get("publicationDate") or "")[:10]
 
 
 class InfoJobsApiSource(BaseSource):
@@ -215,7 +209,8 @@ class InfoJobsApiSource(BaseSource):
             if attempt == 2:
                 raise RuntimeError(f"Apify's search failed twice: {failed}")
             print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
-        if len(batch) >= per_search and all(_published(r) >= since for r in batch):
+        if len(batch) >= per_search and all((date_value(r.get("publishedAt") or r.get("publicationDate")) or "") >= since
+                                             for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
             # may have cut off more of them. Never silent — raise apify_jobs_per_search to be sure.
             print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_search} jobs and all of them are "
@@ -321,8 +316,8 @@ class InfoJobsApiSource(BaseSource):
         if province in ("None", city):
             province = "" if province == "None" else province
         location_str = raw.get("location") or ", ".join(x for x in (city, province) if x and x != "None")
-        remote, mode_tags = _work_mode_tags(raw.get("workplaceType") or raw.get("workMode"), title)
-        if "hybrid" in mode_tags and location_str:
+        mode, loose = _work_mode(raw.get("workplaceType") or raw.get("workMode"), title, raw.get("description") or "")
+        if mode == "hybrid" and location_str:
             location_str += " (hybrid)"
 
         url = raw.get("url") or raw.get("sourceUrl", "")
@@ -335,14 +330,15 @@ class InfoJobsApiSource(BaseSource):
             "company_domain": None,
             "url": url,
             "location": location_str,
-            "remote": remote,
+            "remote": mode == "remote",
             "salary_min": raw.get("salaryMin"),
             "salary_max": raw.get("salaryMax"),
             "salary_currency": raw.get("salaryCurrency"),
             "posting_language": self._detect_language(title),
-            "date_posted": _published(raw) or None,
+            "date_posted": date_value(raw.get("publishedAt") or raw.get("publicationDate")),
             "date_found": date.today().isoformat(),
-            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + mode_tags,
+            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + (["hybrid"] if mode == "hybrid" else [])
+                    + ([LOOSE_REMOTE] if loose else []),
             "description": self._clean_description(raw.get("description", "")),
             "apply_url": raw.get("applicationUrl"),
             "contact_email": None,

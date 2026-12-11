@@ -31,7 +31,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P108 | infojobs_api: Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 
 ## Release 1.1: Spain complete
 
@@ -566,6 +565,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P108 | infojobs_api: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
 |  | D80 | `docs/backlog*.md`, `scripts/split_backlog.py`, `.claude/skills/fix-item/SKILL.md`, `tests/test_docs_consistency.py`, `CLAUDE.md`, `.claude/rules/testing.md`: Each item is written twice: in its `docs/backlog*.md`, the file edited, and in `docs/backlog/`, the copy `split_backlog.py` rebuilds | Done | D16 |
 |  | D4 | `.claude/skills/fix-item/SKILL.md`, `docs/backlog-docs.md`, `docs/backlog-tooling.md`: Nothing tells the user when to clear; sessions last 8+ hours | Done |  |
 |  | D37 | `tests/test_code_rules.py`: Not checked | Done |  |
