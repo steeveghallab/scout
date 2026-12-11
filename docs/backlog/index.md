@@ -59,7 +59,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P553 | infojobs_api: Most Apify searches fail | Open |  |
 |  | P554 | infojobs_api: The jobs returned do not match the keyword | Open |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
-|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555 |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
 |  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Open |  |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
@@ -74,6 +73,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V46 | `site/`: A job's description is small and narrow on a computer | Open |  |
 |  | V47 | `site/`: A description written in Markdown shows its marks as text | Open | V46 |
 |  | V45 | `site/`: A person cannot change her own search | To define | V44 |
+|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555 |
 
 S46 is `Done` when its plugin subtasks are `Done`; S48 and S53 the same.
 
