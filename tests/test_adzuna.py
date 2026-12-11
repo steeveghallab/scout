@@ -6,6 +6,7 @@ import requests
 
 from conftest import with_settings
 import db
+from discovery import dates
 from discovery.sources.passive import adzuna
 from discovery.sources.passive.adzuna import AdzunaSource
 
@@ -326,3 +327,11 @@ def test_each_keyword_asks_for_jobs_since_its_last_search(tmp_path, monkeypatch,
     out = capsys.readouterr().out
     assert f"'Jira': jobs from {three_days_ago} (last searched)" in out
     assert "'Product Ops': jobs from" in out and "(first run: 30 days back)" in out
+
+
+def test_the_date_comes_from_the_shared_date_reader(tmp_path, monkeypatch):
+    """P007: before, Adzuna cut the first 10 characters of `created` itself instead of using date_value."""
+    read = []
+    monkeypatch.setattr(adzuna, "date_value", lambda value: read.append(value) or dates.date_value(value))
+    job = AdzunaSource(with_settings({"cache_dir": str(tmp_path)})).normalize(_raw("Jira Administrator", "Madrid", ""))
+    assert (read, job["date_posted"]) == (["2026-12-01T00:00:00Z"], "2026-12-01")

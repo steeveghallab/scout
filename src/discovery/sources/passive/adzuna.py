@@ -30,6 +30,7 @@ import requests
 from datetime import date
 
 from discovery.base import BaseSource
+from discovery.dates import date_value
 from discovery.language import profile_languages
 from discovery.places import (DEFAULT_NEARBY_KM, city_countries, description_open_to, reach_countries,
                               remote_countries, with_country)
@@ -210,8 +211,6 @@ class AdzunaSource(BaseSource):
         if mode == "hybrid" and location_str:
             location_str += " (hybrid)"
 
-        created = (raw.get("created") or "")[:10] or None
-
         return {
             "source": SOURCE_NAME,
             "external_id": str(raw.get("id", "")),
@@ -225,12 +224,12 @@ class AdzunaSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": None,  # Adzuna doesn't expose currency in search results
             "posting_language": self._detect_language(raw.get("title", "") + " " + (raw.get("description") or "")),
-            "date_posted": created,
+            "date_posted": date_value(raw.get("created")),
             "date_found": date.today().isoformat(),
             "tags": [t for t in (category.get("label"), "hybrid" if mode == "hybrid" else None) if t],
             "description": self._clean_description(raw.get("description", "")),
-            "apply_url": None,   # TODO: verify when API key available
-            "contact_email": None,  # TODO: verify when API key available
+            "apply_url": None,
+            "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
             "raw_data": raw,
