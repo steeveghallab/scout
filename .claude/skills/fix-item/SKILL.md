@@ -70,7 +70,8 @@ the report when the item is not proven (step 6) follow this:
    and what in Scout is still the way it was before (**Today**, unchanged).
 7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
    `.py` file of `src/` or `scripts/` changed) and
-   **Status** to `Done`; in its index line, **Status** to `Done`; run
+   **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in its release
+   (`/finish-release` moves it to `## Done`); run
    `python scripts/make_backlog_html.py`.
 8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
    then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the

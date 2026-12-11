@@ -70,7 +70,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
 10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)
-    and **Status** to `Done`; in its index line, **Status** to `Done`; run
+    and **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in its release
+    (`/finish-release` moves it to `## Done`); run
     `python scripts/make_backlog_html.py`.
 11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK

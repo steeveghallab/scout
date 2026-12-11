@@ -115,7 +115,8 @@ PLUGIN_ID = re.compile(r"[PSFL]\d")
 
 def test_one_backlog_by_release():
     """docs/backlog/index.md is one backlog: no `<!-- <name> -->` line, every `## ` section a release
-    (`Release <n>: …`) then `Done` last. Every open line is in a release, every Done line in `Done`.
+    (`Release <n>: …`) then `Done` last. Every open line is in a release; a Done line is in its release until
+    /finish-release moves it to `Done`; every line replaced or not needed is in `Done`.
     No guidance names the old backlogs or their pages."""
     lines = _lines()
     assert not [line for line in lines if re.fullmatch(r"<!-- \S+ -->", line)], "index.md still has backlog marks"
@@ -127,7 +128,8 @@ def test_one_backlog_by_release():
         cells = _index_cells(line)
         if cells:
             closed = bool(re.match(r"Done|Replaced by|Not needed", cells[3]))
-            if closed != (section == "Done"):
+            dropped = bool(re.match(r"Replaced by|Not needed", cells[3]))
+            if (section == "Done" and not closed) or (section != "Done" and dropped):
                 wrong.append(f"{cells[1]} ({cells[3] or 'Open'}) in {section}")
     assert not wrong, f"{len(wrong)} lines in the wrong section: {wrong[:5]}"
     assert not sorted((ROOT / "docs").glob("backlog-*.html")), "the old backlog pages still exist"
