@@ -58,7 +58,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
-|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
@@ -67,6 +66,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D104 | `scripts/pre_push_check.py`: A push that changes only the backlog runs every test (`pytest tests/`, about 2 minutes) | Open |  |
 |  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Open |  |
 |  | V43 | `site/`: The admin cannot add a person, so a profile with no login is seen by no one | Open |  |
+|  | V46 | `site/`: A job's description is small and narrow on a computer | Open |  |
+|  | V47 | `site/`: A description written in Markdown shows its marks as text | Open | V46 |
 |  | V45 | `site/`: A person cannot change her own search | To define | V44 |
 
 S46 is `Done` when its plugin subtasks are `Done`; S48 and S53 the same.
@@ -574,6 +575,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run |  | P333, P169 |
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run |  |  |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run |  |  |
+|  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) |  | S3 |
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
