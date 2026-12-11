@@ -35,7 +35,7 @@ beforeAll(() => {
   addResult("SG", day1, "linkedin", "OK", 9);
   addResult("SG", day2, "remoteok", "ERR", 0, "site answered 500");
   addResult("SG", day3, "glassdoor", "SKIPPED", 0, "no browser");
-  addResult("colombiana", day1, "remoteok", "SUSPECT", 0);
+  addResult("colombiana", day1, "remoteok", "EMPTY", 0);
   addResult("colombiana", day2, "remoteok", "PARTIAL", 3, "page limit reached");
 });
 

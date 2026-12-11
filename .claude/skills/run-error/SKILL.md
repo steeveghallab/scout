@@ -1,6 +1,6 @@
 ---
 name: run-error
-description: Look into one source's error from the daily run (an ERR or SUSPECT line), by its source name. Reports only; changes nothing.
+description: Look into one source's error from the daily run (an ERR or EMPTY line), by its source name. Reports only; changes nothing.
 disable-model-invocation: true
 ---
 

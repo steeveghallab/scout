@@ -39,8 +39,8 @@ def test_page_limit_reached_in_run_status(tmp_path, monkeypatch, capsys):
     status_path = tmp_path / "run_status.json"
     for name, cls in (("stops", _StopsAtLimit), ("reads_all", _Fake)):
         result = worker_result(tmp_path, monkeypatch, cls)
-        rj._record_status(status_path, name, "OK", 1, 1.0, rj._status_note(result))
+        rj._record_status(status_path, name, "OK", 1, 1.0, rj._status_note(result, 1))
     status = json.loads(status_path.read_text(encoding="utf-8"))
-    assert status["stops"]["note"] == "page limit reached"
-    assert status["reads_all"]["note"] == ""
+    assert status["stops"]["note"].endswith("; page limit reached")
+    assert "page limit" not in status["reads_all"]["note"]
     assert "page limit" in capsys.readouterr().out

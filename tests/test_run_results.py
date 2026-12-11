@@ -18,7 +18,7 @@ def test_one_row_per_source_of_the_run(tmp_path, monkeypatch):
     monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
     started = "2026-12-03T08:00:00.000000+00:00"
     for source, status, jobs, note in (("remoteok", "OK", 5, ""), ("adzuna", "PARTIAL", 2, "page limit reached"),
-                                       ("linkedin", "ERR", 0, "site answered 500"), ("jobicy", "SUSPECT", 0, ""),
+                                       ("linkedin", "ERR", 0, "site answered 500"), ("jobicy", "EMPTY", 0, ""),
                                        ("glassdoor", "SKIPPED", 0, "no browser")):
         rj._save_run_result("SG_test", started, source, status, jobs, note)
     rows = sqlite3.connect(path).execute(
@@ -27,7 +27,7 @@ def test_one_row_per_source_of_the_run(tmp_path, monkeypatch):
     assert [r[:6] for r in rows] == [
         ("SG_test", started, "adzuna", "PARTIAL", 2, "page limit reached"),
         ("SG_test", started, "glassdoor", "SKIPPED", 0, "no browser"),
-        ("SG_test", started, "jobicy", "SUSPECT", 0, ""),
+        ("SG_test", started, "jobicy", "EMPTY", 0, ""),
         ("SG_test", started, "linkedin", "ERR", 0, "site answered 500"),
         ("SG_test", started, "remoteok", "OK", 5, ""),
     ]

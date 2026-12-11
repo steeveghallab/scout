@@ -76,9 +76,9 @@ def test_record_status_keeps_every_source_even_with_zero_jobs(tmp_path):
     import json
     path = tmp_path / "status.json"
     rj._record_status(path, "reed", "OK", 5, 3.21, "")
-    rj._record_status(path, "ageelink", "SUSPECT", 0, 1.0, "")
+    rj._record_status(path, "ageelink", "EMPTY", 0, 1.0, "")
     data = json.loads(path.read_text(encoding="utf-8"))
-    assert data["reed"]["jobs"] == 5 and data["ageelink"]["status"] == "SUSPECT"
+    assert data["reed"]["jobs"] == 5 and data["ageelink"]["status"] == "EMPTY"
 
 
 def pjob(source, n, profile):

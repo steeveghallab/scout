@@ -111,7 +111,7 @@ def test_dynamite_jobs_searches_with_the_key_the_site_gives(tmp_path, monkeypatc
 
 def test_dynamite_jobs_search_key_not_given_ends_the_source_err(tmp_path, monkeypatch, capsys):
     """P542 (R10): a search key the site does not give is printed with its reason and listed as a search
-    not fetched, so the source ends ERR (no job kept), not SUSPECT; nothing is searched or cached."""
+    not fetched, so the source ends ERR (no job kept), not EMPTY; nothing is searched or cached."""
     calls = []
 
     def fake_post(url, headers, json, timeout):

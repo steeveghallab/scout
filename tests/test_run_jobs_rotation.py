@@ -44,8 +44,8 @@ def test_rotation_records_date_and_count_for_a_source_with_jobs(turso):
     conn.execute("INSERT INTO test_rotation (source, last_passed, passes) VALUES ('remotive', '2026-10-01', 1)")
     conn.commit()
     conn.close()
-    assert rj._record_test_pass(CONFIG, PROFILE, "remotive", "OK") is True
-    assert rj._record_test_pass(CONFIG, PROFILE, "ashby", "OK") is True
+    assert rj._record_test_pass(CONFIG, PROFILE, "remotive", "OK", 3) is True
+    assert rj._record_test_pass(CONFIG, PROFILE, "ashby", "OK", 3) is True
     rows = turso().execute("SELECT source, last_passed, passes FROM test_rotation ORDER BY source").fetchall()
     assert rows == [("ashby", date.today().isoformat(), 1), ("remotive", date.today().isoformat(), 2)]
 
@@ -60,8 +60,9 @@ def test_rotation_reads_passes_from_the_database(turso):
 
 
 def test_rotation_does_not_count_a_source_with_0_jobs_or_an_error(turso):
-    for status in ("SUSPECT", "ERR", "PARTIAL"):
-        assert rj._record_test_pass(CONFIG, PROFILE, "remotive", status) is False
-    assert rj._record_test_pass(CONFIG, PROFILE, "linkedin", "OK") is False
-    assert rj._record_test_pass(CONFIG, {"_name": "SG"}, "remotive", "OK") is False
+    for status in ("EMPTY", "ERR", "PARTIAL"):
+        assert rj._record_test_pass(CONFIG, PROFILE, "remotive", status, 0) is False
+    assert rj._record_test_pass(CONFIG, PROFILE, "remotive", "OK", 0) is False   # records received, none kept
+    assert rj._record_test_pass(CONFIG, PROFILE, "linkedin", "OK", 3) is False
+    assert rj._record_test_pass(CONFIG, {"_name": "SG"}, "remotive", "OK", 3) is False
     assert turso().execute("SELECT COUNT(*) FROM test_rotation").fetchone()[0] == 0

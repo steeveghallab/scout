@@ -43,6 +43,11 @@ def profile_slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name)).strip("_") or "profile"
 
 
+# Reasons run() counts a raw record as dropped (BaseSource.dropped).
+OUTSIDE_PLACES = "outside the profile's places or remote rules"
+OTHER_LANGUAGE = "in a language the profile does not search"
+
+
 class SearchTimedOut(BaseException):
     """Raised by wait_for_site() once the search run by run_search() is over its time limit. Not an
     Exception, so a plugin's own `except Exception` does not swallow it."""
@@ -118,6 +123,14 @@ class BaseSource(ABC):
         self._profile: dict | None = None  # set by run(): the jobs of each ended search are kept-filtered
         self._max_jobs_announced = False  # the "stopped at max_jobs_per_source" line is printed once
         self._since_announced: set = set()  # fetch_since()'s lines printed: (search, day), each printed once
+        # What run() saw, for the run status: raw records received from the site, the earliest day asked for
+        # (fetch_since; None when the site was asked for no date), each search with the raw records it
+        # returned (None when its plugin gives run_search() no jobs_of), and each reason a record was dropped.
+        self.received: int | None = None
+        self.asked_since: date | None = None
+        self.searches_run: list[dict] = []
+        self.dropped: dict[str, int] = {}
+        self._why_dropped = ""  # set by _prepare() and _passes_from_list() when they return None
 
     @abstractmethod
     def fetch(self, profile: dict) -> list[dict]:
@@ -159,6 +172,7 @@ class BaseSource(ABC):
         if (what, since) not in self._since_announced:
             self._since_announced.add((what, since))
             print(f"  [{self._src_name()}] {f'{what!r}: ' if what else ''}jobs from {since.isoformat()} ({origin})")
+        self.asked_since = min(self.asked_since or since, since)
         return since
 
     def mark_fetch_complete(self) -> None:
@@ -215,6 +229,7 @@ class BaseSource(ABC):
             found = read
         finally:
             self._search_deadline = None
+        self.searches_run.append({"search": what, "received": len(jobs_of(found) or []) if jobs_of else None})
         if jobs_of is not None and self.partial_path is not None:
             cap = (self._profile or {}).get("max_jobs_per_source")
             for raw in jobs_of(found) or []:
@@ -268,28 +283,37 @@ class BaseSource(ABC):
         profile's `max_jobs_per_source`, with no job page opened after the last one."""
         self._profile = profile
         raw_records = self.fetch(profile)
+        self.received = len(raw_records)
         cap = profile.get("max_jobs_per_source")
         jobs = []
-        for raw in raw_records:
+        for i, raw in enumerate(raw_records):
             if cap and len(jobs) >= cap:
+                self._count_drop("not read: max_jobs_per_source reached", len(raw_records) - i)
                 break
             job = self._prepare(raw, profile)
             if job is not None:
                 jobs.append(job)
+            else:
+                self._count_drop(self._why_dropped)
         return jobs
+
+    def _count_drop(self, reason: str, n: int = 1) -> None:
+        self.dropped[reason] = self.dropped.get(reason, 0) + n
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, keep filter again, language,
         tags, dedup hash); None when it is dropped (keep filter, its job page gone, or a detected language not in
-        the profile's)."""
+        the profile's), with its reason in _why_dropped."""
         # A job dropped from the list's own data never needs its job page (one request saved per job).
         if self._passes_from_list(raw, profile) is None:
             return None
         normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
         if (normalized.get("url") or "") in self._gone:
+            self._why_dropped = "job page gone"
             return None
         # The job page can change the work mode or the place ("Hybrid model" in the ad of a remote job).
         if not self._matches_profile(normalized, profile):
+            self._why_dropped = OUTSIDE_PLACES
             return None
         if not normalized.get("date_posted"):
             # The list gave no date: the job page's own (loaded just now), else the one saved earlier.
@@ -305,6 +329,7 @@ class BaseSource(ABC):
         lang = self._ad_language(normalized)
         if lang:
             if lang not in profile_languages(profile):
+                self._why_dropped = OTHER_LANGUAGE
                 return None
             normalized["posting_language"] = lang
         if normalized.get("tags"):
@@ -325,16 +350,21 @@ class BaseSource(ABC):
     def _passes_from_list(self, raw: dict, profile: dict) -> dict | None:
         """One raw record normalized with no job page opened; None when the list's own data drops it: no
         title, the keep filter, or a language detected from the list's text (title + description) not in
-        the profile's. A job whose language needs its job page passes."""
+        the profile's, with its reason in _why_dropped. A job whose language needs its job page passes."""
         self._defer_details = True
         try:
             normalized = self.normalize(raw)
         finally:
             self._defer_details = False
-        if not normalized.get("title") or not self._matches_profile(normalized, profile):
+        if not normalized.get("title"):
+            self._why_dropped = "no title"
+            return None
+        if not self._matches_profile(normalized, profile):
+            self._why_dropped = OUTSIDE_PLACES
             return None
         lang = self._ad_language(normalized)
         if lang and lang not in profile_languages(profile):
+            self._why_dropped = OTHER_LANGUAGE
             return None
         return normalized
 

@@ -296,11 +296,11 @@ def _test_passes() -> dict[str, str]:
     return passes
 
 
-def _record_test_pass(config: dict, profile: dict, source_name: str, status: str) -> bool:
+def _record_test_pass(config: dict, profile: dict, source_name: str, status: str, jobs: int) -> bool:
     """On a profile with `test_rotation`, a source of `test_rotation_sources` that ended OK (≥ 1 job)
     passed: its day and one pass more are saved in Turso. True when saved; Turso that cannot be
     written is skipped with a warning."""
-    if (not profile.get("test_rotation") or status != "OK"
+    if (not profile.get("test_rotation") or status != "OK" or not jobs
             or source_name not in (config.get("test_rotation_sources") or [])):
         return False
     try:
@@ -476,10 +476,11 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
     """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
     InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
-    error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    received, asked_since, searches_run, dropped, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
-              "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": []}
+              "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": [],
+              "received": None, "asked_since": None, "searches_run": [], "dropped": {}}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -518,6 +519,11 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             result["page_limit_reached"] = bool(getattr(source, "page_limit_reached", False))
             result["spend_events"] = list(getattr(source, "spend_events", []) or [])
             result["searches_not_fetched"] = list(getattr(source, "searches_not_fetched", []) or [])
+            result["received"] = getattr(source, "received", None)
+            asked_since = getattr(source, "asked_since", None)
+            result["asked_since"] = asked_since.isoformat() if asked_since else None
+            result["searches_run"] = list(getattr(source, "searches_run", []) or [])
+            result["dropped"] = dict(getattr(source, "dropped", {}) or {})
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
     tmp.replace(result_path)
@@ -537,22 +543,26 @@ def partial_path(result_path: Path) -> Path:
 
 
 def source_outcome(result_path: Path, returncode) -> dict:
-    """What one source's process left: status (OK, SUSPECT, PARTIAL, ERR), jobs,
+    """What one source's process left: status (OK, EMPTY, PARTIAL, ERR), jobs,
     searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
-    result's fetch_completed, spend_events, adzuna_from_cache. A source with a search not fetched is
-    PARTIAL with the jobs of its ended searches (for one crashed or ended in error: its partial file)
-    when it has some, else ERR."""
+    result's fetch_completed, spend_events, adzuna_from_cache, received, dropped. A source with a search not
+    fetched is PARTIAL with the jobs of its ended searches (for one crashed or ended in error: its partial file)
+    when it has some, else ERR. With every search fetched: EMPTY when the site sent 0 records, else OK (0 jobs
+    kept included); the note says what was received, kept and dropped (_status_note)."""
     result = _read_result(result_path)
     outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
-               "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False}
+               "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False,
+               "received": None, "dropped": {}}
     if result is not None and not result.get("error"):
         jobs = result.get("jobs") or []
         searches = result.get("searches_not_fetched") or []
-        outcome.update(jobs=jobs, searches_not_fetched=searches, note=_status_note(result),
+        received = result.get("received")
+        outcome.update(jobs=jobs, searches_not_fetched=searches, note=_status_note(result, len(jobs)),
                        fetch_completed=bool(result.get("fetch_completed")),
                        adzuna_from_cache=bool(result.get("adzuna_from_cache")),
+                       received=received, dropped=result.get("dropped") or {},
                        status="PARTIAL" if searches and jobs else "ERR" if searches
-                       else "OK" if jobs else "SUSPECT")
+                       else "OK" if jobs or received else "EMPTY")
         if outcome["status"] == "ERR":
             outcome["error"] = outcome["note"] = (f"0 jobs, {len(searches)} searches not fetched "
                                                   f"(listed at the end)")
@@ -582,19 +592,38 @@ def print_searches_not_fetched(items: list[tuple[str, dict]]) -> None:
         print(f"  {source}  {search['search']}  {search['reason']}")
 
 
-def _status_note(result: dict) -> str:
-    """The run-status note of a source that returned jobs: "page limit reached" when it stopped there."""
-    return "page limit reached" if result.get("page_limit_reached") else ""
+def _status_note(result: dict, kept: int) -> str:
+    """The run-status note of a source that ended without an error: the records the site sent (since the day
+    asked for, when there is one), the jobs kept and each reason for the others; with 0 records, each search
+    run and what it returned; "page limit reached" when the fetch stopped there.
+    E.g. "40 received since 2026-12-10, 0 kept; dropped: 32 outside the profile's places or remote rules"."""
+    parts = []
+    received = result.get("received")
+    if received is not None:
+        since = f" since {result['asked_since']}" if result.get("asked_since") else ""
+        if received:
+            dropped = ", ".join(f"{n} {why}" for why, n in (result.get("dropped") or {}).items())
+            parts.append(f"{received} received{since}, {kept} kept" + (f"; dropped: {dropped}" if dropped else ""))
+        else:
+            searches = ", ".join(f"{s['search']} {s['received'] if s['received'] is not None else '(count not given)'}"
+                                 for s in result.get("searches_run") or [])
+            parts.append(f"0 received{since}, no error" + (f"; searches: {searches}" if searches else ""))
+    if result.get("page_limit_reached"):
+        parts.append("page limit reached")
+    return "; ".join(parts)
 
 
 def _record_status(path: Path, source: str, status: str, jobs: int, seconds: float, note: str,
-                   searches_not_fetched: list[dict] | None = None) -> None:
-    """Write one source's result (status, jobs kept, seconds, time, note, searches not fetched) into
-    the run-status file, so afterwards every source that ran is on record — even with 0 jobs."""
+                   searches_not_fetched: list[dict] | None = None, received: int | None = None,
+                   dropped: dict[str, int] | None = None) -> None:
+    """Write one source's result (status, jobs kept, records received, dropped per reason, seconds, time, note,
+    searches not fetched) into the run-status file, so afterwards every source that ran is on record — even
+    with 0 jobs."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        data[source] = {"status": status, "jobs": jobs, "seconds": round(seconds, 1),
+        data[source] = {"status": status, "jobs": jobs, "received": received, "dropped": dropped or {},
+                        "seconds": round(seconds, 1),
                         "finished_at": datetime.now().isoformat(timespec="seconds"), "note": note,
                         "searches_not_fetched": searches_not_fetched or []}
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -740,9 +769,10 @@ def main() -> None:
     run_started_at = datetime.now(timezone.utc).isoformat()
 
     def record(source: str, status: str, jobs: int, seconds: float, note: str,
-               searches: list[dict] | None = None) -> None:
+               searches: list[dict] | None = None, received: int | None = None,
+               dropped: dict[str, int] | None = None) -> None:
         """One source's result: in the run-status file and in Turso."""
-        _record_status(status_path, source, status, jobs, seconds, note, searches)
+        _record_status(status_path, source, status, jobs, seconds, note, searches, received, dropped)
         _save_run_result(profile_name, run_started_at, source, status, jobs, note)
 
     for name, why in left_out:
@@ -857,7 +887,7 @@ def main() -> None:
             sources_run += 1
         _store_outcome(profile_name, task.name, outcome)   # an ERR source may have spent money too
         if status == "ERR":
-            record(task.name, status, 0, seconds, note, searches)
+            record(task.name, status, 0, seconds, note, searches, outcome["received"], outcome["dropped"])
             return
 
         count = len(jobs)
@@ -865,8 +895,8 @@ def main() -> None:
         if status == "PARTIAL":
             print(f"  PARTIAL {task.name}: {count} jobs from the searches that ended, {len(searches)} "
                   f"not fetched (listed at the end), fetch not complete  ({seconds:.0f}s){suffix}")
-        elif count == 0:
-            print(f"  SUSPECT {task.name}: 0 records returned  ({seconds:.0f}s){suffix}")
+        elif status == "EMPTY":
+            print(f"  EMPTY {task.name}: the site sent 0 records  ({seconds:.0f}s){suffix}")
         else:
             print(f"  OK {task.name}: {count} jobs  ({seconds:.0f}s){suffix}")
 
@@ -883,7 +913,7 @@ def main() -> None:
                 new_jobs.append(job)
         fetched_new += len(new_jobs)
 
-        if _record_test_pass(config, profile, task.name, status):
+        if _record_test_pass(config, profile, task.name, status, count):
             passed_now.add(task.name)
 
         # Counted even when 0 jobs are kept — the API calls still happened.
@@ -896,7 +926,7 @@ def main() -> None:
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial
         # fetch adds its jobs to the source's earlier ones.
         final_count, _ = write_today(out_path, new_jobs, replace=status != "PARTIAL")
-        record(task.name, status, count, seconds, note, searches)
+        record(task.name, status, count, seconds, note, searches, outcome["received"], outcome["dropped"])
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:

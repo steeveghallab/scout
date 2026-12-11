@@ -62,7 +62,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
 |  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
-|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
+|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist | Done | S4 |
+|  | S54 | shared (no plugin): A site's answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S6 |
+|  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
 |  | P436 | remotive: Each category is capped at 100 jobs | Open |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
@@ -73,9 +75,30 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V46 | `site/`: A job's description is small and narrow on a computer | Open |  |
 |  | V47 | `site/`: A description written in Markdown shows its marks as text | Open | V46 |
 |  | V45 | `site/`: A person cannot change her own search | To define | V44 |
+| S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.4 | P559 | ashby: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.7 | P562 | dailyremote: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.8 | P563 | dynamite_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.14 | P569 | greenhouse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.17 | P572 | indeed_es: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.21 | P576 | jobfluent: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.39 | P594 | remote_es_list: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.42 | P597 | remotive: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.47 | P602 | tecnoempleo: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.50 | P605 | wellfound: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.51 | P606 | weworkremotely: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | D117 | `config/sources.yaml`: adzuna is off although all its items are Done | Open |  |
 |  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555 |
 
-S46 is `Done` when its plugin subtasks are `Done`; S48 and S53 the same.
+S46 is `Done` when its plugin subtasks are `Done`; S48, S53 and S55 the same.
 
 ## Release 1.2: Remote correct
 
@@ -105,6 +128,9 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S48.43 | P418 | remotive: Its searches have no time limit |  | S48 |
 |  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile |  |  |
 |  | P218 | remotive: Does not respect the site's rate limit |  | S8 |
+| S55.23 | P578 | jobicy: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.33 | P588 | nodesk: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.41 | P596 | remoteok: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### remoteok
 
@@ -153,6 +179,10 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live |  | S47 |
 | S48.27 | P402 | jobspresso: Its searches have no time limit |  | S48 |
 |  | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.53 | P608 | working_nomads: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### lennys_jobs
 
@@ -207,6 +237,10 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S47.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
 | S48.12 | P387 | fourday_week: Its searches have no time limit |  | S48 |
 |  | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.6 | P561 | collective_work: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.10 | P565 | fourday_week: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.22 | P577 | jobgether: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.40 | P595 | remotefr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### jobgether
 
@@ -261,6 +295,10 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S48.11 | P386 | findwork: Its searches have no time limit |  | S48 |
 |  | P047 | findwork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
 |  | V42.5 | Work modes: Findwork's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
+| S55.2 | P557 | ageelink: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.9 | P564 | findwork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.28 | P583 | landing_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.48 | P603 | themuse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### themuse
 
@@ -324,6 +362,11 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S47.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
 | S48.5 | P380 | arbeitnow: Its searches have no time limit |  | S48 |
 |  | P320 | arbeitnow (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.3 | P558 | arbeitnow: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.13 | P568 | glassdoor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.36 | P591 | personio: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.43 | P598 | smartrecruiters: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.46 | P601 | teamtailor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### glassdoor
 
@@ -408,6 +451,9 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S47.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
 | S48.39 | P414 | reed: Its searches have no time limit |  | S48 |
 |  | P200 | reed (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.11 | P566 | france_travail: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.38 | P593 | reed: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.49 | P604 | usajobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### usajobs
 
@@ -451,6 +497,9 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S47.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
 | S48.17 | P392 | hellowork: Its searches have no time limit |  | S48 |
 |  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.15 | P570 | hellowork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.18 | P573 | indeed_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.34 | P589 | pagepersonnel_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### indeed_fr
 
@@ -499,6 +548,9 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S46.C8 | P232 | talent_com_fr: Does not use the profile's last-run date |  | S5 |
 | S48.46 | P421 | talent_com_fr: Its searches have no time limit |  | S48 |
 |  | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.24 | P579 | jobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.26 | P581 | jobup_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.45 | P600 | talent_com_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### jobs_ch
 
@@ -538,6 +590,9 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S47.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live |  | S47, S41 |
 | S48.45 | P420 | swissdevjobs_ch: Its searches have no time limit |  | S48 |
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+| S55.12 | P567 | germantechjobs_de: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.20 | P575 | job_room_swiss: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.44 | P599 | swissdevjobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### job_room_swiss
 
@@ -594,6 +649,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
+| S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`.
 

@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS source_runs (
     PRIMARY KEY (profile, source)
 );
 
--- Each source's result of each run of run_jobs.py (status OK, PARTIAL, ERR, SUSPECT or SKIPPED), read by the
+-- Each source's result of each run of run_jobs.py (status OK, PARTIAL, ERR, EMPTY or SKIPPED), read by the
 -- last-run panel (lastRuns of site/lib/runs.ts)
 CREATE TABLE IF NOT EXISTS run_results (
     profile TEXT NOT NULL,
