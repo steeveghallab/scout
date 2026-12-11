@@ -60,7 +60,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P554 | infojobs_api: The jobs returned do not match the keyword | Open |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
-|  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Open |  |
+|  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
