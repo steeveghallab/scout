@@ -1,6 +1,6 @@
 """
-scripts/send_jobs_to_turso.py — send one profile's jobs found today to the Turso database `turso.database`
-names (config/settings.yaml).
+scripts/send_jobs_to_turso.py — send one profile's jobs found today to the Turso database the run uses
+(turso_db.database: `SCOUT_TURSO_DATABASE`, else `turso.database` of config/settings.yaml).
 
 Each job of today's files data/raw_jobs/<profile>/jobs_<today>*.json is found in jobs_master.json by
 source + external_id (the key of consolidate_jobs.py), and those master records are stored by upsert_jobs of
@@ -61,7 +61,7 @@ def main() -> None:
     config = load_config()
     folder = raw_jobs_dir(args.profile)
     conn = turso_db.connect(config)
-    print(f"Profile: {args.profile}   folder: {folder}   Turso database: {config['turso']['database']}")
+    print(f"Profile: {args.profile}   folder: {folder}   Turso database: {turso_db.database(config)}")
     try:
         counts = send(folder, args.profile, conn, date.today(), config['turso']['jobs_per_request'])
     finally:

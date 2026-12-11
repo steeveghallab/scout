@@ -63,6 +63,12 @@ bullets, one idea each, no IDs, file names or code words.
    the run's log (`gh run view --log`).
    A failure: shown, its own backlog line; the tag stays; the user chooses what follows.
 10. **Prod run stays.** The `prod_release` rows stay in prod, as after any real daily run: the user
-    sees them in prod.
+    sees them in prod. Then offer to delete them. On the user's yes, through
+    `turso_db.connect(target="prod")`:
+    - Show the count of `prod_release` rows in `jobs`, `source_runs`, `run_results`,
+      `keyword_searches`, `spend_log`, and of `pipeline_history` rows whose `job_id` is a
+      `prod_release` job.
+    - Delete them (`pipeline_history` first), then show every count is 0.
+    - `api_quota_usage` stays: its calls happened.
 11. **Report** in plain words, facts only: the release is tagged, what was proven on the test and the
     prod database, the backlog lines added. End with: next: `/clear`.

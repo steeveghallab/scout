@@ -14,11 +14,17 @@ from config import load_config
 DATABASES = ("test", "prod")
 
 
+def database(config: dict) -> str | None:
+    """The name of the database a run uses: `SCOUT_TURSO_DATABASE`, else `turso.database`."""
+    return os.environ.get("SCOUT_TURSO_DATABASE") or (config.get("turso") or {}).get("database")
+
+
 def connect(config: dict | None = None, target: str | None = None):
     """A connection to `target`, else to the database `SCOUT_TURSO_DATABASE` names, else `turso.database`,
     whose rows are read by column name; stops when that name is not `test` or `prod`, or when its url or token is empty."""
-    turso = (config if config is not None else load_config()).get("turso") or {}
-    target = target or os.environ.get("SCOUT_TURSO_DATABASE") or turso.get("database")
+    config = config if config is not None else load_config()
+    turso = config.get("turso") or {}
+    target = target or database(config)
     if target not in DATABASES:
         raise SystemExit(f"turso.database is {target!r}: set it to test or prod in config/settings.yaml.")
     for setting in (f"{target}_url", f"{target}_token"):

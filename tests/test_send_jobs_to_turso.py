@@ -121,3 +121,17 @@ def test_same_dedup_hash_twice_counts_one_inserted_one_updated(tmp_path):
     counts = sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert counts["inserted"] == 1 and counts["updated"] == 1
     assert [r[:3] for r in rows(conn)] == [("2", "SG_test", "t2")]
+
+
+def test_the_database_printed_is_the_one_the_run_uses(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "p"
+    folder.mkdir()
+    (folder / "jobs_master.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setenv("SCOUT_TURSO_DATABASE", "prod")
+    monkeypatch.setattr(sj, "load_config", lambda: {"turso": {"database": "test", "jobs_per_request": 50}})
+    monkeypatch.setattr(sj, "raw_jobs_dir", lambda profile: folder)
+    monkeypatch.setattr(sj.turso_db, "connect", lambda config: turso(tmp_path))
+    monkeypatch.setattr(sj.sys, "argv", ["send_jobs_to_turso.py", "--profile", "p"])
+    monkeypatch.setattr(sj, "add_profile_argument", lambda parser, help_text: parser.add_argument("--profile"))
+    sj.main()
+    assert "Turso database: prod" in capsys.readouterr().out
