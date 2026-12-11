@@ -32,6 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P542 | dynamite_jobs: Finds no job: the search key is never read | Done |  |
+|  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access | Done |  |
 |  | P543 | lever; greenhouse: Aircall's jobs are lost every run | Done |  |
 |  | D112 | `.claude/skills/finish-release/SKILL.md`, `config/profiles.yaml`: Nothing says what is done when every line of a release is `Done` | Done | P108 |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |
@@ -562,7 +563,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
-|  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access |  |  |
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist |  | S4 |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 54 plugins (0 to 20), and nothing reads it | Open |  |
