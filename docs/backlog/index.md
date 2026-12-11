@@ -56,7 +56,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P553 | infojobs_api: Most Apify searches fail | Open |  |
+|  | P553 | infojobs_api: Most Apify searches fail | Done |  |
 |  | P554 | infojobs_api: The jobs returned do not match the keyword | Open |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |

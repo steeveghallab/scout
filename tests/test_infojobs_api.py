@@ -47,16 +47,16 @@ def test_no_apify_key_runs_nothing(tmp_path, monkeypatch):
     assert make(tmp_path, {}).fetch({"keywords": ["a b"]}) == []
 
 
-def test_apify_records_still_normalize(tmp_path):
-    n = make(tmp_path, {}).normalize({"offerId": "9", "title": "Admin", "sourceUrl": "https://x/9",
-                                      "city": "Barcelona", "province": "Barcelona", "employer": "Acme",
-                                      "workMode": "Teletrabajo", "description": "<p>d</p>"})
-    assert n["external_id"] == "9" and n["remote"] is True and n["description"] == "d"
+def done_log(jobs: int, failed: int = 0) -> str:
+    """The actor's log of a run that read `jobs` job pages, `failed` of them failed (its real closing line)."""
+    return (f"INFO  [INTERNAL] api search page 1/46 -> 20 vacancy links (totalResults=901, queued=0/{jobs})\n"
+            f"INFO  [INTERNAL] DONE | listings=1 details={jobs - failed}/{jobs} (failed={failed}, "
+            f"skippedAlreadySeen=0) orgs=0 (failed=0)\nINFO  [Status message]: Run finished.")
 
 
 def fake_apify(monkeypatch, answer):
-    """Apify's calls: start a run (it answers RUNNING), wait for it (SUCCEEDED, with its status message), read its
-    jobs. `answer(payload, headers)` gives the run's jobs, or (its jobs, its status message). Returns the payloads
+    """Apify's calls: start a run (it answers RUNNING), wait for it (SUCCEEDED, "Run finished."), read its jobs,
+    read its log. `answer(payload, headers)` gives the run's jobs, or (its jobs, its log). Returns the payloads
     sent. Any other address fails the test."""
     payloads, runs = [], {}
 
@@ -65,7 +65,7 @@ def fake_apify(monkeypatch, answer):
         payloads.append(json)
         got = answer(json, headers)
         run = str(len(payloads))
-        runs[run] = got if isinstance(got, tuple) else (got, f"Done! {len(got)} job offers.")
+        runs[run] = got if isinstance(got, tuple) else (got, done_log(len(got) if isinstance(got, list) else 0))
         return Resp(201, {"data": {"id": run, "status": "RUNNING", "defaultDatasetId": run}})
 
     def get(url, params=None, headers=None, timeout=None):
@@ -73,8 +73,12 @@ def fake_apify(monkeypatch, answer):
             pytest.fail(f"no request expected: {url}")
         if url.endswith("/items"):
             return Resp(200, runs[url.split("/")[-2]][0])
+        if "/logs/" in url:
+            log = Resp(200)
+            log.text = runs[url.rsplit("/", 1)[-1]][1]
+            return log
         run = url.rsplit("/", 1)[-1]
-        return Resp(200, {"data": {"id": run, "status": "SUCCEEDED", "statusMessage": runs[run][1],
+        return Resp(200, {"data": {"id": run, "status": "SUCCEEDED", "statusMessage": "Run finished.",
                                    "defaultDatasetId": run}})
 
     monkeypatch.setattr(requests, "post", post)
@@ -84,8 +88,8 @@ def fake_apify(monkeypatch, answer):
 
 def apify_payloads(monkeypatch):
     count = iter(range(1, 1000))
-    return fake_apify(monkeypatch, lambda payload, headers: [{"offerId": f"a{next(count)}", "title": "Admin",
-                                                              "sourceUrl": "https://x"}])
+    return fake_apify(monkeypatch, lambda payload, headers: [{"offerCode": f"a{next(count)}", "title": "Admin",
+                                                              "jobUrl": "https://x"}])
 
 
 def test_each_keyword_is_searched_in_each_province_within_reach_and_once_fully_remote(tmp_path, monkeypatch):
@@ -93,24 +97,25 @@ def test_each_keyword_is_searched_in_each_province_within_reach_and_once_fully_r
     s = make(tmp_path, {"apify": {"api_key": "k"}, "infojobs": {"use_apify": True, "apify_jobs_per_search": 10}})
     keywords = ["administrativo", "auxiliar administrativo", "secretaria", "recepcionista"]
     recs = s.fetch({"keywords": keywords, "locations": ["Barcelona, Spain", "Bilbao, Spain", "Remote"]})
-    searched = [(p["keyword"], p.get("province"), p.get("workplace")) for p in payloads]
-    assert searched == [(kw, where, mode) for kw in keywords
-                        for where, mode in (("51", None), ("9", None), (None, "2"))]   # Bilbao, Barcelona, remote
+    searched = [(p["query"], p.get("province"), p.get("teleworking")) for p in payloads]
+    assert searched == [(kw, where, mode) for kw in keywords for where, mode in
+                        (("vizcaya-bizkaia", None), ("barcelona", None), (None, ["remote-only"]))]   # Bilbao, Barcelona, remote
     assert all(p["maxItems"] == 10 for p in payloads)                   # apify_jobs_per_search, for every search
-    assert all(p["sort_by"] == "PUBLICATION_DATE" and p["enrichDetails"] is False for p in payloads)
+    assert all(p["sortBy"] == "recent" and p["includeDescription"] is True and p["enrichOrganisation"] is False
+               and p["enrichEmails"] is False for p in payloads)
     assert len(recs) == 12
 
 
 def test_no_remote_search_when_the_profile_refuses_remote_jobs(tmp_path, monkeypatch):
     payloads = apify_payloads(monkeypatch)
     make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
-    assert [(p.get("province"), p.get("workplace")) for p in payloads] == [("9", None)]
+    assert [(p.get("province"), p.get("teleworking")) for p in payloads] == [("barcelona", None)]
 
 
 def test_a_profile_with_no_city_in_spain_gets_only_the_remote_search(tmp_path, monkeypatch, capsys):
     payloads = apify_payloads(monkeypatch)
     make(tmp_path, APIFY_CFG).fetch({**PROFILE, "locations": ["Paris, France", "Remote"]})
-    assert [(p.get("province"), p.get("workplace")) for p in payloads] == [(None, "2")]
+    assert [(p.get("province"), p.get("teleworking")) for p in payloads] == [(None, ["remote-only"])]
     assert "no InfoJobs province" in capsys.readouterr().out
 
 
@@ -132,7 +137,7 @@ def apify_post_spy(monkeypatch):
 
     def answer(payload, headers):
         tokens.append(headers["Authorization"].removeprefix("Bearer "))
-        return [{"offerId": f"a{len(tokens)}", "title": "Admin", "sourceUrl": "https://x"}]
+        return [{"offerCode": f"a{len(tokens)}", "title": "Admin", "jobUrl": "https://x"}]
 
     fake_apify(monkeypatch, answer)
     return tokens
@@ -175,9 +180,9 @@ PROFILE = {"_name": "ADMIN", "keywords": ["administrativo"], "use_apify": True, 
 
 
 def job_on(n, day):
-    rec = {"offerId": f"a{n}", "title": "Admin", "sourceUrl": "https://x"}
+    rec = {"offerCode": f"a{n}", "title": "Admin", "jobUrl": "https://x"}
     if day:
-        rec["publicationDate"] = f"{day}T10:41:24Z"
+        rec["publishedAt"] = f"{day}T10:41:24Z"
     return rec
 
 
@@ -187,7 +192,7 @@ def test_every_job_apify_returns_is_kept_whatever_its_date(tmp_path, monkeypatch
     s = make(tmp_path, APIFY_CFG)
     s.since_date = date(2026, 9, 23)
     recs = s.fetch(PROFILE)
-    assert [r["offerId"] for r in recs] == ["a1", "a2", "a3", "a4"]   # a date never throws away a downloaded job
+    assert [r["offerCode"] for r in recs] == ["a1", "a2", "a3", "a4"]   # a date never throws away a downloaded job
     assert s.fetch_completed is True
 
 
@@ -226,25 +231,25 @@ def test_spend_is_what_apify_charged_for_each_run(tmp_path, monkeypatch):
     60 jobs recorded as $0.000008)."""
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: {
         "used": 1.12, "limit": 5.0, "cycle_end": "2026-10-16T23:59:59.999Z"})   # the same before and after
-    charged = {"1": 0.0108, "2": 0.0}
+    charged = {"1": 0.009, "2": 0.001}
     monkeypatch.setattr(InfoJobsApiSource, "_run_cost", lambda self, run_id, key: charged[run_id])
     answers = iter([[job_on(n, None) for n in range(10)], []])
     fake_apify(monkeypatch, lambda payload, headers: next(answers))
     s = make(tmp_path, APIFY_CFG)
     s.fetch({**PROFILE, "keywords": ["a", "b"]})
     (ev,) = s.spend_events
-    assert ev["cost_kind"] == "measured" and ev["cost_usd"] == pytest.approx(0.0108) and ev["jobs"] == 10
+    assert ev["cost_kind"] == "measured" and ev["cost_usd"] == pytest.approx(0.01) and ev["jobs"] == 10
     assert ev["account_month_usd"] == 1.12 and ev["cycle_end"].startswith("2026-10-16")
 
 
-def test_a_run_whose_cost_cannot_be_read_counts_its_jobs_at_the_actors_price(tmp_path, monkeypatch):
-    charged = {"1": 0.00216, "2": None}
+def test_a_run_whose_cost_cannot_be_read_counts_its_start_and_jobs_at_the_actors_price(tmp_path, monkeypatch):
+    charged = {"1": 0.0026, "2": None}
     monkeypatch.setattr(InfoJobsApiSource, "_run_cost", lambda self, run_id, key: charged[run_id])
     fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None), job_on(2, None)])
     s = make(tmp_path, APIFY_CFG)
     s.fetch({**PROFILE, "keywords": ["a", "b"]})
     (ev,) = s.spend_events
-    assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.00216 + 2 * 0.00108)
+    assert ev["cost_kind"] == "estimate" and ev["cost_usd"] == pytest.approx(0.0026 + 0.001 + 2 * 0.0008)
 
 
 def test_spend_falls_back_to_the_price_list_when_the_counter_is_unreadable(tmp_path, monkeypatch):
@@ -253,7 +258,7 @@ def test_spend_falls_back_to_the_price_list_when_the_counter_is_unreadable(tmp_p
     s.fetch({**PROFILE, "keywords": ["a", "b"]})
     (ev,) = s.spend_events
     assert ev["cost_kind"] == "estimate"
-    assert ev["cost_usd"] == pytest.approx(4 * 0.00108)   # 2 runs, 2 jobs each (billed 4), no per-run fee
+    assert ev["cost_usd"] == pytest.approx(2 * 0.001 + 4 * 0.0008)   # 2 runs (a start fee each), 2 jobs each
 
 
 def test_a_high_spend_prints_a_warning(tmp_path, monkeypatch, capsys):
@@ -278,13 +283,14 @@ def test_apify_keywords_rotate_under_the_daily_budget():
     keywords = [f"k{n}" for n in range(12)]
     profile = {"keywords": keywords, "locations": ["Barcelona, Spain", "Remote"]}   # 2 searches a keyword
     config = with_settings({"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.15}})
-    # A keyword costs 2 x 10 jobs x $0.00108 = $0.0216: 6 fit in $0.15
-    assert ij.keywords_to_search(profile, config, {}, 0.0) == keywords[:6]
-    searched = {k: "2026-12-09" for k in keywords[:6]}
-    assert ij.keywords_to_search(profile, config, searched, 0.0) == keywords[6:]          # never searched first
-    searched = {k: "2026-12-09" for k in keywords} | {"k7": "2026-12-01"}
-    assert ij.keywords_to_search(profile, config, searched, 0.0) == ["k7", "k0", "k1", "k2", "k3", "k4"]   # oldest
-    assert ij.keywords_to_search(profile, config, {}, 0.11) == keywords[:1]   # $0.04 left today: one keyword
+    # A keyword costs 2 searches x ($0.001 start + 10 jobs x $0.0008) = $0.018: 8 fit in $0.15
+    assert ij.keywords_to_search(profile, config, {}, 0.0) == keywords[:8]
+    searched = {k: "2026-12-09" for k in keywords[:8]}
+    assert ij.keywords_to_search(profile, config, searched, 0.0) == keywords[8:] + keywords[:4]   # never searched first
+    searched = {k: "2026-12-09" for k in keywords} | {"k9": "2026-12-01"}
+    assert ij.keywords_to_search(profile, config, searched, 0.0) == ["k9", "k0", "k1", "k2", "k3", "k4", "k5",
+                                                                     "k6"]                 # oldest first
+    assert ij.keywords_to_search(profile, config, {}, 0.12) == keywords[:1]   # $0.03 left today: one keyword
     assert ij.keywords_to_search(profile, config, {}, 0.15) == []
     assert ij.keywords_to_search({**profile, "apify_daily_usd": 0.05}, config, {}, 0.0) == keywords[:2]
 
@@ -294,44 +300,69 @@ def test_the_apify_route_searches_only_the_keywords_of_the_day(tmp_path, monkeyp
     s = make(tmp_path, APIFY_CFG)
     s.keywords_today = ["c"]
     s.fetch({**PROFILE, "keywords": ["a", "b", "c"]})
-    assert [p["keyword"] for p in payloads] == ["c"]
+    assert [p["query"] for p in payloads] == ["c"]
 
 
 @pytest.mark.parametrize("days_ago, expected, origin", [
-    (None, "ANY", "first run: 30 days back"),
-    (0, "_24_HOURS", "last complete run"),    # same day
-    (1, "_7_DAYS", "last complete run"),      # yesterday: 24 h would miss yesterday morning
-    (6, "_7_DAYS", "last complete run"),
-    (7, "_15_DAYS", "last complete run"),
-    (14, "_15_DAYS", "last complete run"),
-    (15, "ANY", "last complete run"),
+    (None, "", "first run: 30 days back"),
+    (0, "last-24-hours", "last complete run"),    # same day
+    (1, "last-7-days", "last complete run"),      # yesterday: 24 h would miss yesterday morning
+    (6, "last-7-days", "last complete run"),
+    (7, "last-15-days", "last complete run"),
+    (14, "last-15-days", "last complete run"),
+    (15, "", "last complete run"),
 ])
 def test_the_date_and_window_come_from_the_shared_helper(tmp_path, monkeypatch, capsys, days_ago, expected, origin):
     payloads = fake_apify(monkeypatch, lambda payload, headers: [])
     s = make(tmp_path, APIFY_CFG)
     s.since_date = None if days_ago is None else date.today() - timedelta(days=days_ago)
     s.fetch(PROFILE)
-    assert [p["since_date"] for p in payloads] == [expected]
+    assert [p["sinceDate"] for p in payloads] == [expected]
     assert f"({origin})" in capsys.readouterr().out
 
 
-def test_current_actor_record_is_normalized_and_keeps_the_searched_province(tmp_path, monkeypatch):
-    rec = {"id": "//www.infojobs.net/terrassa/x/of-i1", "offerCode": "2170f274", "url": "https://www.infojobs.net/terrassa/x/of-i1",
-           "title": "ADMINISTRATIU/VA POLIVALENT", "companyName": "SELEX", "workplaceType": "Presencial",
-           "publishedAt": "2026-09-25T16:36:11+00:00", "city": "Terrassa", "salaryMin": 20000, "salaryMax": 22000,
-           "salaryCurrency": "EUR", "description": "Tareas administrativas"}
+BARCELONA = {"id": 9, "label": "Barcelona", "slug": "barcelona"}
+
+
+def test_the_actors_record_is_normalized(tmp_path, monkeypatch):
+    """The actor's own record (memo23~infojobs-scraper, its fields as one run returned them)."""
+    rec = {"type": "job", "jobId": "c8bc0d22", "offerCode": "c8bc0d22", "title": "Coordinador/a de Gestión SAD",
+           "jobUrl": "https://www.infojobs.net/terrassa/coordinador-gestion-sad/of-ic8bc0d22",
+           "companyName": "Qida", "city": "Terrassa", "province": BARCELONA, "remoteWork": "Presencial",
+           "salary": {"min": 20000, "max": 22000, "currency": "EUR", "period": "year", "gross": True,
+                      "raw": "20.000€ - 22.000€ Bruto/año"},
+           "requiredSkills": ["Gestión de proyectos"], "description": "Tareas administrativas",
+           "publishedAt": "2026-12-11T17:00:45.000+0000",
+           "applyUrl": "https://www.infojobs.net/terrassa/coordinador-gestion-sad/of-ic8bc0d22"}
     fake_apify(monkeypatch, lambda payload, headers: [rec])
     s = make(tmp_path, APIFY_CFG)
     (raw,) = s.fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
     job = s.normalize(raw)
-    assert job["external_id"] == "2170f274" and job["company_name"] == "SELEX"
+    assert (job["external_id"], job["title"], job["company_name"], job["url"], job["apply_url"]) == (
+        "c8bc0d22", "Coordinador/a de Gestión SAD", "Qida", rec["jobUrl"], rec["applyUrl"])
     assert job["location"] == "Terrassa, Barcelona"         # so the Barcelona keep filter accepts it
-    assert job["date_posted"] == "2026-09-25" and job["remote"] is False and job["salary_min"] == 20000
-    remote = s.normalize({**rec, "workplaceType": "Solo teletrabajo"})
-    assert remote["remote"] is True
+    assert job["date_posted"] == "2026-12-11" and job["remote"] is False
+    assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (20000, 22000, "EUR")
+    assert job["tags"] == ["Gestión de proyectos"] and job["description"] == "Tareas administrativas"
+    assert s.normalize({**rec, "remoteWork": "Solo teletrabajo"})["remote"] is True
 
 
-APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title": "Administrativo/a", "companyName": "Acme",
+def test_a_monthly_salary_is_a_tag_and_no_salary_is_empty(tmp_path):
+    rec = {**APIFY_RECORD, "salary": {"min": 1500, "max": None, "currency": "EUR", "period": "month"}}
+    job = make(tmp_path, APIFY_CFG).normalize(rec)
+    assert (job["salary_min"], job["salary_max"], "EUR 1500 per month" in job["tags"]) == (None, None, True)
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "salary": None})
+    assert (job["salary_min"], job["salary_max"], job["tags"]) == (None, None, [])
+
+
+def test_a_job_without_its_province_gets_the_searched_one(tmp_path, monkeypatch):
+    fake_apify(monkeypatch, lambda payload, headers: [{**APIFY_RECORD, "city": "Terrassa"}])
+    s = make(tmp_path, APIFY_CFG)
+    (raw,) = s.fetch({**PROFILE, "locations": ["Barcelona, Spain"]})
+    assert s.normalize(raw)["location"] == "Terrassa, Barcelona"
+
+
+APIFY_RECORD = {"offerCode": "a1", "jobUrl": "https://www.infojobs.net/a1", "title": "Administrativo/a", "companyName": "Acme",
                 "city": "Barcelona", "description": "Tareas administrativas"}
 
 
@@ -340,7 +371,7 @@ APIFY_RECORD = {"offerCode": "a1", "url": "https://www.infojobs.net/a1", "title"
 def test_a_loose_remote_flag_is_tagged(tmp_path, value, loose, shown):
     """V37.16: "Solo teletrabajo" is a clear remote sign (one setting per job, checked on the site); any other remote
     value keeps the job remote with the tag loose_remote, so the jobs page does not show it as Remote."""
-    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "workplaceType": value})
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "remoteWork": value})
     assert (job["remote"], LOOSE_REMOTE in job["tags"], db.listing_values(job)[1]) == (True, loose, shown)
 
 
@@ -348,7 +379,7 @@ def test_a_loose_remote_flag_is_tagged(tmp_path, value, loose, shown):
 def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
     """V37.17: the site's hybrid setting tags the job hybrid and its location "(hybrid)", so the jobs page shows
     Hybrid."""
-    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": "Barcelona", "workplaceType": value})
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": BARCELONA, "remoteWork": value})
     assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
         False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
 
@@ -359,7 +390,7 @@ def test_work_mode_and_date_come_from_the_shared_helpers(tmp_path, monkeypatch):
     read = []
     monkeypatch.setattr(ij, "date_value", lambda value: read.append(value) or "2026-09-25")
     job = make(tmp_path, APIFY_CFG).normalize({
-        **APIFY_RECORD, "title": "HR Generalist", "province": "Barcelona", "workplaceType": "Presencial",
+        **APIFY_RECORD, "title": "HR Generalist", "province": BARCELONA, "remoteWork": "Presencial",
         "publishedAt": "2026-09-25T16:36:11+00:00",
         "description": "Trabajo presencial en Parets y tras el período de formación 1 día de teletrabajo a la semana."})
     assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
@@ -384,13 +415,13 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
     clock = Clock(monkeypatch)
     timeouts = []
 
-    fake_apify(monkeypatch, lambda payload, headers: [{"offerId": payload["keyword"], "title": "Admin",
-                                                       "sourceUrl": "https://x"}])
+    fake_apify(monkeypatch, lambda payload, headers: [{"offerCode": payload["query"], "title": "Admin",
+                                                       "jobUrl": "https://x"}])
     start_run = requests.post
 
     def fake_post(url, params=None, json=None, headers=None, timeout=None):
         timeouts.append(timeout)
-        if json["keyword"] == "b":                     # Apify answers "b" after 200 s
+        if json["query"] == "b":                     # Apify answers "b" after 200 s
             clock.now += timeout
             raise requests.ReadTimeout("read timed out")
         clock.now += 1
@@ -399,7 +430,7 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
     monkeypatch.setattr(requests, "post", fake_post)
     s = make(tmp_path, {**APIFY_CFG, **LIMIT_60})
     recs = s.fetch({**PROFILE, "keywords": ["a", "b", "c"]})
-    assert [r["offerId"] for r in recs] == ["a", "c"]
+    assert [r["offerCode"] for r in recs] == ["a", "c"]
     assert timeouts[1] == 60                          # cut from the request's own 70 s to the search's 60 s
     assert "search 'b' fully remote stopped after 60s" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'b' fully remote"]
@@ -408,14 +439,14 @@ def test_an_apify_keyword_waits_no_longer_than_its_time_limit(tmp_path, monkeypa
 
 def test_an_apify_answer_without_a_job_list_is_a_failed_keyword(tmp_path, monkeypatch, capsys):
     def answer(payload, headers):
-        if payload["keyword"] == "b":                  # a success code with an error body, no job list
+        if payload["query"] == "b":                  # a success code with an error body, no job list
             return {"error": {"type": "run-failed", "message": "Actor run failed"}}
-        return [{"offerId": payload["keyword"], "title": "Admin", "sourceUrl": "https://x"}]
+        return [{"offerCode": payload["query"], "title": "Admin", "jobUrl": "https://x"}]
 
     fake_apify(monkeypatch, answer)
     s = make(tmp_path, APIFY_CFG)
     recs = s.fetch({**PROFILE, "keywords": ["a", "b"]})
-    assert [r["offerId"] for r in recs] == ["a"]
+    assert [r["offerCode"] for r in recs] == ["a"]
     assert "search 'b' fully remote failed" in capsys.readouterr().out
     assert [n["search"] for n in s.searches_not_fetched] == ["'b' fully remote"]
     assert s.fetch_completed is False and not s._cache_path().exists()
@@ -440,31 +471,38 @@ def test_the_apify_key_is_never_in_the_address(tmp_path, monkeypatch, capsys):
     assert s.searches_not_fetched and "SECRETKEY" not in str(s.searches_not_fetched)
 
 
-# ── a search the actor could not complete (P540) ──────────────────────────────
+# ── a search the actor could not complete (P540, P553) ───────────────────────
 
-FAILED = "Completed with partial results: 0 job offers. 1 search(es) could not be completed — try running them again."
-
-
-def test_an_apify_search_that_failed_is_run_once_more(tmp_path, monkeypatch, capsys):
-    """The actor ends a failed search SUCCEEDED with no job; only its status message says it failed."""
-    answers = iter([([], FAILED), [job_on(1, None)]])
+def test_a_search_whose_log_counts_failed_job_pages_is_run_once_more(tmp_path, monkeypatch, capsys):
+    """The actor ends a search with failed requests SUCCEEDED, "Run finished."; only its log's DONE line counts
+    them."""
+    answers = iter([([], done_log(1, failed=1)), [job_on(1, None)]])
     payloads = fake_apify(monkeypatch, lambda payload, headers: next(answers))
     s = make(tmp_path, APIFY_CFG)
     recs = s.fetch(PROFILE)
-    assert [r["offerId"] for r in recs] == ["a1"] and len(payloads) == 2
-    assert "Apify's search failed" in capsys.readouterr().out
+    assert [r["offerCode"] for r in recs] == ["a1"] and len(payloads) == 2
+    assert "Apify's search failed (DONE | listings=1 details=0/1 (failed=1" in capsys.readouterr().out
     assert s.searches_not_fetched == [] and s.fetch_completed is True
 
 
-def test_an_apify_search_that_fails_twice_is_not_fetched_and_keeps_its_jobs(tmp_path, monkeypatch, capsys):
-    answers = iter([([job_on(1, None)], FAILED), ([job_on(1, None), job_on(2, None)], FAILED)])
+def test_a_search_that_fails_twice_is_not_fetched_and_keeps_its_jobs(tmp_path, monkeypatch, capsys):
+    answers = iter([([job_on(1, None)], done_log(2, failed=1)), ([job_on(1, None), job_on(2, None)], done_log(3, failed=1))])
     fake_apify(monkeypatch, lambda payload, headers: next(answers))
     s = make(tmp_path, APIFY_CFG)
     recs = s.fetch(PROFILE)
-    assert [r["offerId"] for r in recs] == ["a1", "a2"]
+    assert [r["offerCode"] for r in recs] == ["a1", "a2"]
     assert "search 'administrativo' fully remote failed" in capsys.readouterr().out
-    assert [n["search"] for n in s.searches_not_fetched] == ["'administrativo' fully remote"]
+    (missed,) = s.searches_not_fetched
+    assert missed["search"] == "'administrativo' fully remote" and "details=2/3 (failed=1" in missed["reason"]
     assert s.fetch_completed is False and not s._cache_path().exists()
+
+
+def test_a_search_whose_log_does_not_say_it_finished_is_not_fetched(tmp_path, monkeypatch, capsys):
+    fake_apify(monkeypatch, lambda payload, headers: ([job_on(1, None)], "INFO  [Status message]: Run finished."))
+    s = make(tmp_path, APIFY_CFG)
+    s.fetch(PROFILE)
+    (missed,) = s.searches_not_fetched
+    assert "its log has no DONE line" in missed["reason"] and s.fetch_completed is False
 
 
 # ── rate limit (R11) ──────────────────────────────────────────────────────────
@@ -477,7 +515,7 @@ def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monke
     calls = []                                         # (address, start, end) of each call, 5 s each
     monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(base.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
-    fake_apify(monkeypatch, lambda payload, headers: [job_on(payload["keyword"], None)])
+    fake_apify(monkeypatch, lambda payload, headers: [job_on(payload["query"], None)])
     start_run, read_run = requests.post, requests.get
     usage = {"data": {"current": {"monthlyUsageUsd": 1.0}, "limits": {"maxMonthlyUsageUsd": 5.0},
                       "monthlyUsageCycle": {"endAt": "2026-12-31"}}}
@@ -495,6 +533,7 @@ def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monke
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", _APIFY_USAGE)
     s = make(tmp_path, {**APIFY_CFG, "waits": {"pause_between_requests_seconds": 2}})
     s.fetch({**PROFILE, "keywords": ["a", "b"]})
-    assert [c[0].split("/")[0] for c in calls] == ["acts", "actor-runs", "datasets", "acts", "actor-runs", "datasets",
-                                                   "actor-runs", "actor-runs", "users"]   # 2 searches, their costs, usage
-    assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 8
+    assert [c[0].split("/")[0] for c in calls] == ["acts", "actor-runs", "datasets", "logs", "acts", "actor-runs",
+                                                   "datasets", "logs", "actor-runs", "actor-runs", "users"]
+    # 2 searches (run, wait, jobs, log), their costs, usage
+    assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 10

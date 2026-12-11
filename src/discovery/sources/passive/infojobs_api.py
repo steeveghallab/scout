@@ -5,12 +5,13 @@ the global `apify.api_key`. Spends Apify credit (free plan: $5/month, no card, r
 A run searches the keywords run_jobs.py picks (`keywords_to_search`): searched longest ago first, as many as fit in
 what is left of the profile's `apify_daily_usd` today. Each keyword is searched in every InfoJobs province holding a town
 within the profile's `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of
-Spain for fully remote jobs (the actor's `workplace` "2", "Solo teletrabajo"). Each search returns at most
-`apify_jobs_per_search` jobs. The spend is each run's own `usageTotalUsd`: the actor bills $0.00108 per job returned and
-nothing else. The actor fails some searches at random and still ends the run SUCCEEDED, with 0 or some jobs; only the
-run's status message says "could not be completed" (the same Madrid search, run three times: failed, worked, failed).
-So each run is started, waited for and its status message read before its jobs; a failed search is run once more, then
-listed as not fetched.
+Spain for fully remote jobs (the actor's `teleworking` "remote-only"). Each search returns at most
+`apify_jobs_per_search` jobs (a free Apify account: 100 at most). The spend is each run's own `usageTotalUsd`: the actor
+bills $0.001 per run and $0.0008 per job returned. The actor reaches InfoJobs through its own residential proxy. A
+request it could not complete still ends the run SUCCEEDED, "Run finished.", with the jobs it read; only the run's log
+counts it, on its closing line ("DONE | listings=1 details=9/10 (failed=1, …) orgs=0 (failed=0)"). So each run is
+started, waited for, its jobs and its log read; a search whose log has no DONE line or counts a failed request is run
+once more, then listed as not fetched with that line.
 
 A keyword is one search (run_search): a search over `limits.stop_search_after_seconds` (the Apify call cut at the time
 left) or failed is printed and listed as not fetched, the next search runs, and the fetch is neither complete nor cached.
@@ -21,8 +22,10 @@ remote, tagged LOOSE_REMOTE. A hybrid job is tagged "(hybrid)" on the location a
 kept like an on-site job (`BaseSource._matches_profile`).
 """
 
-import requests
+import re
 from datetime import date
+
+import requests
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
@@ -34,32 +37,39 @@ SOURCE_TIER = "best_effort"
 MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
-_ACTOR_ID = "solidcode~infojobs-net-scraper"
+_ACTOR_ID = "memo23~infojobs-scraper"
 _RUNS_URL = f"https://api.apify.com/v2/acts/{_ACTOR_ID}/runs"
 _RUN_URL = "https://api.apify.com/v2/actor-runs/{id}"
 _ITEMS_URL = "https://api.apify.com/v2/datasets/{id}/items"
+_LOG_URL = "https://api.apify.com/v2/logs/{id}"
 _ACTOR_TIMEOUT = 90
 _WAIT_PER_CALL = 60   # waitForFinish maximum (docs.apify.com/api/v2/act-runs-post): one call waits this long at most
 _RUN_UNFINISHED = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
-# The actor's status message when its search failed: the run still ends SUCCEEDED, with 0 or some jobs
-_SEARCH_FAILED = "could not be completed"
+# The actor's closing log line, and a failed request it counts there
+_LOG_DONE = re.compile(r"DONE \|.*")
+_LOG_FAILED = re.compile(r"failed=[1-9]")
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
-_APIFY_JOB_PRICE = 0.00108  # free plan, without the full-details option (apify.com/solidcode/infojobs-net-scraper)
+_APIFY_RUN_PRICE = 0.001    # free plan, per run of up to 1 GB (apify.com/memo23/infojobs-scraper)
+_APIFY_JOB_PRICE = 0.0008   # free plan, per job returned, without its paid options
 _COST_SETTLE_SECONDS = 10  # a run's cost is stable this long after it ends (docs.apify.com/api/v2/actor-run-get)
 # InfoJobs offers only these "published within" windows (days: the actor's value), else ANY
-_WINDOWS = {1: "_24_HOURS", 7: "_7_DAYS", 15: "_15_DAYS"}
-# The actor's own province ids
-_PROVINCES = {"Madrid": "33", "Barcelona": "9", "Valencia/València": "49", "Islas Baleares/Illes Balears": "26",
-              "Málaga": "34", "Zaragoza": "53", "Sevilla": "43", "Alicante/Alacant": "4", "A Coruña": "28",
-              "Vizcaya/Bizkaia": "51", "Girona": "19", "Las Palmas": "20", "Murcia": "36", "Tarragona": "45",
-              "Santa Cruz de Tenerife": "46", "Pontevedra": "40", "Navarra": "37", "Guipúzcoa/Gipuzkoa": "23",
-              "Asturias": "6", "Valladolid": "50", "Lleida": "31", "Toledo": "48", "Cádiz": "12",
-              "Castellón/Castelló": "14", "Álava/Araba": "2", "Cantabria": "13", "Burgos": "10", "Córdoba": "17",
-              "La Rioja": "29", "León": "30", "Guadalajara": "22", "Granada": "21", "Almería": "5", "Badajoz": "8",
-              "Salamanca": "41", "Huesca": "25", "Lugo": "32", "Albacete": "3", "Huelva": "24", "Ciudad Real": "16",
-              "Jaén": "27", "Cáceres": "11", "Ourense": "38", "Palencia": "39", "Segovia": "42", "Cuenca": "18",
-              "Teruel": "47", "Zamora": "52", "Ávila": "7", "Soria": "44", "Melilla": "35", "Ceuta": "15"}
-_FULLY_REMOTE = "2"        # the actor's `workplace` value "Fully remote (Solo teletrabajo)"
+_WINDOWS = {1: "last-24-hours", 7: "last-7-days", 15: "last-15-days"}
+# The actor's own province values
+_PROVINCES = {"Madrid": "madrid", "Barcelona": "barcelona", "Valencia/València": "valencia-valencia",
+              "Islas Baleares/Illes Balears": "illes-balears", "Málaga": "malaga", "Zaragoza": "zaragoza",
+              "Sevilla": "sevilla", "Alicante/Alacant": "alicante-alacant", "A Coruña": "a-coruna",
+              "Vizcaya/Bizkaia": "vizcaya-bizkaia", "Girona": "girona", "Las Palmas": "las-palmas", "Murcia": "murcia",
+              "Tarragona": "tarragona", "Santa Cruz de Tenerife": "santa-cruz-de-tenerife", "Pontevedra": "pontevedra",
+              "Navarra": "navarra", "Guipúzcoa/Gipuzkoa": "guipuzcoa-gipuzkoa", "Asturias": "asturias",
+              "Valladolid": "valladolid", "Lleida": "lleida", "Toledo": "toledo", "Cádiz": "cadiz",
+              "Castellón/Castelló": "castellon-castello", "Álava/Araba": "alava-araba", "Cantabria": "cantabria",
+              "Burgos": "burgos", "Córdoba": "cordoba", "La Rioja": "la-rioja", "León": "leon",
+              "Guadalajara": "guadalajara", "Granada": "granada", "Almería": "almeria", "Badajoz": "badajoz",
+              "Salamanca": "salamanca", "Huesca": "huesca", "Lugo": "lugo", "Albacete": "albacete", "Huelva": "huelva",
+              "Ciudad Real": "ciudad-real", "Jaén": "jaen", "Cáceres": "caceres", "Ourense": "ourense",
+              "Palencia": "palencia", "Segovia": "segovia", "Cuenca": "cuenca", "Teruel": "teruel", "Zamora": "zamora",
+              "Ávila": "avila", "Soria": "soria", "Melilla": "melilla", "Ceuta": "ceuta"}
+_FULLY_REMOTE = "remote-only"   # the actor's `teleworking` value "Remote only"
 _APIFY_WARN_SHARE = 0.8   # print a warning once this share of the monthly credit is spent
 # What each work-mode setting of a job says: remote, hybrid, or remote also set on other jobs (loose); any other
 # setting ("Presencial") says nothing
@@ -94,10 +104,11 @@ def apify_setting(profile: dict, config: dict, key: str):
 def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], spent_today: float) -> list[str]:
     """The profile's keywords a run searches through Apify: never searched first, then searched longest ago
     (`searched`: keyword -> day), ties in the profile's order; as many as fit in what is left of the profile's
-    `apify_daily_usd` today (`spent_today`), each keyword costing its searches x `apify_jobs_per_search` jobs at
-    the actor's price."""
+    `apify_daily_usd` today (`spent_today`), each keyword costing its searches x (a run + `apify_jobs_per_search`
+    jobs) at the actor's prices."""
     keywords = list(dict.fromkeys(k for k in (profile.get("keywords") or []) if k.strip()))
-    cost = len(apify_searches(profile)) * int(apify_setting(profile, config, "apify_jobs_per_search")) * _APIFY_JOB_PRICE
+    jobs = int(apify_setting(profile, config, "apify_jobs_per_search"))
+    cost = len(apify_searches(profile)) * (_APIFY_RUN_PRICE + jobs * _APIFY_JOB_PRICE)
     if not cost:
         return []
     left = float(apify_setting(profile, config, "apify_daily_usd")) - spent_today
@@ -159,8 +170,8 @@ class InfoJobsApiSource(BaseSource):
             return []
 
         since = self.fetch_since().isoformat()   # R7: jobs since the last complete run (first run: one month back)
-        window = _WINDOWS.get(self.pick_window(_WINDOWS), "ANY")
-        print(f"  [infojobs_api] window {window}, provinces {', '.join(provinces) or 'none'}"
+        window = _WINDOWS.get(self.pick_window(_WINDOWS), "")
+        print(f"  [infojobs_api] window {window or 'ANY'}, provinces {', '.join(provinces) or 'none'}"
               f"{', fully remote in all of Spain' if wants_remote(profile) else ''}")
 
         runs: list[tuple[str, int]] = []   # (run id, jobs it returned) of each Apify run
@@ -184,21 +195,21 @@ class InfoJobsApiSource(BaseSource):
                       workplace: str | None, since: str, api_key: str, seen_ids: set, runs: list,
                       read: list) -> list[dict]:
         """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, added to `read`. A run
-        whose search failed (its status message says so, the run itself ends SUCCEEDED) is run once more, as the
-        actor's message asks; failing again, it raises with the jobs it returned kept in `read`. The calls wait no
+        whose search failed (its log says so, the run itself ends SUCCEEDED) is run once more; failing again, it
+        raises with the jobs it returned kept in `read`. The calls wait no
         longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any other failure,
         or an answer with no job list, raises: run_search lists the search as not fetched."""
-        # Newest first, published within `window`, at most per_search jobs, no "full details" surcharge.
-        payload = {"keyword": kw, "sort_by": "PUBLICATION_DATE", "since_date": window,
-                   "maxItems": per_search, "enrichDetails": False}
+        # Newest first, published within `window`, at most per_search jobs, with the description, no paid option.
+        payload = {"query": kw, "sortBy": "recent", "sinceDate": window, "maxItems": per_search,
+                   "includeDescription": True, "enrichOrganisation": False, "enrichEmails": False}
         if province:
             payload["province"] = province
         if workplace:
-            payload["workplace"] = workplace
+            payload["teleworking"] = [workplace]
         for attempt in (1, 2):
             batch, failed = self._run_actor(payload, api_key, runs)
             for record in batch:
-                rid = record.get("offerCode") or record.get("offerId") or record.get("url") or record.get("sourceUrl", "")
+                rid = record.get("offerCode") or record.get("jobUrl", "")
                 if rid and rid not in seen_ids:
                     seen_ids.add(rid)
                     if province and not record.get("province"):
@@ -209,7 +220,7 @@ class InfoJobsApiSource(BaseSource):
             if attempt == 2:
                 raise RuntimeError(f"Apify's search failed twice: {failed}")
             print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
-        if len(batch) >= per_search and all((date_value(r.get("publishedAt") or r.get("publicationDate")) or "") >= since
+        if len(batch) >= per_search and all((date_value(r.get("publishedAt")) or "") >= since
                                              for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
             # may have cut off more of them. Never silent — raise apify_jobs_per_search to be sure.
@@ -218,8 +229,9 @@ class InfoJobsApiSource(BaseSource):
         return read
 
     def _run_actor(self, payload: dict, api_key: str, runs: list) -> tuple[list[dict], str]:
-        """One Apify run of the actor: its jobs, and its status message when its search failed ('' when it did
-        not). The run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs read;
+        """One Apify run of the actor: its jobs, and why its search failed ('' when it did not): its status when the
+        run did not succeed, else its log's DONE line when it counts a failed request, or the DONE line missing. The
+        run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs and its log read;
         (its id, its jobs) is added to `runs`."""
         # The key goes in the header: an error's message holds the full address, which is printed and saved.
         headers = {"Authorization": f"Bearer {api_key}"}
@@ -240,18 +252,24 @@ class InfoJobsApiSource(BaseSource):
             with self.site_request(url):
                 resp = requests.get(url, params={"clean": "true"}, headers=headers,
                                     timeout=self.search_timeout(_WAIT_PER_CALL))
+            resp.raise_for_status()
+            batch = resp.json()
+            if not isinstance(batch, list):
+                raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
+            runs.append((run["id"], len(batch)))
+            url = _LOG_URL.format(id=run["id"])
+            with self.site_request(url):
+                resp = requests.get(url, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL))
+            resp.raise_for_status()
         except requests.Timeout:
             self.stop_if_search_over()
             raise
-        resp.raise_for_status()
-        batch = resp.json()
-        if not isinstance(batch, list):
-            raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
-        runs.append((run["id"], len(batch)))
-        message = run.get("statusMessage") or ""
         if run.get("status") != "SUCCEEDED":
-            return batch, f"run {run.get('status')}: {message}"
-        return batch, message if _SEARCH_FAILED in message else ""
+            return batch, f"run {run.get('status')}: {run.get('statusMessage') or ''}"
+        done = _LOG_DONE.search(resp.text)
+        if not done:
+            return batch, "its log has no DONE line"
+        return batch, done.group(0) if _LOG_FAILED.search(done.group(0)) else ""
 
     def _apify_usage(self, api_key: str) -> dict | None:
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""
@@ -282,14 +300,14 @@ class InfoJobsApiSource(BaseSource):
     def _record_apify_spend(self, api_key: str, runs: list[tuple[str, int]]) -> None:
         """Queue one spend entry for run_jobs.py to store, and print it. The cost is what Apify charged for each
         run ('measured'), read _COST_SETTLE_SECONDS after the last one ended; a run whose cost cannot be read
-        counts its jobs at the actor's price ('estimate')."""
+        counts itself and its jobs at the actor's prices ('estimate')."""
         if runs:
             self.pause(_COST_SETTLE_SECONDS)
         cost, kind = 0.0, "measured"
         for run_id, jobs in runs:
             charged = self._run_cost(run_id, api_key)
             if charged is None:
-                charged, kind = jobs * _APIFY_JOB_PRICE, "estimate"
+                charged, kind = _APIFY_RUN_PRICE + jobs * _APIFY_JOB_PRICE, "estimate"
             cost += charged
         jobs = sum(jobs for _, jobs in runs)
         after = self._apify_usage(api_key)
@@ -309,38 +327,38 @@ class InfoJobsApiSource(BaseSource):
     # ── normalize ─────────────────────────────────────────────────────────
 
     def normalize(self, raw: dict) -> dict:
-        # Records of the current actor (solidcode) and of the earlier one (cached the same day) both work.
         title = raw.get("title", "")
         city = raw.get("city") or ""
-        province = raw.get("province") or raw.get("searchProvince") or ""
-        if province in ("None", city):
-            province = "" if province == "None" else province
-        location_str = raw.get("location") or ", ".join(x for x in (city, province) if x and x != "None")
-        mode, loose = _work_mode(raw.get("workplaceType") or raw.get("workMode"), title, raw.get("description") or "")
+        province = (raw.get("province") or {}).get("label") or raw.get("searchProvince") or ""
+        location_str = ", ".join(x for x in (city, province) if x)
+        mode, loose = _work_mode(raw.get("remoteWork"), title, raw.get("description") or "")
         if mode == "hybrid" and location_str:
             location_str += " (hybrid)"
+        pay = raw.get("salary") or {}
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {"min": pay.get("min"), "max": pay.get("max"), "currency": pay.get("currency"), "unit": pay.get("period")})
 
-        url = raw.get("url") or raw.get("sourceUrl", "")
+        url = raw.get("jobUrl", "")
 
         return {
             "source": SOURCE_NAME,
-            "external_id": raw.get("offerCode") or raw.get("offerId") or url,
+            "external_id": raw.get("offerCode") or url,
             "title": title,
-            "company_name": raw.get("companyName") or raw.get("employer", ""),
+            "company_name": raw.get("companyName", ""),
             "company_domain": None,
             "url": url,
             "location": location_str,
             "remote": mode == "remote",
-            "salary_min": raw.get("salaryMin"),
-            "salary_max": raw.get("salaryMax"),
-            "salary_currency": raw.get("salaryCurrency"),
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": date_value(raw.get("publishedAt") or raw.get("publicationDate")),
+            "date_posted": date_value(raw.get("publishedAt")),
             "date_found": date.today().isoformat(),
-            "tags": (raw.get("requiredSkills") or raw.get("skills") or []) + (["hybrid"] if mode == "hybrid" else [])
-                    + ([LOOSE_REMOTE] if loose else []),
+            "tags": (raw.get("requiredSkills") or []) + (["hybrid"] if mode == "hybrid" else [])
+                    + ([LOOSE_REMOTE] if loose else []) + ([salary_tag] if salary_tag else []),
             "description": self._clean_description(raw.get("description", "")),
-            "apply_url": raw.get("applicationUrl"),
+            "apply_url": raw.get("applyUrl"),
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
