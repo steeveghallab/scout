@@ -266,9 +266,8 @@ def _run(name, monkeypatch, tmp_path):
         monkeypatch.setattr(module, attr, value)
     if hasattr(module, "fetch_rendered"):   # a page read in a browser: its saved HTML
         monkeypatch.setattr(module, "fetch_rendered", lambda url, *args, **kwargs: requests.get(url).text)
-    if name == "dynamite_jobs":   # its search key is read in a browser: the saved answers' search address names it
-        app_id = saved["requests"][0]["url"].split("//")[1].split("-dsn")[0]
-        monkeypatch.setattr(module, "_search_credentials", lambda *args, **kwargs: (app_id, ""))
+    if name == "dynamite_jobs":   # its search key: not in the saved answers
+        monkeypatch.setattr(module.DynamiteJobsSource, "_search_key", lambda self: ("", "prod_jobs"))
     source = getattr(module, class_name)(with_settings({"cache_dir": str(tmp_path), "sources": facts,
                                                         "limits": {"max_pages_per_source": 1}}))
     if name == "indeed_es":

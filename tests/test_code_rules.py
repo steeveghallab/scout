@@ -248,7 +248,6 @@ KNOWN_OWN_COPIES = {
         "swissdevjobs_ch.py": "own _fetch_description_uncached",
     },
     "browser": {
-        "dynamite_jobs.py": "starts Playwright itself to read the search credentials (_search_credentials)",
         "pagepersonnel_fr.py": "starts Playwright itself (fetch)",
     },
     "salary": {

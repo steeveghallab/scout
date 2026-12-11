@@ -31,7 +31,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P542 | dynamite_jobs: Finds no job: the search key is never read |  |  |
+|  | P542 | dynamite_jobs: Finds no job: the search key is never read | Done |  |
+|  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` |  |  |
 |  | P543 | lever; greenhouse: Aircall's jobs are lost every run | Done |  |
 |  | D112 | `.claude/skills/finish-release/SKILL.md`, `config/profiles.yaml`: Nothing says what is done when every line of a release is `Done` | Done | P108 |
 |  | P108 | infojobs_api: Uses its own copy instead of the shared code | Done | S1, S2, S3, S4.0, S5 |

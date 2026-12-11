@@ -1,8 +1,8 @@
 """Dynamite Jobs — the site's own Algolia search index.
 
-The listing page (`/remote-jobs`) is a React app that loads its jobs from Algolia (index
-`prod_jobs`). One browser page load captures the application id and the public search key from
-that request (they are not in the static JS files); then the index is queried directly with plain
+The listing page (`/remote-jobs`) asks `/api/jobs-search-key` for a search key (a POST with an empty
+body; the answer: `key`, `indexName`, `expiresAt`, one hour later) and sends it in the headers of its
+Algolia queries, to the application its search script names. The plugin does the same with plain
 `requests`. Each hit carries everything: title, full description (`descriptionHTML`), company,
 `publishedAt`, `salary` (`type` hourly / monthly / yearly), `locationSlugs` (regions and country
 codes applicants may live in), `status` ("published" or "finished") and `flags`.
@@ -12,33 +12,29 @@ Filter: `flags.isVisible:true` and `flags.isBlocked:false` (what the site shows)
 also mixes in finished jobs whose pages the site no longer serves. Hits with less than
 `_MIN_DESCRIPTION` characters of description are skipped: they are the site's internal test
 entries ("Pentest Probe Job", "ZZ Integration Test Job Host …").
-A search returns at most 1,000 hits, so two searches cover the index: jobs open to the US
-(`locationSlugs:US`) and all others (`locationSlugs:-US`). All listings are remote.
+A search returns at most 1,000 hits, 40 per page whatever `hitsPerPage` asks, so two searches cover
+the index: jobs open to the US (`locationSlugs:US`) and all others (`locationSlugs:-US`). All
+listings are remote.
 
-The index accepts `numericFilters` on `publishedAt` (checked live 2026-11-17: 200 with it, 1,167 of
-the ~37k hits with no filter had `publishedAt` within the last 30 days): each search asks only for
-jobs since `fetch_since()` (first run: one month back), so the fetch is complete once both splits
-are read. The query also needs a `Referer: https://dynamitejobs.com/` header — without it the site
-answers every request 403 Forbidden (checked live 2026-11-17; the credentials themselves were fine).
+Each search asks only for jobs since `fetch_since()` (first run: one month back) with a
+`numericFilters` on `publishedAt`, so the fetch is complete once both splits are read. Both the key
+and the queries need a `Referer: https://dynamitejobs.com/` header.
 """
 
-import re
 from datetime import date, datetime, timezone
 
 import requests
 
 from discovery.base import BaseSource
-from discovery.browser import BrowserNotAvailableError
 from discovery.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
 SOURCE_TIER = "experimental"
 MIN_EXPECTED_RESULTS = 5
-NEEDS_BROWSER = True
 
 _BASE_URL = "https://dynamitejobs.com"
-_LISTING_URL = f"{_BASE_URL}/remote-jobs"
-_INDEX = "prod_jobs"
+_KEY_URL = f"{_BASE_URL}/api/jobs-search-key"
+_APP_ID = "49HKL9G3SB"  # the site's Algolia application, named in its search script (cdn.dynamitejobs.com/djassets/2026/chunk.JobsSearch.*.js)
 _MAX_HITS = 1000  # the site's limit, algolia.com/doc/api-reference/api-parameters/hitsPerPage: max 1000
 _VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
 _SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
@@ -52,33 +48,20 @@ _REGIONS = {
 }
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-
-
-def _search_credentials(timeout_ms: int) -> tuple[str, str]:
-    """Load the listing page once and read the Algolia application id + search key from the
-    site's own search request."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        raise BrowserNotAvailableError("Playwright is not installed")
-    seen: dict = {}
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        try:
-            page = browser.new_context(user_agent=_UA).new_page()
-            page.on("request", lambda r: seen.setdefault("url", r.url)
-                    if "algolia.net" in r.url and "/queries" in r.url else None)
-            page.goto(_LISTING_URL, wait_until="domcontentloaded", timeout=timeout_ms)
-            page.wait_for_selector("li.result-item", timeout=timeout_ms)
-        finally:
-            browser.close()
-    params = dict(re.findall(r"x-algolia-(api-key|application-id)=([^&]+)", seen.get("url", "")))
-    if "application-id" not in params or "api-key" not in params:
-        raise RuntimeError("the listing page made no Algolia search request")
-    return params["application-id"], params["api-key"]
+_HEADERS = {"User-Agent": _UA, "Referer": f"{_BASE_URL}/"}
 
 
 class DynamiteJobsSource(BaseSource):
+
+    def _search_key(self) -> tuple[str, str]:
+        """The search key and index name the site gives its listing page."""
+        with self.site_request(_KEY_URL):
+            resp = requests.post(_KEY_URL, headers=_HEADERS, json={}, timeout=self.timeout_api)
+        resp.raise_for_status()
+        answer = resp.json()
+        if not (answer.get("success") and answer.get("key") and answer.get("indexName")):
+            raise RuntimeError(f"the site gave no search key ({answer.get('reason') or 'no reason given'})")
+        return answer["key"], answer["indexName"]
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -86,17 +69,16 @@ class DynamiteJobsSource(BaseSource):
             return cached
 
         try:
-            app_id, api_key = _search_credentials(self.timeout_browser * 1000)
-        except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
+            api_key, index = self._search_key()
         except Exception as e:
-            print(f"  WARN [{SOURCE_NAME}]: could not read the search key — {e}")
+            reason = f"error: could not read the search key, {str(e) or type(e).__name__}"
+            print(f"  WARN [{SOURCE_NAME}]: {reason}")
+            self.search_not_fetched("search key", reason)
             return []
 
-        url = f"https://{app_id.lower()}-dsn.algolia.net/1/indexes/*/queries"
-        headers = {"X-Algolia-Application-Id": app_id, "X-Algolia-API-Key": api_key,
-                   "Content-Type": "application/json", "Referer": f"{_BASE_URL}/"}
+        url = f"https://{_APP_ID.lower()}-dsn.algolia.net/1/indexes/*/queries"
+        headers = {**_HEADERS, "X-Algolia-Application-Id": _APP_ID, "X-Algolia-API-Key": api_key,
+                   "Content-Type": "application/json"}
         since_ms = int(datetime.combine(self.fetch_since(), datetime.min.time(), tzinfo=timezone.utc).timestamp() * 1000)
         records, seen = [], set()
 
@@ -105,7 +87,7 @@ class DynamiteJobsSource(BaseSource):
             added to `read` and `records`; a request that fails or answers with no usable result is
             an error of this search."""
             for page in range(self.max_pages):
-                body = {"requests": [{"indexName": _INDEX, "query": "", "hitsPerPage": _MAX_HITS,
+                body = {"requests": [{"indexName": index, "query": "", "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split,
                                       "numericFilters": [f"publishedAt>={since_ms}"]}]}
                 with self.site_request(url):
@@ -124,6 +106,8 @@ class DynamiteJobsSource(BaseSource):
                         records.append(h)
                 if self.enough_jobs(records) or not hits or page + 1 >= result.get("nbPages", 0):
                     break
+            else:
+                self.mark_page_limit_reached(split[0])
             return read
 
         for split in _SPLITS:

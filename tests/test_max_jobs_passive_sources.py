@@ -343,8 +343,8 @@ def run(name, profile, monkeypatch, tmp_path):
         monkeypatch.setattr(requests.Session, "get", lambda self, url, **kwargs: fake_request(url, **kwargs))
     if name == "pagepersonnel_fr":
         monkeypatch.setattr(requests, "get", fake_request)   # its job pages
-    if hasattr(module, "_search_credentials"):
-        monkeypatch.setattr(module, "_search_credentials", lambda timeout_ms: ("app", "key"))
+    if hasattr(cls, "_search_key"):
+        monkeypatch.setattr(cls, "_search_key", lambda self: ("key", "prod_jobs"))
     if pages_attr:
         monkeypatch.setattr(module, pages_attr, pages)
     if name == "remote_es_list":   # its spellings of a keyword: test_remote_es_list.py

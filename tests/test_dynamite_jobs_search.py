@@ -24,7 +24,7 @@ def test_dynamite_jobs_error_keeps_pages_read_and_is_not_cached(tmp_path, monkey
     """P039 (R10): a request that fails is an error of its split's search only: it is printed and
     listed as not fetched, the jobs of the pages read before it are kept, the other split's search
     still runs, and nothing is cached."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     calls = []
 
     def fake_post(url, headers, json, timeout):
@@ -51,7 +51,7 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     """P284 (R7): each split's search asks the index for jobs since the profile's last complete run
     (first run: one month back) with a `publishedAt` numeric filter, and the fetch is marked complete
     once both splits are read."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     filters_asked = []
 
     def fake_post(url, headers, json, timeout):
@@ -74,23 +74,78 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
     assert f"jobs from {since_date.isoformat()} (last complete run)" in capsys.readouterr().out
 
 
-def test_dynamite_jobs_reads_the_listing_page_with_the_configured_wait(tmp_path, monkeypatch):
-    """P471: the wait for the listing page to answer comes from waits.browser_render_seconds, not a
-    number fixed in the plugin."""
-    seen = []
+def _source(tmp_path, max_pages=20):
+    return DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
+                                             "waits": {"pause_between_requests_seconds": 0},
+                                             "limits": {"max_pages_per_source": max_pages}}))
 
-    def fake_search_credentials(timeout_ms):
-        seen.append(timeout_ms)
-        return "APPID", "KEY"
 
-    monkeypatch.setattr(dj, "_search_credentials", fake_search_credentials)
-    monkeypatch.setattr(dj.requests, "post", lambda *a, **k: _response([_hit("1")]))
-    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
-                                               "waits": {"pause_between_requests_seconds": 0,
-                                                         "browser_render_seconds": 5},
-                                               "limits": {"max_pages_per_source": 20}}))
+def test_dynamite_jobs_searches_with_the_key_the_site_gives(tmp_path, monkeypatch):
+    """P542 (R10): the search key is asked from the address the listing page asks it from (a POST with an
+    empty body); the search sends that key in its headers, to the site's Algolia application, on the index
+    the key's answer names."""
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append((url, json, headers))
+        if url == "https://dynamitejobs.com/api/jobs-search-key":
+            class KeyAnswer:
+                def raise_for_status(self):
+                    pass
+
+                def json(self):
+                    return {"success": True, "key": "SECURED", "indexName": "prod_jobs", "expiresAt": 1}
+            return KeyAnswer()
+        return _response([_hit(json["requests"][0]["facetFilters"][-1])])
+
+    monkeypatch.setattr(dj.requests, "post", fake_post)
+    recs = _source(tmp_path).fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    assert calls[0][:2] == ("https://dynamitejobs.com/api/jobs-search-key", {})
+    for url, body, headers in calls[1:]:
+        assert url == "https://49hkl9g3sb-dsn.algolia.net/1/indexes/*/queries"
+        assert headers["X-Algolia-Application-Id"] == "49HKL9G3SB"
+        assert headers["X-Algolia-API-Key"] == "SECURED"
+        assert body["requests"][0]["indexName"] == "prod_jobs"
+    assert len(recs) == 2
+
+
+def test_dynamite_jobs_search_key_not_given_ends_the_source_err(tmp_path, monkeypatch, capsys):
+    """P542 (R10): a search key the site does not give is printed with its reason and listed as a search
+    not fetched, so the source ends ERR (no job kept), not SUSPECT; nothing is searched or cached."""
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(url)
+
+        class Refused:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"reason": "blocked-user-agent", "success": False}
+        return Refused()
+
+    monkeypatch.setattr(dj.requests, "post", fake_post)
+    source = _source(tmp_path)
+    assert source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]}) == []
+    assert calls == ["https://dynamitejobs.com/api/jobs-search-key"]
+    assert [s["search"] for s in source.searches_not_fetched] == ["search key"]
+    assert "blocked-user-agent" in source.searches_not_fetched[0]["reason"]
+    assert "blocked-user-agent" in capsys.readouterr().out
+    assert not list(tmp_path.glob("dynamite_jobs*.json"))
+
+
+def test_dynamite_jobs_search_stopped_at_the_page_limit_is_reported(tmp_path, monkeypatch, capsys):
+    """P542 (R5): a split search with more pages than limits.max_pages_per_source stops there and says
+    so (page limit reached), now that the site answers 40 jobs per page."""
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
+    pages = iter(range(100))
+    monkeypatch.setattr(dj.requests, "post",
+                        lambda url, headers, json, timeout: _response([_hit(str(next(pages)))], nb_pages=5))
+    source = _source(tmp_path, max_pages=2)
     source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
-    assert seen == [5000]
+    assert source.page_limit_reached
+    assert "locationSlugs:US: stopped at the page limit" in capsys.readouterr().out
 
 
 def test_dynamite_jobs_normalize_detects_language_from_title_and_description(tmp_path):
@@ -126,7 +181,7 @@ def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other
     """P385 (R12, S18): a split search still paging after limits.stop_search_after_seconds stops at
     its next page request; the jobs of the pages already read are kept, and the other split still
     runs."""
-    monkeypatch.setattr(dj, "_search_credentials", lambda timeout_ms: ("APPID", "KEY"))
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     clock = iter([0, 50, 50, 50, 1000] + [1100] * 20)
     monkeypatch.setattr(base.time, "monotonic", lambda: float(next(clock)))
     calls = []
