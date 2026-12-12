@@ -105,7 +105,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V47 | `site/`: A description written in Markdown shows its marks as text | Done | V46 |
 |  | V48 | `site/`: A person who opens another profile's address gets a server error page | Done |  |
 |  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | To define |  |
-|  | V45 | `site/`: A person cannot change their own search | To define | V44 |
+|  | V45 | V45.1–V45.3: A person cannot change their own search | Open | V44 |
+|  | V45.1 | `site/`, `scripts/run_jobs.py`: The search is read only from `config/profiles.yaml` | Open | V44 |
+|  | V45.2 | `site/`: The search is shown read only | Open | V45.1 |
+|  | V45.3 | `scripts/run_jobs.py`, `site/`: An unknown city stops the run | Open | V45.2 |
 
 ## Release 1.2: Remote correct
 
