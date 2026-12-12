@@ -46,11 +46,13 @@ def test_wellfound_searches_every_profile_keyword(tmp_path, monkeypatch, capsys)
 
 
 def place_page_html(ids, role=None, place=None):
-    """A Wellfound role-and-place page; the site drops `role` (a role it does not have) or `place` (a place it
-    does not have) from the page's query and shows another list."""
+    """A Wellfound role-and-place page; for a role it does not have the site shows the list of the place's jobs
+    (its page "/seoLanding/locationSearch"), for a place it does not have the list of the role's jobs
+    ("/seoLanding/roleSearch"), the missing one not in the page's query."""
     data = {f"JobListingSearchResult:{i}": {"id": i, "title": f"Job {i}"} for i in ids}
     query = {k: v for k, v in (("role", role), ("location", place)) if v}
-    next_data = {"page": "/seoLanding/roleLocationSearch", "query": query,
+    page = "/seoLanding/roleLocationSearch" if role and place else "/seoLanding/roleSearch" if role else "/seoLanding/locationSearch"
+    next_data = {"page": page, "query": query,
                  "props": {"pageProps": {"apolloState": {"data": data}}}}
     return f'<script id="__NEXT_DATA__">{json.dumps(next_data)}</script>'
 
@@ -321,3 +323,25 @@ def test_a_loose_remote_flag_is_tagged(tmp_path):
     clear = source.normalize({**raw, "remoteConfig": {"kind": "REMOTE"}})
     assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
     assert (clear["remote"], "loose_remote" in clear["tags"], db.listing_values(clear)[1]) == (True, False, '["remote"]')
+
+
+def test_a_wellfound_search_with_no_job_says_why(tmp_path, monkeypatch):
+    """P605 (R10): a first page with no job is named from the site's own marks: another list (the site has no
+    such role), a page with no `__NEXT_DATA__` (its search listed as not fetched), or the role's page with no
+    job; a search with jobs is named nothing."""
+    def fake_fetch_rendered(url, **kwargs):
+        role, page = re.match(r"https://wellfound\.com/role/r/([^?]+)\?remote=true&page=(\d+)$", url).groups()
+        return {"zqxwvjkp": page_html(["99"]), "broken": "<title>Page not found - 404 | Wellfound</title>",
+                "empty": page_html([], "empty"),
+                "product-ops": page_html(["1"] if page == "1" else [], "product-ops")}[role]
+
+    monkeypatch.setattr(wf, "fetch_rendered", fake_fetch_rendered)
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0},
+                                            "limits": {"max_pages_per_source": 20}}))
+    recs = source.fetch({"keywords": ["zqxwvjkp", "Broken", "Empty", "Product Ops"], "locations": ["Remote"]})
+
+    assert [r["id"] for r in recs] == ["1"]
+    assert source.empty_answers == [{"search": "'zqxwvjkp' in remote", "kind": base.SITE_NO_RESULTS},
+                                    {"search": "'Broken' in remote", "kind": base.NO_JOB_LIST},
+                                    {"search": "'Empty' in remote", "kind": base.EMPTY_DATA_LIST}]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Broken' in remote"]

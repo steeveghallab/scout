@@ -8,9 +8,12 @@ lists jobs by its own roles, per profile keyword (`<keyword as slug>`):
 - when the profile's locations include Remote, the role's remote jobs, `/role/r/<role>?remote=true&page=N`
   (~40 jobs per page): remote jobs of every country, those naming none included.
 Pages are rendered with `domcontentloaded` + wait for `a[href^="/jobs/"]`. A role or country the site does
-not have lands on another list (`__NEXT_DATA__` `query` lacks its `role` or `location`): that search is
-reported, its page not kept. Each search (one keyword in one place) runs through `run_search`; a page
-with no `__NEXT_DATA__` (the site's 404 page, a block) is an error of its search. Every job is read from the page's
+not have lands on another list (`__NEXT_DATA__` `query` lacks its `role` or `location`), its page not kept.
+Each search (one keyword in one place) runs through `run_search`; a page with no `__NEXT_DATA__` (the site's
+404 page, a block) is an error of its search. A first page with no job says why (empty_answer): the site's own
+"no results" (that other list: its `page` "/seoLanding/remoteSearch", "/seoLanding/locationSearch" or
+"/seoLanding/roleSearch"), a page with no job list (no `__NEXT_DATA__`; its search not fetched), or the role's
+page with no job (an empty data list). No check page seen live. Every job is read from the page's
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
 `JobListingSearchResult:<id>` entries hold title, `remote` (also on jobs whose ad says hybrid: tag LOOSE_REMOTE unless
 `remoteConfig.kind` is REMOTE), `locationNames` (the job's office, "Job Location"),
@@ -30,7 +33,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.browser import fetch_rendered
 from discovery.dates import date_value
 from discovery.places import _cities, country_name
@@ -44,6 +47,9 @@ _BASE_URL = "https://wellfound.com"
 _PLACE_URL = "https://wellfound.com/role/l/{role}/{place}?page={page}"
 _REMOTE_URL = "https://wellfound.com/role/r/{role}?remote=true&page={page}"
 _WAIT_SEL = "a[href^='/jobs/']"
+# the `page` of the list the site shows for a role or place it does not have: all remote jobs, the place's, the role's
+_OTHER_LIST = ('"/seoLanding/remoteSearch"', '"/seoLanding/locationSearch"', '"/seoLanding/roleSearch"')
+_JOB_LIST = ('"__NEXT_DATA__"',)
 
 
 def _slug(text: str) -> str:
@@ -106,9 +112,10 @@ class WellfoundSource(BaseSource):
         records = []
         seen_ids = set()
 
-        def search(keyword: str, where: str, place: str | None, read: list) -> list:
-            """Every page of `keyword` in `place` (None: its remote jobs), its new jobs added to `read` and `records`;
-            a page with no `__NEXT_DATA__` (the site's 404 page, a block) is an error of this search."""
+        def search(what: str, keyword: str, place: str | None, read: list) -> list:
+            """Every page of `keyword` in `place` (None: its remote jobs), the search `what`, its new jobs added to
+            `read` and `records`; a first page with no job says why (empty_answer); a page with no `__NEXT_DATA__`
+            (the site's 404 page, a block) is an error of this search."""
             role = _slug(keyword)
             for page_num in range(1, self.max_pages + 1):
                 url = (_PLACE_URL.format(role=role, place=place, page=page_num) if place
@@ -117,12 +124,15 @@ class WellfoundSource(BaseSource):
                     html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=self.timeout_browser * 1000,
                                           wait_until="domcontentloaded")
                 jobs = _jobs_from_page(html, role, place)
+                if page_num == 1 and not jobs:
+                    kind = self.empty_answer(what, html, no_results=_OTHER_LIST, job_list=_JOB_LIST)
+                    if kind == NO_JOB_LIST:
+                        raise RuntimeError(f"{NO_JOB_LIST}: no __NEXT_DATA__ on page 1 ({url})")
+                    if kind is None:   # the role's own page, with no job
+                        self.empty_answer(what, {"jobs": jobs}, data_list=("jobs",))
+                    break
                 if jobs is None:
                     raise RuntimeError(f"no __NEXT_DATA__ on page {page_num} ({url})")
-                if page_num == 1 and not jobs:
-                    print(f"  [{SOURCE_NAME}] no Wellfound page for '{keyword}' in {where} "
-                          f"({role}, {place or 'remote'}) — not searched")
-                    break
                 new = [j for j in jobs if j.get("id") and j["id"] not in seen_ids]
                 if not new:
                     break
@@ -139,8 +149,8 @@ class WellfoundSource(BaseSource):
         for keyword in keywords:
             for where, place in places:
                 read: list = []
-                self.run_search(f"'{keyword}' in {where}",
-                                lambda k=keyword, w=where, p=place, r=read: search(k, w, p, r),
+                what = f"'{keyword}' in {where}"
+                self.run_search(what, lambda w=what, k=keyword, p=place, r=read: search(w, k, p, r),
                                 jobs_of=lambda f: f, read=read)
                 if self.enough_jobs(records):
                     break
