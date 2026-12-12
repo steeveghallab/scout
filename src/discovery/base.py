@@ -47,6 +47,12 @@ def profile_slug(name: str) -> str:
 OUTSIDE_PLACES = "outside the profile's places or remote rules"
 OTHER_LANGUAGE = "in a language the profile does not search"
 
+# Kinds of a site's answer that holds no job (BaseSource.empty_answer), in the order they are checked.
+REFUSAL_PAGE = "check or refusal page"
+SITE_NO_RESULTS = 'the site\'s own "no results"'
+NO_JOB_LIST = "page with no job list"
+EMPTY_DATA_LIST = "empty data list"
+
 
 class SearchTimedOut(BaseException):
     """Raised by wait_for_site() once the search run by run_search() is over its time limit. Not an
@@ -130,6 +136,8 @@ class BaseSource(ABC):
         self.asked_since: date | None = None
         self.searches_run: list[dict] = []
         self.dropped: dict[str, int] = {}
+        # Each answer empty_answer() named, {"search", "kind"}: the status note says it next to its search.
+        self.empty_answers: list[dict] = []
         self._why_dropped = ""  # set by _prepare() and _passes_from_list() when they return None
 
     @abstractmethod
@@ -247,6 +255,33 @@ class BaseSource(ABC):
         self.search_stopped = True
         self.searches_not_fetched.append({"search": what, "reason": reason})
         self._write_partial()
+
+    def empty_answer(self, what: str, answer, refusal: tuple[str, ...] = (), no_results: tuple[str, ...] = (),
+                     job_list: tuple[str, ...] = (), data_list: tuple[str, ...] | None = None) -> str | None:
+        """The kind of an answer of the search `what` that holds no job, from the site's own marks; None when it
+        is none of them. `answer`: a page's text, or a JSON answer parsed. Checked in this order, a mark's case
+        ignored: REFUSAL_PAGE (a text of `refusal` in the answer), SITE_NO_RESULTS (a text of `no_results`);
+        a page: NO_JOB_LIST (none of `job_list`'s texts in it); a JSON answer: NO_JOB_LIST (no list at the keys
+        `data_list`), EMPTY_DATA_LIST (that list is empty). A kind found is printed and listed in empty_answers."""
+        is_page = isinstance(answer, str)
+        text = (answer if is_page else json.dumps(answer, ensure_ascii=False)).lower()
+        kind = None
+        if any(mark.lower() in text for mark in refusal):
+            kind = REFUSAL_PAGE
+        elif any(mark.lower() in text for mark in no_results):
+            kind = SITE_NO_RESULTS
+        elif is_page:
+            if job_list and not any(mark.lower() in text for mark in job_list):
+                kind = NO_JOB_LIST
+        elif data_list is not None:
+            found = answer
+            for key in data_list:
+                found = found.get(key) if isinstance(found, dict) else None
+            kind = NO_JOB_LIST if not isinstance(found, list) else None if found else EMPTY_DATA_LIST
+        if kind:
+            print(f"  [{self._src_name()}] {what}: no job, {kind}")
+            self.empty_answers.append({"search": what, "kind": kind})
+        return kind
 
     def _write_partial(self, running: str | None = None) -> None:
         """Write partial_path whole (temp file, then swap): the jobs of the ended searches, the searches

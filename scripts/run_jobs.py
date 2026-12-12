@@ -476,11 +476,11 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
     """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
     InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
-    received, asked_since, searches_run, dropped, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    received, asked_since, searches_run, empty_answers, dropped, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
               "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": [],
-              "received": None, "asked_since": None, "searches_run": [], "dropped": {}}
+              "received": None, "asked_since": None, "searches_run": [], "empty_answers": [], "dropped": {}}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -523,6 +523,7 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             asked_since = getattr(source, "asked_since", None)
             result["asked_since"] = asked_since.isoformat() if asked_since else None
             result["searches_run"] = list(getattr(source, "searches_run", []) or [])
+            result["empty_answers"] = list(getattr(source, "empty_answers", []) or [])
             result["dropped"] = dict(getattr(source, "dropped", {}) or {})
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
@@ -595,7 +596,8 @@ def print_searches_not_fetched(items: list[tuple[str, dict]]) -> None:
 def _status_note(result: dict, kept: int) -> str:
     """The run-status note of a source that ended without an error: the records the site sent (since the day
     asked for, when there is one), the jobs kept and each reason for the others; with 0 records, each search
-    run and what it returned; "page limit reached" when the fetch stopped there.
+    run and what it returned, with the kind of each of its answers that held no job (empty_answers; one outside
+    any search run is listed after them); "page limit reached" when the fetch stopped there.
     E.g. "40 received since 2026-12-10, 0 kept; dropped: 32 outside the profile's places or remote rules"."""
     parts = []
     received = result.get("received")
@@ -605,8 +607,17 @@ def _status_note(result: dict, kept: int) -> str:
             dropped = ", ".join(f"{n} {why}" for why, n in (result.get("dropped") or {}).items())
             parts.append(f"{received} received{since}, {kept} kept" + (f"; dropped: {dropped}" if dropped else ""))
         else:
-            searches = ", ".join(f"{s['search']} {s['received'] if s['received'] is not None else '(count not given)'}"
-                                 for s in result.get("searches_run") or [])
+            kinds: dict[str, list[str]] = {}
+            for empty in result.get("empty_answers") or []:
+                kinds.setdefault(empty["search"], [])
+                if empty["kind"] not in kinds[empty["search"]]:
+                    kinds[empty["search"]].append(empty["kind"])
+            said = [f"{s['search']} {s['received'] if s['received'] is not None else '(count not given)'}"
+                    + (f" ({', '.join(kinds[s['search']])})" if s["search"] in kinds else "")
+                    for s in result.get("searches_run") or []]
+            run = {s["search"] for s in result.get("searches_run") or []}
+            said += [f"{search} ({', '.join(kind)})" for search, kind in kinds.items() if search not in run]
+            searches = ", ".join(said)
             parts.append(f"0 received{since}, no error" + (f"; searches: {searches}" if searches else ""))
     if result.get("page_limit_reached"):
         parts.append("page limit reached")
