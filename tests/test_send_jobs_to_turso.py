@@ -10,7 +10,7 @@ from pathlib import Path
 import db
 
 _SPEC = importlib.util.spec_from_file_location(
-    "send_jobs_to_turso", Path(__file__).parent.parent / "scripts" / "send_jobs_to_turso.py")
+    "send_jobs_to_turso", Path(__file__).parent.parent / "scripts/send_jobs_to_turso.py")
 sj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(sj)
 

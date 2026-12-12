@@ -13,7 +13,7 @@ ROOT = Path(__file__).parent.parent
 
 def _claude_docs():
     """The .md files under .claude/, without other tickets' worktrees (.claude/worktrees/)."""
-    worktrees = ROOT / ".claude" / "worktrees"
+    worktrees = ROOT / ".claude/worktrees"
     return sorted(p for p in (ROOT / ".claude").rglob("*.md") if worktrees not in p.parents)
 
 
@@ -24,7 +24,7 @@ def test_backlog_copy_button(tmp_path):
     (docs / "backlog" / "D1.md").write_text("|  | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
-    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text((ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
     page = (docs / "backlog.html").read_text(encoding="utf-8")
     copy = re.search(r"function copyCmd\(btn\)\{.*?\n(?=function |\[q)", page, re.S)
@@ -49,7 +49,7 @@ def test_viewer_subtask_without_parent_above(tmp_path):
                                                     encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
-    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text((ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-300:]
     rows = json.loads(re.search(r"const ROWS=(.*);\n", (docs / "backlog.html").read_text(encoding="utf-8")).group(1))
@@ -71,7 +71,7 @@ def test_viewer_v_subtask_under_its_parent(tmp_path):
                                                     encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
-    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text((ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-300:]
     rows = json.loads(re.search(r"const ROWS=(.*);\n", (docs / "backlog.html").read_text(encoding="utf-8")).group(1))
@@ -102,12 +102,12 @@ def _index_cells(line):
 
 def _row(issue):
     """The cells of an item's row, the last line of docs/backlog/<ID>.md."""
-    return _item_cells((ROOT / "docs" / "backlog" / f"{issue}.md").read_text(encoding="utf-8").splitlines()[-1])
+    return _item_cells((ROOT / f"docs/backlog/{issue}.md").read_text(encoding="utf-8").splitlines()[-1])
 
 
 def _lines():
     """The lines of docs/backlog/index.md."""
-    return (ROOT / "docs" / "backlog" / "index.md").read_text(encoding="utf-8").splitlines()
+    return (ROOT / "docs/backlog/index.md").read_text(encoding="utf-8").splitlines()
 
 
 PLUGIN_ID = re.compile(r"[PSFL]\d")
@@ -134,7 +134,7 @@ def test_one_backlog_by_release():
     assert not wrong, f"{len(wrong)} lines in the wrong section: {wrong[:5]}"
     assert not sorted((ROOT / "docs").glob("backlog-*.html")), "the old backlog pages still exist"
     old = re.compile(r"backlog-(docs|tooling|vercel)|make_backlog_html\.py <name>|make_backlog_html\.py backlog")
-    guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", ROOT / ".claude" / "settings.json", *_claude_docs(),
+    guidance = [ROOT / "CLAUDE.md", ROOT / "README.md", ROOT / ".claude/settings.json", *_claude_docs(),
                 *sorted((ROOT / "scripts").glob("*.py"))]
     for doc in guidance:
         for n, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
@@ -144,9 +144,9 @@ def test_one_backlog_by_release():
 def test_each_item_written_once():
     """Each item is written once, in docs/backlog/: its file <ID>.md and its index line, which hold the same
     #, ID, status and depends on. No docs/backlog*.md, no split_backlog.py, and no guidance names them."""
-    folder = ROOT / "docs" / "backlog"
+    folder = ROOT / "docs/backlog"
     assert not sorted((ROOT / "docs").glob("backlog*.md")), "docs/backlog*.md still exist"
-    assert not (ROOT / "scripts" / "split_backlog.py").exists(), "scripts/split_backlog.py still exists"
+    assert not (ROOT / "scripts/split_backlog.py").exists(), "scripts/split_backlog.py still exists"
     index, other = {}, []
     for line in (folder / "index.md").read_text(encoding="utf-8").splitlines():
         cells = _index_cells(line)
@@ -198,7 +198,7 @@ def test_backlog_viewer_filters_lines_to_be_tested(tmp_path):
         (docs / "backlog" / f"{n}.md").write_text(f"|  | {n} | p | r | b | f | c | d | u |  | {state} |\n", encoding="utf-8")
     script = tmp_path / "scripts" / "make_backlog_html.py"
     script.parent.mkdir()
-    script.write_text((ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text((ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
     page = (docs / "backlog.html").read_text(encoding="utf-8")
     rows = json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
@@ -218,9 +218,9 @@ def _page(tmp_path):
     """The page make_backlog_html.py builds from a copy of docs/backlog/, and its rows with their subtasks."""
     docs, scripts = tmp_path / "docs", tmp_path / "scripts"
     scripts.mkdir()
-    shutil.copytree(ROOT / "docs" / "backlog", docs / "backlog")
+    shutil.copytree(ROOT / "docs/backlog", docs / "backlog")
     (scripts / "make_backlog_html.py").write_text(
-        (ROOT / "scripts" / "make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+        (ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
     run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py")], capture_output=True, text=True)
     assert run.returncode == 0, run.stderr[-300:]
     page = (docs / "backlog.html").read_text(encoding="utf-8")
@@ -281,7 +281,7 @@ def _grep(command):
 def test_fix_item_reads_all_backlogs():
     """/fix-item finds, for every item of docs/backlog/index.md, its index line and its item file, and
     rebuilds docs/backlog.html."""
-    skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (ROOT / ".claude/skills/fix-item/SKILL.md").read_text(encoding="utf-8")
     greps = re.findall(r"`(grep [^`]*)`", skill)
     index = next((g for g in greps if "$ARGUMENTS" in g and g.startswith("grep -n")
                   and g.endswith("docs/backlog/index.md")), None)
@@ -292,13 +292,13 @@ def test_fix_item_reads_all_backlogs():
         found = re.search(rf"^docs/backlog/index\.md:(\d+):\|[^|]*\| {re.escape(issue)} \|",
                           _grep(index.replace("$ARGUMENTS", issue)), re.M)
         assert found, f"/fix-item {issue} does not find its index line"
-        assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
+        assert (ROOT / f"docs/backlog/{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
     assert "`python scripts/make_backlog_html.py`" in skill, "the skill does not rebuild docs/backlog.html"
 
 
 def test_build_item_reads_v_lines():
     """/build-item finds, for every V item, its index line and its item file, and rebuilds docs/backlog.html."""
-    skill = (ROOT / ".claude" / "skills" / "build-item" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (ROOT / ".claude/skills/build-item/SKILL.md").read_text(encoding="utf-8")
     greps = re.findall(r"`(grep [^`]*)`", skill)
     index = next((g for g in greps if "$ARGUMENTS" in g and g.startswith("grep -n")
                   and g.endswith("docs/backlog/index.md")), None)
@@ -310,7 +310,7 @@ def test_build_item_reads_v_lines():
         found = re.search(rf"^docs/backlog/index\.md:(\d+):\|[^|]*\| {re.escape(issue)} \|",
                           _grep(index.replace("$ARGUMENTS", issue)), re.M)
         assert found, f"/build-item {issue} does not find its index line"
-        assert (ROOT / "docs" / "backlog" / f"{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
+        assert (ROOT / f"docs/backlog/{issue}.md").is_file(), f"no docs/backlog/{issue}.md"
     assert "`python scripts/make_backlog_html.py`" in skill, "the skill does not rebuild docs/backlog.html"
 
 
@@ -325,7 +325,7 @@ def test_viewer_command_per_id(tmp_path):
 def test_live_test_profile():
     """The live-test profile is written once, in testing.md; backlog rows only give the test data."""
     assert "Every live test runs on the test profile of the profile the change is for" in (
-        ROOT / ".claude" / "rules" / "testing.md").read_text(encoding="utf-8")
+        ROOT / ".claude/rules/testing.md").read_text(encoding="utf-8")
     lines = _lines()
     header = next(line for line in lines if line.startswith("| **Test live** |"))
     assert "SG_test" not in header
@@ -338,7 +338,7 @@ def test_live_test_profile():
 def test_backlog_lines_name_their_requirement():
     """Every P, S, F and L line names the requirements.md section or architecture.md it comes from, and
     /fix-item reads it."""
-    req = (ROOT / "docs" / "requirements.md").read_text(encoding="utf-8")
+    req = (ROOT / "docs/requirements.md").read_text(encoding="utf-8")
     sections = set(re.findall(r"^### (R\d+) ", req, re.M)) | {f"§{n}" for n in re.findall(r"^## (\d+)\. ", req, re.M)}
     lines = _lines()
     template = next(line for line in lines if line.startswith("| **Requirement** |"))
@@ -349,5 +349,5 @@ def test_backlog_lines_name_their_requirement():
         if not (named or "architecture.md" in cells[3]) or any(s not in sections for s in named):
             wrong.append(f"{cells[1]}: {cells[3][:60]}")
     assert not wrong, f"{len(wrong)} lines name no existing section: {wrong}"
-    skill = (ROOT / ".claude" / "skills" / "fix-item" / "SKILL.md").read_text(encoding="utf-8")
+    skill = (ROOT / ".claude/skills/fix-item/SKILL.md").read_text(encoding="utf-8")
     assert "docs/requirements.md" in skill and "docs/architecture.md" in skill, "/fix-item does not read the rule"

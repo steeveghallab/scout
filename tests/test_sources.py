@@ -11,7 +11,7 @@ from config import source_facts
 
 ROOT = Path(__file__).parent.parent
 
-spec = importlib.util.spec_from_file_location("check_source_facts", ROOT / "scripts" / "check_source_facts.py")
+spec = importlib.util.spec_from_file_location("check_source_facts", ROOT / "scripts/check_source_facts.py")
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 
@@ -40,9 +40,9 @@ def _allowed(name, value) -> bool:
 
 
 def test_every_source_is_in_sources_yaml():
-    plugins = {p.stem for p in (ROOT / "src" / "discovery" / "sources" / "passive").glob("*.py")
+    plugins = {p.stem for p in (ROOT / "src/discovery/sources/passive").glob("*.py")
                if not p.name.startswith("_")}
-    sources = yaml.safe_load((ROOT / "config" / "sources.yaml").read_text(encoding="utf-8"))["sources"]
+    sources = yaml.safe_load((ROOT / "config/sources.yaml").read_text(encoding="utf-8"))["sources"]
     assert set(sources) == plugins
     wrong = []
     for name, entry in sources.items():

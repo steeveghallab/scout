@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts" / "pre_push_check.py")
+spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts/pre_push_check.py")
 ppc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ppc)
 
@@ -210,7 +210,8 @@ TREE = {
     "src/pkg/plugins/p1.py": "from pkg.base import json\n",
     "src/pkg/loader.py": "import importlib\n\ndef load(name):\n    return importlib.import_module(f'pkg.plugins.{name}')\n",
     "scripts/s.py": "import pkg.c\n",
-    "tests/conftest.py": "import pkg.base\n",
+    "src/pkg/settings.py": "from pathlib import Path\nFOLDER = Path(__file__).parent.parent.parent / 'conf'\n",
+    "tests/conftest.py": "import pkg.base\nSETTINGS = 'config/settings.yaml'\n",
     "tests/test_a.py": "import pkg.a\n",
     "tests/test_b.py": "from pkg.b import x\n",
     "tests/test_s.py": "import importlib.util\nfrom pathlib import Path\n"
@@ -218,9 +219,10 @@ TREE = {
     "tests/test_loader.py": "from pkg import loader\n",
     "tests/test_rules.py": "from pathlib import Path\n\ndef test_rules():\n    list(Path('src').rglob('*.py'))\n",
     "tests/test_none.py": "def test_none():\n    pass\n",
+    "tests/test_settings.py": "import pkg.settings\n",
+    "tests/test_backlog.py": "from pathlib import Path\nINDEX = Path('docs/backlog') / 'index.md'\n",
+    "tests/test_req.py": "from pathlib import Path\nREQ = Path('docs/requirements.md')\n",
 }
-ALL_TESTS = ["tests/test_a.py", "tests/test_b.py", "tests/test_loader.py", "tests/test_none.py",
-             "tests/test_rules.py", "tests/test_s.py"]
 
 
 @pytest.fixture
@@ -258,6 +260,30 @@ def test_code_change_runs_tests_that_import_it(tree, changed, run):
 def test_untraced_file_runs_every_test(tree, changed):
     """D118: a changed file that is not a .py file of src/, scripts/ or tests/, or no changed file, runs every
     test."""
+    assert ppc.tests_to_run(tree, changed) == ["tests/"]
+
+
+@pytest.mark.parametrize("changed, run", [
+    (["docs/backlog/D1.md"], ["tests/test_backlog.py"]),
+    (["docs/backlog/D1.md", "docs/requirements.md"], ["tests/test_backlog.py", "tests/test_req.py"]),
+    (["docs/backlog/D1.md", "src/pkg/c.py"], ["tests/test_backlog.py", "tests/test_rules.py", "tests/test_s.py"]),
+])
+def test_backlog_only_push_runs_backlog_tests(tree, changed, run):
+    """D119: a changed file that is not Python, outside tests/, src/ and scripts/, runs the test files that name
+    its path or one of its folders."""
+    assert ppc.tests_to_run(tree, changed) == run
+
+
+def test_file_named_by_code_runs_its_tests(tree):
+    """D119: a test reads the files the code it uses names (a folder built from Path(__file__) included)."""
+    assert ppc.tests_to_run(tree, ["conf/a.yaml"]) == ["tests/test_settings.py"]
+
+
+@pytest.mark.parametrize("changed", [["docs/a.md"], ["docs/backlog/D1.md", "docs/a.md"], ["config/settings.yaml"],
+                                     ["src/pkg/data.json"], ["tests/data/a.json"], ["setup.py"]])
+def test_file_no_test_reads_runs_every_test(tree, changed):
+    """D119: a changed file no test file names, one tests/conftest.py names, a file that is not Python in src/,
+    scripts/ or tests/, or a .py file outside them runs every test."""
     assert ppc.tests_to_run(tree, changed) == ["tests/"]
 
 

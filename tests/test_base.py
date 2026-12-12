@@ -6,7 +6,7 @@ from conftest import with_settings
 from discovery.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
-    "run_jobs", Path(__file__).parent.parent / "scripts" / "run_jobs.py")
+    "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
 

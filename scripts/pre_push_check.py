@@ -18,10 +18,15 @@ the push creates, those of the pushed commits, deleted files included. They run:
   without .py) a string of it holds when the file is a test or a script; a file that reads every .py file of
   a folder, or imports a module by a name it does not start, uses all code
 - a test file: itself
-- tests/conftest.py, loaded before every test, or code it uses; any other file; no changed file: `pytest tests/`
+- a file that is not Python, outside tests/, src/ and scripts/: the test files that read it. A test file reads a
+  path when it or code it uses holds a string that is the path or one of its folders, or a pattern given to glob
+  or rglob that matches it
+- tests/conftest.py, loaded before every test, or code it uses or a file they read; a file no test file reads;
+  any other file; no changed file: `pytest tests/`
 """
 
 import ast
+import fnmatch
 import os
 import re
 import subprocess
@@ -29,11 +34,13 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import NamedTuple
 
 SECRETS = "config/secrets.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
 TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
+CODE_FOLDERS = ("src/", "scripts/", "tests/")
 INDEX = "docs/backlog/index.md"
 TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
 
@@ -86,10 +93,17 @@ def module_name(path: str) -> str:
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
-def _uses(path: Path, rel: str) -> tuple[set[str], set[str], bool]:
-    """(the module names the file imports, a name ending with "." standing for each module under it; the strings
-    it holds when it is a test or a script; True when it uses all code)."""
-    names, strings, everything = set(), set(), False
+class Uses(NamedTuple):
+    names: set[str]  # the module names imported, a name ending with "." standing for each module under it
+    strings: set[str]  # the strings of a test or a script (the code files it names)
+    everything: bool  # True when it uses all code
+    paths: set[str]  # every string it holds (the paths it reads)
+    globs: set[str]  # the patterns it gives to glob or rglob
+
+
+def _uses(path: Path, rel: str) -> Uses:
+    """What the file uses: the code it imports or names, the paths it reads."""
+    names, strings, everything, paths, globs = set(), set(), False, set(), set()
     package = module_name(rel).rsplit(".", 1)[0] if not rel.endswith("__init__.py") else module_name(rel)
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         found = []
@@ -104,8 +118,9 @@ def _uses(path: Path, rel: str) -> tuple[set[str], set[str], bool]:
         elif isinstance(node, ast.Call) and node.args:
             func = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
             arg = node.args[0]
-            if func in ("glob", "rglob") and isinstance(arg, ast.Constant) and str(arg.value).endswith(".py"):
-                everything = True
+            if func in ("glob", "rglob") and isinstance(arg, ast.Constant):
+                globs.add(str(arg.value))
+                everything |= str(arg.value).endswith(".py")
             elif func in ("import_module", "__import__"):
                 if isinstance(arg, ast.Constant):
                     found = [str(arg.value)]
@@ -115,12 +130,20 @@ def _uses(path: Path, rel: str) -> tuple[set[str], set[str], bool]:
                     found = [arg.values[0].value.rstrip(".")]
                 else:
                     everything = True
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and rel.startswith(("tests/", "scripts/")):
-            strings.add(node.value)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            paths.add(node.value)
+            if rel.startswith(("tests/", "scripts/")):
+                strings.add(node.value)
         for name in filter(None, found):
             parts = name.split(".")
             names.update(".".join(parts[:i]) for i in range(1, len(parts) + 1))
-    return names, strings, everything
+    return Uses(names, strings, everything, paths, globs)
+
+
+def _reads(uses: Uses, path: str) -> bool:
+    """True when uses names path or one of its folders, or holds a glob pattern that matches it."""
+    return (any(s.strip("/") and (s == path or path.startswith(s.rstrip("/") + "/")) for s in uses.paths)
+            or any(fnmatch.fnmatch(path, g) or fnmatch.fnmatch(Path(path).name, g) for g in uses.globs))
 
 
 def _is_used(path: str, names: set[str], strings: set[str]) -> bool:
@@ -133,14 +156,18 @@ def _is_used(path: str, names: set[str], strings: set[str]) -> bool:
 
 def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
     """The test files of folder's tests/ that the changed files can affect, sorted; ["tests/"] for every test."""
-    if not changed or any(not (CODE.fullmatch(p) or TEST.fullmatch(p)) for p in changed):
+    def traced(path: str) -> bool:
+        return bool(CODE.fullmatch(path) or TEST.fullmatch(path)
+                    or not (path.startswith(CODE_FOLDERS) or path.endswith(".py")))
+
+    if not changed or not all(traced(p) for p in changed):
         return ["tests/"]
     code = {p.relative_to(folder).as_posix(): p for top in ("src", "scripts") for p in (folder / top).rglob("*.py")
             if "__pycache__" not in p.parts}
-    parsed: dict[str, tuple[set[str], set[str], bool]] = {}
+    parsed: dict[str, Uses] = {}
 
-    def closure(start: str) -> tuple[set[str], set[str], bool]:
-        names, strings, everything = set(), set(), False
+    def closure(start: str) -> Uses:
+        found = Uses(set(), set(), False, set(), set())
         todo, seen = [start], set()
         while todo:
             rel = todo.pop()
@@ -149,30 +176,31 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
             seen.add(rel)
             if rel not in parsed:
                 parsed[rel] = _uses(folder / rel, rel)
-            n, s, e = parsed[rel]
-            names |= n
-            strings |= s
-            everything |= e
-            todo += [p for p in code if p not in seen and _is_used(p, n, s)]
-        return names, strings, everything
+            uses = parsed[rel]
+            found = Uses(found.names | uses.names, found.strings | uses.strings, found.everything or uses.everything,
+                         found.paths | uses.paths, found.globs | uses.globs)
+            todo += [p for p in code if p not in seen and _is_used(p, uses.names, uses.strings)]
+        return found
 
-    def affected(uses: tuple[set[str], set[str], bool], path: str) -> bool:
-        return CODE.fullmatch(path) is not None and (uses[2] or _is_used(path, uses[0], uses[1]))
+    def affected(uses: Uses, path: str) -> bool:
+        if CODE.fullmatch(path):
+            return uses.everything or _is_used(path, uses.names, uses.strings)
+        return not TEST.fullmatch(path) and _reads(uses, path)
 
     conftest = "tests/conftest.py"
-    shared = closure(conftest) if (folder / conftest).exists() else (set(), set(), False)
+    shared = closure(conftest) if (folder / conftest).exists() else Uses(set(), set(), False, set(), set())
     if conftest in changed or any(affected(shared, p) for p in changed):
         return ["tests/"]
     tests = sorted(p.relative_to(folder).as_posix() for p in (folder / "tests").rglob("test_*.py")
                    if "__pycache__" not in p.parts)
-    run = []
+    run, read = [], set()
     for test in tests:
-        if test in changed:
-            run.append(test)
-            continue
         uses = closure(test)
-        if any(affected(uses, p) for p in changed):
+        read |= {p for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p) and affected(uses, p)}
+        if test in changed or any(affected(uses, p) for p in changed):
             run.append(test)
+    if any(p not in read for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p)):
+        return ["tests/"]
     return ["tests/"] if run == tests else run
 
 

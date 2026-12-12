@@ -10,7 +10,7 @@ from config import _merge
 from test_raw_data_complete import SOURCES as REPLAYED
 
 ROOT = Path(__file__).parent.parent
-PLUGINS = ROOT / "src" / "discovery" / "sources" / "passive"
+PLUGINS = ROOT / "src/discovery/sources/passive"
 SCRIPTS = ROOT / "scripts"
 
 # The committed config files: src/config.py reads settings.yaml + profiles.yaml + secrets.yaml, whose template this is.
@@ -681,7 +681,7 @@ def test_a_site_limit_names_the_page_that_sets_it():
     assert not unsourced, "a site limit in the code without the page that sets it in its comment:\n" + "\n".join(unsourced)
 
 
-_BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src" / "discovery" / "base.py").read_text(encoding="utf-8")))
+_BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src/discovery/base.py").read_text(encoding="utf-8")))
                  if isinstance(n, ast.FunctionDef)}
 # What dates.py's date_value and relative_date do: RFC 2822, format strings, Unix time.
 _DATE_CALLS = {"strptime", "parsedate_to_datetime", "fromtimestamp", "utcfromtimestamp"}

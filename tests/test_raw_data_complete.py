@@ -21,7 +21,7 @@ from conftest import with_settings
 from discovery.dates import page_job_data
 
 ROOT = Path(__file__).parent.parent
-SAVED = Path(__file__).parent / "data" / "raw_complete"
+SAVED = Path(__file__).parent / "data/raw_complete"
 JOBS_CHECKED = 2   # the first jobs of fetch() normalized: their job pages are in the saved answers
 
 # Each source: its class and the profile its answers were saved with.
@@ -257,7 +257,7 @@ def _run(name, monkeypatch, tmp_path):
     saved = _saved(name)
     _replay(monkeypatch, saved)
     monkeypatch.setattr("time.sleep", lambda seconds: None)
-    facts = yaml.safe_load((ROOT / "config" / "sources.yaml").read_text(encoding="utf-8"))["sources"]
+    facts = yaml.safe_load((ROOT / "config/sources.yaml").read_text(encoding="utf-8"))["sources"]
     for entry in facts.values():
         entry["wait_seconds"] = 0
     class_name, profile = SOURCES[name]

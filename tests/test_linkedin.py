@@ -103,7 +103,7 @@ def test_jobspy_reads_the_date_and_every_location_of_a_real_page(tmp_path, monke
     listed as "Greater Barcelona Metropolitan Area"), read by the installed JobSpy."""
     import jobspy.linkedin as jl
 
-    html = (Path(__file__).parent / "data" / "linkedin_search_page.html").read_text(encoding="utf-8")
+    html = (Path(__file__).parent / "data/linkedin_search_page.html").read_text(encoding="utf-8")
 
     class Resp:
         status_code = 200
@@ -285,7 +285,7 @@ def jobspy_reads(monkeypatch, clock, seconds, pages):
 
     import jobspy.linkedin as jl
 
-    html = (Path(__file__).parent / "data" / "linkedin_search_page.html").read_text(encoding="utf-8")
+    html = (Path(__file__).parent / "data/linkedin_search_page.html").read_text(encoding="utf-8")
     empty = "<!DOCTYPE html>\n\n<!---->"   # what LinkedIn answers after the last page of a search
     asked = []
 

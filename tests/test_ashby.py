@@ -213,7 +213,7 @@ def test_a_board_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_p
     """P559 (R10, S54): a board's answer with an empty job list (Spendesk's live board) is read and named an
     empty data list; an answer with no job list is named so and listed as not fetched; a board with jobs is
     named nothing."""
-    empty = json.loads((Path(__file__).parent / "data" / "ashby" / "board_with_no_job.json").read_text("utf-8"))
+    empty = json.loads((Path(__file__).parent / "data/ashby/board_with_no_job.json").read_text("utf-8"))
     answers = {"a": {"jobs": [{"id": "a", "title": "Product Ops"}], "apiVersion": "1"}, "b": empty,
                "c": {"apiVersion": "1"}}
 

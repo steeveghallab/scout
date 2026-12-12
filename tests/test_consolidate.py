@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 _SPEC = importlib.util.spec_from_file_location(
-    "consolidate_jobs", Path(__file__).parent.parent / "scripts" / "consolidate_jobs.py")
+    "consolidate_jobs", Path(__file__).parent.parent / "scripts/consolidate_jobs.py")
 cj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(cj)
 

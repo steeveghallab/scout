@@ -95,7 +95,7 @@ def _leaves(data: dict, path=()):
 
 def test_every_setting_is_read_by_the_code():
     code = "\n".join(p.read_text(encoding="utf-8") for d in ("src", "scripts") for p in (ROOT / d).rglob("*.py"))
-    settings = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text(encoding="utf-8"))
+    settings = yaml.safe_load((ROOT / "config/settings.yaml").read_text(encoding="utf-8"))
     unread = [".".join(path) for path in _leaves(settings)
               if not all(re.search(rf"[\"']{re.escape(k)}[\"']", code) for k in path)]
     assert unread == []

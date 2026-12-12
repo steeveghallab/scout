@@ -2,7 +2,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-_SPEC = importlib.util.spec_from_file_location("daily", Path(__file__).parent.parent / "scripts" / "daily.py")
+_SPEC = importlib.util.spec_from_file_location("daily", Path(__file__).parent.parent / "scripts/daily.py")
 daily = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(daily)
 

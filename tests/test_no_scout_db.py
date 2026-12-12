@@ -18,7 +18,7 @@ def test_no_script_names_scout_db():
 def test_no_file_names_a_removed_script():
     files = [p for folder in ("src", "scripts", "config", "site/app", "site/lib") for p in (ROOT / folder).rglob("*")
              if p.is_file() and p.suffix in (".py", ".yaml", ".ts", ".tsx", ".css") and not p.name.endswith(".test.ts")]
-    files += [ROOT / "docs" / "requirements.md", ROOT / "CLAUDE.md"]
+    files += [ROOT / "docs/requirements.md", ROOT / "CLAUDE.md"]
     named = [f"{p.relative_to(ROOT)}: {name}" for p in files for name in REMOVED
              if name in p.read_text(encoding="utf-8")
              and not (p.name == "requirements.md" and name == "scout.db")]   # §6.5 states the rule by its name

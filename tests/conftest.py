@@ -13,7 +13,7 @@ from config import _merge  # noqa: E402
 from discovery import places  # noqa: E402
 from discovery.base import BaseSource  # noqa: E402
 
-_SETTINGS = yaml.safe_load((Path(__file__).parent.parent / "config" / "settings.yaml").read_text(encoding="utf-8"))
+_SETTINGS = yaml.safe_load((Path(__file__).parent.parent / "config/settings.yaml").read_text(encoding="utf-8"))
 
 
 def with_settings(config: dict | None = None) -> dict:

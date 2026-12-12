@@ -11,11 +11,11 @@ from conftest import DummySource, with_settings
 from discovery.base import EMPTY_DATA_LIST, NO_JOB_LIST, REFUSAL_PAGE, SITE_NO_RESULTS
 
 _SPEC = importlib.util.spec_from_file_location(
-    "run_jobs", Path(__file__).parent.parent / "scripts" / "run_jobs.py")
+    "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
 
-ANSWERS = Path(__file__).parent / "data" / "empty_answers"
+ANSWERS = Path(__file__).parent / "data/empty_answers"
 # One site's marks of each kind.
 PAGE_MARKS = {"refusal": ("Checking your browser",), "no_results": ("No hemos encontrado ofertas",),
               "job_list": ('class="job-list"',)}

@@ -9,14 +9,14 @@ from discovery import places
 from discovery.language import _LANGS
 
 ROOT = Path(__file__).parent.parent
-PROFILES = yaml.safe_load((ROOT / "config" / "profiles.yaml").read_text(encoding="utf-8"))["profiles"]
-PLUGINS = {p.stem for p in (ROOT / "src" / "discovery" / "sources" / "passive").glob("*.py") if p.stem != "__init__"}
+PROFILES = yaml.safe_load((ROOT / "config/profiles.yaml").read_text(encoding="utf-8"))["profiles"]
+PLUGINS = {p.stem for p in (ROOT / "src/discovery/sources/passive").glob("*.py") if p.stem != "__init__"}
 
 
 @pytest.fixture
 def world_places():
     """The downloaded GeoNames world data instead of the test sample: a profile city must be a real place."""
-    real = ROOT / "cache" / "places" / "places.sqlite"
+    real = ROOT / "cache/places/places.sqlite"
     if not real.exists():
         pytest.skip(f"no place data at {real} yet: scripts/run_jobs.py downloads it on its first run")
     sample = places.PLACES_DB

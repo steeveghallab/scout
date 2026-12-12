@@ -6,7 +6,7 @@ from pathlib import Path
 import db
 
 _SPEC = importlib.util.spec_from_file_location(
-    "run_jobs", Path(__file__).parent.parent / "scripts" / "run_jobs.py")
+    "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
 
@@ -52,7 +52,7 @@ def test_spend_is_stored_per_profile_and_reported(tmp_path, monkeypatch, capsys)
     rows = conn.execute("SELECT profile, cost_usd FROM spend_log ORDER BY profile").fetchall()
     assert [(r[0], r[1]) for r in rows] == [("ADMIN", 0.07), ("SG", 0.02)]
     import importlib
-    qs = importlib.util.spec_from_file_location("quota_status", Path(__file__).parent.parent / "scripts" / "quota_status.py")
+    qs = importlib.util.spec_from_file_location("quota_status", Path(__file__).parent.parent / "scripts/quota_status.py")
     mod = importlib.util.module_from_spec(qs)
     qs.loader.exec_module(mod)
     mod._print_spend(conn)

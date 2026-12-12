@@ -3,7 +3,7 @@
 import importlib.util
 from pathlib import Path
 
-spec = importlib.util.spec_from_file_location("move_secrets", Path(__file__).parent.parent / "scripts" / "move_secrets.py")
+spec = importlib.util.spec_from_file_location("move_secrets", Path(__file__).parent.parent / "scripts/move_secrets.py")
 ms = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ms)
 
