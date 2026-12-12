@@ -27,6 +27,7 @@ def use_temp_dbs(tmp_path, monkeypatch):
     db.upsert_job(conn, {"dedup_hash": "h1", "profile": "SG_test", "source": "reed", "external_id": "1",
                          "title": "Turso job", "company_name": "Acme", "date_found": "2026-11-20"})
     db.record_api_call(conn, "adzuna", "daily", "2026-11-20", 2, 250)
+    conn.commit()
     conn.close()
 
     def connect(*_args, **_kwargs):
@@ -58,6 +59,7 @@ def test_quota_status_adds_up_every_database(tmp_path, monkeypatch, capsys):
         conn = sqlite3.connect(path)
         conn.executescript(db.SCHEMA)
         db.record_api_call(conn, "adzuna", "daily", "2026-11-20", calls, 80)
+        conn.commit()
         conn.close()
 
     def connect(config=None, target=None):
@@ -76,6 +78,7 @@ def test_quota_status_prints_warning_on_cp1252_console(tmp_path, monkeypatch):
     conn = sqlite3.connect(path)
     conn.executescript(db.SCHEMA)
     db.record_api_call(conn, "adzuna", "daily", "2026-11-20", 90, 100)
+    conn.commit()
     conn.close()
 
     def connect(*_args, **_kwargs):

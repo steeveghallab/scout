@@ -15,7 +15,7 @@ _SPEC.loader.exec_module(rj)
 def test_one_row_per_source_of_the_run(tmp_path, monkeypatch):
     path = tmp_path / "turso.db"
     sqlite3.connect(path).executescript(db.SCHEMA)
-    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
+    monkeypatch.setattr(rj, "_turso", lambda target=None: sqlite3.connect(path))
     started = "2026-12-03T08:00:00.000000+00:00"
     for source, status, jobs, note in (("remoteok", "OK", 5, ""), ("adzuna", "PARTIAL", 2, "page limit reached"),
                                        ("linkedin", "ERR", 0, "site answered 500"), ("jobicy", "EMPTY", 0, ""),
@@ -35,7 +35,7 @@ def test_one_row_per_source_of_the_run(tmp_path, monkeypatch):
 
 
 def test_turso_write_error_warns_and_the_run_goes_on(monkeypatch, capsys):
-    def unreachable():
+    def unreachable(target=None):
         raise RuntimeError("Turso unreachable")
 
     monkeypatch.setattr(rj, "_turso", unreachable)

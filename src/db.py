@@ -113,6 +113,12 @@ CREATE TABLE IF NOT EXISTS test_rotation (
     passes INTEGER NOT NULL
 );
 
+-- Each write of run_jobs.py that adds to a count (write_once), by its key
+CREATE TABLE IF NOT EXISTS writes_done (
+    key TEXT PRIMARY KEY,
+    done_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS spend_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile TEXT NOT NULL,
@@ -246,7 +252,7 @@ def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
 
 def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
                      period_key: str, calls: int, quota_limit: int | None = None) -> None:
-    """Increment a source's call counter for the given period. Best-effort estimate
+    """Increment a source's call counter for the given period; the caller commits. Best-effort estimate
     based on each source's documented request pattern — not exact request-level
     metering (would need instrumenting every plugin's HTTP calls individually)."""
     now = _now()
@@ -267,7 +273,6 @@ def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
             "quota_limit, last_updated) VALUES (?, ?, ?, ?, ?, ?)",
             (source, period_type, period_key, calls, quota_limit, now),
         )
-    conn.commit()
 
 
 def get_last_complete_date(conn: sqlite3.Connection, profile: str, source: str) -> str | None:
@@ -280,13 +285,13 @@ def get_last_complete_date(conn: sqlite3.Connection, profile: str, source: str) 
 
 
 def set_last_complete_date(conn: sqlite3.Connection, profile: str, source: str, day: str) -> None:
+    """The caller commits."""
     conn.execute(
         "INSERT INTO source_runs (profile, source, last_complete_date, last_updated) VALUES (?, ?, ?, ?) "
         "ON CONFLICT(profile, source) DO UPDATE SET last_complete_date = excluded.last_complete_date, "
         "last_updated = excluded.last_updated",
         (profile, source, day, _now()),
     )
-    conn.commit()
 
 
 def record_run_result(conn: sqlite3.Connection, profile: str, run_started_at: str, source: str, status: str,
@@ -317,12 +322,12 @@ def get_keyword_searches(conn: sqlite3.Connection, profile: str, source: str) ->
 
 
 def set_keywords_searched(conn: sqlite3.Connection, profile: str, source: str, keywords: list[str], day: str) -> None:
+    """The caller commits."""
     conn.executemany(
         "INSERT INTO keyword_searches (profile, source, keyword, last_searched) VALUES (?, ?, ?, ?) "
         "ON CONFLICT(profile, source, keyword) DO UPDATE SET last_searched = excluded.last_searched",
         [(profile, source, keyword, day) for keyword in keywords],
     )
-    conn.commit()
 
 
 def get_test_passes(conn: sqlite3.Connection) -> dict[str, str]:
@@ -331,13 +336,12 @@ def get_test_passes(conn: sqlite3.Connection) -> dict[str, str]:
 
 
 def record_test_pass(conn: sqlite3.Connection, source: str, day: str) -> None:
-    """One test run of `source` returned a job: its day of last pass, and one pass more."""
+    """One test run of `source` returned a job: its day of last pass, and one pass more; the caller commits."""
     conn.execute(
         "INSERT INTO test_rotation (source, last_passed, passes) VALUES (?, ?, 1) "
         "ON CONFLICT(source) DO UPDATE SET last_passed = excluded.last_passed, passes = passes + 1",
         (source, day),
     )
-    conn.commit()
 
 
 def get_spend(conn: sqlite3.Connection, profile: str, service: str, day: str) -> float:
@@ -351,12 +355,19 @@ def record_spend(conn: sqlite3.Connection, profile: str, service: str, run_date:
                  cost_usd: float, cost_kind: str, account_month_usd: float | None = None,
                  account_limit_usd: float | None = None, cycle_end: str | None = None) -> None:
     """One paid call. `cost_kind` is 'measured' (difference of the service's own usage counter
-    before and after the call) or 'estimate' (price list x jobs, used when the counter is unreadable)."""
+    before and after the call) or 'estimate' (price list x jobs, used when the counter is unreadable).
+    The caller commits."""
     conn.execute(
         "INSERT INTO spend_log (profile, service, run_date, jobs, cost_usd, cost_kind, "
         "account_month_usd, account_limit_usd, cycle_end, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (profile, service, run_date, jobs, cost_usd, cost_kind, account_month_usd, account_limit_usd,
          cycle_end, _now()),
     )
-    conn.commit()
+
+
+def write_once(conn: sqlite3.Connection, key: str, write) -> None:
+    """`write(conn)` and `key` in writes_done, in the caller's transaction (the caller commits); nothing when
+    `key` is already there: the same write reached the database before its connection was lost."""
+    if conn.execute("INSERT OR IGNORE INTO writes_done (key, done_at) VALUES (?, ?)", (key, _now())).rowcount:
+        write(conn)
 

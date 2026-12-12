@@ -44,9 +44,9 @@ def lost_connection(e: Exception) -> bool:
 
 
 def send_retrying(send, label: str):
-    """`send()`, one write to Turso: a lost connection (lost_connection) is printed and sent once more after
-    `turso.resend_after_seconds`; lost again, it raises. `send` is safe to send twice: the first may have
-    reached Turso."""
+    """`send()`, one read or write of Turso, and its result: a lost connection (lost_connection) is printed and
+    sent once more after `turso.resend_after_seconds`; lost again, it raises. `send` is safe to send twice: the
+    first may have reached Turso."""
     for attempt in (1, 2):
         try:
             return send()

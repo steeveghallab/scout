@@ -49,12 +49,13 @@ def use_temp_db(tmp_path, monkeypatch):
     """Turso as a local SQLite file."""
     path = tmp_path / "turso.db"
     sqlite3.connect(path).executescript(db.SCHEMA)
-    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
+    monkeypatch.setattr(rj, "_turso", lambda target=None: sqlite3.connect(path))
 
 
 def store(profile, day):
     conn = rj._turso()
     db.set_last_complete_date(conn, profile, "fake", day)
+    conn.commit()
     conn.close()
 
 

@@ -21,7 +21,7 @@ def use_temp_db(tmp_path, monkeypatch):
     """Turso as a local SQLite file."""
     path = tmp_path / "turso.db"
     sqlite3.connect(path).executescript(db.SCHEMA)
-    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
+    monkeypatch.setattr(rj, "_turso", lambda target=None: sqlite3.connect(path))
 
 
 def test_a_completed_fetch_moves_the_last_run_day_per_profile(tmp_path, monkeypatch):
@@ -36,6 +36,7 @@ def test_an_incomplete_fetch_leaves_the_last_run_day_alone(tmp_path, monkeypatch
     use_temp_db(tmp_path, monkeypatch)
     conn = rj._turso()
     db.set_last_complete_date(conn, "ADMIN", "infojobs_api", "2026-09-23")
+    conn.commit()
     conn.close()
     rj._record_run_outcome("ADMIN", "infojobs_api", FakeSource(False))
     assert rj._last_complete_date("ADMIN", "infojobs_api") == date(2026, 9, 23)

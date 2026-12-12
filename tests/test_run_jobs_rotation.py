@@ -24,7 +24,7 @@ def turso(tmp_path, monkeypatch):
     conn = sqlite3.connect(path)
     conn.executescript(rj.db.SCHEMA)
     conn.close()
-    monkeypatch.setattr(rj, "_turso", lambda: sqlite3.connect(path))
+    monkeypatch.setattr(rj, "_turso", lambda target=None: sqlite3.connect(path))
     return lambda: sqlite3.connect(path)
 
 

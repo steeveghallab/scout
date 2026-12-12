@@ -37,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -81,16 +82,11 @@ def _adzuna_plan(config: dict, profile: dict) -> dict[str, str | None]:
     """The profile's keywords this run searches on Adzuna (adzuna.keywords_to_search), each with the day it
     was last searched in full (None: never), from those days and every profile's calls today, read in Turso.
     The calls today are those of every Turso database (turso_db.DATABASES): test and prod runs use the same
-    Adzuna account. Raises when one of them cannot be read."""
+    Adzuna account. Raises when one of them cannot be read (_on_turso)."""
     today = date.today().isoformat()
-    conn = _turso()
-    searched = db.get_keyword_searches(conn, profile["_name"], "adzuna")
-    conn.close()
-    calls_today = 0
-    for target in turso_db.DATABASES:
-        conn = _turso(target)
-        calls_today += db.get_calls_used(conn, "adzuna", "daily", today)
-        conn.close()
+    searched = _on_turso("adzuna", lambda conn: db.get_keyword_searches(conn, profile["_name"], "adzuna"))
+    calls_today = sum(_on_turso("adzuna", lambda conn: db.get_calls_used(conn, "adzuna", "daily", today), target)
+                      for target in turso_db.DATABASES)
     return {keyword: searched.get(keyword) for keyword in keywords_to_search(profile, config, searched, calls_today, today)}
 
 
@@ -102,20 +98,19 @@ def _uses_apify(config: dict, profile: dict) -> bool:
 def _apify_plan(config: dict, profile: dict) -> list[str]:
     """The profile's keywords this run searches on InfoJobs through Apify (infojobs_api.keywords_to_search), from
     the days they were last searched and the profile's Apify spend today, read in the Turso database the run uses.
-    Raises when it cannot be read."""
-    conn = _turso()
-    searched = db.get_keyword_searches(conn, profile["_name"], "infojobs_api")
-    spent = db.get_spend(conn, profile["_name"], "apify", date.today().isoformat())
-    conn.close()
+    Raises when it cannot be read (_on_turso)."""
+    searched, spent = _on_turso("infojobs_api", lambda conn: (
+        db.get_keyword_searches(conn, profile["_name"], "infojobs_api"),
+        db.get_spend(conn, profile["_name"], "apify", date.today().isoformat())))
     return apify_keywords_to_search(profile, config, searched, spent)
 
 
 def _record_keywords_searched(profile: dict, source: str, keywords: list[str]) -> None:
-    """Record `keywords` as searched today on `source`, in Turso; a Turso that cannot be written gives a warning."""
+    """Record `keywords` as searched today on `source`, in Turso (_on_turso); a Turso that cannot be written gives
+    a warning."""
     try:
-        conn = _turso()
-        db.set_keywords_searched(conn, profile["_name"], source, keywords, date.today().isoformat())
-        conn.close()
+        _on_turso(source, lambda conn: db.set_keywords_searched(conn, profile["_name"], source, keywords,
+                                                                 date.today().isoformat()))
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source}]: keywords searched not saved in Turso ({e})")
 
@@ -123,7 +118,8 @@ def _record_keywords_searched(profile: dict, source: str, keywords: list[str]) -
 def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searched: bool) -> None:
     """Estimate this run's Adzuna call count for `keywords` and record it against the daily,
     weekly and monthly limits; when `searched` (every search fetched), record `keywords` as searched
-    today. Uses the worst-case formula (adzuna.py's searches x its page limit) — adzuna.py's pagination
+    today. All in one write, sent once more after a lost connection and added once (_on_turso, db.write_once).
+    Uses the worst-case formula (adzuna.py's searches x its page limit) — adzuna.py's pagination
     can exit early on a partial/empty page, so this is a safe upper bound, not an exact count. Only
     called when the run actually hit the API (not when adzuna.py served the day's cache file).
     Weeks are ISO weeks (Mon-Sun); Adzuna doesn't document how it defines a week."""
@@ -140,14 +136,16 @@ def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searc
         "weekly": f"{iso_year}-W{iso_week:02d}",
         "monthly": today.strftime("%Y-%m"),
     }
-    try:
-        conn = _turso()
+    def write(conn) -> None:
         for period_type, period_key in periods.items():
             db.record_api_call(conn, "adzuna", period_type, period_key, calls,
                                quota_limit=ADZUNA_LIMITS.get(period_type, adzuna_cfg["daily_calls"]))
         if searched:
             db.set_keywords_searched(conn, profile["_name"], "adzuna", keywords, today.isoformat())
-        conn.close()
+
+    key = uuid.uuid4().hex
+    try:
+        _on_turso("adzuna", lambda conn: db.write_once(conn, key, write))
     except (Exception, SystemExit) as e:
         print(f"  WARN [adzuna]: API calls / keywords searched not saved in Turso ({e})")
 
@@ -233,17 +231,30 @@ def _turso(target: str | None = None):
     return turso_db.connect(target=target)
 
 
+def _on_turso(label: str, work, target: str | None = None):
+    """`work(conn)` on a new connection to Turso (_turso), committed, and its result; a lost connection is sent
+    once more (turso_db.send_retrying). Raises when the database cannot be read or written."""
+    def send():
+        conn = _turso(target)
+        try:
+            result = work(conn)
+            conn.commit()
+            return result
+        finally:
+            conn.close()
+
+    return turso_db.send_retrying(send, label)
+
+
 class LastDateUnknown(Exception):
     """Turso cannot give a source's last complete date: the source does not run."""
 
 
 def _last_complete_date(profile_name: str, source_name: str):
     """Last complete fetch day of this source for this profile (a `date`), or None when it has none,
-    from Turso. Raises LastDateUnknown when Turso cannot be read."""
+    from Turso (_on_turso). Raises LastDateUnknown when Turso cannot be read."""
     try:
-        conn = _turso()
-        day = db.get_last_complete_date(conn, profile_name, source_name)
-        conn.close()
+        day = _on_turso(source_name, lambda conn: db.get_last_complete_date(conn, profile_name, source_name))
     except (Exception, SystemExit) as e:
         raise LastDateUnknown(str(e)) from e
     return date.fromisoformat(day) if day else None
@@ -257,7 +268,8 @@ def _store_outcome(profile_name: str, source_name: str, outcome: dict) -> None:
 
 def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
     """After a source ran: move its last-run day to today if its fetch completed, and store the
-    money it spent, in Turso. A Turso that cannot be written gives a warning; the run goes on."""
+    money it spent, in Turso, in one write sent once more after a lost connection and added once (_on_turso,
+    db.write_once). A Turso that cannot be written gives a warning; the run goes on."""
     events = list(getattr(source, "spend_events", []) or [])
     completed = bool(getattr(source, "fetch_completed", False))
     if not events and not completed:
@@ -268,13 +280,15 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
                "account_month_usd": ev.get("account_month_usd"),
                "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end")}
               for ev in events]
-    try:
-        conn = _turso()
+    def write(conn) -> None:
         if completed:
             db.set_last_complete_date(conn, profile_name, source_name, today)
         for spend in spends:
             db.record_spend(conn, **spend)
-        conn.close()
+
+    key = uuid.uuid4().hex
+    try:
+        _on_turso(source_name, lambda conn: db.write_once(conn, key, write))
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source_name}]: last-run date / spend not saved in Turso ({e})")
 
@@ -286,11 +300,9 @@ def rotation_pick(listed: list[str], passes: dict[str, str], count: int) -> list
 
 
 def _test_passes() -> dict[str, str]:
-    """Each source's day of last test pass, from Turso. Raises SystemExit when Turso cannot be read."""
+    """Each source's day of last test pass, from Turso (_on_turso). Raises SystemExit when Turso cannot be read."""
     try:
-        conn = _turso()
-        passes = db.get_test_passes(conn)
-        conn.close()
+        passes = _on_turso("test rotation", db.get_test_passes)
     except (Exception, SystemExit) as e:
         raise SystemExit(f"test rotation not read from Turso ({e})")
     return passes
@@ -298,15 +310,15 @@ def _test_passes() -> dict[str, str]:
 
 def _record_test_pass(config: dict, profile: dict, source_name: str, status: str, jobs: int) -> bool:
     """On a profile with `test_rotation`, a source of `test_rotation_sources` that ended OK (≥ 1 job)
-    passed: its day and one pass more are saved in Turso. True when saved; Turso that cannot be
-    written is skipped with a warning."""
+    passed: its day and one pass more are saved in Turso, sent once more after a lost connection and added once
+    (_on_turso, db.write_once). True when saved; Turso that cannot be written is skipped with a warning."""
     if (not profile.get("test_rotation") or status != "OK" or not jobs
             or source_name not in (config.get("test_rotation_sources") or [])):
         return False
+    key = uuid.uuid4().hex
     try:
-        conn = _turso()
-        db.record_test_pass(conn, source_name, date.today().isoformat())
-        conn.close()
+        _on_turso(source_name, lambda conn: db.write_once(
+            conn, key, lambda c: db.record_test_pass(c, source_name, date.today().isoformat())))
         return True
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source_name}]: test pass not saved in Turso ({e})")
@@ -644,17 +656,11 @@ def _record_status(path: Path, source: str, status: str, jobs: int, seconds: flo
 
 def _save_run_result(profile_name: str, run_started_at: str, source: str, status: str, jobs: int,
                      note: str) -> None:
-    """One source's result of this run, in Turso (the site's last-run panel); a lost connection is sent once more
-    (turso_db.send_retrying). A Turso that cannot be written gives a warning; the run goes on."""
-    def send() -> None:
-        conn = _turso()
-        try:
-            db.record_run_result(conn, profile_name, run_started_at, source, status, jobs, note)
-        finally:
-            conn.close()
-
+    """One source's result of this run, in Turso (the site's last-run panel; _on_turso). A Turso that cannot be
+    written gives a warning; the run goes on."""
     try:
-        turso_db.send_retrying(send, source)
+        _on_turso(source, lambda conn: db.record_run_result(conn, profile_name, run_started_at, source, status,
+                                                            jobs, note))
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source}]: result not saved in Turso ({e})")
 

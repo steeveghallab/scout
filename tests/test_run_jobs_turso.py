@@ -33,14 +33,15 @@ def use_temp_dbs(tmp_path, monkeypatch, turso=None):
 
 def store(conn, profile, source, day):
     db.set_last_complete_date(conn, profile, source, day)
+    conn.commit()
     conn.close()
 
 
-def unreachable():
+def unreachable(target=None):
     raise RuntimeError("Turso unreachable")
 
 
-def no_settings():
+def no_settings(target=None):
     raise SystemExit("turso.database is 'real'")
 
 
@@ -107,6 +108,7 @@ def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others
     assert db.get_keyword_searches(sqlite3.connect(path), "other", "adzuna") == {}   # not fetched: not recorded
     conn = sqlite3.connect(path)
     db.set_keywords_searched(conn, "next", "adzuna", ["a"], "2026-12-01")
+    conn.commit()
     conn.close()
     assert rj._adzuna_plan(ADZUNA, {**profile, "_name": "next", "adzuna_daily_calls": 80}) == {   # P003
         "b": None, "c": None, "a": "2026-12-01"}
@@ -121,6 +123,7 @@ def test_apify_keywords_of_the_day_come_from_turso_and_are_recorded_once_searche
     assert rj._apify_plan(config, profile) == ["a", "b", "c"]
     conn = sqlite3.connect(path)
     db.record_spend(conn, "SG_test", "apify", today, 30, 0.0324, "measured")
+    conn.commit()
     conn.close()
     assert rj._apify_plan(config, profile) == ["a"]            # $0.0176 left today: one keyword
     rj._record_keywords_searched(profile, "infojobs_api", ["a"])
@@ -135,6 +138,7 @@ def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypa
     today = date.today().isoformat()
     conn = sqlite3.connect(tmp_path / "turso_prod.db")
     db.record_api_call(conn, "adzuna", "daily", today, 78)
+    conn.commit()
     conn.close()
     profile = {"_name": "SG_test", "keywords": ["a", "b"], "locations": ["Barcelona, Spain"], "adzuna_daily_calls": 80}
     assert rj._adzuna_plan(ADZUNA, profile) == {"a": None}   # 80 - 78 = 2 calls left: one keyword
@@ -143,9 +147,10 @@ def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypa
 LOST = "request to https://scout-test.turso.io/v3/cursor failed: [Errno 11001] getaddrinfo failed"
 
 
-def turso_losing(path, monkeypatch, losses, landed=False):
-    """The run's Turso, whose first `losses` statements lose the connection; with `landed`, each lost
-    statement still reached Turso. No wait before a resend."""
+def turso_losing(path, monkeypatch, losses, landed=False, at="execute"):
+    """The run's Turso, whose first `losses` statements (`at` "execute") or commits (`at` "commit") lose the
+    connection; with `landed`, each lost one still reached Turso. A transaction not committed is lost with its
+    connection. No wait before a resend."""
     import turso_serverless
     monkeypatch.setattr(rj.turso_db, "load_config", lambda: {"turso": {"resend_after_seconds": 0}})
     left = [losses]
@@ -155,13 +160,30 @@ def turso_losing(path, monkeypatch, losses, landed=False):
             self.conn = sqlite3.connect(path)
 
         def execute(self, *args):
-            if left[0]:
+            if at == "execute" and left[0]:
                 left[0] -= 1
                 if landed:
                     self.conn.execute(*args)
                     self.conn.commit()
                 raise turso_serverless.OperationalError(LOST)
             return self.conn.execute(*args)
+
+        def executemany(self, *args):
+            if at == "execute" and left[0]:
+                left[0] -= 1
+                if landed:
+                    self.conn.executemany(*args)
+                    self.conn.commit()
+                raise turso_serverless.OperationalError(LOST)
+            return self.conn.executemany(*args)
+
+        def commit(self):
+            if at == "commit" and left[0]:
+                left[0] -= 1
+                if landed:
+                    self.conn.commit()
+                raise turso_serverless.OperationalError(LOST)
+            self.conn.commit()
 
         def __getattr__(self, name):
             return getattr(self.conn, name)
@@ -204,3 +226,86 @@ def test_result_write_refused_by_turso_is_not_sent_again(tmp_path, monkeypatch, 
     out = capsys.readouterr().out
     assert len(calls) == 1
     assert "sending once more" not in out and "result not saved in Turso" in out
+
+
+ROTATION = {"test_rotation_sources": ["remotive"]}
+APIFY = {"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.05}}
+SPEND = {"service": "apify", "jobs": 40, "cost_usd": 0.07, "cost_kind": "measured"}
+
+
+def test_each_run_state_read_is_sent_once_more_after_a_lost_connection(tmp_path, monkeypatch, capsys):
+    """P618: before, a lost connection on a read stopped the source (ERR), or the test run."""
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    conn = sqlite3.connect(path)
+    db.set_last_complete_date(conn, "SG_test", "adzuna", "2026-10-01")
+    db.record_test_pass(conn, "remotive", "2026-12-01")
+    conn.commit()
+    conn.close()
+    profile = {"_name": "SG_test", "keywords": ["a"], "locations": ["Barcelona, Spain"], "adzuna_daily_calls": 4}
+    for read, expected in ((lambda: rj._last_complete_date("SG_test", "adzuna"), date(2026, 10, 1)),
+                           (lambda: rj._adzuna_plan(ADZUNA, profile), {"a": None}),
+                           (lambda: rj._apify_plan(APIFY, {**profile, "locations": ["Remote"]}), ["a"]),
+                           (rj._test_passes, {"remotive": "2026-12-01"})):
+        monkeypatch.setattr(rj, "_turso", turso_losing(path, monkeypatch, 1))
+        assert read() == expected
+        assert "sending once more" in capsys.readouterr().out
+
+
+def saved_state(path):
+    conn = sqlite3.connect(path)
+    state = {"calls": [tuple(r) for r in conn.execute(
+                 "SELECT period_type, calls_used FROM api_quota_usage ORDER BY period_type")],
+             "keywords": db.get_keyword_searches(conn, "SG_test", "adzuna"),
+             "apify keywords": db.get_keyword_searches(conn, "SG_test", "infojobs_api"),
+             "last run": db.get_last_complete_date(conn, "SG_test", "infojobs_api"),
+             "spend": [tuple(r) for r in conn.execute("SELECT cost_usd FROM spend_log")],
+             "passes": [tuple(r) for r in conn.execute("SELECT source, passes FROM test_rotation")]}
+    conn.close()
+    return state
+
+
+def write_run_state():
+    profile = {"_name": "SG_test", "keywords": ["ops"], "locations": ["Barcelona, Spain"], "test_rotation": 1}
+    rj._record_adzuna_quota(ADZUNA, profile, ["ops"], searched=True)
+    rj._record_keywords_searched(profile, "infojobs_api", ["ops"])
+    rj._record_run_outcome("SG_test", "infojobs_api", FakeSource(True, [SPEND]))
+    rj._record_test_pass(ROTATION, profile, "remotive", "OK", 3)
+
+
+def losing_each_first_send(path, monkeypatch, landed, at):
+    """The run's Turso, where the first send of each read or write loses its connection (turso_losing)."""
+    sends = []
+
+    def connect(target=None):
+        sends.append(target)
+        if len(sends) % 2:
+            return turso_losing(path, monkeypatch, 1, landed, at)()
+        return sqlite3.connect(path)
+
+    return connect
+
+
+def test_each_run_state_write_is_sent_once_more_and_counted_once(tmp_path, monkeypatch, capsys):
+    """P618: before, a lost connection on a write lost the value; sent again after it reached Turso, the Adzuna
+    calls, the spend and the test passes would be counted twice."""
+    today = date.today().isoformat()
+    once = {"calls": [("daily", 2), ("monthly", 2), ("weekly", 2)], "keywords": {"ops": today},
+            "apify keywords": {"ops": today}, "last run": today, "spend": [(0.07,)], "passes": [("remotive", 1)]}
+    for at, landed in (("execute", False), ("commit", False), ("commit", True)):
+        case = tmp_path / f"{at}_{landed}"
+        case.mkdir()
+        path = use_temp_dbs(case, monkeypatch)
+        monkeypatch.setattr(rj, "_turso", losing_each_first_send(path, monkeypatch, landed, at))
+        write_run_state()
+        out = capsys.readouterr().out
+        assert saved_state(path) == once, (at, landed)
+        assert out.count("sending once more") == 4 and "not saved in Turso" not in out
+
+
+def test_run_state_write_lost_twice_warns_and_saves_nothing(tmp_path, monkeypatch, capsys):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    monkeypatch.setattr(rj, "_turso", turso_losing(path, monkeypatch, 8))   # both sends of each of the 4 writes
+    write_run_state()
+    assert saved_state(path) == {"calls": [], "keywords": {}, "apify keywords": {}, "last run": None,
+                                 "spend": [], "passes": []}
+    assert capsys.readouterr().out.count("not saved in Turso") == 4
