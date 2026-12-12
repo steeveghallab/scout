@@ -21,13 +21,16 @@ when it has one. The card (article.lst-card) is kept whole in raw_data["card"].
 One search is one keyword, over all of its pages. A 403, 404, 429 or other error (run_search) is
 printed and lists that keyword not fetched; the jobs of its pages read so far are kept, the next
 keyword still runs, and the fetch is neither complete nor cached.
+A first page with no job card says which kind of answer it was (`empty_answer`): the site's own "no results" box
+(`lst-empty`), a page with no job list, or the site's check page ("Just a moment...", sent with a 403); the last
+two list that keyword not fetched.
 """
 
 import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "dailyremote"
@@ -37,6 +40,9 @@ NEEDS_BROWSER = False
 _BASE_URL = "https://dailyremote.com"
 _SEARCH_URL = "https://dailyremote.com/remote-jobs"
 _SORT_BY_TIME = "time"   # listing.js: data-sort="time" ("Latest jobs") → query param sort_by=time
+_CHECK_PAGE = ("<title>Just a moment...</title>",)
+_NO_RESULTS = ('class="lst-empty"',)
+_JOB_LIST = ('class="lst-card',)
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -73,7 +79,8 @@ class DailyremoteSource(BaseSource):
                         headers=_HEADERS, timeout=self.timeout_scraper, allow_redirects=False,
                     )
                 if resp.status_code in (403, 404, 429):
-                    raise RuntimeError(f"HTTP {resp.status_code} on page {page}")
+                    kind = self.empty_answer(f"'{keyword}'", resp.text, refusal=_CHECK_PAGE)
+                    raise RuntimeError(f"HTTP {resp.status_code} on page {page}" + (f", {kind}" if kind else ""))
                 if 300 <= resp.status_code < 400:   # past the last page: the site sends back to page 1
                     break
                 resp.raise_for_status()
@@ -81,6 +88,10 @@ class DailyremoteSource(BaseSource):
                 soup = BeautifulSoup(resp.text, "lxml")
                 cards = soup.find_all("article", class_="lst-card")
                 if not cards:
+                    kind = page == 1 and self.empty_answer(f"'{keyword}'", resp.text, refusal=_CHECK_PAGE,
+                                                           no_results=_NO_RESULTS, job_list=_JOB_LIST)
+                    if kind in (REFUSAL_PAGE, NO_JOB_LIST):   # not the site's own "no results": not fetched
+                        raise RuntimeError(kind)
                     break
 
                 older = False

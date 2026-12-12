@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from pathlib import Path
 
 from conftest import with_settings
 import discovery.base as base
@@ -213,3 +214,30 @@ def test_dailyremote_saves_the_card_summary_as_the_description(tmp_path, monkeyp
     assert one["summary"] == "Facilitate Agile ceremonies and coach teams."
     assert source.normalize(one)["description"] == "Facilitate Agile ceremonies and coach teams."
     assert source.normalize(two)["description"] is None
+
+
+def test_dailyremote_says_which_kind_of_answer_held_no_job(tmp_path, monkeypatch, capsys):
+    """P562 (R10, S54): a search whose first page holds no job card says which kind of answer it was: the
+    site's own "no results" box (the live page for "zqxwvjkp") is named so; a page with no job list and the
+    site's check page ("Just a moment...", sent with a 403) are named so and listed as not fetched; a search
+    with jobs is named nothing."""
+    no_results = (Path(__file__).parent / "data" / "dailyremote" / "search_with_no_job.html").read_text("utf-8")
+    check = '<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title></head><body></body></html>'
+    answers = {"Product Ops": Resp(["1"]), "zqxwvjkp": Resp(html=no_results),
+               "Scrum Master": Resp(html="<html><body><h1>Down for maintenance</h1></body></html>"),
+               "Jira Administrator": Resp(status_code=403, html=check)}
+
+    def fake_get(url, params=None, **kwargs):
+        return Resp(status_code=302) if params["page"] > 1 else answers[params["search"]]
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    source = make(tmp_path)
+    recs = source.fetch({"keywords": list(answers)})
+    assert [r["external_id"] for r in recs] == ["1"]
+    assert source.empty_answers == [{"search": "'zqxwvjkp'", "kind": base.SITE_NO_RESULTS},
+                                    {"search": "'Scrum Master'", "kind": base.NO_JOB_LIST},
+                                    {"search": "'Jira Administrator'", "kind": base.REFUSAL_PAGE}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'Scrum Master'", f"error: {base.NO_JOB_LIST}"),
+        ("'Jira Administrator'", f"error: HTTP 403 on page 1, {base.REFUSAL_PAGE}")]
+    assert f"'zqxwvjkp': no job, {base.SITE_NO_RESULTS}" in capsys.readouterr().out
