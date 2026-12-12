@@ -9,6 +9,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
+import requests
+from urllib3.exceptions import NewConnectionError
+
 from discovery.dates import page_description, page_job_data, page_posted_date
 from discovery.language import detect_language, profile_languages
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
@@ -427,6 +430,23 @@ class BaseSource(ABC):
             yield
         finally:
             self.request_ended(url)
+
+    def send_retrying(self, url: str, send, resend: bool = True):
+        """`send()`, one request to the url, inside site_request(): a lost connection (requests' ConnectionError)
+        is printed and sent once more after the site's wait; lost again, it raises. With resend=False (a request
+        that starts something billed or changed on the site), sent once more only when the connection never
+        opened, so the site never got it."""
+        for attempt in (1, 2):
+            try:
+                with self.site_request(url):
+                    return send()
+            except requests.ConnectionError as e:
+                never_sent = isinstance(e, requests.ConnectTimeout) or isinstance(
+                    getattr(e.args[0] if e.args else None, "reason", None), NewConnectionError)
+                if attempt == 2 or not (resend or never_sent):
+                    raise
+                print(f"  WARN [{self._src_name()}]: lost the connection to {self._site(url)} "
+                      f"({type(e).__name__}), sending once more")
 
     def request_ended(self, url: str) -> None:
         """This source's request to the url's host just ended: its next wait for that host counts from now."""

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 import pytest
 import requests
+import urllib3
 
 from conftest import with_settings
 import db
@@ -547,3 +548,65 @@ def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monke
                                                    "datasets", "logs", "actor-runs", "actor-runs", "users"]
     # 2 searches (run, wait, jobs, log), their costs, usage
     assert [start - prev[2] for prev, (_, start, _) in zip(calls, calls[1:])] == [2] * 10
+
+
+# ── a lost connection to api.apify.com (P555) ─────────────────────────────────
+
+def lost_connection(sent: bool) -> requests.ConnectionError:
+    """requests' error for a lost connection: the connection never opened (`sent` False), or broke once the
+    request was sent."""
+    if sent:
+        return requests.ConnectionError(urllib3.exceptions.ProtocolError("Connection aborted.",
+                                                                         ConnectionResetError(10054, "reset")))
+    return requests.ConnectionError(urllib3.exceptions.MaxRetryError(
+        None, ij._RUNS_URL, urllib3.exceptions.NewConnectionError(None, "Failed to establish a new connection")))
+
+
+def test_a_connection_error_on_the_dataset_read_is_retried_and_the_run_is_not_started_again(tmp_path, monkeypatch,
+                                                                                           capsys):
+    payloads = fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None)])
+    read_run, failures = requests.get, iter([lost_connection(sent=True)])
+
+    def get(url, *a, **k):
+        if url.endswith("/items"):
+            error = next(failures, None)
+            if error:
+                raise error
+        return read_run(url, *a, **k)
+
+    monkeypatch.setattr(requests, "get", get)
+    s = make(tmp_path, APIFY_CFG)
+    recs = s.fetch(PROFILE)
+    assert [r["offerCode"] for r in recs] == ["a1"] and len(payloads) == 1
+    assert "lost the connection to api.apify.com" in capsys.readouterr().out
+    assert s.searches_not_fetched == [] and s.fetch_completed is True
+
+
+def test_a_run_whose_start_never_reached_apify_is_started_once_more(tmp_path, monkeypatch):
+    payloads = fake_apify(monkeypatch, lambda payload, headers: [job_on(1, None)])
+    start_run, failures = requests.post, iter([lost_connection(sent=False)])
+
+    def post(url, *a, **k):
+        error = next(failures, None)
+        if error:
+            raise error
+        return start_run(url, *a, **k)
+
+    monkeypatch.setattr(requests, "post", post)
+    s = make(tmp_path, APIFY_CFG)
+    assert [r["offerCode"] for r in s.fetch(PROFILE)] == ["a1"] and len(payloads) == 1
+    assert s.searches_not_fetched == []
+
+
+def test_a_run_whose_start_broke_once_sent_is_not_started_again(tmp_path, monkeypatch):
+    sent = []
+
+    def post(url, *a, **k):
+        sent.append(url)
+        raise lost_connection(sent=True)
+
+    monkeypatch.setattr(requests, "post", post)
+    s = make(tmp_path, APIFY_CFG)
+    assert s.fetch(PROFILE) == [] and len(sent) == 1
+    assert [n["search"] for n in s.searches_not_fetched] == ["'administrativo' fully remote"]
+    assert s.fetch_completed is False

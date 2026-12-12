@@ -2,7 +2,12 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+import requests
+import urllib3
+
 from conftest import with_settings
+import discovery.base as base
 from discovery.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
@@ -78,3 +83,68 @@ def test_a_job_whose_page_says_hybrid_far_away_is_dropped(tmp_path):
     source = _PageSaysHybrid(with_settings({"cache_dir": str(tmp_path)}))
     jobs = source.run({"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]})
     assert [j["title"] for j in jobs] == ["Remote Madrid", "hybrid Barcelona"]
+
+
+# ── a lost connection (P555) ──────────────────────────────────────────────────
+
+
+def _lost(sent: bool) -> requests.ConnectionError:
+    if sent:
+        return requests.ConnectionError(urllib3.exceptions.ProtocolError("Connection aborted.", ConnectionResetError()))
+    return requests.ConnectionError(urllib3.exceptions.MaxRetryError(
+        None, "https://site.com/", urllib3.exceptions.NewConnectionError(None, "Failed to establish a new connection")))
+
+
+def _sender(*answers):
+    """send(): raises or returns each answer in turn; `calls` counts the sends."""
+    calls, left = [], list(answers)
+
+    def send():
+        calls.append(1)
+        answer = left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    return send, calls
+
+
+@pytest.mark.parametrize("error", [_lost(sent=True), _lost(sent=False), requests.ConnectTimeout("connect timed out")])
+def test_a_lost_connection_is_retried_once_after_the_sites_wait(tmp_path, monkeypatch, capsys, error):
+    waits = []
+    monkeypatch.setattr(base.time, "sleep", waits.append)
+    s = _PagedSearches(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 3}}))
+    send, calls = _sender(error, "answer")
+    assert s.send_retrying("https://site.com/jobs", send) == "answer" and len(calls) == 2
+    assert waits and waits[-1] == pytest.approx(3, abs=0.1)
+    assert "lost the connection to site.com" in capsys.readouterr().out
+
+
+def test_a_connection_lost_twice_raises(tmp_path, monkeypatch):
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+    s = _PagedSearches(with_settings({"cache_dir": str(tmp_path)}))
+    send, calls = _sender(_lost(sent=True), _lost(sent=True))
+    with pytest.raises(requests.ConnectionError):
+        s.send_retrying("https://site.com/jobs", send)
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("error, sends", [(_lost(sent=True), 1), (_lost(sent=False), 2),
+                                          (requests.ConnectTimeout("connect timed out"), 2)])
+def test_a_request_not_to_send_twice_is_retried_only_when_it_never_left(tmp_path, monkeypatch, error, sends):
+    monkeypatch.setattr(base.time, "sleep", lambda s: None)
+    s = _PagedSearches(with_settings({"cache_dir": str(tmp_path)}))
+    send, calls = _sender(error, "answer")
+    if sends == 1:
+        with pytest.raises(requests.ConnectionError):
+            s.send_retrying("https://site.com/jobs", send, resend=False)
+    else:
+        assert s.send_retrying("https://site.com/jobs", send, resend=False) == "answer"
+    assert len(calls) == sends
+
+
+def test_any_other_error_is_not_retried(tmp_path):
+    s = _PagedSearches(with_settings({"cache_dir": str(tmp_path)}))
+    send, calls = _sender(requests.ReadTimeout("read timed out"), "answer")
+    with pytest.raises(requests.ReadTimeout):
+        s.send_retrying("https://site.com/jobs", send)
+    assert len(calls) == 1

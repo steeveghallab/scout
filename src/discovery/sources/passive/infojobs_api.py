@@ -233,34 +233,35 @@ class InfoJobsApiSource(BaseSource):
         """One Apify run of the actor: its jobs, and why its search failed ('' when it did not): its status when the
         run did not succeed, else its log's DONE line when it counts a failed request, or the DONE line missing. The
         run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs and its log read;
-        (its id, its jobs) is added to `runs`."""
+        (its id, its jobs) is added to `runs`. Each call is sent once more after a lost connection (send_retrying);
+        the start only when Apify never got it, so a run is never started twice."""
         # The key goes in the header: an error's message holds the full address, which is printed and saved.
         headers = {"Authorization": f"Bearer {api_key}"}
         try:
-            with self.site_request(_RUNS_URL):
-                resp = requests.post(_RUNS_URL, params={"timeout": _ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL},
-                                     json=payload, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+            # Started once only: a start whose connection broke once sent may have started a billed run
+            resp = self.send_retrying(_RUNS_URL, lambda: requests.post(
+                _RUNS_URL, params={"timeout": _ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL}, json=payload,
+                headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10)), resend=False)
             resp.raise_for_status()
             run = resp.json()["data"]
             while run.get("status") in _RUN_UNFINISHED:
                 url = _RUN_URL.format(id=run["id"])
-                with self.site_request(url):
-                    resp = requests.get(url, params={"waitForFinish": _WAIT_PER_CALL},
-                                        headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10))
+                resp = self.send_retrying(url, lambda: requests.get(
+                    url, params={"waitForFinish": _WAIT_PER_CALL}, headers=headers,
+                    timeout=self.search_timeout(_WAIT_PER_CALL + 10)))
                 resp.raise_for_status()
                 run = resp.json()["data"]
             url = _ITEMS_URL.format(id=run["defaultDatasetId"])
-            with self.site_request(url):
-                resp = requests.get(url, params={"clean": "true"}, headers=headers,
-                                    timeout=self.search_timeout(_WAIT_PER_CALL))
+            resp = self.send_retrying(url, lambda: requests.get(
+                url, params={"clean": "true"}, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL)))
             resp.raise_for_status()
             batch = resp.json()
             if not isinstance(batch, list):
                 raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
             runs.append((run["id"], len(batch)))
             url = _LOG_URL.format(id=run["id"])
-            with self.site_request(url):
-                resp = requests.get(url, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL))
+            resp = self.send_retrying(url, lambda: requests.get(
+                url, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL)))
             resp.raise_for_status()
         except requests.Timeout:
             self.stop_if_search_over()
