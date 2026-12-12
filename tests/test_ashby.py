@@ -3,6 +3,9 @@ applicantLocationRequirements); the shared keep filter reads them all. P021 (R9)
 decides remote, hybrid or on-site; its remote flag (isRemote, set on hybrid jobs too) only when the work type is empty;
 the ad's words only when both are empty; every place of a job is in its location. Jobs from the live boards
 (2026-10-26). Fake answer, no network."""
+import json
+from pathlib import Path
+
 from conftest import with_settings
 import db
 import discovery.base as base
@@ -204,3 +207,30 @@ def test_a_loose_remote_flag_is_tagged(tmp_path):
         True, True, '["unknown"]')
     assert (work_type["remote"], "loose_remote" in work_type["tags"], db.listing_values(work_type)[1]) == (
         True, False, '["remote"]')
+
+
+def test_a_board_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_path, capsys):
+    """P559 (R10, S54): a board's answer with an empty job list (Spendesk's live board) is read and named an
+    empty data list; an answer with no job list is named so and listed as not fetched; a board with jobs is
+    named nothing."""
+    empty = json.loads((Path(__file__).parent / "data" / "ashby" / "board_with_no_job.json").read_text("utf-8"))
+    answers = {"a": {"jobs": [{"id": "a", "title": "Product Ops"}], "apiVersion": "1"}, "b": empty,
+               "c": {"apiVersion": "1"}}
+
+    class Answer(Resp):
+        def __init__(self, token):
+            super().__init__()
+            self._answer = answers[token]
+
+        def json(self):
+            return self._answer
+
+    monkeypatch.setattr(ashby, "DEFAULT_TOKENS", BOARDS)
+    monkeypatch.setattr(ashby.requests, "get", lambda url, **kwargs: Answer(url.rsplit("/", 1)[-1]))
+    source = _make(tmp_path)
+    assert [r["_token"] for r in source.fetch({})] == ["a"]
+    assert source.empty_answers == [{"search": "board b", "kind": base.EMPTY_DATA_LIST},
+                                    {"search": "board c", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("board c", f"error: {base.NO_JOB_LIST}")]
+    assert "board b: no job, empty data list" in capsys.readouterr().out

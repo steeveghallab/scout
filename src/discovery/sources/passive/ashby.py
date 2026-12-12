@@ -13,7 +13,7 @@ Ukraine): REMOTE_PLACE_IS_RESIDENCE.
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.places import with_country
 from discovery.work_mode import LOOSE_REMOTE, work_mode
 
@@ -35,7 +35,7 @@ DEFAULT_TOKENS: dict[str, str] = {
     "voodoo": "Voodoo",
     "sorare": "Sorare",
     "kaizen": "Kaizen Gaming",
-    "ramp": "Ramp",  # verified live 2026-09-11 — 143 open postings
+    "ramp": "Ramp",
 }
 
 
@@ -72,7 +72,11 @@ class AshbySource(BaseSource):
         with self.site_request(url):
             resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
         resp.raise_for_status()
-        jobs = resp.json()["jobs"]
+        answer = resp.json()
+        # A board with no job: its answer's kind is said; one with no job list is not fetched.
+        if self.empty_answer(f"board {token}", answer, data_list=("jobs",)) == NO_JOB_LIST:
+            raise ValueError(NO_JOB_LIST)
+        jobs = answer["jobs"]
         for job in jobs:
             job["_company_name"] = company_name
             job["_token"] = token
