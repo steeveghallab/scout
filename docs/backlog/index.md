@@ -76,7 +76,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S55.21 | P576 | jobfluent: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 |  | P611 | jobfluent: Reads the whole city lists, not the site's own keyword search | Done |  |
 | S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 | S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |

@@ -15,7 +15,7 @@ in its tags, kept like an on-site job (`BaseSource._matches_profile`).
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 from discovery.places import with_country
 from discovery.work_mode import LOOSE_REMOTE, work_mode
@@ -71,6 +71,9 @@ class LeverSource(BaseSource):
             resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
         resp.raise_for_status()
         jobs = resp.json()
+        # A token with no job: its answer's kind is said; one with no job list is not fetched.
+        if self.empty_answer(f"token {token}", jobs, data_list=()) == NO_JOB_LIST:
+            raise ValueError(NO_JOB_LIST)
         for job in jobs:
             job["_company_name"] = company_name
             job["_token"] = token

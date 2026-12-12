@@ -11,7 +11,11 @@ P407 (R12, S18): each token is one search; past limits.stop_search_after_seconds
 request, no request is sent, the token is printed and listed as not fetched, and the next token
 is tried.
 P161 (R11, S8): each token's request is on the same host; each one after the first waits
-waits.pause_between_requests_seconds."""
+waits.pause_between_requests_seconds.
+P585 (R10, S54): a token's answer with no job says which kind it was. Fake answer, no network."""
+import json
+from pathlib import Path
+
 from conftest import with_settings
 import db
 import discovery.base as base
@@ -224,3 +228,26 @@ def test_the_sites_work_type_decides_when_the_ad_says_nothing(tmp_path):
     assert (on_site["remote"], "hybrid" in on_site["tags"], "loose_remote" in on_site["tags"]) == (False, False, False)
     assert worded["remote"] is True
     assert source._matches_profile(hybrid, {"locations": ["Remote"], "languages": ["en"]}) is False
+
+
+def test_a_token_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_path, capsys):
+    """P585 (R10, S54): a token's answer with an empty job list (the live token lever) is read and named an
+    empty data list; an answer with no job list is named so and listed as not fetched; a token with jobs is
+    named nothing."""
+    empty = json.loads((Path(__file__).parent / "data" / "lever" / "board_with_no_job.json").read_text("utf-8"))
+    answers = {"a": [{"id": "a", "text": "Product Ops"}], "b": empty, "c": {"ok": True}}
+
+    def get(url, **kwargs):
+        resp = Resp()
+        resp._jobs = answers[url.rsplit("/", 1)[-1].split("?")[0]]
+        return resp
+
+    monkeypatch.setattr(lever, "DEFAULT_TOKENS", TOKENS)
+    monkeypatch.setattr(lever.requests, "get", get)
+    source = _make(tmp_path)
+    assert [r["_token"] for r in source.fetch({})] == ["a"]
+    assert source.empty_answers == [{"search": "token b", "kind": base.EMPTY_DATA_LIST},
+                                    {"search": "token c", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("token c", f"error: {base.NO_JOB_LIST}")]
+    assert "token b: no job, empty data list" in capsys.readouterr().out
