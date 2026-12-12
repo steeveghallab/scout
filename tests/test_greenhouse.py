@@ -163,6 +163,15 @@ def test_aircall_is_read_from_greenhouse_not_lever():
     assert greenhouse.DEFAULT_TOKENS["aircallioinc"] == "Aircall"
 
 
+def test_doctolib_is_read_from_ashby_not_greenhouse():
+    """P544 (R10, §1): Doctolib's board is Ashby's doctolib (linked from careers.doctolib.com);
+    its Greenhouse token answers 404."""
+    from discovery.sources.passive import ashby
+
+    assert "doctolib" not in greenhouse.DEFAULT_TOKENS
+    assert ashby.DEFAULT_TOKENS["doctolib"] == "Doctolib"
+
+
 def test_a_board_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_path, capsys):
     """P569 (R10, S54): a board's answer with an empty job list (the live board acme) is read and named an
     empty data list; an answer with no job list is named so and listed as not fetched; a board with jobs is

@@ -36,6 +36,7 @@ DEFAULT_TOKENS: dict[str, str] = {
     "sorare": "Sorare",
     "kaizen": "Kaizen Gaming",
     "ramp": "Ramp",
+    "doctolib": "Doctolib",
 }
 
 
