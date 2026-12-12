@@ -43,7 +43,7 @@ def repo(tmp_path, monkeypatch):
     git(work, "remote", "add", "origin", str(tmp_path / "remote.git"))
     git(work, "push", "-q", "origin", "main")
     monkeypatch.chdir(work)
-    monkeypatch.setattr(ppc, "failing_tests", lambda folder: {})
+    monkeypatch.setattr(ppc, "failing_tests", lambda folder, targets: {})
     return work
 
 
@@ -79,7 +79,7 @@ def rows_of_a_test_profile(work, monkeypatch):
 
 def failing(message):
     def make(work, monkeypatch):
-        monkeypatch.setattr(ppc, "failing_tests", lambda folder: {"tests.test_a.test_x": message})
+        monkeypatch.setattr(ppc, "failing_tests", lambda folder, targets: {"tests.test_a.test_x": message})
         commit(work, "a.txt", "a")
     return make
 
@@ -102,7 +102,7 @@ CASES = {
 def test_pre_push_check(repo, monkeypatch, case):
     make, refused_with = CASES[case]
     branch = make(repo, monkeypatch) or "refs/heads/main"
-    reason, commits = ppc.check("origin", branch, git(repo, "rev-parse", "HEAD"))
+    reason, commits, _ = ppc.check("origin", branch, git(repo, "rev-parse", "HEAD"))
     if refused_with is None:
         assert reason is None
         assert commits == [git(repo, "rev-parse", "HEAD")]
@@ -143,7 +143,7 @@ TEST_CHANGE_CASES = {
 @pytest.mark.parametrize("case", TEST_CHANGE_CASES)
 def test_push_needs_test_change(repo, case):
     named = TEST_CHANGE_CASES[case](repo)
-    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    reason, _, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
     if named:
         assert "changes nothing in tests/" in (reason or "")
         assert all(line in reason for line in named)
@@ -160,7 +160,7 @@ def test_the_tests_run_without_the_git_folder_of_the_push(tmp_path, monkeypatch)
         encoding="utf-8")
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "pushed.git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "index"))
-    assert ppc.failing_tests(tmp_path) == {}
+    assert ppc.failing_tests(tmp_path, ["tests/"]) == {}
 
 
 def test_the_same_files_are_tested_once(repo, monkeypatch):
@@ -168,16 +168,16 @@ def test_the_same_files_are_tested_once(repo, monkeypatch):
     push with a changed file, or after a failure, runs them."""
     runs = []
     failures = {}
-    monkeypatch.setattr(ppc, "failing_tests", lambda folder: runs.append(folder) or failures)
+    monkeypatch.setattr(ppc, "failing_tests", lambda folder, targets: runs.append(folder) or failures)
     commit(repo, "a.txt", "a")
-    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"))
+    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"), ["a.txt"])
     git(repo, "commit", "-q", "--allow-empty", "-m", "same files")
-    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"))
+    ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"), ["a.txt"])
     assert len(runs) == 1
     failures = {"tests.test_a.test_x": "boom"}
     commit(repo, "a.txt", "b")
-    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
-    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD")) == failures
+    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"), ["a.txt"])[0] == failures
+    assert ppc.tests_not_excused(git(repo, "rev-parse", "HEAD"), ["a.txt"])[0] == failures
     assert len(runs) == 3
 
 
@@ -193,8 +193,103 @@ def test_push_runs_no_dump_check(repo):
     """V18.4: a pushed data/scout_dump.sql, even with _test rows, is not read; behind the remote, the push names
     only git pull."""
     rows_of_a_test_profile(repo, None)
-    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    reason, _, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
     assert reason is None
     behind(repo, None)
-    reason, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
+    reason, _, _ = ppc.check("origin", "refs/heads/main", git(repo, "rev-parse", "HEAD"))
     assert "git pull" in reason and "db_restore" not in reason
+
+
+TREE = {
+    "src/pkg/__init__.py": "",
+    "src/pkg/base.py": "import json\n",
+    "src/pkg/a.py": "from pkg import b\n",
+    "src/pkg/b.py": "import pkg.base\n",
+    "src/pkg/c.py": "",
+    "src/pkg/plugins/__init__.py": "",
+    "src/pkg/plugins/p1.py": "from pkg.base import json\n",
+    "src/pkg/loader.py": "import importlib\n\ndef load(name):\n    return importlib.import_module(f'pkg.plugins.{name}')\n",
+    "scripts/s.py": "import pkg.c\n",
+    "tests/conftest.py": "import pkg.base\n",
+    "tests/test_a.py": "import pkg.a\n",
+    "tests/test_b.py": "from pkg.b import x\n",
+    "tests/test_s.py": "import importlib.util\nfrom pathlib import Path\n"
+                       "spec = importlib.util.spec_from_file_location('s', Path('scripts') / 's.py')\n",
+    "tests/test_loader.py": "from pkg import loader\n",
+    "tests/test_rules.py": "from pathlib import Path\n\ndef test_rules():\n    list(Path('src').rglob('*.py'))\n",
+    "tests/test_none.py": "def test_none():\n    pass\n",
+}
+ALL_TESTS = ["tests/test_a.py", "tests/test_b.py", "tests/test_loader.py", "tests/test_none.py",
+             "tests/test_rules.py", "tests/test_s.py"]
+
+
+@pytest.fixture
+def tree(tmp_path):
+    for path, text in TREE.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.parametrize("changed, run", [
+    (["src/pkg/b.py"], ["tests/test_a.py", "tests/test_b.py", "tests/test_rules.py"]),
+    (["src/pkg/c.py"], ["tests/test_rules.py", "tests/test_s.py"]),
+    (["scripts/s.py"], ["tests/test_rules.py", "tests/test_s.py"]),
+    (["src/pkg/plugins/p1.py"], ["tests/test_loader.py", "tests/test_rules.py"]),
+    (["src/pkg/gone.py"], ["tests/test_rules.py"]),
+    (["tests/test_none.py"], ["tests/test_none.py"]),
+    (["tests/test_none.py", "src/pkg/c.py"], ["tests/test_none.py", "tests/test_rules.py", "tests/test_s.py"]),
+    (["tests/test_deleted.py"], []),
+    (["tests/conftest.py"], ["tests/"]),
+    (["src/pkg/base.py"], ["tests/"]),
+    (["src/pkg/__init__.py"], ["tests/"]),
+])
+def test_code_change_runs_tests_that_import_it(tree, changed, run):
+    """D118: a changed .py file of src/ or scripts/ runs the test files that import it, directly or through other
+    code (a module loaded by a name built from a fixed start counts for each module under it); a script counts
+    when the test names its file; a test that reads every .py file of a folder runs on every code change; a
+    changed test runs itself; tests/conftest.py, loaded before every test, and the code it imports run every
+    test."""
+    assert ppc.tests_to_run(tree, changed) == run
+
+
+@pytest.mark.parametrize("changed", [[], ["docs/a.md"], ["tests/data/a.json"], ["src/pkg/c.py", "config/a.yaml"],
+                                     ["src/pkg/data.json"]])
+def test_untraced_file_runs_every_test(tree, changed):
+    """D118: a changed file that is not a .py file of src/, scripts/ or tests/, or no changed file, runs every
+    test."""
+    assert ppc.tests_to_run(tree, changed) == ["tests/"]
+
+
+def test_a_run_of_some_tests_marks_no_tree(repo, monkeypatch):
+    """D118: a tree is marked as passed only after every test ran; the push names the tests run."""
+    runs = []
+    monkeypatch.setattr(ppc, "failing_tests", lambda folder, targets: runs.append(targets) or {})
+    monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/test_a.py"])
+    commit(repo, "a.txt", "a")
+    sha = git(repo, "rev-parse", "HEAD")
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/test_a.py"])
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/test_a.py"])
+    assert runs == [["tests/test_a.py"], ["tests/test_a.py"]]
+    monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/"])
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/"])
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, None)
+    assert len(runs) == 3
+
+
+def test_changed_files_are_those_the_remote_lacks(repo):
+    """D118: the changed files are those that differ between the remote branch and the pushed commit; for a branch
+    the push creates, those of its pushed commits, deleted files included."""
+    commit_files(repo, ["src/a.py", "tests/test_a.py"])
+    git(repo, "push", "-q", "origin", "main")
+    commit_files(repo, ["src/b.py"])
+    commit_files(repo, ["tests/test_b.py"], deleted=["src/a.py"])
+    head = ppc.remote_head("origin", "refs/heads/main")
+    sha = git(repo, "rev-parse", "HEAD")
+    assert ppc.changed_paths(head, ppc.pushed_commits("origin", head, sha), sha) == [
+        "src/a.py", "src/b.py", "tests/test_b.py"]
+    git(repo, "checkout", "-q", "-b", "feature")
+    commit_files(repo, ["src/c.py"])
+    sha = git(repo, "rev-parse", "HEAD")
+    commits = ppc.pushed_commits("origin", None, sha)
+    assert ppc.changed_paths(None, commits, sha) == ["src/a.py", "src/b.py", "src/c.py", "tests/test_b.py"]

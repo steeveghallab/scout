@@ -5,12 +5,23 @@ every branch. It refuses the push, with the reason, when:
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
   data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
-- `pytest tests/ -q`, run on a checkout of the pushed commit, has a failure whose message names no
-  open item of docs/backlog/index.md; it is not run when the same files (the commit's tree) already passed
-  on this laptop
-Otherwise it lists the commits being pushed.
+- the tests its changed files can affect, run with `pytest -q` on a checkout of the pushed commit, have a
+  failure whose message names no open item of docs/backlog/index.md; none run when the same files (the
+  commit's tree) already passed every test on this laptop
+Otherwise it lists the commits being pushed and the tests run.
+
+The changed files are those that differ between the branch on the remote and the pushed commit; for a branch
+the push creates, those of the pushed commits, deleted files included. They run:
+- a .py file of src/ or scripts/: the test files of tests/ that use it, directly or through other code of
+  src/ or scripts/. A file uses a module it imports (and each package above it), each module under the fixed
+  start of a name it builds for importlib.import_module, and a code file whose name (a script: or its name
+  without .py) a string of it holds when the file is a test or a script; a file that reads every .py file of
+  a folder, or imports a module by a name it does not start, uses all code
+- a test file: itself
+- tests/conftest.py, loaded before every test, or code it uses; any other file; no changed file: `pytest tests/`
 """
 
+import ast
 import os
 import re
 import subprocess
@@ -22,6 +33,7 @@ from pathlib import Path
 SECRETS = "config/secrets.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
+TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
 INDEX = "docs/backlog/index.md"
 TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
 
@@ -57,6 +69,113 @@ def changed_files(commits: list[str]) -> list[tuple[str, str]]:
                             sha).split("\0") if path]
 
 
+def changed_paths(head: str | None, commits: list[str], local_sha: str) -> list[str]:
+    """The files that differ between head (the remote branch) and local_sha; with no head, those the commits add,
+    change or delete. Sorted."""
+    if head:
+        paths = git("diff", "-z", "--name-only", "--no-renames", head, local_sha).split("\0")
+    else:
+        paths = [path for sha in commits for path in git("diff-tree", "-r", "-z", "--root", "--no-commit-id",
+                                                         "--name-only", "--no-renames", sha).split("\0")]
+    return sorted({path for path in paths if path})
+
+
+def module_name(path: str) -> str:
+    """The name src/a/b.py or scripts/b.py is imported by (a.b, b; src/a/__init__.py: a)."""
+    parts = Path(path).with_suffix("").parts[1:]
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def _uses(path: Path, rel: str) -> tuple[set[str], set[str], bool]:
+    """(the module names the file imports, a name ending with "." standing for each module under it; the strings
+    it holds when it is a test or a script; True when it uses all code)."""
+    names, strings, everything = set(), set(), False
+    package = module_name(rel).rsplit(".", 1)[0] if not rel.endswith("__init__.py") else module_name(rel)
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        found = []
+        if isinstance(node, ast.Import):
+            found = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                start = package.split(".")[:len(package.split(".")) - node.level + 1] if package else []
+                base = ".".join(start + ([base] if base else []))
+            found = [base] + [f"{base}.{alias.name}" for alias in node.names]
+        elif isinstance(node, ast.Call) and node.args:
+            func = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+            arg = node.args[0]
+            if func in ("glob", "rglob") and isinstance(arg, ast.Constant) and str(arg.value).endswith(".py"):
+                everything = True
+            elif func in ("import_module", "__import__"):
+                if isinstance(arg, ast.Constant):
+                    found = [str(arg.value)]
+                elif (isinstance(arg, ast.JoinedStr) and arg.values and isinstance(arg.values[0], ast.Constant)
+                      and str(arg.values[0].value).endswith(".")):
+                    names.add(arg.values[0].value)
+                    found = [arg.values[0].value.rstrip(".")]
+                else:
+                    everything = True
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and rel.startswith(("tests/", "scripts/")):
+            strings.add(node.value)
+        for name in filter(None, found):
+            parts = name.split(".")
+            names.update(".".join(parts[:i]) for i in range(1, len(parts) + 1))
+    return names, strings, everything
+
+
+def _is_used(path: str, names: set[str], strings: set[str]) -> bool:
+    """True when the code file path is a module of names or is named by one of strings."""
+    module, file = module_name(path), Path(path).name
+    return (module in names or any(n.endswith(".") and module.startswith(n) for n in names)
+            or any(s == file or s.endswith("/" + file) or (path.startswith("scripts/") and s == Path(path).stem)
+                   for s in strings))
+
+
+def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
+    """The test files of folder's tests/ that the changed files can affect, sorted; ["tests/"] for every test."""
+    if not changed or any(not (CODE.fullmatch(p) or TEST.fullmatch(p)) for p in changed):
+        return ["tests/"]
+    code = {p.relative_to(folder).as_posix(): p for top in ("src", "scripts") for p in (folder / top).rglob("*.py")
+            if "__pycache__" not in p.parts}
+    parsed: dict[str, tuple[set[str], set[str], bool]] = {}
+
+    def closure(start: str) -> tuple[set[str], set[str], bool]:
+        names, strings, everything = set(), set(), False
+        todo, seen = [start], set()
+        while todo:
+            rel = todo.pop()
+            if rel in seen:
+                continue
+            seen.add(rel)
+            if rel not in parsed:
+                parsed[rel] = _uses(folder / rel, rel)
+            n, s, e = parsed[rel]
+            names |= n
+            strings |= s
+            everything |= e
+            todo += [p for p in code if p not in seen and _is_used(p, n, s)]
+        return names, strings, everything
+
+    def affected(uses: tuple[set[str], set[str], bool], path: str) -> bool:
+        return CODE.fullmatch(path) is not None and (uses[2] or _is_used(path, uses[0], uses[1]))
+
+    conftest = "tests/conftest.py"
+    shared = closure(conftest) if (folder / conftest).exists() else (set(), set(), False)
+    if conftest in changed or any(affected(shared, p) for p in changed):
+        return ["tests/"]
+    tests = sorted(p.relative_to(folder).as_posix() for p in (folder / "tests").rglob("test_*.py")
+                   if "__pycache__" not in p.parts)
+    run = []
+    for test in tests:
+        if test in changed:
+            run.append(test)
+            continue
+        uses = closure(test)
+        if any(affected(uses, p) for p in changed):
+            run.append(test)
+    return ["tests/"] if run == tests else run
+
+
 def code_without_test(commits: list[str]) -> list[str]:
     """'<commit> <path>' for each .py file of src/ or scripts/ a commit adds, changes or deletes while it changes
     nothing in tests/."""
@@ -69,16 +188,16 @@ def code_without_test(commits: list[str]) -> list[str]:
     return found
 
 
-def failing_tests(folder: Path, report: Path | None = None) -> dict[str, str]:
-    """Each failing test of `pytest tests/ -q` run in folder, on folder's own src/, with its failure message.
-    pytest's report is written to report (default: folder/pytest_report.xml)."""
-    report = report or folder / "pytest_report.xml"
+def failing_tests(folder: Path, targets: list[str]) -> dict[str, str]:
+    """Each failing test of `pytest <targets> -q` run in folder, on folder's own src/, with its failure message.
+    pytest's report is written to folder/pytest_report.xml."""
+    report = folder / "pytest_report.xml"
     # Without git's own variables (GIT_DIR is set when the push is made from a worktree): the tests' sample
     # repos would else be written into the pushed one.
     git_vars = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True).stdout.split()
     env = {k: v for k, v in os.environ.items() if k not in git_vars}
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(folder / "src"), os.environ.get("PYTHONPATH")]))
-    result = subprocess.run([sys.executable, "-m", "pytest", "tests/", "-q", f"--junitxml={report}"], cwd=folder,
+    result = subprocess.run([sys.executable, "-m", "pytest", *targets, "-q", f"--junitxml={report}"], cwd=folder,
                             env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode not in (0, 1):
         return {"pytest did not finish:\n" + "\n".join((result.stdout + result.stderr).splitlines()[-20:]): ""}
@@ -96,52 +215,62 @@ def open_items(index_text: str) -> set[str]:
     return found
 
 
-def tests_not_excused(local_sha: str) -> dict[str, str]:
-    """The failing tests of the pushed commit whose message names no open backlog item. None, without running
-    them, when its tree is in TESTED; it is added there when none is left."""
+def tests_not_excused(local_sha: str, changed: list[str]) -> tuple[dict[str, str], list[str] | None]:
+    """(the failing tests of the pushed commit whose message names no open backlog item; the tests run, those the
+    changed files can affect). No test runs (None) when its tree is in TESTED; it is added there when every test
+    ran and no failure is left."""
     tree = git("rev-parse", f"{local_sha}^{{tree}}")
     tested = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / TESTED
     if tested.exists() and tree in tested.read_text(encoding="utf-8").split():
-        return {}
+        return {}, None
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "pushed"
         git("worktree", "add", "--detach", str(folder), local_sha)
         try:
-            failures = failing_tests(folder)
+            targets = tests_to_run(folder, changed)
+            failures = failing_tests(folder, targets) if targets else {}
             index = folder / INDEX
             open_ids = open_items(index.read_text(encoding="utf-8")) if index.exists() else set()
         finally:
             git("worktree", "remove", "--force", str(folder))
     not_excused = {name: message for name, message in failures.items()
                    if not any(re.search(rf"\b{item}\b", message) for item in open_ids)}
-    if not not_excused:
+    if not not_excused and targets == ["tests/"]:
         with tested.open("a", encoding="utf-8") as f:
             f.write(tree + "\n")
-    return not_excused
+    return not_excused, targets
 
 
-def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[str]]:
-    """(the reason to refuse the push, None when it can go; the commits being pushed, oldest first)."""
+def tests_run_line(run: list[str] | None) -> str:
+    """The line of the push's output that names the tests run."""
+    if run is None:
+        return "Tests run: none, these files already passed every test."
+    return "Tests run: " + (", ".join(run) if run else "none, no test uses the changed files.")
+
+
+def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[str], str | None]:
+    """(the reason to refuse the push, None when it can go; the commits being pushed, oldest first; the line that
+    names the tests run, None when the push is refused before they run)."""
     head = remote_head(remote, branch)
     if is_behind(head, local_sha):
         return (f"{branch} on {remote} has commits this laptop doesn't have.\n"
-                "Run: git pull, then push again."), []
+                "Run: git pull, then push again."), [], None
     commits = pushed_commits(remote, head, local_sha)
     changed = changed_files(commits)
     forbidden = [f"{sha[:7]} {path}" for sha, path in changed if path == SECRETS or TEST_PROFILE_FILES.match(path)]
     if forbidden:
         return ("These pushed commits hold config/secrets.yaml or a _test profile's data:\n  "
-                + "\n  ".join(forbidden)), commits
+                + "\n  ".join(forbidden)), commits, None
     untested = code_without_test(commits)
     if untested:
         return ("Every code change needs its unit test. Each of these pushed commits changes code in src/ or "
-                "scripts/ and changes nothing in tests/:\n  " + "\n  ".join(untested)), commits
-    failing = tests_not_excused(local_sha)
+                "scripts/ and changes nothing in tests/:\n  " + "\n  ".join(untested)), commits, None
+    failing, run = tests_not_excused(local_sha, changed_paths(head, commits, local_sha))
     if failing:
         return ("Failing tests whose message names no open item of docs/backlog/index.md:\n"
                 + "\n".join(f"  {name}: {message.splitlines()[0] if message else ''}"
-                            for name, message in failing.items())), commits
-    return None, commits
+                            for name, message in failing.items())), commits, tests_run_line(run)
+    return None, commits, tests_run_line(run)
 
 
 def main() -> int:
@@ -149,7 +278,9 @@ def main() -> int:
     remote = os.environ["PRE_COMMIT_REMOTE_NAME"]
     branch = os.environ["PRE_COMMIT_REMOTE_BRANCH"]
     local_sha = os.environ.get("PRE_COMMIT_TO_REF") or git("rev-parse", os.environ["PRE_COMMIT_LOCAL_BRANCH"])
-    reason, commits = check(remote, branch, local_sha)
+    reason, commits, tests_run = check(remote, branch, local_sha)
+    if tests_run:
+        print(tests_run)
     if reason:
         print("PUSH REFUSED — nothing was pushed.")
         print(reason)
