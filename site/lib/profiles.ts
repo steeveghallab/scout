@@ -9,9 +9,17 @@ export type ViewerLanguage = (typeof VIEWER_LANGUAGES)[number];
 
 const PROFILES = resolve(process.cwd(), "..", "config", "profiles.yaml");
 
+function readProfiles(profilesPath: string): Record<string, Record<string, unknown>> {
+  return parse(readFileSync(/*turbopackIgnore: true*/ profilesPath, "utf8"))?.profiles ?? {};
+}
+
 function readProfile(profile: string, profilesPath: string): Record<string, unknown> {
-  const profiles = parse(readFileSync(/*turbopackIgnore: true*/ profilesPath, "utf8"))?.profiles ?? {};
-  return profiles[profile] ?? {};
+  return readProfiles(profilesPath)[profile] ?? {};
+}
+
+/** The profiles of the file, in its order. */
+export function profileNames(profilesPath = PROFILES): string[] {
+  return Object.keys(readProfiles(profilesPath));
 }
 
 /** The `viewer_language` of `profile`; en when absent, unknown, or the profile is not in the file. */

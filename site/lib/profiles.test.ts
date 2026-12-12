@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { profileSearch, viewerLanguage } from "./profiles";
+import { profileNames, profileSearch, viewerLanguage } from "./profiles";
 
 const dir = mkdtempSync(join(tmpdir(), "scout-profiles-"));
 const path = join(dir, "profiles.yaml");
@@ -45,5 +45,11 @@ describe("profile search", () => {
   it("is empty lists and no km when the profile has none or is not in the file", () => {
     expect(profileSearch("other", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
     expect(profileSearch("nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+  });
+});
+
+describe("profile names", () => {
+  it("are the profiles of the file, in its order", () => {
+    expect(profileNames(path)).toEqual(["colombiana", "SG", "other"]);
   });
 });

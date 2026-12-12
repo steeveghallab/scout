@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { getMigrations } from "better-auth/db/migration";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuth, type Auth } from "./auth";
-import { addFirstAdmin, addPerson, profilesFor } from "./people";
+import { addFirstAdmin, addPerson, adminAddsPerson, deletePerson, listPeople, profilesFor, setPassword } from "./people";
 
 let dir: string;
 let auth: Auth;
@@ -56,5 +56,51 @@ describe("profiles", () => {
     expect(await profilesFor(auth, headers, session)).toEqual(["colombiana"]);
     expect(getSession).not.toHaveBeenCalled();
     getSession.mockRestore();
+  });
+});
+
+describe("people of the admin", () => {
+  const profiles = ["SG", "colombiana", "colombiana_test"];
+  const newPerson = { email: "new@test.local", password: "new-pass-1", name: "New", profile: "colombiana_test" };
+
+  it("a person added by the admin is listed, and the admin sees their profile", async () => {
+    const admin = await signIn("admin@test.local", "admin-pass-1");
+    await adminAddsPerson(auth, newPerson, admin, profiles);
+    expect(await profilesFor(auth, admin)).toEqual(["SG", "colombiana", "colombiana_test"]);
+    expect(await listPeople(auth, admin)).toContainEqual(
+      expect.objectContaining({ email: "new@test.local", name: "New", profile: "colombiana_test", admin: false }));
+    expect(await profilesFor(auth, await signIn("new@test.local", "new-pass-1"))).toEqual(["colombiana_test"]);
+  });
+
+  it("is refused when not admin, signed out, or the profile is not in config/profiles.yaml", async () => {
+    const her = await signIn("her@test.local", "her-pass-1");
+    const other = { ...newPerson, email: "other@test.local" };
+    await expect(adminAddsPerson(auth, other, her, profiles)).rejects.toThrow();
+    await expect(adminAddsPerson(auth, other, new Headers(), profiles)).rejects.toThrow();
+    await expect(listPeople(auth, her)).rejects.toThrow();
+    const admin = await signIn("admin@test.local", "admin-pass-1");
+    await expect(adminAddsPerson(auth, { ...other, profile: "nobody" }, admin, profiles)).rejects.toThrow("nobody");
+    expect((await listPeople(auth, admin)).map((p) => p.email)).not.toContain("other@test.local");
+  });
+
+  it("a password is changed by the admin only", async () => {
+    const admin = await signIn("admin@test.local", "admin-pass-1");
+    const her = await signIn("her@test.local", "her-pass-1");
+    const id = (await listPeople(auth, admin)).find((p) => p.email === "new@test.local")!.id;
+    await expect(setPassword(auth, id, "her-sets-1", her)).rejects.toThrow();
+    await setPassword(auth, id, "new-pass-2", admin);
+    expect(await profilesFor(auth, await signIn("new@test.local", "new-pass-2"))).toEqual(["colombiana_test"]);
+  });
+
+  it("a person is deleted by the admin only; the admin's own login is refused", async () => {
+    const admin = await signIn("admin@test.local", "admin-pass-1");
+    const her = await signIn("her@test.local", "her-pass-1");
+    const people = await listPeople(auth, admin);
+    const id = people.find((p) => p.email === "new@test.local")!.id;
+    await expect(deletePerson(auth, id, her)).rejects.toThrow();
+    await expect(deletePerson(auth, people.find((p) => p.admin)!.id, admin)).rejects.toThrow();
+    await deletePerson(auth, id, admin);
+    expect((await listPeople(auth, admin)).map((p) => p.email)).not.toContain("new@test.local");
+    expect(await profilesFor(auth, admin)).toEqual(["SG", "colombiana"]);
   });
 });
