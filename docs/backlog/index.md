@@ -96,7 +96,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P616 | shared (no plugin): A lost connection to Turso loses a source's result | Done |  |
 |  | P618 | shared (no plugin): A lost connection to Turso loses the run state | Open | P616 |
 |  | P610 | infojobs_api: A republished job is saved with its first publication date | Open |  |
-| S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 |  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555, P574 |
 | S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 |  | D117 | `config/sources.yaml`: adzuna is off, so no profile runs it | Open | P556 |

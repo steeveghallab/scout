@@ -13,6 +13,11 @@ counts it, on its closing line ("DONE | listings=1 details=9/10 (failed=1, …) 
 started, waited for, its jobs and its log read; a search whose log has no DONE line or counts a failed request is run
 once more, then listed as not fetched with that line.
 
+An answer with no job says which kind it was (empty_answer): a run with no job whose log says InfoJobs found none
+("api search page 1/1 -> 0 vacancy links (totalResults=0, …)"), the site's own "no results"; a run with no job and no
+such line, an empty data list; an answer with no job list, a page with no job list, its search not fetched. A check or
+refusal page is the actor's to get past: a request it could not complete is counted failed in its log (above).
+
 A keyword is one search (run_search): a search over `limits.stop_search_after_seconds` (the Apify call cut at the time
 left) or failed is printed and listed as not fetched, the next search runs, and the fetch is neither complete nor cached.
 
@@ -27,7 +32,7 @@ from datetime import date
 
 import requests
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
 from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
@@ -47,6 +52,7 @@ _RUN_UNFINISHED = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
 # The actor's closing log line, and a failed request it counts there
 _LOG_DONE = re.compile(r"DONE \|.*")
 _LOG_FAILED = re.compile(r"failed=[1-9]")
+_LOG_NO_RESULTS = "totalResults=0,"   # the actor's search line when InfoJobs found no job
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
 _APIFY_RUN_PRICE = 0.001    # free plan, per run of up to 1 GB (apify.com/memo23/infojobs-scraper)
 _APIFY_JOB_PRICE = 0.0008   # free plan, per job returned, without its paid options
@@ -179,10 +185,11 @@ class InfoJobsApiSource(BaseSource):
         for kw in keywords:
             for province, place, workplace in searches:
                 read: list[dict] = []
+                what = f"'{kw}' {f'in {place}' if province else 'fully remote'}"
                 found = self.run_search(
-                    f"'{kw}' {f'in {place}' if province else 'fully remote'}",
-                    lambda: self._apify_search(kw, per_search, window, province, place, workplace, since, api_key,
-                                               seen_ids, runs, read),
+                    what,
+                    lambda: self._apify_search(what, kw, per_search, window, province, place, workplace, since,
+                                               api_key, seen_ids, runs, read),
                     jobs_of=lambda f: f, read=read)
                 all_records += found or []
 
@@ -190,7 +197,7 @@ class InfoJobsApiSource(BaseSource):
         self.mark_fetch_complete()   # every search answered: the last-run day may move forward
         return all_records
 
-    def _apify_search(self, kw: str, per_search: int, window: str, province: str | None, place: str,
+    def _apify_search(self, what: str, kw: str, per_search: int, window: str, province: str | None, place: str,
                       workplace: str | None, since: str, api_key: str, seen_ids: set, runs: list,
                       read: list) -> list[dict]:
         """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, each with its search
@@ -198,7 +205,7 @@ class InfoJobsApiSource(BaseSource):
         whose search failed (its log says so, the run itself ends SUCCEEDED) is run once more; failing again, it
         raises with the jobs it returned kept in `read`. The calls wait no
         longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any other failure,
-        or an answer with no job list, raises: run_search lists the search as not fetched."""
+        or an answer with no job list, raises: run_search lists the search as not fetched. A run with no job says which kind it was (empty_answer)."""
         # Newest first, published within `window`, at most per_search jobs, with the description, no paid option.
         payload = {"query": kw, "sortBy": "recent", "sinceDate": window, "maxItems": per_search,
                    "includeDescription": True, "enrichOrganisation": False, "enrichEmails": False}
@@ -207,7 +214,7 @@ class InfoJobsApiSource(BaseSource):
         if workplace:
             payload["teleworking"] = [workplace]
         for attempt in (1, 2):
-            batch, failed = self._run_actor(payload, api_key, runs)
+            batch, log, failed = self._run_actor(what, payload, api_key, runs)
             for record in batch:
                 rid = record.get("offerCode") or record.get("jobUrl", "")
                 if rid and rid not in seen_ids:
@@ -221,6 +228,8 @@ class InfoJobsApiSource(BaseSource):
             if attempt == 2:
                 raise RuntimeError(f"Apify's search failed twice: {failed}")
             print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
+        if not batch:
+            self.empty_answer(what, log, no_results=(_LOG_NO_RESULTS,)) or self.empty_answer(what, batch, data_list=())
         if len(batch) >= per_search and all((date_value(r.get("publishedAt")) or "") >= since
                                              for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
@@ -229,9 +238,10 @@ class InfoJobsApiSource(BaseSource):
                   f"since {since}, so more may exist — raise apify_jobs_per_search")
         return read
 
-    def _run_actor(self, payload: dict, api_key: str, runs: list) -> tuple[list[dict], str]:
-        """One Apify run of the actor: its jobs, and why its search failed ('' when it did not): its status when the
-        run did not succeed, else its log's DONE line when it counts a failed request, or the DONE line missing. The
+    def _run_actor(self, what: str, payload: dict, api_key: str, runs: list) -> tuple[list[dict], str, str]:
+        """One Apify run of the actor for the search `what`: its jobs, its log, and why its search failed ('' when it
+        did not): its status when the run did not succeed, else its log's DONE line when it counts a failed request,
+        or the DONE line missing. An answer with no job list is named so (empty_answer) and raises. The
         run is started, then waited for (at most _WAIT_PER_CALL seconds per call), then its jobs and its log read;
         (its id, its jobs) is added to `runs`. Each call is sent once more after a lost connection (send_retrying);
         the start only when Apify never got it, so a run is never started twice."""
@@ -257,7 +267,8 @@ class InfoJobsApiSource(BaseSource):
             resp.raise_for_status()
             batch = resp.json()
             if not isinstance(batch, list):
-                raise RuntimeError(f"no job list in Apify's answer: {str(batch)[:120]}")
+                self.empty_answer(what, batch, data_list=())
+                raise ValueError(NO_JOB_LIST)
             runs.append((run["id"], len(batch)))
             url = _LOG_URL.format(id=run["id"])
             resp = self.send_retrying(url, lambda: requests.get(
@@ -266,12 +277,13 @@ class InfoJobsApiSource(BaseSource):
         except requests.Timeout:
             self.stop_if_search_over()
             raise
+        log = resp.text
         if run.get("status") != "SUCCEEDED":
-            return batch, f"run {run.get('status')}: {run.get('statusMessage') or ''}"
-        done = _LOG_DONE.search(resp.text)
+            return batch, log, f"run {run.get('status')}: {run.get('statusMessage') or ''}"
+        done = _LOG_DONE.search(log)
         if not done:
-            return batch, "its log has no DONE line"
-        return batch, done.group(0) if _LOG_FAILED.search(done.group(0)) else ""
+            return batch, log, "its log has no DONE line"
+        return batch, log, done.group(0) if _LOG_FAILED.search(done.group(0)) else ""
 
     def _apify_usage(self, api_key: str) -> dict | None:
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""

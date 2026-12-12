@@ -610,3 +610,26 @@ def test_a_run_whose_start_broke_once_sent_is_not_started_again(tmp_path, monkey
     assert s.fetch(PROFILE) == [] and len(sent) == 1
     assert [n["search"] for n in s.searches_not_fetched] == ["'administrativo' fully remote"]
     assert s.fetch_completed is False
+
+
+def test_an_answer_with_no_job_says_which_kind_it_was(tmp_path, monkeypatch, capsys):
+    """P574 (R10, S54): a run with no job whose log says InfoJobs found none (the actor's line for "zqxwvjkp":
+    "api search page 1/1 -> 0 vacancy links (totalResults=0, queued=0/10)") is named the site's own "no results";
+    a run with no job and no such line, an empty data list; an answer with no job list is named so and listed as
+    not fetched; a run with jobs is named nothing."""
+    none_found = ("INFO  [INTERNAL] api search page 1/1 -> 0 vacancy links (totalResults=0, queued=0/10)\n"
+                  "INFO  [INTERNAL] DONE | listings=1 details=0/0 (failed=0, skippedAlreadySeen=0) orgs=0 (failed=0)")
+    answers = {"zqxwvjkp": ([], none_found), "empty": [], "nolist": {"error": "no items"}}
+    fake_apify(monkeypatch, lambda payload, headers: answers.get(
+        payload["query"], [{"offerCode": "a1", "title": "Admin", "jobUrl": "https://x"}]))
+    source = make(tmp_path, APIFY_CFG)
+    records = source.fetch({**PROFILE, "keywords": ["zqxwvjkp", "empty", "nolist", "administrativo"]})
+
+    assert [r["offerCode"] for r in records] == ["a1"]
+    assert source.empty_answers == [
+        {"search": "'zqxwvjkp' fully remote", "kind": base.SITE_NO_RESULTS},
+        {"search": "'empty' fully remote", "kind": base.EMPTY_DATA_LIST},
+        {"search": "'nolist' fully remote", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'nolist' fully remote", f"error: {base.NO_JOB_LIST}")]
+    assert "'zqxwvjkp' fully remote: no job, the site's own \"no results\"" in capsys.readouterr().out
