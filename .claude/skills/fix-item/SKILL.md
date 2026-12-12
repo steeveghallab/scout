@@ -47,7 +47,14 @@ the report when the item is not proven (step 6) follow this:
      `pytest tests/` proves it. `—` when there is none.
    - When a live test will run (step 4 or 6) and it reaches a real job website: say so here, and
      wait for the user's yes before running it.
-3. Wait for the user's yes on the plan above. Only then, from `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
+3. Wait for the user's yes on the plan above.
+   A backlog-only item (its change touches only `docs/backlog/` and `docs/backlog*.html`, its Test
+   live and Unit test `—`) is fixed in the main folder on `main`, with no worktree and no branch:
+   `git pull`, the edit, `python scripts/make_backlog_html.py`,
+   `pytest tests/test_docs_consistency.py`, then the changed text shown; the user's OK = `Done`:
+   step 7, then the report of step 8 with its commit message; the user's OK on it: commit the files
+   by name, `git push`. Steps 4 to 6 and the rest of step 8 do not apply.
+   Any other item: from `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
