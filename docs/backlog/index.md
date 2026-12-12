@@ -86,7 +86,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S55.47 | P602 | tecnoempleo: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 | S55.50 | P605 | wellfound: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.51 | P606 | weworkremotely: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P614 | workable: Its three company boards written in the code (skyscanner, factorial, gft) hold no job | Needs answer |  |
 |  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run | Open |  |
 |  | P554 | infojobs_api: The jobs returned do not match the keyword | Done |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |

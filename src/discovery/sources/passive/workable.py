@@ -23,6 +23,11 @@ Remote / hybrid and the location come from the ad's own words (work_mode on titl
 not only from the site's workplace dropdown or the board's own city/state/country: a job the site
 flags remote whose ad names hybrid work or a split of office and home days, or a board job restricted to a country the
 board itself never names, is read from the ad (R9).
+
+An answer with no job says which kind it was (empty_answer): a search's first page with an empty `jobs` (the site's
+answer to no match: jobs [], totalSize 0), or a board with empty `results`, an empty data list; an answer with no such
+list, a page with no job list, its search not fetched. The site has no "no results" text and no check page; an
+unknown board token answers 404.
 """
 
 import time
@@ -31,7 +36,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.places import city_name
 from discovery.work_mode import work_mode
 
@@ -126,7 +131,12 @@ class WorkableSource(BaseSource):
             if token:
                 params["pageToken"] = token
             data = self._get(params)
-            new = [j for j in data.get("jobs", []) if j.get("id") not in seen]
+            # A first page with no job: its answer's kind is said; an answer with no job list is not fetched.
+            kind = (self.empty_answer(f"{kw!r} {flt}", data, data_list=("jobs",)) if page == 1
+                    else None if isinstance(data.get("jobs"), list) else NO_JOB_LIST)
+            if kind == NO_JOB_LIST:
+                raise ValueError(NO_JOB_LIST)
+            new = [j for j in data["jobs"] if j.get("id") not in seen]
             for j in new:
                 seen.add(j.get("id"))
                 j["_via"] = "search"
@@ -166,7 +176,11 @@ class WorkableSource(BaseSource):
                 timeout=self.timeout_api,
             )
         resp.raise_for_status()
-        jobs = resp.json().get("results", [])
+        answer = resp.json()
+        # A board with no job: its answer's kind is said; one with no job list is not fetched.
+        if self.empty_answer(f"company board {token!r}", answer, data_list=("results",)) == NO_JOB_LIST:
+            raise ValueError(NO_JOB_LIST)
+        jobs = answer["results"]
         for job in jobs:
             job["_company_name"] = company_name
             job["_token"] = token

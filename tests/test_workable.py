@@ -217,3 +217,30 @@ def test_the_fetch_is_complete_only_when_every_search_and_board_ran(tmp_path, mo
     source._profile = {**PROFILE, "max_jobs_per_source": 1}
     source.fetch({**PROFILE, "max_jobs_per_source": 1})
     assert source.fetch_completed is False
+
+
+def test_an_answer_with_no_job_says_which_kind_it_was(tmp_path, monkeypatch, capsys):
+    """P607 (R10, S54): a search whose job list is empty (the site's answer to "zqxwvjkp": jobs [], totalSize 0) and
+    a board whose results are empty (skyscanner, live) are read and named an empty data list; a search or board
+    answer with no job list is named so and listed as not fetched; an answer with jobs is named nothing."""
+    answers = {"empty": {"title": "Workable", "totalSize": 0, "jobs": [], "autoAppliedFilters": {}},
+               "nolist": {"title": "Workable"}}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, headers=None, timeout=None: Resp(
+        200, answers.get(params["query"], {"jobs": [{"id": "1", "title": "Scrum"}], "totalSize": 1})))
+    boards = {"e": {"results": [], "total": 0}, "n": {}, "j": {"results": [{"shortcode": "j", "title": "PO"}]}}
+    monkeypatch.setattr(requests, "post", lambda url, json=None, headers=None, timeout=None: Resp(
+        200, boards[url.rsplit("/", 2)[-2]]))
+    source = make(tmp_path, workable={"tokens": {"e": "E", "n": "N", "j": "J"}})
+    monkeypatch.setattr(workable, "DEFAULT_TOKENS", {})
+    records = source.fetch({"keywords": ["empty", "nolist", "scrum"], "locations": ["Remote"]})
+
+    assert [r.get("id") or r.get("shortcode") for r in records] == ["1", "j"]
+    assert source.empty_answers == [
+        {"search": "'empty' {'workplace': 'remote'}", "kind": base.EMPTY_DATA_LIST},
+        {"search": "'nolist' {'workplace': 'remote'}", "kind": base.NO_JOB_LIST},
+        {"search": "company board 'e'", "kind": base.EMPTY_DATA_LIST},
+        {"search": "company board 'n'", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'nolist' {'workplace': 'remote'}", f"error: {base.NO_JOB_LIST}"),
+        ("company board 'n'", f"error: {base.NO_JOB_LIST}")]
+    assert "'empty' {'workplace': 'remote'}: no job, empty data list" in capsys.readouterr().out
