@@ -170,3 +170,38 @@ def test_the_date_is_the_job_pages_own_date_when_it_gives_one(tmp_path, monkeypa
 
     _, job = _normalized(tmp_path, monkeypatch, "Remoto", "hace 12 días", "Modelo de trabajo 100% remoto.")
     assert job["date_posted"] == kd.relative_date("hace 12 días")
+
+
+def test_a_list_page_with_no_job_says_which_kind_of_answer_it_was(tmp_path, monkeypatch, capsys):
+    """P582 (R10, S54): a list page with the site's own "No se han encontrado ofertas" is named the site's own
+    "no results"; a page with no job card and no such text is named a page with no job list, and the site's
+    check page ("Just a moment...", sent with a 403) a check or refusal page, each search not fetched; a page with
+    jobs is named nothing."""
+    pages = iter([b"<html><body><section id='jobs-1'><p>No se han encontrado ofertas</p></section></body></html>",
+                  b"<html><body><p>Mantenimiento</p></body></html>"])
+    monkeypatch.setattr(kd.requests, "get", lambda *a, **k: Resp(200, next(pages)))
+
+    no_results = make(tmp_path / "a")
+    assert no_results.fetch({}) == []
+    assert no_results.empty_answers == [{"search": "job list", "kind": base.SITE_NO_RESULTS}]
+    assert 'job list: no job, the site\'s own "no results"' in capsys.readouterr().out
+
+    no_list = make(tmp_path / "b")
+    with pytest.raises(RuntimeError, match=base.NO_JOB_LIST):
+        no_list.fetch({})
+    assert no_list.empty_answers == [{"search": "job list", "kind": base.NO_JOB_LIST}]
+    assert [s["search"] for s in no_list.searches_not_fetched] == ["job list"]
+    assert no_list.fetch_completed is False
+
+    refused = make(tmp_path / "d")
+    monkeypatch.setattr(kd.requests, "get", lambda *a, **k: Resp(
+        403, b"<!DOCTYPE html><html><head><title>Just a moment...</title></head></html>"))
+    with pytest.raises(RuntimeError, match="HTTP 403, check or refusal page"):
+        refused.fetch({})
+    assert refused.empty_answers == [{"search": "job list", "kind": base.REFUSAL_PAGE}]
+    assert refused.fetch_completed is False
+
+    monkeypatch.setattr(kd.requests, "get", lambda *a, **k: Resp(200, _PAGE))
+    with_jobs = make(tmp_path / "c")
+    assert [r["title"] for r in with_jobs.fetch({})] == ["Administrativa"]
+    assert with_jobs.empty_answers == []

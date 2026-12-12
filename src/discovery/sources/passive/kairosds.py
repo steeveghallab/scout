@@ -10,7 +10,10 @@ address for every job. Date: the job page's JobPosting datePosted, else the card
 posting_language = "es".
 The card (div.kt-widget4__item) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 The list page is the plugin's one search (run_search): a list stopped at its time limit or not read ends
-kairosds in error with its reason, nothing cached, fetch not complete.
+kairosds in error with its reason, nothing cached, fetch not complete. An answer with no job card says why
+(empty_answer): the site's check page ("Just a moment...", sent with a 403), the site's own "No se han
+encontrado ofertas" (a hidden block every list page holds, shown when no job is listed), else a page with no job
+list; the check page and a page with no job list end the search not fetched.
 """
 
 import re
@@ -18,7 +21,7 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
 from discovery.dates import date_value, relative_date
 from discovery.work_mode import work_mode
 
@@ -37,6 +40,9 @@ _HEADERS = {
 # Pattern: /[slug]-[base64id]/ — exclude talent-community paths
 _JOB_HREF_RE = re.compile(r"^/[a-z0-9][a-z0-9-]+-[A-Za-z0-9_-]{6,}/$")
 _EXCLUDE_PATHS = {"/talent-community/join/", "/talent-community/login/"}
+_CHECK_PAGE = ("<title>Just a moment...</title>",)
+_NO_RESULTS = ("No se han encontrado ofertas",)
+_JOB_LIST = ("kt-widget4__info",)
 _FIELD_ICONS = {"category": "la-tag", "location": "la-map-marker", "date_raw": "la-clock-o"}
 _SITE_MODE_RE = re.compile(r"\s*\((?:h[ií]brido|remoto|presencial)\)", re.I)
 # The town(s) an ad names after "Residencia en" or "oficina(s) de/en": "Pozuelo de Alarcón", "Madrid o Barcelona".
@@ -66,7 +72,9 @@ class KairosDsSource(BaseSource):
         """kairosds' one search: every job card of the site's single list page."""
         with self.site_request(_BASE_URL):
             resp = requests.get(_BASE_URL, headers=_HEADERS, timeout=self.timeout_scraper)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            kind = self.empty_answer("job list", resp.text, refusal=_CHECK_PAGE)
+            raise RuntimeError(f"HTTP {resp.status_code}" + (f", {kind}" if kind else ""))
 
         soup = BeautifulSoup(resp.content, "lxml")
         records = []
@@ -101,6 +109,11 @@ class KairosDsSource(BaseSource):
                 **{field: _field(card, icon) for field, icon in _FIELD_ICONS.items()},
                 "card": str(item or card),
             })
+        if not records:
+            kind = self.empty_answer("job list", resp.text, refusal=_CHECK_PAGE, no_results=_NO_RESULTS,
+                                     job_list=_JOB_LIST)
+            if kind in (REFUSAL_PAGE, NO_JOB_LIST):   # not the site's own "no results": not fetched
+                raise RuntimeError(kind)
         return records
 
     def normalize(self, raw: dict) -> dict:
