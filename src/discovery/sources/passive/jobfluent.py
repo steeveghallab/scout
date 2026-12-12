@@ -1,7 +1,8 @@
 """Jobfluent — Spanish startup job board, Spain only. It has only 3 cities, Barcelona, Madrid and
 Valencia (`/jobs-<city>`), and Remote (`/jobs-remote`): the lists of its home page and Site Directory.
 It has no list per town: any other place, in Spain or not, shows the Barcelona list, and the page
-heading ("Startup jobs in <place>") names the list shown; such a place is skipped with a printed line,
+heading ("Startup jobs in <place>"), or with no result its line "No <keyword> jobs found in <place>",
+names the list shown; such a place is skipped with a printed line,
 and when it is in a country of `countries` (config/sources.yaml) its list is also listed as not fetched
 (the run ends PARTIAL); a place outside those countries is outside what the site covers.
 A remote job belongs to a city ("in Madrid or Remote"); a job link ends with that city
@@ -11,8 +12,13 @@ Onsite, never hybrid: it is the site's remote flag, and the ad's words decide (`
 `raw_data["detail"]` and reused; a job with no page data falls back to the lists it is in. The location
 is the job's office city, not a limit on where the person lives: no country is added.
 
-Server-rendered lists, `?page=N`, 25 jobs a page, newest first; past the last page a page comes back
-empty. Job title links are <h3 class="offer-title"><a> with text "Title at Company".
+One search per keyword and list, with the site's own keyword search: `/jobs-<city>?q=<keyword>&page=N`, the
+words found anywhere in the ad; the heading names the keyword ("Product Ops jobs in Barcelona").
+Server-rendered lists, 25 jobs a page, newest first; past the last page a page comes back empty.
+Job title links are <h3 class="offer-title"><a> with text "Title at Company"; a link carries the search
+(`?q=<keyword>&result=<n>`), taken off. A first page with no job card says why (empty_answer): the site's
+own "no results" ("No <keyword> jobs found in <city>"), or a page with no job list (its search not fetched).
+The site has no check page.
 Every card shows "added N days ago", one day later than the real date; every job page carries its own
 date as `<meta itemprop="datePosted" content="YYYY-MM-DD">` in the ad's summary box. A job with no
 date saved yet has its page loaded for it once (`_needs_page_for_date`); a saved date is reused. The
@@ -32,7 +38,7 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import relative_date
 from discovery.places import city_countries, city_name
 from discovery.work_mode import _fold, wants_remote, work_mode
@@ -42,8 +48,10 @@ SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.jobfluent.com"
-_HEADING_RE = re.compile(r"jobs in (.+)", re.I)
+_HEADING_RE = re.compile(r"jobs (?:found )?in (.+)", re.I)
 _LINK_CITY_RE = re.compile(r"-([a-z]+)-[0-9a-f]{6}$")
+_NO_RESULTS = ("jobs found in",)   # "No zqxwvjkp jobs found in Barcelona"
+_JOB_LIST = ("offer-title",)
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -61,8 +69,8 @@ def _parse_page(html: str) -> list[dict]:
         if not a:
             continue
         raw_text = a.get_text(strip=True)
-        href = a.get("href", "")
-        slug = href.split("/jobs/")[-1].split("?")[0]
+        href = a.get("href", "").split("?")[0]   # the link without its search (?q=…&result=…)
+        slug = href.split("/jobs/")[-1]
 
         # Split "Title at Company" — split on last " at "
         if " at " in raw_text:
@@ -113,9 +121,11 @@ def _list_url(place: str) -> str:
 
 
 def _shown_place(html: str) -> str | None:
-    """The place whose list the page shows, from its heading "Startup jobs in <place>"."""
-    h1 = BeautifulSoup(html, "lxml").find("h1")
-    m = _HEADING_RE.search(h1.get_text(" ", strip=True)) if h1 else None
+    """The place whose list the page shows, from its heading "Startup jobs in <place>", or on a page with
+    no result (no heading) its line "No <keyword> jobs found in <place>"."""
+    soup = BeautifulSoup(html, "lxml")
+    shown = soup.find("h1") or soup.find(id="results-number")
+    m = _HEADING_RE.search(shown.get_text(" ", strip=True)) if shown else None
     return m.group(1).strip() if m else None
 
 
@@ -143,22 +153,28 @@ class JobfluentSource(BaseSource):
             return cached
 
         since = self.fetch_since().isoformat()
+        keywords = [k.strip() for k in (profile.get("keywords") or []) if k.strip()]
         covered = self.config["sources"][SOURCE_NAME]["countries"]["value"]
         self._covered_cities = {city for city, cc in city_countries(profile) if cc in covered}
+        self._no_list: set[str] = set()   # places the site has no list for
         records: list[dict] = []
-        by_id: dict[str, dict] = {}   # a job found in several lists is kept once, with every list named
-        # One list is one search (run_search): a failed request is printed and the list is listed as not
-        # fetched, the jobs of its pages read kept; the next list still runs, and nothing is cached.
-        for place in _list_places(profile):
+        by_id: dict[str, dict] = {}   # a job found by several searches is kept once, with every list named
+        # One keyword in one list is one search (run_search): a failed request is printed and the search is
+        # listed as not fetched, the jobs of its pages read kept; the next search still runs, nothing is cached.
+        searches = [(place, keyword) for place in _list_places(profile) for keyword in keywords]
+        for place, keyword in searches:
+            if place in self._no_list:
+                continue
             read: list[dict] = []
-            found = self.run_search(f"the {place} list", lambda: self._read_list(place, by_id, since, read),
+            what = f"'{keyword}' in the {place} list"
+            found = self.run_search(what, lambda: self._read_list(place, keyword, what, by_id, since, read),
                                     jobs_of=lambda f: [r for r in f if r["external_id"] not in by_id], read=read)
             for r in found or []:
-                if r["external_id"] in by_id:
-                    by_id[r["external_id"]]["lists"].append(place)
-                else:
+                if r["external_id"] not in by_id:
                     by_id[r["external_id"]] = r
                     records.append(r)
+                elif place not in by_id[r["external_id"]]["lists"]:
+                    by_id[r["external_id"]]["lists"].append(place)
             if self.enough_jobs(records):
                 break
         self._save_cache(records)   # not saved when a list was not fetched
@@ -166,11 +182,12 @@ class JobfluentSource(BaseSource):
             self.mark_fetch_complete()   # not when a list was not fetched (search_not_fetched)
         return records
 
-    def _read_list(self, place: str, by_id: dict[str, dict], since: str, found: list[dict]) -> list[dict]:
-        """The jobs of one list, read page by page into `found`, each with `lists` = [place]. Stops at an
-        empty page, at the first card older than `since`, at an undated card after a dated one when `since` is
-        within the days cards are dated, or once enough jobs are found with those of `by_id`.
-        A failed request raises."""
+    def _read_list(self, place: str, keyword: str, what: str, by_id: dict[str, dict], since: str,
+                   found: list[dict]) -> list[dict]:
+        """The jobs of `keyword` in one list (the search `what`), read page by page into `found`, each with
+        `lists` = [place]. Stops at an empty page (a first one says why), at the first card older than `since`,
+        at an undated card after a dated one when `since` is within the days cards are dated, or once enough
+        jobs are found with those of `by_id`. A failed request or a first page with no job list raises."""
         ids: set[str] = set()
         dated_days = self.config["sources"][SOURCE_NAME]["dated_cards_days"]["value"]
         undated_is_older = since >= relative_date(f"added {dated_days} days ago")   # the oldest dated card's day
@@ -178,18 +195,23 @@ class JobfluentSource(BaseSource):
         for page in range(1, self.max_pages + 1):
             url = _list_url(place)
             with self.site_request(url):
-                resp = requests.get(url, params={"page": page}, headers=_HEADERS, timeout=self.timeout_scraper)
+                resp = requests.get(url, params={"q": keyword, "page": page}, headers=_HEADERS,
+                                    timeout=self.timeout_scraper)
             resp.raise_for_status()
             if page == 1:
                 shown = _shown_place(resp.text)
                 if shown and _fold(shown) != _fold(place):
                     print(f"  [jobfluent] no list for {place}: the site shows the {shown} list; "
                           f"{place} skipped")
+                    self._no_list.add(place)
                     if place in self._covered_cities:
                         self.search_not_fetched(f"the {place} list", "no Jobfluent list")
                     break
             cards = [r for r in _parse_page(resp.text) if r["external_id"] not in ids]
             if not cards:
+                if page == 1 and self.empty_answer(what, resp.text, no_results=_NO_RESULTS,
+                                                   job_list=_JOB_LIST) == NO_JOB_LIST:
+                    raise ValueError(NO_JOB_LIST)
                 break
             new, older = {}, False
             for r in cards:

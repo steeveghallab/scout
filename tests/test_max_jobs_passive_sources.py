@@ -298,7 +298,7 @@ SOURCES = {
 # A source with one request per keyword: 3 keywords stand for its 3 pages; a source with one list per place: 1 place.
 KEYWORDS = {"keywords": ["Product Ops", "Agile Coach", "Scrum Master"]}
 PROFILE_OF = {"france_travail": KEYWORDS, "talent_com_fr": KEYWORDS, "weworkremotely": KEYWORDS,
-              "jobfluent": {"locations": ["Barcelona, Spain"]}, "wellfound": {"locations": ["Remote"]}}
+              "jobfluent": {"keywords": ["Product Ops"], "locations": ["Barcelona, Spain"]}, "wellfound": {"locations": ["Remote"]}}
 
 # A job page the source opens: answered, not counted as a list page.
 JOB_PAGES = {

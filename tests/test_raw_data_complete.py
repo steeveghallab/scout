@@ -38,7 +38,7 @@ SOURCES = {
     "indeed_es": ("IndeedEsSource", {"keywords": ["analista"], "locations": ["Barcelona, Spain"]}),
     "indeed_fr": ("IndeedFrSource", {"keywords": ["product owner"]}),
     "job_room_swiss": ("JobRoomSwissSource", {"keywords": ["engineer"]}),
-    "jobfluent": ("JobfluentSource", {"locations": ["Barcelona, Spain"]}),
+    "jobfluent": ("JobfluentSource", {"keywords": ["engineer"], "locations": ["Barcelona, Spain"]}),
     "jobgether": ("JobgetherSource", {"keywords": ["engineer"]}),
     "jobicy": ("JobicySource", {"keywords": ["engineer"]}),
     "jobs_ch": ("JobsChSource", {"keywords": ["scrum master"]}),
