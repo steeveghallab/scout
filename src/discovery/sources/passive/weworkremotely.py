@@ -1,10 +1,9 @@
 """We Work Remotely — Remote jobs board.
 
-One search per profile keyword, sent as the site's search box sends it: `/remote-jobs/search?term=<keyword>`
-(checked 2026-10-30). The site lists every match on one page: `page=2` gives the same jobs again (checked
-2026-10-30), so a search is one request.
+One search per profile keyword, sent as the site's search box sends it: `/remote-jobs/search?term=<keyword>`.
+The site lists every match on one page: `page=2` gives the same jobs again, so a search is one request.
 Its hidden field `sort` keeps only the jobs of a past window ("Past 24 Hours", "Past Week", "Past 2 Weeks"), counted
-in hours back from now (checked 2026-10-30): each search sends the smallest that reaches the last complete run's day
+in hours back from now: each search sends the smallest that reaches the last complete run's day
 (pick_window), none when that day is older (first run: one month back).
 Server-rendered HTML. Job cards are <li class="new-listing-container"> linking to /remote-jobs/<slug>; a paid ad
 card has no such link and is skipped. The card is kept whole in raw_data["card"].
@@ -16,7 +15,9 @@ from it, the JobPosting kept in raw_data["job_page"], and a card with no day ("N
 on the list again keeps its first datePosted on its page; its card's age counts from the latest.
 
 A search that answers an error (run_search) is printed and listed not fetched; the next keyword still runs, and the
-fetch is neither complete nor cached.
+fetch is neither complete nor cached. An answer with no job card says why (empty_answer): the site's own "no results"
+("There aren't any jobs that match your search."), a page with no job card, or Cloudflare's check page (header
+cf-mitigated: challenge, sent with a 403); the last two are listed not fetched.
 """
 
 import re
@@ -25,7 +26,7 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "weworkremotely"
@@ -36,6 +37,10 @@ _BASE_URL = "https://weworkremotely.com"
 _SEARCH_URL = "https://weworkremotely.com/remote-jobs/search"
 _WINDOWS = {1: "Past 24 Hours", 7: "Past Week", 14: "Past 2 Weeks"}   # days → the site's `sort` choice
 _FLAG = re.compile("[\U0001F1E6-\U0001F1FF]")   # the two letters of a flag emoji
+
+_CHECK_PAGE = ("cf-mitigated: challenge",)   # Cloudflare's header on its check page
+_NO_RESULTS = ("jobs that match your search",)   # "There aren&rsquo;t any jobs that match your search."
+_JOB_LIST = ("new-listing-container",)   # the class of each job card
 
 
 def _is_place(tag: str) -> bool:
@@ -91,12 +96,20 @@ class WeworkremotelySource(BaseSource):
         records, seen = [], set()
 
         def search(keyword: str) -> list:
+            what = f"'{keyword}'"
             with self.site_request(_SEARCH_URL):
                 resp = requests.get(_SEARCH_URL, params={"term": keyword, **since},
                                     headers={"User-Agent": self.identify_as}, timeout=self.timeout_scraper)
+            mitigated = resp.headers.get("cf-mitigated")
+            if mitigated and self.empty_answer(what, f"cf-mitigated: {mitigated}", refusal=_CHECK_PAGE):
+                raise RuntimeError(f"HTTP {resp.status_code}, check page")
             resp.raise_for_status()
+            cards = self._read_cards(resp.text)
+            if not cards and self.empty_answer(what, resp.text, no_results=_NO_RESULTS,
+                                               job_list=_JOB_LIST) == NO_JOB_LIST:
+                raise ValueError(NO_JOB_LIST)
             found = []
-            for record in self._read_cards(resp.text):
+            for record in cards:
                 if record["url"] in seen:   # already found by an earlier keyword
                     continue
                 seen.add(record["url"])

@@ -185,3 +185,24 @@ def test_weworkremotely_asks_only_for_jobs_since_the_last_run(tmp_path, monkeypa
         source.fetch({"keywords": ["Product Ops", "Jira Administrator"]})
         expected = {"sort": sort} if sort else {}
         assert asked == [{"term": "Product Ops", **expected}, {"term": "Jira Administrator", **expected}], since
+
+
+def test_a_weworkremotely_search_with_no_job_says_why(tmp_path, monkeypatch):
+    """P606 (R10): an answer with no job card is named from the site's own marks: its "no results" text, a page
+    with no job card, or Cloudflare's check page (header cf-mitigated: challenge, sent with a 403); the last two
+    are listed not fetched. A search with jobs is named nothing."""
+    from discovery import base
+    no_results = Resp('<html><p>There aren&rsquo;t any jobs that match your search.</p></html>')
+    check_page = Resp("<html><title>Just a moment...</title></html>", status_code=403)
+    check_page.headers = {"cf-mitigated": "challenge"}
+    answers = {"zqxwvjkp": no_results, "Jira": Resp("<html>another page</html>"), "Atlassian": check_page,
+               "Product Ops": page(card("a1"))}
+    monkeypatch.setattr(wwr.requests, "get", lambda url, params=None, **kw: answers[params["term"]])
+    source = make(tmp_path)
+    recs = source.fetch({"keywords": ["zqxwvjkp", "Jira", "Atlassian", "Product Ops"]})
+
+    assert [r["url"].rsplit("/", 1)[1] for r in recs] == ["a1"]
+    assert source.empty_answers == [{"search": "'zqxwvjkp'", "kind": base.SITE_NO_RESULTS},
+                                    {"search": "'Jira'", "kind": base.NO_JOB_LIST},
+                                    {"search": "'Atlassian'", "kind": base.REFUSAL_PAGE}]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Jira'", "'Atlassian'"]
