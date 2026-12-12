@@ -193,7 +193,8 @@ class InfoJobsApiSource(BaseSource):
     def _apify_search(self, kw: str, per_search: int, window: str, province: str | None, place: str,
                       workplace: str | None, since: str, api_key: str, seen_ids: set, runs: list,
                       read: list) -> list[dict]:
-        """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, added to `read`. A run
+        """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, each with its search
+        (`search`: keyword, province, fully_remote), added to `read`. A run
         whose search failed (its log says so, the run itself ends SUCCEEDED) is run once more; failing again, it
         raises with the jobs it returned kept in `read`. The calls wait no
         longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any other failure,
@@ -211,6 +212,7 @@ class InfoJobsApiSource(BaseSource):
                 rid = record.get("offerCode") or record.get("jobUrl", "")
                 if rid and rid not in seen_ids:
                     seen_ids.add(rid)
+                    record["search"] = {"keyword": kw, "province": place or None, "fully_remote": not province}
                     if province and not record.get("province"):
                         record["searchProvince"] = place   # the record only carries its city
                     read.append(record)

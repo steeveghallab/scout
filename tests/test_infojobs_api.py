@@ -362,6 +362,16 @@ def test_a_job_without_its_province_gets_the_searched_one(tmp_path, monkeypatch)
     assert s.normalize(raw)["location"] == "Terrassa, Barcelona"
 
 
+def test_a_job_keeps_the_keyword_and_place_of_its_search(tmp_path, monkeypatch):
+    count = iter(range(1, 1000))
+    fake_apify(monkeypatch, lambda payload, headers: [{**APIFY_RECORD, "offerCode": f"a{next(count)}"}])
+    s = make(tmp_path, APIFY_CFG)
+    in_province, remote = s.fetch({**PROFILE, "locations": ["Barcelona, Spain", "Remote"]})
+    assert in_province["search"] == {"keyword": "administrativo", "province": "Barcelona", "fully_remote": False}
+    assert remote["search"] == {"keyword": "administrativo", "province": None, "fully_remote": True}
+    assert s.normalize(remote)["raw_data"]["search"] == remote["search"]
+
+
 APIFY_RECORD = {"offerCode": "a1", "jobUrl": "https://www.infojobs.net/a1", "title": "Administrativo/a", "companyName": "Acme",
                 "city": "Barcelona", "description": "Tareas administrativas"}
 

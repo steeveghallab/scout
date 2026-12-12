@@ -84,8 +84,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S55.51 | P606 | weworkremotely: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run | Open |  |
-|  | P554 | infojobs_api: The jobs returned do not match the keyword | Open |  |
+|  | P554 | infojobs_api: The jobs returned do not match the keyword | Done |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
+|  | P610 | infojobs_api: A republished job is saved with its first publication date | Open |  |
 | S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Open | P553, P554, P555, P574 |
 | S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
