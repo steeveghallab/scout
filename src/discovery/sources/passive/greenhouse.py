@@ -12,7 +12,7 @@ is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-s
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 from discovery.work_mode import work_mode
 
@@ -69,7 +69,11 @@ class GreenhouseSource(BaseSource):
             resp = requests.get(url, params={"content": "true"}, headers={"User-Agent": self.identify_as},
                                  timeout=self.timeout_api)
         resp.raise_for_status()
-        jobs = resp.json().get("jobs", [])
+        answer = resp.json()
+        # A board with no job: its answer's kind is said; one with no job list is not fetched.
+        if self.empty_answer(f"board {token}", answer, data_list=("jobs",)) == NO_JOB_LIST:
+            raise ValueError(NO_JOB_LIST)
+        jobs = answer["jobs"]
         for job in jobs:
             job["_company_name"] = company_name
             job["_token"] = token

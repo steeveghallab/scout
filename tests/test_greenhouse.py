@@ -3,7 +3,10 @@ other boards are read, nothing is cached. P287 (R7): the fetch is marked complet
 P077 (R11): each request goes through site_request. P391 (R12, S18): each board runs under
 limits.stop_search_after_seconds. P075 (R9): remote / hybrid / on-site comes from the ad's own words
 (title + description), the location text only when the ad says nothing; a hybrid job is tagged "(hybrid)".
-Fake answer, no network."""
+P569 (R10, S54): a board's answer with no job says which kind it was. Fake answer, no network."""
+import json
+from pathlib import Path
+
 from conftest import with_settings
 import discovery.base as base
 from discovery.sources.passive import greenhouse
@@ -158,3 +161,30 @@ def test_aircall_is_read_from_greenhouse_not_lever():
 
     assert "aircall" not in lever.DEFAULT_TOKENS
     assert greenhouse.DEFAULT_TOKENS["aircallioinc"] == "Aircall"
+
+
+def test_a_board_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_path, capsys):
+    """P569 (R10, S54): a board's answer with an empty job list (the live board acme) is read and named an
+    empty data list; an answer with no job list is named so and listed as not fetched; a board with jobs is
+    named nothing."""
+    empty = json.loads((Path(__file__).parent / "data" / "greenhouse" / "board_with_no_job.json").read_text("utf-8"))
+    answers = {"a": {"jobs": [{"id": "a", "title": "Product Ops"}], "meta": {"total": 1}}, "b": empty,
+               "c": {"meta": {"total": 0}}}
+
+    class Answer(Resp):
+        def __init__(self, token):
+            super().__init__()
+            self._answer = answers[token]
+
+        def json(self):
+            return self._answer
+
+    monkeypatch.setattr(greenhouse, "DEFAULT_TOKENS", BOARDS)
+    monkeypatch.setattr(greenhouse.requests, "get", lambda url, **kwargs: Answer(url.rsplit("/", 2)[-2]))
+    source = _make(tmp_path)
+    assert [r["_token"] for r in source.fetch({})] == ["a"]
+    assert source.empty_answers == [{"search": "board b", "kind": base.EMPTY_DATA_LIST},
+                                    {"search": "board c", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("board c", f"error: {base.NO_JOB_LIST}")]
+    assert "board b: no job, empty data list" in capsys.readouterr().out
