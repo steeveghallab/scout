@@ -5,13 +5,15 @@ Returns a list of active offers. Spanish tech marketplace.
 remote = remotePercentage == 100. Job URL: /es/job-offers/{id}/{slug}
 `lang` is required (400 without it) and translates only Manfred's own labels ("Híbrido" / "Hybrid"):
 every `lang` returns the same offers. The ad's own language is `offerLanguages`.
+The answer is a plain JSON list (empty: `[]`); the site has no keyword search, no "no results" text and no
+check page.
 """
 
 import json
 import urllib.request
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 
 SOURCE_NAME = "manfred"
 SOURCE_TIER = "experimental"
@@ -48,9 +50,9 @@ class ManfredSource(BaseSource):
                 records = json.loads(r.read())
         except (OSError, ValueError) as e:   # HTTP, network, timeout; an answer that is not JSON
             raise RuntimeError(f"list of offers not read ({_API_URL}): {e}") from e
-        if not isinstance(records, list):
-            raise RuntimeError(f"list of offers not read ({_API_URL}): the answer is a "
-                               f"{type(records).__name__}, not a list: {str(records)[:200]}")
+        # A list with no job: its answer's kind is said; an answer that is no list is not fetched.
+        if self.empty_answer("list of offers", records, data_list=()) == NO_JOB_LIST:
+            raise RuntimeError(f"list of offers not read ({_API_URL}): {NO_JOB_LIST}: {str(records)[:200]}")
         return records
 
     def normalize(self, raw: dict) -> dict:

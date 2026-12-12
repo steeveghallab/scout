@@ -77,7 +77,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P611 | jobfluent: Reads the whole city lists, not the site's own keyword search | Done |  |
 | S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 | S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P612 | manfred: A job's date is Manfred's list's `updatedAt` (its only date), the day the offer last changed | Open | — |
+|  | P613 | manfred: A job's url is `/es/job-offers/<id>/<slug>`; the site answers it with a 301 | Open | — |
 | S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.39 | P594 | remote_es_list: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |

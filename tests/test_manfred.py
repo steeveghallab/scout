@@ -3,6 +3,8 @@ the one Manfred gives for its ad, Spanish for an ad in both (its page shows the 
 an English ad on the job page is dropped for a Spanish-only profile.
 P171: a list not read (HTTP error, network error, an answer that is not a list) ends manfred in error
 with its cause, and nothing is cached.
+P587 (R10, S54): an answer with no job says which kind it was: an empty list (an empty data list) is read
+and nothing is cached; an answer that is not a list (a page with no job list) is not fetched.
 P297: a list read marks the fetch complete; an error leaves it not complete.
 P173: the list is asked for with the API wait of config/settings.yaml.
 P172: the list and the job pages are spaced as the source's wait says. Fake site, no network."""
@@ -120,7 +122,7 @@ def _network_error(req, **kwargs):
     (_http_error(404), "HTTP Error 404"),
     (_http_error(429), "HTTP Error 429"),
     (_network_error, "connection refused"),
-    (lambda req, **kwargs: _Urlopen({"error": "Bad request"}), "the answer is a dict, not a list"),
+    (lambda req, **kwargs: _Urlopen({"error": "Bad request"}), base.NO_JOB_LIST),
 ])
 def test_an_error_ends_manfred_in_error_and_saves_nothing(urlopen, cause, monkeypatch, tmp_path):
     monkeypatch.setattr(manfred.urllib.request, "urlopen", urlopen)
@@ -176,3 +178,27 @@ def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tm
                                                   "sources": {"manfred": {"wait_seconds": 3}}}))
     source.run({"_name": "SG_test", "languages": ["es"]})
     assert asked == [1000, 1003, 1006]
+
+
+@pytest.mark.parametrize("answer, kind, kept", [
+    ([offer(1, "PM", ["ES"])], None, ["PM"]),
+    ([], base.EMPTY_DATA_LIST, []),
+    ({"error": "Bad request"}, base.NO_JOB_LIST, None),
+])
+def test_an_answer_with_no_job_says_which_kind_it_was(answer, kind, kept, monkeypatch, tmp_path, capsys):
+    """P587 (R10, S54): Manfred's answer is a plain list of every active offer (checked live: a JSON list, no
+    check page, no keyword search). An empty list is read and named an empty data list, nothing cached; an
+    answer that is not a list is named a page with no job list and its search not fetched; a list with jobs is
+    named nothing."""
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", lambda req, **kwargs: _Urlopen(answer))
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path)}))
+    if kept is None:
+        with pytest.raises(RuntimeError, match=base.NO_JOB_LIST):
+            source.fetch({})
+        assert [s["search"] for s in source.searches_not_fetched] == ["list of offers"]
+    else:
+        assert [r["position"] for r in source.fetch({})] == kept
+        assert source.searches_not_fetched == []
+    assert source.empty_answers == ([{"search": "list of offers", "kind": kind}] if kind else [])
+    assert ("list of offers: no job" in capsys.readouterr().out) is bool(kind)
+    assert not list(tmp_path.glob("manfred*.json")) or kept
