@@ -418,3 +418,45 @@ def test_a_loose_remote_flag_is_tagged(tmp_path):
     worded = source.normalize({**job, "description": "Teletrabajo 100%."})
     assert (loose["remote"], "loose_remote" in loose["tags"], db.listing_values(loose)[1]) == (True, True, '["unknown"]')
     assert db.listing_values(worded)[1] == '["remote"]'
+
+
+def test_a_search_with_no_job_says_why(tmp_path, monkeypatch):
+    """P572: a search whose Indeed answers hold no job says which kind it was: an empty job list
+    ({"data":{"jobSearch":{"results":[]}}}, Indeed's answer to a search with no match) is an empty data
+    list; an answer that is no data (a web page) or data with no job list is a page with no job list,
+    its search not fetched. A search with jobs says nothing."""
+    import jobspy.indeed
+
+    _indeed_answers(monkeypatch, lambda query: (["scrum1"], False), [])
+    with_jobs = jobspy.indeed.create_session().post
+
+    class Answer:
+        def __init__(self, status, body):
+            self.status_code, self.body = status, body
+            self.text = body if isinstance(body, str) else str(body)
+
+        def json(self):
+            if isinstance(self.body, str):
+                raise ValueError("no JSON")
+            return self.body
+
+    class Session:
+        def post(self, *args, json=None, **kwargs):
+            query = json["query"]
+            if "Nada" in query:
+                return Answer(200, {"data": {"jobSearch": {"pageInfo": {"nextCursor": None}, "results": []}}})
+            if "Bloqueo" in query:
+                return Answer(403, "<html><title>Security Check</title></html>")
+            if "Roto" in query:
+                return Answer(200, {"data": None, "errors": [{"message": "bad query"}]})
+            return with_jobs(*args, json=json, **kwargs)
+
+    monkeypatch.setattr(jobspy.indeed, "create_session", lambda *a, **kw: Session())
+    source = IndeedEsSource(with_settings({**config(tmp_path), "limits": {"max_pages_per_source": 1},
+                                           "waits": {"pause_between_requests_seconds": 0}}))
+    raw = source.fetch({"keywords": ["Nada", "Bloqueo", "Roto", "Scrum Master"], "locations": ["Remote"]})
+    assert [r["id"] for r in raw] == ["in-scrum1"]
+    assert source.empty_answers == [{"search": "'Nada' in all of spain", "kind": "empty data list"},
+                                    {"search": "'Bloqueo' in all of spain", "kind": "page with no job list"},
+                                    {"search": "'Roto' in all of spain", "kind": "page with no job list"}]
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Bloqueo' in all of spain", "'Roto' in all of spain"]

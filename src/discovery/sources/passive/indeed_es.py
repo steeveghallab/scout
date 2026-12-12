@@ -20,6 +20,9 @@ at the page limit, or when one hour alone is still too large. Work mode from the
 `remote: True`; hybrid work or a split of office and home days → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
 like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`: the attribute "Teletrabajo", also on
 part-time and optional telework, tag LOOSE_REMOTE).
+A search with no job says its kind (empty_answer): Indeed's answer to a search with no match is an empty
+job list ({"data":{"jobSearch":{"results":[]}}}), with no "no results" text; an answer that is no data,
+or data with no job list, is a page with no job list, its search not fetched.
 """
 
 import math
@@ -34,6 +37,9 @@ from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
+
+# Where Indeed's answer holds its job list
+_JOB_LIST = ("data", "jobSearch", "results")
 
 # JobSpy's pay interval → the period of _salary_by_period
 _PAY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}
@@ -89,13 +95,14 @@ class IndeedEsSource(BaseSource):
             """One keyword in one place: its jobs not in `seen`, added to `read` piece by piece. A JobSpy
             error raises (run_search lists the search as not fetched, the jobs of the pieces read kept)."""
             here = set()
+            what, results = f"'{keyword}' in {where}", 0
             # Pieces of the search's window, in hours back from now (end 0 = up to now), of at most
             # `whole_hours`. Indeed leaves jobs out of a list of `whole` results or more, so such a
             # piece is asked again in two halves; its jobs are kept too.
             pieces = [(min(end + whole_hours, hours_old), end) for end in range(0, hours_old, whole_hours)]
             while pieces:
                 start, end = pieces.pop()
-                scraper.end, scraper.results, scraper.failure = end, 0, None
+                scraper.end, scraper.results, scraper.failure, scraper.answer = end, 0, None, None
                 df = scrape_jobs(
                     site_name=["indeed"],
                     # In quotes Indeed matches the words in the ad's text; without quotes it
@@ -108,13 +115,16 @@ class IndeedEsSource(BaseSource):
                     hours_old=start,
                 )
                 if scraper.failure:   # JobSpy only logs it and returns the pages read
+                    if scraper.answer is not None:
+                        self.empty_answer(what, scraper.answer, job_list=("jobSearch",), data_list=_JOB_LIST)
                     raise RuntimeError(scraper.failure)
+                results += scraper.results
                 if scraper.results >= whole:
                     if start - end > 1:
                         mid = (start + end) // 2
                         pieces += [(start, mid), (mid, end)]
                     else:
-                        self.search_not_fetched(f"'{keyword}' in {where}",
+                        self.search_not_fetched(what,
                                                 f"Indeed sent {scraper.results} results for one hour, more than it sends whole")
                 if len(df) >= self.max_pages * jobs_per_page and not self.page_limit_reached:
                     self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
@@ -125,6 +135,8 @@ class IndeedEsSource(BaseSource):
                         continue
                     here.add(key)
                     read.append(rec)
+            if not results and scraper.answer is not None:   # each answer held an empty job list
+                self.empty_answer(what, scraper.answer, data_list=_JOB_LIST)
             return read
 
         try:
@@ -206,12 +218,14 @@ def _newest_first(indeed, source: BaseSource):
     `hours_old` to `end` hours back (end 0 = up to now): JobSpy asks by relevance, from a start only.
     Each request waits for Indeed as `source`'s wait_for_site says, so a search over its time limit stops
     there (run_search), and its end is the source's request_ended.
-    Sets `results` to the number of results Indeed sent, and `failure` to the answer JobSpy only logged
-    (not 200, no jobSearch). Raises when JobSpy's request no longer holds the text it changes."""
+    Sets `results` to the number of results Indeed sent, `answer` to Indeed's last answer (its data, or
+    its text when it is no data), and `failure` to the answer JobSpy only logged (not 200, no jobSearch).
+    Raises when JobSpy's request no longer holds the text it changes."""
     class NewestFirst(indeed):
         end = 0
         results = 0
         failure = None
+        answer = None
 
         def _build_query(self, filters, cursor):
             query = super()._build_query(filters, cursor)
@@ -235,9 +249,11 @@ def _newest_first(indeed, source: BaseSource):
                 with source.site_request(url):
                     answer = post(url, *args, **kwargs)
                 try:
-                    search = ((answer.json() or {}).get("data") or {}).get("jobSearch") if answer.status_code == 200 else None
+                    NewestFirst.answer = answer.json()
                 except ValueError:
-                    search = None
+                    NewestFirst.answer = answer.text
+                data = NewestFirst.answer if isinstance(NewestFirst.answer, dict) else {}
+                search = (data.get("data") or {}).get("jobSearch") if answer.status_code == 200 else None
                 if search:
                     NewestFirst.results += len(search["results"])
                 else:
