@@ -1,6 +1,6 @@
 # Local hooks only — no external repos needed, all are project-owned Python scripts
 # with zero extra dependencies (stdlib only). Install once per clone/laptop:
-#   pip install pre-commit && pre-commit install
+#   pip install pre-commit && python -m pre_commit install
 default_install_hook_types: [pre-commit, pre-push]
 repos:
   - repo: local
@@ -11,6 +11,14 @@ repos:
         language: system
         files: '^config/(secrets\.yaml|config\.yaml(\.old)?)$'
         pass_filenames: false
+        stages: [pre-commit]
+
+      - id: check-hooks
+        name: Check the pre-push hook is installed
+        entry: python scripts/check_hooks.py
+        language: system
+        pass_filenames: false
+        always_run: true
         stages: [pre-commit]
 
       # Before every push, on every branch: what it refuses is in the docstring of scripts/pre_push_check.py.
