@@ -1,7 +1,6 @@
 """Tecnoempleo — Spain's largest tech job board.
 
 No RSS or public JSON API exists. Server-rendered HTML returns 200 OK.
-Rewritten from RSS placeholder to BeautifulSoup scraper in E4.
 Job URLs end with /rf-[hex]; the company link is `a.link-muted` (href `/<company>-trabajo`, older
 cards `/re-[digits]`).
 Location is in <span.d-block.d-lg-none><b>Location</b> (Modality) y otras - Date<br/>Salary</span>; a job listed under
@@ -20,7 +19,9 @@ The job page is loaded on every run (DATE_FROM_DETAIL): its JSON-LD gives the de
 datePosted; date_posted is the later of the card's date and the page's.
 One search per profile keyword (?te=<keyword>), paged via &pagina=N until an empty page or the site's 404
 past the last page; a search still going at limits.max_pages_per_source is reported (mark_page_limit_reached);
-any other error answer stops that search only (run_search).
+any other error answer stops that search only (run_search). A first page with no job card says why (empty_answer):
+the site's own "no results" ("No hemos encontrado ofertas de empleo para <keyword>"), or a page with no job card box
+(div.p-3.border.rounded; its search not fetched). The site has no check page.
 A job found by several keywords is kept once.
 The card (div.p-3.border.rounded) is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 No date filter: the site's only one, ?ult_24h=1, does not follow the cards' dates, and a search lists several
@@ -32,7 +33,7 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value, page_work_place
 from discovery.work_mode import work_mode
 
@@ -50,6 +51,8 @@ _RF_ID_RE = re.compile(r"/rf-([0-9a-f]+)$")
 _OTHERS_RE = re.compile(r"\s+y otras$")   # "<b>Barcelona</b> y otras": also in other provinces
 _LIST_SPLIT_RE = re.compile(r",\s*|\s+y\s+")   # "Granada, Sevilla y Tarragona"
 _DESCRIPTION_SELECTOR = "div.fs--16.text-gray-800"   # the ad text of a job page without a JSON-LD description
+_NO_RESULTS = ("No hemos encontrado ofertas de empleo para",)   # "... para <span>zqxwvjkp</span>"
+_JOB_LIST = ("p-3 border rounded",)   # the class of each job card box
 
 
 class TecnoempleoSource(BaseSource):
@@ -73,7 +76,8 @@ class TecnoempleoSource(BaseSource):
         # fetched, the jobs of its pages read kept; the next keyword still runs, and nothing is cached.
         for keyword in keywords:
             read: list[dict] = []
-            found = self.run_search(f"'{keyword}'", lambda: self._search(keyword, seen_ids, records, read),
+            what = f"'{keyword}'"
+            found = self.run_search(what, lambda: self._search(what, keyword, seen_ids, records, read),
                                     jobs_of=lambda f: f, read=read)
             records += found or []
             if self.enough_jobs(records):
@@ -85,10 +89,12 @@ class TecnoempleoSource(BaseSource):
         self._save_cache(records)   # not saved when a search was not fetched
         return records
 
-    def _search(self, keyword: str, seen_ids: set[str], records: list[dict], found: list[dict]) -> list[dict]:
-        """The new jobs of one keyword, read page by page into `found`, until an empty page, the site's 404
-        past the last page, or enough jobs with those of `records`; still going at the page limit: reported.
-        Any other error answer (a 404 on page 1, 403, 429, 5xx) or a timeout raises."""
+    def _search(self, what: str, keyword: str, seen_ids: set[str], records: list[dict],
+                found: list[dict]) -> list[dict]:
+        """The new jobs of one keyword (the search `what`), read page by page into `found`, until an empty page,
+        the site's 404 past the last page, or enough jobs with those of `records`; still going at the page limit:
+        reported. A first page with no job card says why (empty_answer). Any other error answer (a 404 on page 1,
+        403, 429, 5xx), a first page with no job list or a timeout raises."""
         for page in range(1, self.max_pages + 1):
             params = {"te": keyword}
             if page > 1:
@@ -103,6 +109,9 @@ class TecnoempleoSource(BaseSource):
             soup = BeautifulSoup(resp.text, "lxml")
             job_anchors = soup.find_all("a", href=_JOB_HREF_RE)
             if not job_anchors:
+                if page == 1 and self.empty_answer(what, resp.text, no_results=_NO_RESULTS,
+                                                   job_list=_JOB_LIST) == NO_JOB_LIST:
+                    raise ValueError(NO_JOB_LIST)
                 break
 
             for a in job_anchors:

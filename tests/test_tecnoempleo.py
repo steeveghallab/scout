@@ -369,3 +369,23 @@ def test_a_job_listed_under_several_places_keeps_every_one(monkeypatch, tmp_path
         ("a1", "Madrid (hybrid) - Sevilla - Girona - Sabadell", ["hybrid"])]
     assert jobs[0]["raw_data"]["location"] == "Madrid (Híbrido) y otras"
     assert jobs[0]["raw_data"]["detail"]["other_places"] == ["Sevilla", "Girona", "Sabadell"]
+
+
+def test_a_tecnoempleo_search_with_no_job_says_why(monkeypatch, tmp_path):
+    """P602 (R10): a first page with no job card is named from the site's own marks: its "no results" text,
+    or a page with no job card box (its search listed as not fetched); a search with jobs is named nothing."""
+    from discovery import base
+    no_results = ('<html><h3 class="h4">No hemos encontrado ofertas de empleo para '
+                  '<span class="text-danger">zqxwvjkp</span></h3></html>')
+    with_jobs = ('<html><div class="p-3 border rounded mb-3 bg-white">'
+                 '<h3><a href="https://www.tecnoempleo.com/job/rf-a1">job a1</a></h3></div></html>')
+    answers = {("zqxwvjkp", 1): _Response(no_results), ("Jira", 1): _Response("<html>another page</html>"),
+               ("Product Ops", 1): _Response(with_jobs), ("Product Ops", 2): _page([])}
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: answers[(params["te"], params.get("pagina", 1))])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["zqxwvjkp", "Jira", "Product Ops"]})
+
+    assert [r["external_id"] for r in records] == ["a1"]
+    assert source.empty_answers == [{"search": "'zqxwvjkp'", "kind": base.SITE_NO_RESULTS},
+                                    {"search": "'Jira'", "kind": base.NO_JOB_LIST}]
+    assert source.searches_not_fetched == [{"search": "'Jira'", "reason": f"error: {base.NO_JOB_LIST}"}]
