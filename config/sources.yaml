@@ -29,7 +29,7 @@
 
 sources:
   adzuna:
-    enabled: false
+    enabled: true
     countries:
       value: [GB, US, AT, AU, BE, BR, CA, CH, DE, ES, FR, IN, IT, MX, NL, NZ, PL, SG, ZA]
       proof:
