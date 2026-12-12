@@ -159,6 +159,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   The status note says the records received (since the day asked for), the jobs kept and the number
   dropped per reason; with 0 records, each search run and the records it returned.
   `except Exception: return []` without a printed reason fails. A source error never stops the run.
+- A lost connection is sent once more after the site's wait before the search is listed as not fetched; a request
+  that starts something billed or changed on the site is sent again only when it never reached the site.
 - An error line, printed or saved (the run-status file), holds no API key: a key goes in a request's
   header, or is taken out of the error's text when the site takes it only in the URL.
 - Cache first: the cache is checked before fetching. Only an `OK` response with ≥ 1 record is
