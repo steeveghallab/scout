@@ -7,6 +7,9 @@ _JOB = "https://www.paradigmadigital.com/empleo/ofertas/{}/"
 _PAGE = ('<html><head><title>Job {0} - Paradigma</title></head><body><script type="application/ld+json">'
          '{{"@type": "JobPosting", "title": "x", "description": "d", "jobLocation": {{"address": {{}}}}}}</script></body></html>')
 
+_SITEMAP = '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{}</urlset>'
+_EMPTY_LIST = '<html><body><article id="jobs-grid"><div class="grid pd-accordion"></div></article></body></html>'
+
 
 class Resp:
     def __init__(self, text="", status_code=200):
@@ -23,14 +26,14 @@ def make(tmp_path):
 
 
 def site(monkeypatch, broken=()):
-    """A fake site: sitemap with jobs a and b, empty listing page; every url in `broken` answers 403."""
+    """A fake site: sitemap with jobs a and b, listing page with an empty job grid; every url in `broken` answers 403."""
     def fake_get(url, **kwargs):
         if url in broken:
             return Resp(status_code=403)
         if url == pd._SITEMAP_URL:
-            return Resp(_JOB.format("a") + " " + _JOB.format("b"))
+            return Resp(_SITEMAP.format(_JOB.format("a") + " " + _JOB.format("b")))
         if url == pd._JOBS_URL:
-            return Resp("<html></html>")
+            return Resp(_EMPTY_LIST)
         return Resp(_PAGE.format(url.rstrip("/").split("/")[-1]))
 
     monkeypatch.setattr(pd.requests, "get", fake_get)
@@ -133,9 +136,9 @@ def test_paradigma_digital_loads_job_pages_with_the_shared_loader(tmp_path, monk
 
     def fake_get(url, **kwargs):
         if url == pd._SITEMAP_URL:
-            return Resp(_JOB.format("a"))
+            return Resp(_SITEMAP.format(_JOB.format("a")))
         if url == pd._JOBS_URL:
-            return Resp("<html></html>")
+            return Resp(_EMPTY_LIST)
         answers["n"] += 1
         return Resp(status_code=429) if answers["n"] == 1 else Resp(page)
 
@@ -145,3 +148,39 @@ def test_paradigma_digital_loads_job_pages_with_the_shared_loader(tmp_path, monk
     assert answers["n"] == 2 and slept == [make(tmp_path).retry_wait_seconds()]
     assert [(d["title"], d["location"], d["remote"], d["date_posted"][:10]) for d in (r["detail"] for r in recs)] == [
         ("Systems Cloud Engineer", "Pozuelo, Madrid", False, "2026-05-01")]
+
+
+def test_a_sitemap_or_listing_page_with_no_job_says_which_kind_of_answer_it_was(tmp_path, monkeypatch, capsys):
+    """P590 (R10, S54): a sitemap with no <urlset> and a listing page with no job grid (id="jobs-grid") are each
+    named a page with no job list and their search is not fetched; a sitemap with no job url and a job grid with
+    no job are named nothing (the site has no "no results" text and no check page); the jobs of the other search
+    are kept."""
+    def fake_get(url, **kwargs):
+        if url == pd._SITEMAP_URL:
+            return Resp("<html><body>Mantenimiento</body></html>")
+        if url == pd._JOBS_URL:
+            return Resp('<html><body><p>Mantenimiento</p></body></html>')
+        return Resp(_PAGE.format("a"))
+
+    monkeypatch.setattr(pd.requests, "get", fake_get)
+    no_list = make(tmp_path / "a")
+    assert no_list.fetch({}) == []
+    assert no_list.empty_answers == [{"search": "sitemap", "kind": base.NO_JOB_LIST},
+                                     {"search": "listing page", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in no_list.searches_not_fetched] == [
+        ("sitemap", "error: " + base.NO_JOB_LIST), ("listing page", "error: " + base.NO_JOB_LIST)]
+    assert no_list.fetch_completed is False
+    assert "sitemap: no job, page with no job list" in capsys.readouterr().out
+
+    def no_job(url, **kwargs):
+        return Resp(_SITEMAP.format("") if url == pd._SITEMAP_URL else _EMPTY_LIST)
+
+    monkeypatch.setattr(pd.requests, "get", no_job)
+    empty = make(tmp_path / "b")
+    assert empty.fetch({}) == []
+    assert empty.empty_answers == [] and empty.searches_not_fetched == []
+
+    site(monkeypatch)
+    with_jobs = make(tmp_path / "c")
+    assert len(with_jobs.fetch({})) == 2
+    assert with_jobs.empty_answers == []

@@ -21,6 +21,9 @@ on most pages, invalid per strict JSON — the shared reader (`dates._job_postin
 client-side JS, not in the server-rendered HTML, so the snippet is kept as-is, same as
 Adzuna/Careerjet.
 The job page's whole JobPosting is kept in raw_data["job_page"]; what Scout reads from the page in raw_data["detail"].
+A sitemap with no <urlset>, or a listing page with no job grid (id="jobs-grid"), with no job url says so (empty_answer:
+a page with no job list) and its search is not fetched. The site has no "no results" text (the "¡Vaya! Parece que no
+tenemos nada..." block is a script template every list page holds, jobs or not) and no check page.
 """
 
 import html
@@ -29,7 +32,7 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import page_description, page_posted_date, page_work_place
 
 SOURCE_NAME = "paradigma_digital"
@@ -40,6 +43,8 @@ _BASE_URL = "https://www.paradigmadigital.com"
 _JOBS_URL = "https://www.paradigmadigital.com/empleo/ofertas/"
 _SITEMAP_URL = "https://www.paradigmadigital.com/sitemap.xml"
 _JOB_URL_RE = re.compile(r"https://www\.paradigmadigital\.com/empleo/ofertas/[^/<\"]+/?")
+_SITEMAP_LIST = ("<urlset",)
+_JOB_GRID = ('id="jobs-grid"',)
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -101,8 +106,10 @@ class ParadigmaDigitalSource(BaseSource):
         with self.site_request(_SITEMAP_URL):
             resp = requests.get(_SITEMAP_URL, headers=_HEADERS, timeout=self.timeout_scraper)
         resp.raise_for_status()
-        urls = set(_JOB_URL_RE.findall(resp.text))
-        return [u for u in urls if u.rstrip("/") != _JOBS_URL.rstrip("/")]
+        urls = [u for u in set(_JOB_URL_RE.findall(resp.text)) if u.rstrip("/") != _JOBS_URL.rstrip("/")]
+        if not urls and self.empty_answer("sitemap", resp.text, job_list=_SITEMAP_LIST) == NO_JOB_LIST:
+            raise RuntimeError(NO_JOB_LIST)
+        return urls
 
     def _job_urls_from_listing(self) -> list[str]:
         with self.site_request(_JOBS_URL):
@@ -117,6 +124,8 @@ class ParadigmaDigitalSource(BaseSource):
             ):
                 continue
             urls.append(href if href.startswith("http") else _BASE_URL + href)
+        if not urls and self.empty_answer("listing page", resp.text, job_list=_JOB_GRID) == NO_JOB_LIST:
+            raise RuntimeError(NO_JOB_LIST)
         return urls
 
     def _detail(self, url: str) -> dict:
