@@ -23,13 +23,18 @@ A hybrid job is tagged "(hybrid)" on its location and "hybrid" in its tags, kept
 (`BaseSource._matches_profile`). The location's display_name has no country ("Ny State Campus, Albany County"): its
 country, the first of `area` ("US", "España"), is written after it (`with_country`). A remote job's town is one of
 its edition's country, whatever the job's own limit: only its country and its description decide (`_matches_profile`).
+
+An answer with no job says which kind it was (empty_answer): a search's first page with an empty `results` (the
+API's answer to no match: {"count": 0, "results": []}), an empty data list; an answer with no `results` list, a page
+with no job list, its search not fetched. The API has no "no results" text and no check page; a refused call (a
+wrong key, a limit) answers an HTTP error.
 """
 
 import re
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 from discovery.language import profile_languages
 from discovery.places import (DEFAULT_NEARBY_KM, city_countries, description_open_to, reach_countries,
@@ -169,7 +174,13 @@ class AdzunaSource(BaseSource):
                 resp.raise_for_status()
             except requests.RequestException as exc:
                 raise requests.RequestException(_KEYS_RE.sub(r"\1=<hidden>", str(exc))) from None
-            batch = resp.json().get("results", [])
+            answer = resp.json()
+            # A first page with no job: its answer's kind is said; an answer with no job list is not fetched.
+            kind = (self.empty_answer(what, answer, data_list=("results",)) if page == 1
+                    else None if isinstance(answer.get("results"), list) else NO_JOB_LIST)
+            if kind == NO_JOB_LIST:
+                raise ValueError(NO_JOB_LIST)
+            batch = answer["results"]
             new = [r for r in batch if str(r.get("id", "")) not in seen_ids]
             seen_ids.update(str(r.get("id", "")) for r in new)
             for r in new:

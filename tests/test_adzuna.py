@@ -6,7 +6,7 @@ import requests
 
 from conftest import with_settings
 import db
-from discovery import dates
+from discovery import base, dates
 from discovery.sources.passive import adzuna
 from discovery.sources.passive.adzuna import AdzunaSource
 
@@ -335,3 +335,35 @@ def test_the_date_comes_from_the_shared_date_reader(tmp_path, monkeypatch):
     monkeypatch.setattr(adzuna, "date_value", lambda value: read.append(value) or dates.date_value(value))
     job = AdzunaSource(with_settings({"cache_dir": str(tmp_path)})).normalize(_raw("Jira Administrator", "Madrid", ""))
     assert (read, job["date_posted"]) == (["2026-12-01T00:00:00Z"], "2026-12-01")
+
+
+def test_an_answer_with_no_job_says_which_kind_it_was(tmp_path, monkeypatch, capsys):
+    """P556 (R10, S54): a search whose first page holds an empty job list (the site's answer to "zqxwvjkp":
+    {"count": 0, "results": []}) is named an empty data list; an answer with no job list is named so and listed
+    as not fetched; an answer with jobs is named nothing."""
+    answers = {"zqxwvjkp": {"count": 0, "results": [], "__CLASS__": "Adzuna::API::Response::JobSearchResults"},
+               "nolist": {"count": 0}}
+
+    class Resp:
+        def __init__(self, answer):
+            self.answer = answer
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.answer
+
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kw: Resp(
+        answers.get(params["what"], {"count": 1, "results": [{"id": 1, "title": "Scrum"}]})))
+    source = make(tmp_path)
+    source.keywords_today = dict.fromkeys(["zqxwvjkp", "nolist", "scrum"])
+    records = source.fetch({**SG, "locations": ["Barcelona, Spain"]})
+
+    assert [r["id"] for r in records] == [1]
+    assert source.empty_answers == [
+        {"search": "'zqxwvjkp' in Barcelona (es)", "kind": base.EMPTY_DATA_LIST},
+        {"search": "'nolist' in Barcelona (es)", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("'nolist' in Barcelona (es)", f"error: {base.NO_JOB_LIST}")]
+    assert "'zqxwvjkp' in Barcelona (es): no job, empty data list" in capsys.readouterr().out
