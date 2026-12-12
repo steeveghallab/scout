@@ -64,7 +64,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D119 | `scripts/pre_push_check.py`: A push that changes a file that is not Python runs every test | Done | D118 |
 |  | D120 | `.claude/rules/testing.md`, `.claude/skills/`: The docs say every push runs `pytest tests/` | Done | D118, D119 |
 |  | D121 | `scripts/check_hooks.py`: A laptop without the pre-push hook pushes with no check | Done |  |
-|  | D104 | `scripts/pre_push_check.py`: Every push runs every test (`pytest tests/`, about 650 tests, about 2 minutes), whatever files it changes | Open |  |
+|  | D104 | `scripts/pre_push_check.py`: Every push runs every test (`pytest tests/`, about 650 tests, about 2 minutes), whatever files it changes | Done |  |
 |  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Done |  |
 |  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 53 plugins (0 to 20), and nothing reads it | Done |  |
 |  | S54 | shared (no plugin): A site's answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S6 |
