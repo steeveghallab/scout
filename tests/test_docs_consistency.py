@@ -36,6 +36,24 @@ def test_backlog_copy_button(tmp_path):
     assert "setTimeout" in body
 
 
+def test_viewer_filters_kept_in_url(tmp_path):
+    """The page reads the search, release and status filters from the URL hash on load and writes them back
+    to it on every change, so a refresh keeps the filtered view."""
+    docs = tmp_path / "docs"
+    (docs / "backlog").mkdir(parents=True)
+    (docs / "backlog" / "index.md").write_text("## Phase\n|  | D1 | p: b | Open |  |\n", encoding="utf-8")
+    (docs / "backlog" / "D1.md").write_text("|  | D1 | p | r | b | f | c | d | u |  | Open |\n", encoding="utf-8")
+    script = tmp_path / "scripts" / "make_backlog_html.py"
+    script.parent.mkdir()
+    script.write_text((ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
+    subprocess.run([sys.executable, str(script)], check=True, capture_output=True)
+    page = (docs / "backlog.html").read_text(encoding="utf-8")
+    assert "const F={q,ph,st}" in page
+    assert "new URLSearchParams(location.hash.slice(1))" in page
+    assert "history.replaceState" in page
+    assert "addEventListener('input',()=>{save();draw()})" in page
+
+
 def test_viewer_subtask_without_parent_above(tmp_path):
     """A subtask line with its parent line above it is shown under that parent; any other subtask line is shown
     as its own card, in its own phase, with its label."""

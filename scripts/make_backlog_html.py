@@ -108,7 +108,9 @@ for(const r of ROWS){if(ph.value&&r.phase!==ph.value)continue;if(st.value==='ope
 if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
 if(r.phase!==last){html+='<h2>'+r.phase+'</h2>';last=r.phase}n++;if(r.done)d++;html+=card(r,false)}
 document.getElementById('list').innerHTML=html||'<p>No line matches.</p>';document.getElementById('count').textContent=n+' lines, '+d+' done'}
-[q,ph,st].forEach(e=>e.addEventListener('input',draw));draw();
+const F={q,ph,st},h0=new URLSearchParams(location.hash.slice(1));for(const k in F)if(h0.has(k))F[k].value=h0.get(k);
+function save(){const p=new URLSearchParams();for(const k in F)if(F[k].value)p.set(k,F[k].value);history.replaceState(null,'',p.toString()?'#'+p:location.pathname+location.search)}
+[q,ph,st].forEach(e=>e.addEventListener('input',()=>{save();draw()}));draw();
 </script></body></html>"""
 (DOCS / "backlog.html").write_text(page.replace("__TITLE__", TITLE).replace("__ROWS__", json.dumps(rows, ensure_ascii=False)), encoding="utf-8")
 subs = [x for r in rows for x in r["subs"]]
