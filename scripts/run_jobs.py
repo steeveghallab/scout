@@ -644,12 +644,17 @@ def _record_status(path: Path, source: str, status: str, jobs: int, seconds: flo
 
 def _save_run_result(profile_name: str, run_started_at: str, source: str, status: str, jobs: int,
                      note: str) -> None:
-    """One source's result of this run, in Turso (the site's last-run panel). A Turso that cannot be written
-    gives a warning; the run goes on."""
-    try:
+    """One source's result of this run, in Turso (the site's last-run panel); a lost connection is sent once more
+    (turso_db.send_retrying). A Turso that cannot be written gives a warning; the run goes on."""
+    def send() -> None:
         conn = _turso()
-        db.record_run_result(conn, profile_name, run_started_at, source, status, jobs, note)
-        conn.close()
+        try:
+            db.record_run_result(conn, profile_name, run_started_at, source, status, jobs, note)
+        finally:
+            conn.close()
+
+    try:
+        turso_db.send_retrying(send, source)
     except (Exception, SystemExit) as e:
         print(f"  WARN [{source}]: result not saved in Turso ({e})")
 

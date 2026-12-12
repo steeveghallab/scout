@@ -6,6 +6,7 @@ The connection takes the functions of src/db.py (upsert_job, set_last_complete_d
 """
 
 import os
+import time
 
 import turso_serverless
 
@@ -34,3 +35,23 @@ def connect(config: dict | None = None, target: str | None = None):
     conn = turso_serverless.connect(turso[f"{target}_url"], auth_token=turso[f"{target}_token"])
     conn.row_factory = turso_serverless.Row     # rows read by column name, as sqlite3.Row
     return conn
+
+
+def lost_connection(e: Exception) -> bool:
+    """True when `e` is a request to Turso that got no answer (the driver's "request to … failed"), not an
+    answer of Turso (an HTTP status, an SQL error)."""
+    return isinstance(e, turso_serverless.OperationalError) and str(e).startswith("request to ")
+
+
+def send_retrying(send, label: str):
+    """`send()`, one write to Turso: a lost connection (lost_connection) is printed and sent once more after
+    `turso.resend_after_seconds`; lost again, it raises. `send` is safe to send twice: the first may have
+    reached Turso."""
+    for attempt in (1, 2):
+        try:
+            return send()
+        except turso_serverless.OperationalError as e:
+            if attempt == 2 or not lost_connection(e):
+                raise
+            print(f"  WARN [{label}]: lost the connection to Turso ({e}), sending once more")
+            time.sleep(load_config()["turso"]["resend_after_seconds"])

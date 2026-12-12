@@ -138,3 +138,69 @@ def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypa
     conn.close()
     profile = {"_name": "SG_test", "keywords": ["a", "b"], "locations": ["Barcelona, Spain"], "adzuna_daily_calls": 80}
     assert rj._adzuna_plan(ADZUNA, profile) == {"a": None}   # 80 - 78 = 2 calls left: one keyword
+
+
+LOST = "request to https://scout-test.turso.io/v3/cursor failed: [Errno 11001] getaddrinfo failed"
+
+
+def turso_losing(path, monkeypatch, losses, landed=False):
+    """The run's Turso, whose first `losses` statements lose the connection; with `landed`, each lost
+    statement still reached Turso. No wait before a resend."""
+    import turso_serverless
+    monkeypatch.setattr(rj.turso_db, "load_config", lambda: {"turso": {"resend_after_seconds": 0}})
+    left = [losses]
+
+    class Losing:
+        def __init__(self):
+            self.conn = sqlite3.connect(path)
+
+        def execute(self, *args):
+            if left[0]:
+                left[0] -= 1
+                if landed:
+                    self.conn.execute(*args)
+                    self.conn.commit()
+                raise turso_serverless.OperationalError(LOST)
+            return self.conn.execute(*args)
+
+        def __getattr__(self, name):
+            return getattr(self.conn, name)
+
+    return lambda target=None: Losing()
+
+
+def saved_results(path):
+    conn = sqlite3.connect(path)
+    rows = [tuple(r) for r in conn.execute("SELECT source, status, jobs FROM run_results")]
+    conn.close()
+    return rows
+
+
+def test_result_write_is_sent_once_more_after_a_lost_connection(tmp_path, monkeypatch, capsys):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    for losses, landed, rows, warned in ((1, False, [("infojobs_api", "OK", 5)], False),
+                                         (1, True, [("infojobs_api", "OK", 5)], False),
+                                         (2, False, [], True)):
+        sqlite3.connect(path).execute("DELETE FROM run_results").connection.commit()
+        monkeypatch.setattr(rj, "_turso", turso_losing(path, monkeypatch, losses, landed))
+        rj._save_run_result("colombiana_test", "2026-12-12T08:00:00+00:00", "infojobs_api", "OK", 5, "5 kept")
+        out = capsys.readouterr().out
+        assert saved_results(path) == rows
+        assert "sending once more" in out
+        assert ("result not saved in Turso" in out) == warned
+
+
+def test_result_write_refused_by_turso_is_not_sent_again(tmp_path, monkeypatch, capsys):
+    import turso_serverless
+    use_temp_dbs(tmp_path, monkeypatch)
+    calls = []
+
+    def refused(target=None):
+        calls.append(1)
+        raise turso_serverless.OperationalError("HTTP status 401")
+
+    monkeypatch.setattr(rj, "_turso", refused)
+    rj._save_run_result("colombiana_test", "2026-12-12T08:00:00+00:00", "infojobs_api", "OK", 5, "5 kept")
+    out = capsys.readouterr().out
+    assert len(calls) == 1
+    assert "sending once more" not in out and "result not saved in Turso" in out

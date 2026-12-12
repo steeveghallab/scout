@@ -291,9 +291,10 @@ def set_last_complete_date(conn: sqlite3.Connection, profile: str, source: str, 
 
 def record_run_result(conn: sqlite3.Connection, profile: str, run_started_at: str, source: str, status: str,
                       jobs: int, note: str) -> None:
-    """One source's result of the run of `profile` started at `run_started_at`; finished now."""
+    """One source's result of the run of `profile` started at `run_started_at`; finished now. Written again,
+    it replaces the same source's result of that run."""
     conn.execute(
-        "INSERT INTO run_results (profile, run_started_at, source, status, jobs, note, finished_at) "
+        "INSERT OR REPLACE INTO run_results (profile, run_started_at, source, status, jobs, note, finished_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (profile, run_started_at, source, status, jobs, note, _now()),
     )

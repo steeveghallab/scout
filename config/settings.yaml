@@ -88,6 +88,7 @@ test_rotation_sources:                # Sources a profile with test_rotation run
 turso:
   database: test                      # test (scout-test) or prod (scout): the database every run writes jobs and run state to
   jobs_per_request: 100               # jobs saved per request by send_jobs_to_turso.py
+  resend_after_seconds: 2             # Wait before a write that lost its connection to Turso is sent once more (turso_db.send_retrying)
 
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
