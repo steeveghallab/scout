@@ -1,8 +1,10 @@
 """P201: remote_es_list searches each profile keyword with the site's own search (/api/jobs?q=<keyword>).
 Fake site, no network."""
+import pytest
 import requests
 
 from conftest import with_settings
+from discovery import base
 from discovery.sources.passive import remote_es_list
 
 
@@ -399,3 +401,26 @@ def test_the_card_date_comes_from_the_shared_relative_date(monkeypatch, tmp_path
     assert seen == ["1 month ago"]
     assert job["date_posted"] == "2026-09-23"
     assert not hasattr(remote_es_list, "_parse_relative_date")
+
+
+@pytest.mark.parametrize("answer, kind, kept", [
+    ({"html": '<article class="job-row" data-href="/job-1"><h3>Job 1</h3></article>', "hasMore": False, "total": 1},
+     None, ["1"]),
+    ({"html": "", "page": 1, "hasMore": False, "total": 0}, base.EMPTY_DATA_LIST, []),
+    ({"message": "Server Error"}, base.NO_JOB_LIST, None),
+    ({"html": "<div>Maintenance</div>", "hasMore": False, "total": 0}, base.NO_JOB_LIST, None),
+])
+def test_an_answer_with_no_job_says_which_kind_it_was(answer, kind, kept, monkeypatch, tmp_path, capsys):
+    """P594 (R10, S54): the site answers a search with JSON {html, page, hasMore, total} (checked live: no match
+    is html "" and total 0, with no "no results" text and no check page). A first page with no job card is named:
+    an empty html an empty data list, the search read; no html, or html with no job list, a page with no job
+    list, the search not fetched; a page with jobs is named nothing."""
+    monkeypatch.setattr(requests, "get", lambda url, params=None, **kwargs: _Response(answer))
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    source = _source(tmp_path)
+    records = source.fetch({"_name": "SG_test", "keywords": ["a"]})
+
+    assert [r["external_id"] for r in records] == (kept or [])
+    assert [s["search"] for s in source.searches_not_fetched] == ([] if kept is not None else ["'a'"])
+    assert source.empty_answers == ([{"search": "'a'", "kind": kind}] if kind else [])
+    assert ("'a': no job" in capsys.readouterr().out) is bool(kind)

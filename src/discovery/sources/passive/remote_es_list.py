@@ -21,6 +21,9 @@ All jobs on this board are remote (chip-green present on every card).
 The card is kept whole in raw_data["card"], the job page's JobPosting in raw_data["job_page"].
 The job's own ad sits in the page's .job-body panel; a "Similar jobs" list of other companies'
 postings follows it on the same page, so the description is read from .job-body only.
+A first page with no job card says which kind of answer it was (empty_answer): an empty html (the site's answer to
+no match: html "", total 0) an empty data list; no html, or html with no job list, a page with no job list, its
+search not fetched. The site has no "no results" text (neither in the answer nor in its own page) and no check page.
 """
 
 import re
@@ -29,7 +32,7 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import page_salary, relative_date
 
 SOURCE_NAME = "remote_es_list"
@@ -48,6 +51,7 @@ _HEADERS = {
     "Accept": "application/json",
 }
 _SLUG_ID_RE = re.compile(r"-(\d+)$")
+_JOB_LIST = ('class="job-row',)
 
 
 def _parse_articles(html: str) -> list[dict]:
@@ -164,8 +168,19 @@ class RemoteEsListSource(BaseSource):
             resp.raise_for_status()
             data = resp.json()
 
-            cards = _parse_articles(data.get("html", ""))
+            html = data.get("html") if isinstance(data, dict) else None
+            cards = _parse_articles(html) if isinstance(html, str) else []
             if not cards:
+                # A first page with no job: its answer's kind is said; one with no job list is not fetched.
+                what = f"'{keyword}'"
+                if page == 1 and isinstance(html, str) and html:
+                    kind = self.empty_answer(what, html, job_list=_JOB_LIST)
+                elif page == 1:   # no html: an empty one is the site's answer to no match
+                    kind = self.empty_answer(what, {"cards": [] if html == "" else None}, data_list=("cards",))
+                else:
+                    kind = None
+                if kind == NO_JOB_LIST:
+                    raise ValueError(NO_JOB_LIST)
                 break
             older = False
             for record in cards:
