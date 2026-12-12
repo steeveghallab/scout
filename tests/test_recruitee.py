@@ -5,7 +5,8 @@ P413: a company search past its time limit is stopped and printed.
 P192: the ad's words decide the work mode first; when they say nothing, the site's work models do.
 P513: every place of an offer is in its location; it is near when one of them is.
 P503: the jobs are read from the company's careers site (no token); the date from each job's page.
-P516: a salary not per year is a tag. Fake site, no network."""
+P516: a salary not per year is a tag.
+P592 (R10, S54): a company's answer with no job says which kind it was. Fake site, no network."""
 import html
 import json
 
@@ -84,7 +85,7 @@ def test_a_failed_company_is_reported_and_not_saved(tmp_path, monkeypatch, capsy
     assert [r["_token"] for r in recs] == ["c", "c"]
     assert [s["search"] for s in source.searches_not_fetched] == ["company a", "company b"]
     assert "404" in source.searches_not_fetched[0]["reason"]
-    assert "no list of offers" in source.searches_not_fetched[1]["reason"]
+    assert source.searches_not_fetched[1]["reason"] == f"error: {base.NO_JOB_LIST}"
     out = capsys.readouterr().out
     assert "search company a failed" in out and "search company b failed" in out
     assert make(tmp_path)._load_cache() is None
@@ -219,3 +220,17 @@ def test_a_loose_remote_flag_is_tagged(tmp_path, monkeypatch):
     assert (either["remote"], "loose_remote" in either["tags"], db.listing_values(either)[1]) == (
         True, True, '["unknown"]')
     assert (only["remote"], "loose_remote" in only["tags"], db.listing_values(only)[1]) == (True, False, '["remote"]')
+
+
+def test_a_company_with_no_job_says_which_kind_of_answer_it_was(tmp_path, monkeypatch, capsys):
+    """P592 (R10, S54): a careers page whose list of offers is empty (the live companies sandbox, demo2) is read and
+    named an empty data list; a page with no list of offers (an unknown company: Recruitee's homepage) is named so
+    and listed as not fetched; a company with jobs is named nothing."""
+    site(monkeypatch, {"b": careers_page("b", []), "c": Resp("<title>Tellent Recruitee</title>")})
+    source = make(tmp_path)
+    assert [r["_token"] for r in source.fetch({})] == ["a", "a"]
+    assert source.empty_answers == [{"search": "company b", "kind": base.EMPTY_DATA_LIST},
+                                    {"search": "company c", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("company c", f"error: {base.NO_JOB_LIST}")]
+    assert "company b: no job, empty data list" in capsys.readouterr().out

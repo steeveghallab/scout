@@ -15,7 +15,7 @@ import requests
 from bs4 import BeautifulSoup
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "recruitee"
@@ -66,9 +66,11 @@ class RecruiteeSource(BaseSource):
         # html.parser: lxml finds no element at all in some careers pages (trustedshops.recruitee.com).
         app = BeautifulSoup(resp.text, "html.parser").find(attrs={"data-component": "PublicApp", "data-props": True})
         app = json.loads(app["data-props"]).get("appConfig") or {} if app else {}
-        offers = app.get("offers")
-        if not isinstance(offers, list):
-            raise RuntimeError(f"no list of offers in the careers page ({url}): {resp.text[:200]}")
+        # A company with no job: its answer's kind is said; a page with no list of offers (an unknown token:
+        # Recruitee's homepage) is not fetched. The site's "no open positions" texts are in every page.
+        if self.empty_answer(f"company {token}", app, data_list=("offers",)) == NO_JOB_LIST:
+            raise ValueError(NO_JOB_LIST)
+        offers = app["offers"]
         site = app.get("site") or {}
         locations = {loc.get("id"): loc for loc in app.get("locations") or []}
         departments = {dep.get("id"): dep for dep in app.get("departments") or []}
