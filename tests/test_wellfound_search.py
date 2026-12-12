@@ -212,22 +212,27 @@ def test_wellfound_stops_a_search_over_its_time_limit(tmp_path, monkeypatch, cap
             "read yet are not fetched, so some of its jobs may be missing") in capsys.readouterr().out
 
 
-def test_wellfound_drops_a_job_older_than_the_last_run(tmp_path):
-    """P310 (R7): the list is not sorted newest first, so a job older than fetch_since()'s date is dropped by
-    the keep filter itself, not by stopping paging; a job on or after that date is kept."""
+def test_wellfound_drops_a_job_older_than_the_last_run(tmp_path, monkeypatch):
+    """P310 (R7), P615 (R10): the list is not sorted newest first, so a job older than fetch_since()'s date is
+    dropped per job, not by stopping paging, and counted under its own reason apart from a job outside the
+    profile's places; a job on or after that date is kept."""
     from datetime import datetime, timezone
 
     def live_start_at(days_ago):
         return int(datetime.combine(date.today() - timedelta(days=days_ago), datetime.min.time(),
                                     tzinfo=timezone.utc).timestamp())
 
+    def job(i, days_ago, countries):
+        return {"id": i, "title": f"Job {i}", "remote": True, "acceptedRemoteLocationNames": countries,
+                "liveStartAt": live_start_at(days_ago)}
+
+    records = [job("1", 8, []), job("2", 6, []), job("3", 6, ["Japan"])]
     source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    monkeypatch.setattr(source, "fetch", lambda profile: records)
     source._since = date.today() - timedelta(days=7)
-    profile = {"locations": ["Remote"], "languages": ["en"]}
-    old = {"id": "1", "title": "Old", "remote": True, "acceptedRemoteLocationNames": [], "liveStartAt": live_start_at(8)}
-    new = {"id": "2", "title": "New", "remote": True, "acceptedRemoteLocationNames": [], "liveStartAt": live_start_at(6)}
-    assert source._matches_profile(source.normalize(old), profile) is False
-    assert source._matches_profile(source.normalize(new), profile) is True
+    jobs = source.run({"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]})
+    assert [j["title"] for j in jobs] == ["Job 2"]
+    assert source.dropped == {base.OLDER_THAN_ASKED: 1, base.OUTSIDE_PLACES: 1}
 
 
 def test_wellfound_marks_its_fetch_complete(tmp_path, monkeypatch, capsys):

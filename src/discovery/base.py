@@ -48,6 +48,7 @@ def profile_slug(name: str) -> str:
 
 # Reasons run() counts a raw record as dropped (BaseSource.dropped).
 OUTSIDE_PLACES = "outside the profile's places or remote rules"
+OLDER_THAN_ASKED = "older than the date asked"
 OTHER_LANGUAGE = "in a language the profile does not search"
 
 # Kinds of a site's answer that holds no job (BaseSource.empty_answer), in the order they are checked.
@@ -386,8 +387,8 @@ class BaseSource(ABC):
 
     def _passes_from_list(self, raw: dict, profile: dict) -> dict | None:
         """One raw record normalized with no job page opened; None when the list's own data drops it: no
-        title, the keep filter, or a language detected from the list's text (title + description) not in
-        the profile's, with its reason in _why_dropped. A job whose language needs its job page passes."""
+        title, a date older than fetch_since()'s (_older_than_asked), the keep filter, or a language detected
+        from the list's text (title + description) not in the profile's, with its reason in _why_dropped. A job whose language needs its job page passes."""
         self._defer_details = True
         try:
             normalized = self.normalize(raw)
@@ -395,6 +396,9 @@ class BaseSource(ABC):
             self._defer_details = False
         if not normalized.get("title"):
             self._why_dropped = "no title"
+            return None
+        if self._older_than_asked(normalized):
+            self._why_dropped = OLDER_THAN_ASKED
             return None
         if not self._matches_profile(normalized, profile):
             self._why_dropped = OUTSIDE_PLACES
@@ -404,6 +408,11 @@ class BaseSource(ABC):
             self._why_dropped = OTHER_LANGUAGE
             return None
         return normalized
+
+    def _older_than_asked(self, normalized: dict) -> bool:
+        """True when the job is older than the date the site was asked for. Default False: the site itself
+        sends only jobs from that date; a plugin whose site sends older ones overrides it."""
+        return False
 
     def _ad_language(self, normalized: dict) -> str | None:
         """The ad's language from its title + description, None when too little text to tell."""

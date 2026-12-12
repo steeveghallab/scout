@@ -23,8 +23,8 @@ says "Everywhere"), `compensation`, full
 `StartupResult` whose `highlightedJobListings` points to the job. Job pages answer 403 to plain
 requests, so none are loaded.
 Pages are not sorted newest first (checked live: dates on one page span years, in no order), so
-paging never stops at `fetch_since()`'s date; a job older than it is dropped instead, same as a job
-whose place or work mode does not match the profile.
+paging never stops at `fetch_since()`'s date; a job older than it is dropped instead, under its own
+reason (_older_than_asked).
 """
 
 import json
@@ -85,8 +85,8 @@ def _jobs_from_page(html: str, role: str, place: str | None) -> list[dict] | Non
 
 class WellfoundSource(BaseSource):
 
-    _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _matches_profile call
-                        # (no fetch()) through, as before this fix
+    _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _older_than_asked call
+                        # (no fetch()) through
 
     def fetch(self, profile: dict) -> list[dict]:
         # Set before the cache check: the cache holds every job the site returned, old ones included
@@ -164,16 +164,18 @@ class WellfoundSource(BaseSource):
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """A remote job is judged by the countries it hires in, not by its office: the shared keep filter is given
-        "Remote: <those countries>", or "Remote" when it hires everywhere. A job older than fetch_since()'s date
-        is dropped (R7): the list is not sorted newest first, so this is checked per job, not by stopping paging."""
-        posted = normalized.get("date_posted")
-        if posted and date.fromisoformat(posted) < self._since:
-            return False
+        "Remote: <those countries>", or "Remote" when it hires everywhere."""
         if normalized.get("remote"):
             allowed = normalized["raw_data"].get("acceptedRemoteLocationNames") or []
             location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
             normalized = {**normalized, "location": location}
         return super()._matches_profile(normalized, profile)
+
+    def _older_than_asked(self, normalized: dict) -> bool:
+        """R7: the list is not sorted newest first, so a job older than fetch_since()'s date is dropped per job,
+        not by stopping paging."""
+        posted = normalized.get("date_posted")
+        return bool(posted) and date.fromisoformat(posted) < self._since
 
     def normalize(self, raw: dict) -> dict:
         title = (raw.get("title") or "").strip()
