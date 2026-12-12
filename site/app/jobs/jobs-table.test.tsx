@@ -163,17 +163,19 @@ describe("jobs table", () => {
     expect(titles()).toEqual(["Agile Coach", "Product Ops Lead", "Scrum Master"]);
   });
 
-  it("reads a description when it is first opened, hides it, and tags a republished job", async () => {
+  it("reads a description when it is first opened, in a row of its own under its job, removes it, and tags a republished job", async () => {
     openDescription.mockResolvedValue("Hybrid role in our office");
     show();
     expect(screen.queryByText("Hybrid role in our office")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
-    const text = await screen.findByText("Hybrid role in our office");
+    const cell = (await screen.findByText("Hybrid role in our office")).closest("td")!;
     expect(openDescription).toHaveBeenCalledWith(1);
-    expect(text.hidden).toBe(false);
+    expect(cell.colSpan).toBe(8);
+    expect(cell.parentElement!.previousElementSibling).toBe(screen.getByRole("link", { name: "Product Ops Lead" }).closest("tr"));
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
-    expect(text.hidden).toBe(true);
+    expect(screen.queryByText("Hybrid role in our office")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
+    expect(await screen.findByText("Hybrid role in our office")).toBeTruthy();
     expect(openDescription).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole("button", { name: "show description" })).toHaveLength(2);
     expect(screen.getAllByText("Republished")).toHaveLength(1);

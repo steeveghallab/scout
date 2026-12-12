@@ -80,7 +80,11 @@ select.stage-badge { border: none; cursor: pointer; font-family: inherit; }
              border-radius: 99px; white-space: nowrap; }
 .published { white-space: nowrap; }
 .desc-toggle { color: var(--accent); cursor: pointer; font-size: 12px; background: none; border: none; padding: 0; }
-.desc-full { margin-top: 6px; white-space: pre-wrap; color: var(--text); font-size: 12.5px; max-width: 640px; }
+/* An opened description: its own row under its job, as wide as the table. */
+tr.desc-open td { border-bottom: none; }
+.desc-row td { padding: 4px 12px 14px; }
+tr.desc-row:hover td { background: none; }
+.desc-full { white-space: pre-wrap; color: var(--text); font-size: 14px; line-height: 1.5; max-width: 100ch; }
 .no-results { text-align: center; padding: 40px; color: var(--muted); }
 .clear-btn {
   padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;
@@ -105,7 +109,11 @@ select.stage-badge { border: none; cursor: pointer; font-family: inherit; }
     content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase;
     color: var(--muted); letter-spacing: .03em;
   }
-  .desc-full { max-width: 100%; font-size: 15px; }
+  /* An opened description joins its job's card. */
+  tr.desc-open { margin-bottom: 0; border-bottom: none; border-radius: 8px 8px 0 0; }
+  tr.desc-row { border-top: none; border-radius: 0 0 8px 8px; }
+  .desc-row td { padding: 4px 12px 10px; }
+  .desc-full { font-size: 15px; }
   /* Phone text sizes: values 16 px, title 17 px, small texts 13 px or more. */
   td { font-size: 16px; }
   .job-title { font-size: 17px; }

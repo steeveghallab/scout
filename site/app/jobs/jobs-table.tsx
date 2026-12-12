@@ -5,7 +5,7 @@
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Job } from "../../lib/jobs";
 import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
@@ -297,20 +297,16 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
           </thead>
           <tbody>
             {shown.map((job) => (
-              <tr key={job.id}>
+              <Fragment key={job.id}>
+              <tr className={open.has(job.id) ? "desc-open" : undefined}>
                 <td data-label={t("Title")}>
                   <div className="job-title">
                     <a href={job.url ?? undefined} target="_blank" rel="noopener">{job.title}</a>
                   </div>
                   {job.has_description && (
-                    <>
-                      <button className="desc-toggle" onClick={() => toggleDescription(job.id)}>
-                        {t("show description")}
-                      </button>
-                      {texts.has(job.id) && (
-                        <div className="desc-full" hidden={!open.has(job.id)}>{texts.get(job.id)}</div>
-                      )}
-                    </>
+                    <button className="desc-toggle" onClick={() => toggleDescription(job.id)}>
+                      {t("show description")}
+                    </button>
                   )}
                 </td>
                 <td data-label={t("Company")} className="company">{job.company_name}</td>
@@ -342,6 +338,12 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
                 <td data-label={t("Found")}>{job.date_found}</td>
                 <td data-label={t("Last seen")}>{job.last_seen_at.slice(0, 10)}</td>
               </tr>
+              {open.has(job.id) && (
+                <tr className="desc-row">
+                  <td colSpan={COLUMNS.length}><div className="desc-full">{texts.get(job.id)}</div></td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
