@@ -348,6 +348,46 @@ def test_the_actors_record_is_normalized(tmp_path, monkeypatch):
     assert s.normalize({**rec, "remoteWork": "Solo teletrabajo"})["remote"] is True
 
 
+def detail_log(*jobs: tuple[int, dict]) -> str:
+    """The actor's log of a run: one line per job page read (its place in InfoJobs's list, in the order the pages
+    finished), then its closing line."""
+    lines = [f"INFO  [INTERNAL] detail #{n} OK: {r['title']} ({r['companyName']}) | Salario no disponible"
+             for n, r in jobs]
+    return "\n".join(lines) + "\n" + done_log(len(jobs))
+
+
+def test_a_republished_job_s_date_is_its_republication_date(tmp_path, monkeypatch):
+    """InfoJobs lists a search newest first by its latest publication; the actor returns the jobs in the order their
+    pages finished and gives only the first publication date (one run: administrativo, Barcelona, last-7-days)."""
+    day = lambda n: (date.today() - timedelta(days=n)).isoformat()
+    new = {"offerCode": "n", "title": "Administrativo/a", "companyName": "Humans HR", "publishedAt": f"{day(0)}T11:15:01.000+0000"}
+    again = {"offerCode": "r", "title": "administrativo/a gestión servicios", "companyName": "IB FACILITY SERVICE SLU",
+             "publishedAt": f"{day(40)}T16:44:16.000+0000"}
+    yesterday = {"offerCode": "y", "title": "Coordinador/a", "companyName": "Qida", "publishedAt": f"{day(1)}T17:00:45.000+0000"}
+    last = {"offerCode": "l", "title": "administrativa compras", "companyName": "TRUST4 INDUSTRIES S.L.",
+            "publishedAt": f"{day(30)}T15:23:40.000+0000"}
+    batch = [yesterday, new, last, again]
+    fake_apify(monkeypatch, lambda payload, headers: (
+        [dict(r) for r in batch], detail_log((3, yesterday), (1, new), (4, last), (2, again))))
+    s = make(tmp_path, APIFY_CFG)
+    s.since_date = date.today() - timedelta(days=3)                   # window last-7-days
+    dates = {r["offerCode"]: s.normalize(r)["date_posted"] for r in s.fetch(PROFILE)}
+    assert dates == {"n": day(0),     # new: its own date
+                     "r": day(1),     # listed above a job published yesterday
+                     "y": day(1),
+                     "l": day(7)}     # last of the list: inside the window, so at least its first day
+
+
+def test_a_job_missing_from_the_log_keeps_its_date_and_is_warned(tmp_path, monkeypatch, capsys):
+    day = lambda n: (date.today() - timedelta(days=n)).isoformat()
+    rec = {"offerCode": "r", "title": "Admin", "companyName": "X", "publishedAt": f"{day(40)}T16:44:16.000+0000"}
+    fake_apify(monkeypatch, lambda payload, headers: ([rec], done_log(1)))
+    s = make(tmp_path, APIFY_CFG)
+    (raw,) = s.fetch(PROFILE)                                          # no window: nothing bounds its date
+    assert s.normalize(raw)["date_posted"] == day(40)
+    assert "1 of 1 jobs not in its log" in capsys.readouterr().out
+
+
 def test_a_monthly_salary_is_a_tag_and_no_salary_is_empty(tmp_path):
     rec = {**APIFY_RECORD, "salary": {"min": 1500, "max": None, "currency": "EUR", "period": "month"}}
     job = make(tmp_path, APIFY_CFG).normalize(rec)

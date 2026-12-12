@@ -316,6 +316,11 @@ class BaseSource(ABC):
         fitting = [c for c in choices if c >= days]
         return min(fitting) if fitting else None
 
+    @staticmethod
+    def window_start(days: int | None) -> str | None:
+        """First day (ISO) of a site's "last `days` days" window (pick_window's choice); None for no window."""
+        return (date.today() - timedelta(days=days)).isoformat() if days else None
+
     def run(self, profile: dict) -> list[dict]:
         """Fetch → normalize → keep-filter → dedup-hash. Returns ready-to-write records: at most the
         profile's `max_jobs_per_source`, with no job page opened after the last one."""

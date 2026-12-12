@@ -53,6 +53,7 @@ _RUN_UNFINISHED = ("READY", "RUNNING", "TIMING-OUT", "ABORTING")
 _LOG_DONE = re.compile(r"DONE \|.*")
 _LOG_FAILED = re.compile(r"failed=[1-9]")
 _LOG_NO_RESULTS = "totalResults=0,"   # the actor's search line when InfoJobs found no job
+_LOG_PLACE = re.compile(r"detail #(\d+) OK: (.*)")   # a job page read: its place in InfoJobs's list, "title (company) | …"
 _APIFY_LIMITS_URL = "https://api.apify.com/v2/users/me/limits"
 _APIFY_RUN_PRICE = 0.001    # free plan, per run of up to 1 GB (apify.com/memo23/infojobs-scraper)
 _APIFY_JOB_PRICE = 0.0008   # free plan, per job returned, without its paid options
@@ -175,7 +176,9 @@ class InfoJobsApiSource(BaseSource):
             return []
 
         since = self.fetch_since().isoformat()   # R7: jobs since the last complete run (first run: one month back)
-        window = _WINDOWS.get(self.pick_window(_WINDOWS), "")
+        days = self.pick_window(_WINDOWS)
+        window = _WINDOWS.get(days, "")
+        window_start = self.window_start(days)
         print(f"  [infojobs_api] window {window or 'ANY'}, provinces {', '.join(provinces) or 'none'}"
               f"{', fully remote in all of Spain' if wants_remote(profile) else ''}")
 
@@ -188,8 +191,8 @@ class InfoJobsApiSource(BaseSource):
                 what = f"'{kw}' {f'in {place}' if province else 'fully remote'}"
                 found = self.run_search(
                     what,
-                    lambda: self._apify_search(what, kw, per_search, window, province, place, workplace, since,
-                                               api_key, seen_ids, runs, read),
+                    lambda: self._apify_search(what, kw, per_search, window, window_start, province, place, workplace,
+                                               since, api_key, seen_ids, runs, read),
                     jobs_of=lambda f: f, read=read)
                 all_records += found or []
 
@@ -197,11 +200,12 @@ class InfoJobsApiSource(BaseSource):
         self.mark_fetch_complete()   # every search answered: the last-run day may move forward
         return all_records
 
-    def _apify_search(self, what: str, kw: str, per_search: int, window: str, province: str | None, place: str,
-                      workplace: str | None, since: str, api_key: str, seen_ids: set, runs: list,
-                      read: list) -> list[dict]:
+    def _apify_search(self, what: str, kw: str, per_search: int, window: str, window_start: str | None,
+                      province: str | None, place: str, workplace: str | None, since: str, api_key: str,
+                      seen_ids: set, runs: list, read: list) -> list[dict]:
         """One search (a keyword in a province, or fully remote): its jobs not in `seen_ids`, each with its search
-        (`search`: keyword, province, fully_remote), added to `read`. A run
+        (`search`: keyword, province, fully_remote) and its latest publication day (`latestPublished`,
+        _mark_republished), added to `read`. A run
         whose search failed (its log says so, the run itself ends SUCCEEDED) is run once more; failing again, it
         raises with the jobs it returned kept in `read`. The calls wait no
         longer than the search's time left; a call cut there stops the search (SearchTimedOut). Any other failure,
@@ -215,6 +219,7 @@ class InfoJobsApiSource(BaseSource):
             payload["teleworking"] = [workplace]
         for attempt in (1, 2):
             batch, log, failed = self._run_actor(what, payload, api_key, runs)
+            self._mark_republished(kw, batch, log, window_start)
             for record in batch:
                 rid = record.get("offerCode") or record.get("jobUrl", "")
                 if rid and rid not in seen_ids:
@@ -230,13 +235,39 @@ class InfoJobsApiSource(BaseSource):
             print(f"  WARN [infojobs_api/{kw}]: Apify's search failed ({failed}) — running it once more")
         if not batch:
             self.empty_answer(what, log, no_results=(_LOG_NO_RESULTS,)) or self.empty_answer(what, batch, data_list=())
-        if len(batch) >= per_search and all((date_value(r.get("publishedAt")) or "") >= since
-                                             for r in batch):
+        if len(batch) >= per_search and all((r.get("latestPublished") or "") >= since for r in batch):
             # Newest first: if even the oldest job returned is still inside the period, the cap
             # may have cut off more of them. Never silent — raise apify_jobs_per_search to be sure.
             print(f"  WARN [infojobs_api/{kw}]: hit the cap of {per_search} jobs and all of them are "
                   f"since {since}, so more may exist — raise apify_jobs_per_search")
         return read
+
+    @staticmethod
+    def _mark_republished(kw: str, batch: list[dict], log: str, window_start: str | None) -> None:
+        """Sets each job's latest publication day (`latestPublished`): the actor gives only its first one
+        (`publishedAt`). InfoJobs lists a search newest first by latest publication, so a job was published again
+        at least as late as any job listed below it, and within the search's window (`window_start`). Its place in
+        the list is in the actor's log (_LOG_PLACE): the jobs come in the order their pages finished. A job missing
+        from the log is bounded by the window only, and printed."""
+        lines = [(int(m.group(1)), m.group(2)) for m in _LOG_PLACE.finditer(log)]
+        placed, unplaced = [], []
+        for record in batch:
+            name = f"{record.get('title', '')} ({record.get('companyName', '')}) |"
+            line = next((line for line in lines if line[1].startswith(name)), None)
+            if line:
+                lines.remove(line)
+                placed.append((line[0], record))
+            else:
+                unplaced.append(record)
+        floor = window_start or ""
+        for _, record in sorted(placed, key=lambda p: p[0], reverse=True):   # last of the list first
+            floor = max(floor, date_value(record.get("publishedAt")) or "")
+            record["latestPublished"] = floor or None
+        for record in unplaced:
+            record["latestPublished"] = max(window_start or "", date_value(record.get("publishedAt")) or "") or None
+        if unplaced:
+            print(f"  WARN [infojobs_api/{kw}]: {len(unplaced)} of {len(batch)} jobs not in its log, so their place "
+                  f"in InfoJobs's list is unknown: a job published again is dated from the window only")
 
     def _run_actor(self, what: str, payload: dict, api_key: str, runs: list) -> tuple[list[dict], str, str]:
         """One Apify run of the actor for the search `what`: its jobs, its log, and why its search failed ('' when it
@@ -367,7 +398,7 @@ class InfoJobsApiSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": date_value(raw.get("publishedAt")),
+            "date_posted": raw.get("latestPublished") or date_value(raw.get("publishedAt")),
             "date_found": date.today().isoformat(),
             "tags": (raw.get("requiredSkills") or []) + (["hybrid"] if mode == "hybrid" else [])
                     + ([LOOSE_REMOTE] if loose else []) + ([salary_tag] if salary_tag else []),
