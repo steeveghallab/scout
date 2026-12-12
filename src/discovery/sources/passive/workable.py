@@ -9,7 +9,7 @@
    per non-remote profile location. `day_range` is the profile's last complete run (`days_since()`,
    first run one month back). The list answer carries the full description, requirements and benefits.
 2. Company boards: `POST https://apply.workable.com/api/v3/accounts/{token}/jobs` for each token in
-   `DEFAULT_TOKENS` + config `workable.tokens: {token: "Company Name"}`. No date filter in its body.
+   config `workable.tokens: {token: "Company Name"}`; none written in the code. No date filter in its body.
 
 One keyword+place search, and one company board, is one search (run_search): a failed request — a
 429, a timeout, a 403/404/other error — is printed and the search listed as not fetched, the jobs of
@@ -48,18 +48,11 @@ _SEARCH_URL = "https://jobs.workable.com/api/v1/jobs"
 _API_URL = "https://apply.workable.com/api/v3/accounts/{token}/jobs"
 _HEADERS = {"Accept": "application/json"}
 
-DEFAULT_TOKENS: dict[str, str] = {
-    "skyscanner": "Skyscanner",
-    "factorial": "Factorial",
-    "gft": "GFT Technologies",
-}
-
 
 class WorkableSource(BaseSource):
 
     def _tokens(self) -> dict[str, str]:
-        extra = self.config.get("workable", {}).get("tokens", {})
-        return {**DEFAULT_TOKENS, **extra}
+        return self.config.get("workable", {}).get("tokens", {})
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()

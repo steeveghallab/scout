@@ -258,7 +258,7 @@ SOURCES = {
                         _smartrecruiters_page),
     "teamtailor": (teamtailor, teamtailor.TeamtailorSource, "DEFAULT_SLUGS", list(COMPANIES), _teamtailor_page),
     # 1 search of 3 pages, no company board
-    "workable": (workable, workable.WorkableSource, "DEFAULT_TOKENS", {}, _workable_page),
+    "workable": (workable, workable.WorkableSource, None, None, _workable_page),
     # a browser source: 1 listing of 3 pages
     "wellfound": (wellfound, wellfound.WellfoundSource, None, None, _wellfound_page),
     # each list page, then its job pages
