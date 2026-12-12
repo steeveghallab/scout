@@ -25,7 +25,7 @@ from datetime import date, datetime, timezone
 
 import requests
 
-from discovery.base import BaseSource
+from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
@@ -83,8 +83,8 @@ class DynamiteJobsSource(BaseSource):
 
         def search(split: list, read: list) -> list:
             """Every page of `split` ("locationSlugs:US" or "locationSlugs:-US"), its new kept jobs
-            added to `read` and `records`; a request that fails or answers with no usable result is
-            an error of this search."""
+            added to `read` and `records`; a request that fails or answers with no hit list is an
+            error of this search; an empty hit list is named an empty data list."""
             for page in range(self.max_pages):
                 body = {"requests": [{"indexName": index, "query": "", "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split,
@@ -92,7 +92,11 @@ class DynamiteJobsSource(BaseSource):
                 with self.site_request(url):
                     resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
                 resp.raise_for_status()
-                result = resp.json()["results"][0]
+                results = resp.json().get("results")
+                result = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else {}
+                # A split with no job: its answer's kind is said; one with no hit list is not fetched.
+                if page == 0 and self.empty_answer(split[0], result, data_list=("hits",)) == NO_JOB_LIST:
+                    raise ValueError(NO_JOB_LIST)
                 if page == 0 and result.get("nbHits", 0) > _MAX_HITS:
                     print(f"  WARN [{SOURCE_NAME} {split[0]}]: {result['nbHits']} jobs, only the first "
                           f"{_MAX_HITS} can be read — split this search further")

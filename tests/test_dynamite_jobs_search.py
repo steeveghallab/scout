@@ -204,3 +204,40 @@ def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other
     assert [s["search"] for s in source.searches_not_fetched] == ["locationSlugs:US"]
     assert "search locationSlugs:US stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
+
+
+def test_dynamite_jobs_answer_with_no_job_says_which_kind_it_was(tmp_path, monkeypatch, capsys):
+    """P563 (R10, S54): a split's answer with an empty hit list (the site's live answer to a search with no
+    job: `{"hits": [], "nbHits": 0, "nbPages": 0}`) is named an empty data list; an answer with no hit list is
+    named so and its split listed as not fetched; a split with jobs is named nothing."""
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
+    no_job_list = {"results": [{"nbHits": 0, "page": 0}]}
+
+    def fetch(answers, folder):
+        def fake_post(url, headers, json, timeout):
+            answer = answers[json["requests"][0]["facetFilters"][-1]]
+
+            class Answer:
+                def raise_for_status(self):
+                    pass
+
+                def json(self):
+                    return answer
+            return Answer()
+        monkeypatch.setattr(dj.requests, "post", fake_post)
+        source = _source(tmp_path / folder)
+        return source, source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+
+    source, recs = fetch({"locationSlugs:US": {"results": [{"hits": [_hit("1")], "nbHits": 1, "nbPages": 1}]},
+                          "locationSlugs:-US": {"results": [{"hits": [], "nbHits": 0, "page": 0, "nbPages": 0}]}}, "a")
+    assert [r["objectID"] for r in recs] == ["1"]
+    assert source.empty_answers == [{"search": "locationSlugs:-US", "kind": base.EMPTY_DATA_LIST}]
+    assert not source.searches_not_fetched
+    assert "locationSlugs:-US: no job, empty data list" in capsys.readouterr().out
+
+    source, recs = fetch({"locationSlugs:US": no_job_list,
+                          "locationSlugs:-US": {"results": [{"hits": [_hit("2")], "nbHits": 1, "nbPages": 1}]}}, "b")
+    assert [r["objectID"] for r in recs] == ["2"]
+    assert source.empty_answers == [{"search": "locationSlugs:US", "kind": base.NO_JOB_LIST}]
+    assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
+        ("locationSlugs:US", f"error: {base.NO_JOB_LIST}")]
