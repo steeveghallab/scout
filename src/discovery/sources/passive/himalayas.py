@@ -7,7 +7,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "himalayas"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://himalayas.app/jobs/api"

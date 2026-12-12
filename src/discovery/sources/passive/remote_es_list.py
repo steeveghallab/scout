@@ -34,7 +34,6 @@ from discovery.dates import page_salary, relative_date
 
 SOURCE_NAME = "remote_es_list"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 _PLACE_SEP_RE = re.compile(r"\s*·\s*")
 

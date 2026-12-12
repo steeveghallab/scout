@@ -20,7 +20,6 @@ from discovery.sources.passive.swissdevjobs_ch import (_UA, _detailed_job, _deta
 
 SOURCE_NAME = "germantechjobs_de"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://germantechjobs.de"

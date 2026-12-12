@@ -21,7 +21,6 @@ from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "careerjet"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://search.api.careerjet.net/v4/query"

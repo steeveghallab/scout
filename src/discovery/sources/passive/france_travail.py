@@ -21,7 +21,6 @@ from discovery.dates import relative_date
 
 SOURCE_NAME = "france_travail"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://candidat.francetravail.fr/offres/recherche"

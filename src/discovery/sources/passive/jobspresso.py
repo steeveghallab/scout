@@ -17,7 +17,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "jobspresso"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _JOBS_URL = "https://jobspresso.co/remote-jobs/"

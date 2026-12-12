@@ -16,7 +16,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "teamtailor"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _JOBS_URL = "https://{slug}.teamtailor.com/jobs.json"

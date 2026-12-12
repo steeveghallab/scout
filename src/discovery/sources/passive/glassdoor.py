@@ -17,7 +17,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "glassdoor"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.glassdoor.com"

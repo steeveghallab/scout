@@ -17,7 +17,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "fourday_week"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 20
 NEEDS_BROWSER = False
 
 _API_URL = "https://4dayweek.io/api/jobs"

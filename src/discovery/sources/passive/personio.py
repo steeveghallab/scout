@@ -11,7 +11,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "personio"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _API_URLS = [

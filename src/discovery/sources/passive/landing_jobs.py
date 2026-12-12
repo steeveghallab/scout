@@ -13,7 +13,6 @@ from discovery.dates import page_work_place
 
 SOURCE_NAME = "landing_jobs"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://landing.jobs/api/v1/jobs"

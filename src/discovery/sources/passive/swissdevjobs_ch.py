@@ -20,7 +20,6 @@ from discovery.dates import date_value, page_posted_date
 
 SOURCE_NAME = "swissdevjobs_ch"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://swissdevjobs.ch"

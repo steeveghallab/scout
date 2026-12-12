@@ -27,7 +27,6 @@ from discovery.browser import BrowserNotAvailableError
 
 SOURCE_NAME = "pagepersonnel_fr"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://www.michaelpage.fr"

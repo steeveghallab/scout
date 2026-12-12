@@ -62,7 +62,6 @@ class SearchTimedOut(BaseException):
 class BaseSource(ABC):
     SOURCE_NAME: str = ""
     SOURCE_TIER: str = "best_effort"
-    MIN_EXPECTED_RESULTS: int = 1
     NEEDS_BROWSER: bool = False
     # True when a remote job's place is where the person must live ("Remote · Manchester", checked on the site):
     # the keep filter then drops a remote job whose place is only in other countries than the profile's.

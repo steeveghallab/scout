@@ -15,7 +15,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "usajobs"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.usajobs.gov/Search/ExecuteSearch"

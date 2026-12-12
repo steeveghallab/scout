@@ -13,7 +13,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "remoteok"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _API_URL = "https://remoteok.com/api"

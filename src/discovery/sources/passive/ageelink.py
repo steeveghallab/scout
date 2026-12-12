@@ -16,7 +16,6 @@ from discovery.dates import page_posted_date
 
 SOURCE_NAME = "ageelink"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _LIST_URL = "https://www.ageelink.com/offres-emploi/"

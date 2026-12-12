@@ -34,7 +34,6 @@ from discovery.dates import page_description, page_posted_date, page_work_place
 
 SOURCE_NAME = "paradigma_digital"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 3
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.paradigmadigital.com"

@@ -15,7 +15,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "manfred"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.getmanfred.com"

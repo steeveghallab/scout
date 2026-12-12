@@ -24,7 +24,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "talent_com_fr"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://fr.talent.com/jobs"

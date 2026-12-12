@@ -36,7 +36,6 @@ from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "linkedin"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _PAGE_SIZE = 10                      # jobs LinkedIn's guest search answers per page

@@ -38,7 +38,6 @@ from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "adzuna"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _BASE = "https://api.adzuna.com/v1/api/jobs"

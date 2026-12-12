@@ -39,7 +39,6 @@ from discovery.work_mode import _fold, wants_remote, work_mode
 
 SOURCE_NAME = "jobfluent"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.jobfluent.com"

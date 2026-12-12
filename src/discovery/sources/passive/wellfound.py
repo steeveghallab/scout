@@ -38,7 +38,6 @@ from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "wellfound"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://wellfound.com"

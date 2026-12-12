@@ -30,7 +30,6 @@ from discovery.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 5
 
 _BASE_URL = "https://dynamitejobs.com"
 _KEY_URL = f"{_BASE_URL}/api/jobs-search-key"

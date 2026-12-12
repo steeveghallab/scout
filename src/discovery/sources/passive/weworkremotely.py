@@ -30,7 +30,6 @@ from discovery.dates import relative_date
 
 SOURCE_NAME = "weworkremotely"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://weworkremotely.com"

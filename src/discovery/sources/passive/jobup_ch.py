@@ -29,7 +29,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "jobup_ch"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _HEADERS = {

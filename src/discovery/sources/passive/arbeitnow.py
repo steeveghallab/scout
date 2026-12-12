@@ -8,7 +8,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "arbeitnow"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _API_URL = "https://www.arbeitnow.com/api/job-board-api"

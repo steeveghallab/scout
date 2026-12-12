@@ -37,7 +37,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "workable"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://jobs.workable.com/api/v1/jobs"

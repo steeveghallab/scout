@@ -32,7 +32,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "smartrecruiters"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _API_URL = "https://api.smartrecruiters.com/v1/companies/{token}/postings"

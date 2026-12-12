@@ -28,7 +28,6 @@ from discovery.dates import page_job_data, page_work_place
 
 SOURCE_NAME = "findwork"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://findwork.dev"

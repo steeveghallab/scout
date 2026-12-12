@@ -16,7 +16,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "jobgether"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 20
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobgether.com"

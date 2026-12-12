@@ -34,7 +34,6 @@ from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _ACTOR_ID = "memo23~infojobs-scraper"

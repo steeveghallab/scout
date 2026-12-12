@@ -20,7 +20,6 @@ from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "recruitee"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _CAREERS_URL = "https://{token}.recruitee.com/"

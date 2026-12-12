@@ -24,7 +24,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "kairosds"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 3
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobs.kairosds.com"

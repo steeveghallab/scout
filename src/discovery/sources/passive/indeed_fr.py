@@ -17,7 +17,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "indeed_fr"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _REMOTE_RE = re.compile(r"t[ée]l[ée]travail|t[ée]l[ée]work|remote|[àa]\s+distance", re.I)

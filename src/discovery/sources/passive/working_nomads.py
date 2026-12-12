@@ -13,7 +13,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "working_nomads"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.workingnomads.com/jobsapi/_search"

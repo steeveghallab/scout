@@ -18,7 +18,6 @@ from discovery.work_mode import work_mode
 
 SOURCE_NAME = "greenhouse"
 SOURCE_TIER = "core"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 _API_URL = "https://boards-api.greenhouse.io/v1/boards/{token}/jobs"

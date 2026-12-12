@@ -33,7 +33,6 @@ from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 10
 NEEDS_BROWSER = False
 
 # JobSpy's pay interval → the period of _salary_by_period

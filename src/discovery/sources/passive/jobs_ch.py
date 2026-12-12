@@ -12,7 +12,6 @@ from discovery.sources.passive import jobup_ch as _jobup
 
 SOURCE_NAME = "jobs_ch"
 SOURCE_TIER = "experimental"
-MIN_EXPECTED_RESULTS = 1
 NEEDS_BROWSER = False
 
 

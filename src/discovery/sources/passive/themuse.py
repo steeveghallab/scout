@@ -11,7 +11,6 @@ from discovery.base import BaseSource
 
 SOURCE_NAME = "themuse"
 SOURCE_TIER = "best_effort"
-MIN_EXPECTED_RESULTS = 5
 NEEDS_BROWSER = False
 
 _BASE = "https://www.themuse.com/api/public/jobs"
