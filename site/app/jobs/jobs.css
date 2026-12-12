@@ -84,7 +84,11 @@ select.stage-badge { border: none; cursor: pointer; font-family: inherit; }
 tr.desc-open td { border-bottom: none; }
 .desc-row td { padding: 4px 12px 14px; }
 tr.desc-row:hover td { background: none; }
-.desc-full { white-space: pre-wrap; color: var(--text); font-size: 14px; line-height: 1.5; max-width: 100ch; }
+.desc-full { color: var(--text); font-size: 14px; line-height: 1.5; max-width: 100ch; }
+.desc-full :is(p, ul, ol) { margin: 0 0 .7em; }
+.desc-full :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; margin: 1em 0 .4em; }
+.desc-full > :first-child { margin-top: 0; }
+.desc-full a { color: var(--accent); }
 .no-results { text-align: center; padding: 40px; color: var(--muted); }
 .clear-btn {
   padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;

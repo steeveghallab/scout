@@ -6,6 +6,8 @@
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
+import Markdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import type { Job } from "../../lib/jobs";
 import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
 import { SignOut } from "../sign-out";
@@ -340,7 +342,10 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
               </tr>
               {open.has(job.id) && (
                 <tr className="desc-row">
-                  <td colSpan={COLUMNS.length}><div className="desc-full">{texts.get(job.id)}</div></td>
+                  {/* Markdown; its HTML is shown as text, a line break is kept */}
+                  <td colSpan={COLUMNS.length}><div className="desc-full">
+                    <Markdown remarkPlugins={[remarkBreaks]}>{texts.get(job.id)}</Markdown>
+                  </div></td>
                 </tr>
               )}
               </Fragment>

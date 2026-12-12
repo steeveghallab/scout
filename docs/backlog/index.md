@@ -102,7 +102,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D117 | `config/sources.yaml`: adzuna is off, so no profile runs it | Done | P556 |
 |  | V43 | `site/`: The admin cannot add a person on the site, so a profile with no login is seen by no one | Done |  |
 |  | V46 | `site/`: A job's description is small and narrow on a computer | Done |  |
-|  | V47 | `site/`: A description written in Markdown shows its marks as text | Open | V46 |
+|  | V47 | `site/`: A description written in Markdown shows its marks as text | Done | V46 |
 |  | V48 | `site/`: A person who opens another profile's address gets a server error page | Open |  |
 |  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | To define |  |
 |  | V45 | `site/`: A person cannot change their own search | To define | V44 |

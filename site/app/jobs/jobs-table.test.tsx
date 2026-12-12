@@ -181,6 +181,22 @@ describe("jobs table", () => {
     expect(screen.getAllByText("Republished")).toHaveLength(1);
   });
 
+  it("shows a description's Markdown formatted, its HTML as text, and a plain text's line breaks", async () => {
+    openDescription.mockResolvedValue(
+      "#### **¿Qué ofrecemos?:**\n\n**Contrato indefinido.**\n\n<script>alert(1)</script>\n\nLunes a viernes\nHorario de mañana");
+    show();
+    fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
+    const heading = await screen.findByRole("heading", { level: 4 });
+    expect(heading.textContent).toBe("¿Qué ofrecemos?:");
+    expect(screen.getByText("Contrato indefinido.").tagName).toBe("STRONG");
+    const desc = heading.closest(".desc-full")!;
+    expect(desc.textContent).not.toMatch(/\*\*|####/);
+    expect(desc.querySelector("script")).toBeNull();
+    expect(desc.textContent).toContain("<script>alert(1)</script>");
+    const lines = screen.getByText(/Lunes a viernes/);
+    expect(lines.innerHTML).toBe("Lunes a viernes<br>\nHorario de mañana");
+  });
+
   it("asks for the jobs not seen for 14 days, and for the recent ones again", () => {
     show();
     fireEvent.click(screen.getByLabelText("Show jobs not seen for 14 days"));
