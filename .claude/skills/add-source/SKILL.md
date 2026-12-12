@@ -86,8 +86,8 @@ Every message that presents the item (step 3 below) starts with this section:
 12. Report in plain words, facts only: what Scout now searches that it did not before; then the
     evidence (`testing.md` item 15): the command run, before → after job counts, the jobs compared.
     Propose the commit message, starting with the ID. The user's OK means: commit the files by name
-    in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`; in the main folder,
-    `git push origin <ID>`: its hook runs the tests its changed files can affect. A refused push stops here: show the
+    in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`,
+    `(cd .claude/worktrees/<ID> && git push origin <ID>)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
     `git merge --ff-only <ID>`, `git push`, `git push origin --delete <ID>`,
     `git worktree remove .claude/worktrees/<ID>`, `git worktree prune`, then `git branch -d`

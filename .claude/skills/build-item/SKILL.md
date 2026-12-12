@@ -75,8 +75,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     `python scripts/make_backlog_html.py`.
 11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK
-    means: commit the files by name in the worktree, then `git rebase main` in it; in the main folder,
-    `git push origin $ARGUMENTS`: its hook runs the tests its changed files can affect. A refused push stops here: show the
+    means: commit the files by name in the worktree, then `git rebase main` in it,
+    `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
     `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
     `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each

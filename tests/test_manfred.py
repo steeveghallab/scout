@@ -5,6 +5,9 @@ P171: a list not read (HTTP error, network error, an answer that is not a list) 
 with its cause, and nothing is cached.
 P587 (R10, S54): an answer with no job says which kind it was: an empty list (an empty data list) is read
 and nothing is cached; an answer that is not a list (a page with no job list) is not fetched.
+P612: a job's date is the publication date of its job page (JSON-LD datePosted), the list's updatedAt (the
+offer's last change) only when the page has none. P613: a job's link is the site's own address
+/ofertas-empleo/<id>/<slug>, which answers with no redirect.
 P297: a list read marks the fetch complete; an error leaves it not complete.
 P173: the list is asked for with the API wait of config/settings.yaml.
 P172: the list and the job pages are spaced as the source's wait says. Fake site, no network."""
@@ -202,3 +205,30 @@ def test_an_answer_with_no_job_says_which_kind_it_was(answer, kind, kept, monkey
     assert source.empty_answers == ([{"search": "list of offers", "kind": kind}] if kind else [])
     assert ("list of offers: no job" in capsys.readouterr().out) is bool(kind)
     assert not list(tmp_path.glob("manfred*.json")) or kept
+
+
+def test_a_job_has_its_page_publication_date_and_the_site_own_address(monkeypatch, tmp_path):
+    """P612, P613: offer 8457 (live 2026-12-12) changed on 2026-12-11 (updatedAt) and published on 2026-11-09 (its
+    page's datePosted) is saved 2026-11-09; a page with no date keeps updatedAt. Its link is /ofertas-empleo/."""
+    posted = '<script type="application/ld+json">{"@type":"JobPosting","datePosted":"2026-11-09T10:00:00.000Z"}</script>'
+    offers = [dict(offer(1, "PM", ["ES"]), updatedAt="2026-12-11T10:00:00.000Z"),
+              dict(offer(2, "PO", ["ES"]), updatedAt="2026-12-10T10:00:00.000Z")]
+    pages = {1: f"<html><head>{posted}</head><body><main>{'Producto ' * 20}</main></body></html>",
+             2: f"<html><body><main>{'Producto ' * 20}</main></body></html>"}
+    asked = []
+
+    class Page(_Page):
+        def __init__(self, url):
+            asked.append(url)
+            self.text = pages[int(url.split("/")[-2])]
+            self.content = self.text.encode()
+
+    monkeypatch.setattr(manfred.urllib.request, "urlopen", lambda req, **kwargs: _Urlopen(offers))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: Page(url))
+    monkeypatch.setattr(manfred.ManfredSource, "_matches_profile", lambda self, job, profile: True)
+    source = manfred.ManfredSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
+    jobs = source.run({"_name": "SG_test", "languages": ["es"]})
+    assert {job["title"]: (job["date_posted"], job["url"]) for job in jobs} == {
+        "PM": ("2026-11-09", "https://www.getmanfred.com/ofertas-empleo/1/acme-1"),
+        "PO": ("2026-12-10", "https://www.getmanfred.com/ofertas-empleo/2/acme-2")}
+    assert all("/ofertas-empleo/" in url for url in asked)

@@ -78,8 +78,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 | S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
 | S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | P612 | manfred: A job's date is Manfred's list's `updatedAt` (its only date), the day the offer last changed | Open | — |
-|  | P613 | manfred: A job's url is `/es/job-offers/<id>/<slug>`; the site answers it with a 301 | Open | — |
+|  | P612 | manfred: A job's date is Manfred's list's `updatedAt` (its only date), the day the offer last changed | Done | — |
+|  | P613 | manfred: A job's url is `/es/job-offers/<id>/<slug>`; the site answers it with a 301 | Done | — |
 | S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.39 | P594 | remote_es_list: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
@@ -657,6 +657,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
+|  | D122 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`: A push is refused with no reason named | Done | — |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S48 and S55 when their plugin subtasks are `Done`.
 

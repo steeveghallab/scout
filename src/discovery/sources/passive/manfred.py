@@ -2,7 +2,9 @@
 
 API: https://www.getmanfred.com/api/v2/public/offers?lang=ES&onlyActive=true&currency=%E2%82%AC
 Returns a list of active offers. Spanish tech marketplace.
-remote = remotePercentage == 100. Job URL: /es/job-offers/{id}/{slug}
+remote = remotePercentage == 100. Job URL: /ofertas-empleo/{id}/{slug} (every ad's language; /es/job-offers/ answers a 301
+to it). The list's only date, updatedAt, is the offer's last change: the publication date is the job page's
+JSON-LD datePosted (DATE_FROM_DETAIL).
 `lang` is required (400 without it) and translates only Manfred's own labels ("Híbrido" / "Hybrid"):
 every `lang` returns the same offers. The ad's own language is `offerLanguages`.
 The answer is a plain JSON list (empty: `[]`); the site has no keyword search, no "no results" text and no
@@ -28,6 +30,7 @@ _HEADERS = {
 
 
 class ManfredSource(BaseSource):
+    DATE_FROM_DETAIL = True
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
@@ -79,7 +82,7 @@ class ManfredSource(BaseSource):
             company_domain = None
 
         # URL
-        url = f"{_BASE_URL}/es/job-offers/{offer_id}/{slug}" if offer_id and slug else ""
+        url = f"{_BASE_URL}/ofertas-empleo/{offer_id}/{slug}" if offer_id and slug else ""
 
         # Salary
         sal_from = raw.get("salaryFrom") or 0
@@ -90,10 +93,7 @@ class ManfredSource(BaseSource):
         salary_min = sal_from if sal_from and sal_from > 0 else None
         salary_max = sal_to if sal_to and sal_to > 0 else None
 
-        # Date
-        updated = (raw.get("updatedAt") or "")[:10] or None
-
-        # Language of the ad: Spanish for an ad in both, the version its /es/ page shows
+        # Language of the ad: Spanish for an ad in both, the version its page shows
         ad_langs = [str(lang).lower() for lang in raw.get("offerLanguages") or []]
         posting_language = "es" if "es" in ad_langs else (ad_langs[0] if ad_langs else None)
 
@@ -102,6 +102,10 @@ class ManfredSource(BaseSource):
             extra_tags.append("bonus")
         if raw.get("equityInf") or raw.get("equitySup"):
             extra_tags.append("equity")
+
+        # Date: the job page's publication date (read with its description), else the offer's last change
+        description = self._fetch_description(url)
+        date_posted = self._detail_dates.get(url) or (raw.get("updatedAt") or "")[:10] or None
 
         return {
             "source": SOURCE_NAME,
@@ -116,10 +120,10 @@ class ManfredSource(BaseSource):
             "salary_max": salary_max,
             "salary_currency": currency if (salary_min or salary_max) else None,
             "posting_language": posting_language,
-            "date_posted": updated,
+            "date_posted": date_posted,
             "date_found": date.today().isoformat(),
             "tags": (["freelance"] if is_freelance else []) + list(raw.get("highlights") or []) + extra_tags,
-            "description": self._fetch_description(url),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,

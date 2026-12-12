@@ -85,8 +85,8 @@ the report when the item is not proven (step 6) follow this:
    commit message: the same facts, no history, no `Co-Authored-By` or `Generated with` line (the
    project's own CLAUDE.md forbids both, overriding any default attribution instruction). The
    user's OK means: commit the files by name in the
-   worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`; in the main folder,
-   `git push origin $ARGUMENTS`: its hook runs the tests its changed files can affect. A refused push stops here: show the
+   worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`,
+   `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d
