@@ -61,7 +61,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Open |  |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
 |  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
-|  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  |  |
 |  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist | Done | S4 |
 |  | S54 | shared (no plugin): A site's answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S6 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
@@ -77,7 +76,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V45 | `site/`: A person cannot change her own search | To define | V44 |
 | S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.4 | P559 | ashby: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-| S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.7 | P562 | dailyremote: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.8 | P563 | dynamite_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S55.14 | P569 | greenhouse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
@@ -626,6 +624,14 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost |  |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are |  |  |
 |  | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code |  | S1, S2, S3, S4.0, S5 |
+
+## Release 2.0: Careerjet on GitHub Actions
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P609 | careerjet: The Careerjet API answers only the addresses approved in the Careerjet partner account, and a GitHub Actions run has a new address each time | Open |  |
+|  | P539 | careerjet: The remote words are the same for every profile, whatever its languages |  | P609 |
+| S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P609 |
 
 ## Release Last: Blocked, to define, docs and tooling
 
