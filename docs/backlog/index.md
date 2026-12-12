@@ -92,7 +92,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run | Done |  |
 |  | P554 | infojobs_api: The jobs returned do not match the keyword | Done |  |
 |  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Done |  |
-|  | P617 | hellowork: Its own retry after a lost connection instead of the shared one | Open |  |
+|  | P617 | hellowork: Its own retry after a lost connection instead of the shared one | Done |  |
 |  | P616 | shared (no plugin): A lost connection to Turso loses a source's result | Done |  |
 |  | P618 | shared (no plugin): A lost connection to Turso loses the run state | Open | P616 |
 |  | P610 | infojobs_api: A republished job is saved with its first publication date | Open |  |
@@ -499,6 +499,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.17 | P392 | hellowork: Its searches have no time limit | Open | S48 |
 |  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.15 | P570 | hellowork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P619 | hellowork: Its jobs have no publication date and no job page data | Open |  |
 
 ### indeed_fr
 

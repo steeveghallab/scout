@@ -16,7 +16,6 @@ often simply absent for a given posting.
 """
 
 import re
-import time
 import requests
 from datetime import date
 
@@ -56,32 +55,16 @@ class HelloWorkSource(BaseSource):
             print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
             return []
 
-        scraper_delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
         records, seen = [], set()
-        enough = asked = False
-
-        def get_page(keyword: str, page: int):
-            """One list page; a timeout or a lost connection is retried once, then stops the search."""
-            for attempt in (1, 2):
-                try:
-                    return requests.get(_SEARCH_URL, params={"k": keyword, "p": page}, headers=_HEADERS,
-                                        timeout=self.timeout_scraper)
-                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-                    if attempt == 2:
-                        raise
-                    print(f"  WARN [hellowork]: '{keyword}' page {page} failed ({type(exc).__name__}) — "
-                          f"retrying once in {scraper_delay * 2}s")
-                    time.sleep(scraper_delay * 2)
+        enough = False
 
         def search(keyword: str, new: list[dict]) -> list[dict]:
             """One search: its new jobs, added to `new` page by page, every page until the site sends an
             empty one, up to the page limit. An error answer (403, 404, 429, 5xx) stops it."""
-            nonlocal enough, asked
+            nonlocal enough
             for page in range(1, self.max_pages + 1):
-                if asked:
-                    time.sleep(scraper_delay)
-                asked = True
-                resp = get_page(keyword, page)
+                resp = self.send_retrying(_SEARCH_URL, lambda: requests.get(
+                    _SEARCH_URL, params={"k": keyword, "p": page}, headers=_HEADERS, timeout=self.timeout_scraper))
                 resp.raise_for_status()
 
                 soup = BeautifulSoup(resp.text, "lxml")

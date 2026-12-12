@@ -130,9 +130,6 @@ KNOWN_HARDCODED = {
     },
     "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S9"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S9"},
-    "src/discovery/sources/passive/hellowork.py": {
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
-    },
     "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13"},
     "src/discovery/sources/passive/infojobs_api.py": {
         "_ACTOR_TIMEOUT = 90": "S9",
@@ -215,7 +212,6 @@ KNOWN_OWN_COPIES = {
     "rate limit": {
         "ageelink.py": "own time.sleep between pages",
         "arbeitnow.py": "own time.sleep between pages and after a 429",
-        "hellowork.py": "own time.sleep between pages and after a block",
         "workable.py": "own time.sleep after a timeout and after a 429",
     },
     "keep filter": {},

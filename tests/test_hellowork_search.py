@@ -1,3 +1,4 @@
+import pytest
 from conftest import with_settings
 import discovery.sources.passive.hellowork as hw
 from discovery.sources.passive.hellowork import HelloWorkSource
@@ -102,3 +103,27 @@ def test_hellowork_saves_only_a_complete_fetch(tmp_path, monkeypatch):
     make(tmp_path).fetch({"keywords": ["Product Ops"]})
     monkeypatch.setattr(hw.requests, "get", lambda *a, **k: Resp(status_code=500))
     assert [r["external_id"] for r in make(tmp_path).fetch({"keywords": ["Product Ops"]})] == ["1"]
+
+
+def test_hellowork_sends_a_list_page_once_more_after_a_lost_connection(tmp_path, monkeypatch, capsys):
+    """A lost connection on a list page is sent once more through send_retrying, after the site's wait, with
+    the shared message; the page's jobs are kept."""
+    import discovery.base as base
+    waits, calls = [], []
+    monkeypatch.setattr(base.time, "sleep", waits.append)
+
+    def fake_get(url, params=None, **kwargs):
+        calls.append(params["p"])
+        if len(calls) == 1:
+            raise hw.requests.exceptions.ConnectionError("Connection aborted.")
+        return Resp(["1"]) if params["p"] == 1 else Resp()
+
+    monkeypatch.setattr(hw.requests, "get", fake_get)
+    source = HelloWorkSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 3},
+                                            "limits": {"max_pages_per_source": 20}}))
+    recs = source.fetch({"keywords": ["Product Ops"]})
+    assert calls == [1, 1, 2]
+    assert [r["external_id"] for r in recs] == ["1"]
+    assert waits and waits[0] == pytest.approx(3, abs=0.1)
+    assert "lost the connection to www.hellowork.com" in capsys.readouterr().out
+    assert not source.searches_not_fetched
