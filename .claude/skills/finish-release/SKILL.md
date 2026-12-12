@@ -52,7 +52,7 @@ bullets, one idea each, no IDs, file names or code words.
    - Move the release's lines into `## Done`, remove its section, run
      `python scripts/make_backlog_html.py`.
    - Propose the commit message (starting with the ID of the release's first line, facts only, no `Co-Authored-By` or `Generated with`
-     line). On the user's OK: commit the files by name, `git push` (its hook runs `pytest tests/`).
+     line). On the user's OK: commit the files by name, `git push` (its hook runs the tests its changed files can affect).
    - `git tag -a v$ARGUMENTS -m "<release goal>: <IDs of its lines>"`, `git push origin v$ARGUMENTS`.
      A pushed tag is never moved.
 9. **Prod run.** On GitHub Actions, as a real daily run, on the production profile `prod_release`

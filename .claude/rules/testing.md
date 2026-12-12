@@ -25,9 +25,9 @@ paths:
    - An `async` Server Component has no unit test (Vitest does not run it).
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
    all code changes are done, before the commit, `npm test` runs once (in the root: `site/`'s
-   tests). `pytest tests/` runs once, in
-   the hook of the branch's push (`scripts/pre_push_check.py`). Neither uses the network or an online
-   database, and neither has a failure other than one that names its open backlog item.
+   tests). The pytest tests its changed files can affect run once, in the hook of the branch's push
+   (`scripts/pre_push_check.py`, its docstring). Neither uses the network or an online database, and
+   neither has a failure other than one that names its open backlog item.
 4. **Short tests.** Every test, unit or live, is as short as its case allows: the smallest limits that
    show the case (seconds, pages, keywords, data) and no waiting before or between runs. A test that
    cannot run now is reported as it is; it is waited for only when the user asks.

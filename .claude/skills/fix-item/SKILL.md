@@ -43,8 +43,8 @@ the report when the item is not proven (step 6) follow this:
      `—` when there is none.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches, explained the same
-     plain way. Part of this item, not a backlog line. It changes no behavior; the push's
-     `pytest tests/` proves it. `—` when there is none.
+     plain way. Part of this item, not a backlog line. It changes no behavior; the tests
+     the push runs prove it. `—` when there is none.
    - When a live test will run (step 4 or 6) and it reaches a real job website: say so here, and
      wait for the user's yes before running it.
 3. Wait for the user's yes on the plan above.
@@ -86,7 +86,7 @@ the report when the item is not proven (step 6) follow this:
    project's own CLAUDE.md forbids both, overriding any default attribution instruction). The
    user's OK means: commit the files by name in the
    worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`; in the main folder,
-   `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
+   `git push origin $ARGUMENTS`: its hook runs the tests its changed files can affect. A refused push stops here: show the
    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d

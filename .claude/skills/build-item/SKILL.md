@@ -41,7 +41,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
-     backlog line. It changes no behavior; `npm test` and the push's `pytest tests/` prove it. `—`
+     backlog line. It changes no behavior; `npm test` and the tests the push runs prove it. `—`
      when there is none.
    - **What it stops doing.**
    - **Cost:** each free-plan limit the change uses (Turso, Vercel, GitHub), read now from the official
@@ -76,7 +76,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
     explained in one sentence. Propose the commit message, starting with the ID. The user's OK
     means: commit the files by name in the worktree, then `git rebase main` in it; in the main folder,
-    `git push origin $ARGUMENTS`: its hook runs `pytest tests/`. A refused push stops here: show the
+    `git push origin $ARGUMENTS`: its hook runs the tests its changed files can affect. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
     `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
     `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
