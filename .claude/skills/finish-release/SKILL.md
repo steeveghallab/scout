@@ -58,7 +58,8 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    `keywords` is only "Project Manager", `max_jobs_per_source: 1`,
    `limits.sources_at_once` set to their number; `SCOUT_TURSO_DATABASE=test`, `--refresh`.
    In the test database, `source_runs.last_complete_date` of each listed `SG_test` source is set 7
-   days back (a source last complete today asks only for today's jobs).
+   days back (a source last complete today asks only for today's jobs), and
+   `keyword_searches.last_searched` of each `SG_test` keyword too (Adzuna asks each keyword from it).
    `testing.md` 9 (three-minute check-in) applies. `SG_test` and `settings.yaml` are put back after.
    A fix release: in `.claude/worktrees/release`.
 7. **Check the results.**
