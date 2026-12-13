@@ -2,6 +2,7 @@
 // `adminHeaders` are the headers of the admin's signed-in request; with none, the call comes from the
 // server itself (the first admin).
 import type { Auth } from "./auth";
+import { profileNames } from "./profiles";
 
 export type Person = { email: string; password: string; name: string; profile: string; admin?: boolean };
 
@@ -65,12 +66,15 @@ export async function listPeople(auth: Auth, adminHeaders: Headers): Promise<Per
 
 type Session = Awaited<ReturnType<Auth["api"]["getSession"]>>;
 
-/** The profiles the signed-in login of `headers` sees: its own; the admin's, every person's. None when signed out.
- * `session`: the login's session already read; read here when not given. */
-export async function profilesFor(auth: Auth, headers: Headers, session?: Session): Promise<string[]> {
+/** The profiles the signed-in login of `headers` sees: its own; the admin's, every profile of config/profiles.yaml
+ * (`profilesPath`) in its order, then every person's profile not in it, by name. None when signed out. `session`: the
+ * login's session already read; read here when not given. */
+export async function profilesFor(auth: Auth, headers: Headers, session?: Session, profilesPath?: string): Promise<string[]> {
   if (session === undefined) session = await auth.api.getSession({ headers });
   if (!session) return [];
   if (session.user.role !== "admin") return [session.user.profile];
+  const inFile = profileNames(profilesPath);
   const { users } = await auth.api.listUsers({ query: {}, headers });
-  return [...new Set(users.map((u) => (u as unknown as { profile: string }).profile))].sort();
+  const people = users.map((u) => (u as unknown as { profile: string }).profile);
+  return [...inFile, ...[...new Set(people)].filter((p) => !inFile.includes(p)).sort()];
 }

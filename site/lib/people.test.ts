@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -10,12 +10,17 @@ import { addFirstAdmin, addPerson, adminAddsPerson, deletePerson, listPeople, pr
 let dir: string;
 let auth: Auth;
 let file: DatabaseSync;
+/** A profiles.yaml whose SG_test has no person. */
+let profilesPath: string;
+const FILE_PROFILES = ["SG", "colombiana", "colombiana_test", "SG_test"];
 
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "scout-people-"));
   file = new DatabaseSync(join(dir, "auth.db"));
   auth = createAuth(file, "test-secret-".repeat(4));
   await (await getMigrations(auth.options)).runMigrations();
+  profilesPath = join(dir, "profiles.yaml");
+  writeFileSync(profilesPath, ["profiles:", ...FILE_PROFILES.map((p) => `  ${p}: {}`)].join("\n"));
 });
 
 afterAll(() => {
@@ -39,7 +44,8 @@ describe("first admin", () => {
   it("is added, signs in and sees every profile", async () => {
     await addPerson(auth, { email: "her@test.local", password: "her-pass-1", name: "Her", profile: "colombiana" });
     await addFirstAdmin(auth, { email: "admin@test.local", password: "admin-pass-1", name: "Admin", profile: "SG" });
-    expect(await profilesFor(auth, await signIn("admin@test.local", "admin-pass-1"))).toEqual(["SG", "colombiana"]);
+    expect(await profilesFor(auth, await signIn("admin@test.local", "admin-pass-1"), undefined, profilesPath))
+      .toEqual(FILE_PROFILES);
   });
 
   it("a second admin is refused", async () => {
@@ -57,16 +63,29 @@ describe("profiles", () => {
     expect(getSession).not.toHaveBeenCalled();
     getSession.mockRestore();
   });
+
+  it("the admin sees every profile of the file, one no person has included; a person only their own", async () => {
+    expect(await profilesFor(auth, await signIn("admin@test.local", "admin-pass-1"), undefined, profilesPath))
+      .toContain("SG_test");
+    expect(await profilesFor(auth, await signIn("her@test.local", "her-pass-1"), undefined, profilesPath))
+      .toEqual(["colombiana"]);
+  });
+
+  it("the admin also sees a person's profile that is not in the file, after the file's", async () => {
+    const admin = await signIn("admin@test.local", "admin-pass-1");
+    const { id } = await addPerson(auth, { email: "gone@test.local", password: "gone-pass-1", name: "Gone", profile: "gone" }, admin);
+    expect(await profilesFor(auth, admin, undefined, profilesPath)).toEqual([...FILE_PROFILES, "gone"]);
+    await deletePerson(auth, id, admin);
+  });
 });
 
 describe("people of the admin", () => {
   const profiles = ["SG", "colombiana", "colombiana_test"];
   const newPerson = { email: "new@test.local", password: "new-pass-1", name: "New", profile: "colombiana_test" };
 
-  it("a person added by the admin is listed, and the admin sees their profile", async () => {
+  it("a person added by the admin is listed and sees their profile", async () => {
     const admin = await signIn("admin@test.local", "admin-pass-1");
     await adminAddsPerson(auth, newPerson, admin, profiles);
-    expect(await profilesFor(auth, admin)).toEqual(["SG", "colombiana", "colombiana_test"]);
     expect(await listPeople(auth, admin)).toContainEqual(
       expect.objectContaining({ email: "new@test.local", name: "New", profile: "colombiana_test", admin: false }));
     expect(await profilesFor(auth, await signIn("new@test.local", "new-pass-1"))).toEqual(["colombiana_test"]);
@@ -92,7 +111,7 @@ describe("people of the admin", () => {
     expect(await profilesFor(auth, await signIn("new@test.local", "new-pass-2"))).toEqual(["colombiana_test"]);
   });
 
-  it("a person is deleted by the admin only; the admin's own login is refused", async () => {
+  it("a person is deleted by the admin only, their profile staying in the admin's; the admin's own login is refused", async () => {
     const admin = await signIn("admin@test.local", "admin-pass-1");
     const her = await signIn("her@test.local", "her-pass-1");
     const people = await listPeople(auth, admin);
@@ -101,6 +120,6 @@ describe("people of the admin", () => {
     await expect(deletePerson(auth, people.find((p) => p.admin)!.id, admin)).rejects.toThrow();
     await deletePerson(auth, id, admin);
     expect((await listPeople(auth, admin)).map((p) => p.email)).not.toContain("new@test.local");
-    expect(await profilesFor(auth, admin)).toEqual(["SG", "colombiana"]);
+    expect(await profilesFor(auth, admin, undefined, profilesPath)).toEqual(FILE_PROFILES);
   });
 });

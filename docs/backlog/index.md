@@ -104,7 +104,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V46 | `site/`: A job's description is small and narrow on a computer | Done |  |
 |  | V47 | `site/`: A description written in Markdown shows its marks as text | Done | V46 |
 |  | V48 | `site/`: A person who opens another profile's address gets a server error page | Done |  |
-|  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | To define |  |
+|  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | Done |  |
 |  | V45 | V45.1–V45.3: A person cannot change their own search | Open | V44 |
 |  | V45.1 | `site/`, `scripts/run_jobs.py`: The search is read only from `config/profiles.yaml` | Open | V44 |
 |  | V45.2 | `site/`: The search is shown read only | Open | V45.1 |

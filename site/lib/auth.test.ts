@@ -30,7 +30,7 @@ async function signIn(email: string, password: string) {
 }
 
 describe("auth", () => {
-  it("an added person gets a login and a profile; the admin sees every profile, a person only theirs", async () => {
+  it("an added person gets a login and a profile, and sees only theirs", async () => {
     await addPerson(auth, { email: "admin@test.local", password: "admin-pass-1", name: "Admin", profile: "SG", admin: true });
     const adminHeaders = await signIn("admin@test.local", "admin-pass-1");
     const person = await addPerson(
@@ -38,7 +38,6 @@ describe("auth", () => {
     expect((person as unknown as { profile: string }).profile).toBe("colombiana");
 
     expect(await profilesFor(auth, await signIn("her@test.local", "her-pass-1"))).toEqual(["colombiana"]);
-    expect(await profilesFor(auth, adminHeaders)).toEqual(["SG", "colombiana"]);
   });
 
   it("a person with no profile is refused", async () => {
