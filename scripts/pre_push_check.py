@@ -8,8 +8,8 @@ every branch. It refuses the push, with the reason, when:
   data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
 - the tests its changed files can affect, run with `pytest -q` on a checkout of the pushed commit, have a
-  failure whose message names no open item of docs/backlog/index.md; none run when the same files (the
-  commit's tree) already passed every test on this laptop
+  failure whose message names no open item of docs/backlog/index.md; a test file that already passed on the
+  same files (the commit's tree) on this laptop does not run again, and none run after every test passed on them
 Otherwise it lists the commits being pushed and the tests run.
 
 The changed files are those that differ between the branch on the remote and the pushed commit; for a branch
@@ -46,7 +46,7 @@ CODE_FOLDERS = ("src/", "scripts/", "tests/")
 INDEX = "docs/backlog/index.md"
 RELEASE = "refs/heads/release"
 ID = re.compile(r"[A-Z]+\d+(\.[A-Z]*\d+)*")
-TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
+TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the tests that passed on each tree
 
 
 def git(*args: str) -> str:
@@ -255,36 +255,49 @@ def open_items(index_text: str) -> set[str]:
     return found
 
 
+def passed_targets(tested: Path, tree: str) -> set[str]:
+    """The pytest targets that passed on tree, from TESTED: one "<tree> <target>" per line; a line holding only
+    a tree is `tests/`."""
+    if not tested.exists():
+        return set()
+    return {(words + ["tests/"])[1] for words in map(str.split, tested.read_text(encoding="utf-8").splitlines())
+            if words and words[0] == tree}
+
+
 def tests_not_excused(local_sha: str, changed: list[str]) -> tuple[dict[str, str], list[str] | None]:
-    """(the failing tests of the pushed commit whose message names no open backlog item; the tests run, those the
-    changed files can affect). No test runs (None) when its tree is in TESTED; it is added there when every test
-    ran and no failure is left."""
+    """(the failing tests of the pushed commit whose message names no open backlog item; the tests run: those the
+    changed files can affect, less those that passed on its tree). No test runs (None) when all of them passed
+    on its tree, or every test did; the tests run are added to TESTED when no failure is left."""
     tree = git("rev-parse", f"{local_sha}^{{tree}}")
     tested = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / TESTED
-    if tested.exists() and tree in tested.read_text(encoding="utf-8").split():
+    passed = passed_targets(tested, tree)
+    if "tests/" in passed:
         return {}, None
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "pushed"
         git("worktree", "add", "--detach", str(folder), local_sha)
         try:
             targets = tests_to_run(folder, changed)
-            failures = failing_tests(folder, targets) if targets else {}
+            to_run = [target for target in targets if target not in passed]
+            failures = failing_tests(folder, to_run) if to_run else {}
             index = folder / INDEX
             open_ids = open_items(index.read_text(encoding="utf-8")) if index.exists() else set()
         finally:
             git("worktree", "remove", "--force", str(folder))
+    if targets and not to_run:
+        return {}, None
     not_excused = {name: message for name, message in failures.items()
                    if not any(re.search(rf"\b{item}\b", message) for item in open_ids)}
-    if not not_excused and targets == ["tests/"]:
+    if not not_excused:
         with tested.open("a", encoding="utf-8") as f:
-            f.write(tree + "\n")
-    return not_excused, targets
+            f.writelines(f"{tree} {target}\n" for target in to_run)
+    return not_excused, to_run
 
 
 def tests_run_line(run: list[str] | None) -> str:
     """The line of the push's output that names the tests run."""
     if run is None:
-        return "Tests run: none, these files already passed every test."
+        return "Tests run: none, these files already passed them."
     return "Tests run: " + (", ".join(run) if run else "none, no test uses the changed files.")
 
 

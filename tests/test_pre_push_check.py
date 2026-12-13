@@ -313,20 +313,25 @@ def test_file_no_test_reads_runs_every_test(tree, changed):
     assert ppc.tests_to_run(tree, changed) == ["tests/"]
 
 
-def test_a_run_of_some_tests_marks_no_tree(repo, monkeypatch):
-    """D118: a tree is marked as passed only after every test ran; the push names the tests run."""
+def test_a_test_passed_on_the_same_files_runs_once(repo, monkeypatch):
+    """D127: a test file that passed on a tree runs no more on it (a branch's push, then main's push after its
+    fast-forward merge, run each test once); a run of every test covers every test file; the push names the
+    tests run."""
     runs = []
     monkeypatch.setattr(ppc, "failing_tests", lambda folder, targets: runs.append(targets) or {})
     monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/test_a.py"])
     commit(repo, "a.txt", "a")
     sha = git(repo, "rev-parse", "HEAD")
     assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/test_a.py"])
-    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/test_a.py"])
-    assert runs == [["tests/test_a.py"], ["tests/test_a.py"]]
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, None)
+    monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/test_a.py", "tests/test_b.py"])
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/test_b.py"])
     monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/"])
     assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, ["tests/"])
     assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, None)
-    assert len(runs) == 3
+    monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/test_c.py"])
+    assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, None)
+    assert runs == [["tests/test_a.py"], ["tests/test_b.py"], ["tests/"]]
 
 
 def test_changed_files_are_those_the_remote_lacks(repo):
