@@ -185,7 +185,7 @@ class CareerjetSource(BaseSource):
         url = raw.get("url", "")
         # The API sends a snippet of at most ~200 characters. The job link opens a generic page
         # (same page for different jobs), so no detail page is loaded.
-        description = self._clean_description(re.sub(r"</?b>", "", raw.get("description") or "")) or None
+        description = self._clean_description(raw.get("description") or "") or None
         # The API has no remote flag: the title, the place and the snippet decide
         mode = work_mode(title, f"{location_str}\n{description or ''}")
         return {

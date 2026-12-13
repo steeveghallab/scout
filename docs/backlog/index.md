@@ -37,7 +37,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Done |  |
 |  | D126 | `scripts/pre_push_check.py`: The push check refuses moving `release` to a main release | Done |  |
 |  | D127 | `scripts/pre_push_check.py`: Main's push after a ticket's merge runs the branch push's tests again | Done |  |
-|  | S58 | shared (no plugin), `base.py`: A word in bold or in a link starts a new line in the saved description | Open |  |
+|  | S58 | shared (no plugin), `base.py`: A word in bold or in a link starts a new line in the saved description | Done |  |
 
 ## Release 1.2: Remote correct
 
