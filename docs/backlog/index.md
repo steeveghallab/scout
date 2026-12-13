@@ -31,7 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P620 | ashby: A job's pay is not saved | Open |  |
+|  | P620 | ashby: A job's pay is not saved | Done |  |
 |  | P621 | wellfound: A job is saved with no description | Open |  |
 |  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Open |  |
 

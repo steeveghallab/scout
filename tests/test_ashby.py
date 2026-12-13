@@ -234,3 +234,31 @@ def test_a_board_with_no_job_says_which_kind_of_answer_it_was(monkeypatch, tmp_p
     assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
         ("board c", f"error: {base.NO_JOB_LIST}")]
     assert "board b: no job, empty data list" in capsys.readouterr().out
+
+
+def _paid(*components):
+    """A job whose answer (includeCompensation=true) has these pay components (compensationType, interval, min,
+    max, currencyCode)."""
+    return {"id": "pay", "title": "Sales Development Representative", "compensation": {"summaryComponents": [
+        {"compensationType": kind, "interval": interval, "minValue": low, "maxValue": high, "currencyCode": currency}
+        for kind, interval, low, high, currency in components]}}
+
+
+def test_a_jobs_pay_is_saved(monkeypatch, tmp_path):
+    """P620 (R13): a yearly Salary component sets the salary fields (Perk's "Sales Development Representative -
+    Dutch Speaking", live 2026-12-13: EUR 30000 to 30000, "1 YEAR"); a Salary of another period is a tag; equity and
+    bonus are not a salary; the board is asked with includeCompensation=true."""
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    yearly = source.normalize(_paid(("EquityPercentage", "NONE", 0.01, 0.02, None),
+                                    ("Salary", "1 YEAR", 30000, 30000, "EUR"), ("Bonus", "NONE", None, None, None)))
+    hourly = source.normalize(_paid(("Salary", "1 HOUR", 20, 25, "EUR")))
+    none = source.normalize(_paid(("Bonus", "NONE", None, None, None)))
+
+    assert (yearly["salary_min"], yearly["salary_max"], yearly["salary_currency"]) == (30000, 30000, "EUR")
+    assert (hourly["salary_min"], hourly["salary_currency"], "EUR 20–25 per hour" in hourly["tags"]) == (
+        None, None, True)
+    assert (none["salary_min"], none["salary_currency"]) == (None, None)
+    params = []
+    monkeypatch.setattr(ashby.requests, "get", lambda url, **kwargs: params.append(kwargs.get("params")) or Resp())
+    _make(tmp_path / "asked")._board("perk", "TravelPerk")
+    assert params == [{"includeCompensation": "true"}]
