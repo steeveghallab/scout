@@ -52,6 +52,15 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Done |  |
 
+## Release 1.0.6: Prod runs only a released version
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | V50 | V50.1–V50.3: Prod runs the code of `main`, not of the last release | Open |  |
+|  | V50.1 | `site/lib/github.ts`: The daily runs into prod start on `main` | Open |  |
+|  | V50.2 | Branch `release`: No branch holds what prod runs | Open | V50.1 |
+|  | V50.3 | `/finish-release`: Tags only `main` | Open | V50.2 |
+
 ## Release 1.1: Spain complete
 
 | # | ID | Title | Status | Depends on |
