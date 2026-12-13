@@ -6,6 +6,7 @@ import { getAuth } from "../../lib/auth";
 import * as github from "../../lib/github";
 import { descriptionOf, getJobsDb, searchJobs, setStage } from "../../lib/jobs";
 import { profilesFor } from "../../lib/people";
+import { saveProfileSearch, type ProfileSearch } from "../../lib/profiles";
 
 export async function openDescription(id: number): Promise<string> {
   return descriptionOf(getJobsDb(), await profilesFor(getAuth(), await headers()), id);
@@ -25,4 +26,8 @@ export async function startRun(profile: string): Promise<github.Run | "going"> {
 
 export async function runOf(profile: string, id?: number): Promise<github.Run | null> {
   return github.runOf(await profilesFor(getAuth(), await headers()), profile, id);
+}
+
+export async function saveSearch(profile: string, search: ProfileSearch): Promise<void> {
+  return saveProfileSearch(getJobsDb(), await profilesFor(getAuth(), await headers()), profile, search);
 }

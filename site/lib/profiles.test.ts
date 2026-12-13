@@ -6,7 +6,7 @@ import { NodeSqliteDialect } from "@better-auth/kysely-adapter/node-sqlite-diale
 import { Kysely } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
 import type { JobsDb } from "./jobs";
-import { profileNames, profileSearch, viewerLanguage } from "./profiles";
+import { profileNames, profileSearch, saveProfileSearch, viewerLanguage } from "./profiles";
 
 const dir = mkdtempSync(join(tmpdir(), "scout-profiles-"));
 const path = join(dir, "profiles.yaml");
@@ -65,6 +65,45 @@ describe("profile search", () => {
   it("is empty lists and no km when the profile has none or is not in the file", async () => {
     expect(await profileSearch(db, "other", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
     expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+  });
+});
+
+describe("saving the search", () => {
+  const search = { keywords: ["secretaria"], locations: ["Girona, Spain", "Remote"], nearbyKm: 10, languages: ["es", "ca"] };
+
+  it("saves the person's own profile, read back as saved", async () => {
+    await saveProfileSearch(db, ["colombiana"], "colombiana", search);
+    expect(await profileSearch(db, "colombiana", path)).toEqual(search);
+  });
+
+  it("replaces a saved search, with no km", async () => {
+    await saveProfileSearch(db, ["SG"], "SG", { ...search, nearbyKm: null });
+    expect(await profileSearch(db, "SG", path)).toEqual({ ...search, nearbyKm: null });
+  });
+
+  it("saves any profile the admin sees", async () => {
+    await saveProfileSearch(db, ["colombiana", "SG", "other"], "other", search);
+    expect(await profileSearch(db, "other", path)).toEqual(search);
+  });
+
+  it("refuses another person's profile", async () => {
+    await expect(saveProfileSearch(db, ["SG"], "nobody", search)).rejects.toThrow("not allowed");
+    expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+  });
+
+  it("refuses no keyword, no language, an unknown language and a km not a whole number above 0", async () => {
+    for (const wrong of [{ keywords: [" "] }, { languages: [] }, { languages: ["es", "it"] }, { nearbyKm: 0 },
+      { nearbyKm: 2.5 }]) {
+      await expect(saveProfileSearch(db, ["nobody"], "nobody", { ...search, ...wrong })).rejects.toThrow();
+    }
+    expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+  });
+
+  it("drops empty and repeated lines", async () => {
+    await saveProfileSearch(db, ["nobody"], "nobody",
+      { ...search, keywords: [" secretaria ", "", "secretaria", "recepcionista"], locations: ["", "Remote"] });
+    expect(await profileSearch(db, "nobody", path))
+      .toEqual({ ...search, keywords: ["secretaria", "recepcionista"], locations: ["Remote"] });
   });
 });
 

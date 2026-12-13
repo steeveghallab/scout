@@ -33,7 +33,13 @@ body {
 .header-actions button:hover { background: var(--row-hover); }
 h1 { font-size: 20px; margin: 0; }
 .profile-search { margin-bottom: 16px; }
-.profile-search p { margin: 2px 0; }
+.profile-search .search-lines, .profile-search .search-options {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; border: 0; padding: 0;
+}
+.profile-search ul { display: contents; list-style: none; }
+.profile-search li { display: inline-flex; align-items: center; gap: 4px; }
+.profile-search legend { float: left; margin-right: 6px; font-weight: bold; }
+.profile-search input[type="number"] { width: 5em; }
 
 .filters {
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px;

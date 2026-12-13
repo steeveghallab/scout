@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Run } from "../../lib/github";
 import type { Job } from "../../lib/jobs";
 
-const { push, refresh, searchKeyword, openDescription, setJobStage, startRun, runOf } = vi.hoisted(() => ({
-  push: vi.fn(), refresh: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(), setJobStage: vi.fn(),
+const { push, refresh, searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch } = vi.hoisted(() => ({
+  push: vi.fn(), refresh: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(), setJobStage: vi.fn(), saveSearch: vi.fn(),
   startRun: vi.fn(), runOf: vi.fn(async (): Promise<Run | null> => null),
 }));
-vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage, startRun, runOf }));
+vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("../../lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
@@ -51,30 +51,72 @@ const SEARCH = {
   languages: ["es"],
 };
 
-function showSearch(lang: "en" | "es") {
+function showSearch(lang: "en" | "es" = "en") {
   render(<JobsTable jobs={JOBS} profile="colombiana" profiles={["colombiana"]} lang={lang} withOld={false}
     profileSearch={SEARCH} />);
-  return screen.getByTestId("search").textContent;
 }
+
+/** The lines of the search list `name` (Jobs searched / Where), as shown. */
+const lines = (name: string) => [...screen.getByRole("list", { name }).querySelectorAll("li span")].map((li) => li.textContent);
 
 const titles = () => screen.queryAllByRole("link").map((a) => a.textContent);
 const count = () => screen.getByTestId("count").textContent;
 const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("profile search", () => {
-  it("shows the profile's jobs, places with their km, and languages, read only", () => {
-    expect(showSearch("en")).toBe(
-      "Jobs searched: administrativa, recepcionista" +
-      "Where: Barcelona, Spain (30 km), Remote" +
-      "Languages: Spanish");
-    expect(screen.queryByRole("textbox", { name: /searched/i })).toBeNull();
+  it("shows the profile's jobs and places one per line, Remote, km and languages, in a form", () => {
+    showSearch();
+    expect(lines("Jobs searched")).toEqual(["administrativa", "recepcionista"]);
+    expect(lines("Where")).toEqual(["Barcelona, Spain"]);
+    expect((screen.getByLabelText("Remote") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("km around the places") as HTMLInputElement).value).toBe("30");
+    expect((screen.getByLabelText("Spanish") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Catalan") as HTMLInputElement).checked).toBe(false);
   });
 
   it("is in the profile's viewer language", () => {
-    expect(showSearch("es")).toBe(
-      "Empleos buscados: administrativa, recepcionista" +
-      "Dónde: Barcelona, Spain (30 km), Remoto" +
-      "Idiomas: español");
+    showSearch("es");
+    expect(screen.getByRole("list", { name: "Empleos buscados" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Dónde" })).toBeTruthy();
+    expect(screen.getByLabelText("Remoto")).toBeTruthy();
+    expect(screen.getByLabelText("español")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Guardar la búsqueda" })).toBeTruthy();
+  });
+
+  it("adds and removes lines, keeps the others, and sends the search when saved", async () => {
+    saveSearch.mockResolvedValue(undefined);
+    showSearch();
+    set("New job", "secretaria");
+    fireEvent.click(screen.getByRole("button", { name: "Add job" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove administrativa" }));
+    set("New place", "Girona, Spain");
+    fireEvent.click(screen.getByRole("button", { name: "Add place" }));
+    fireEvent.click(screen.getByLabelText("Remote"));
+    set("km around the places", "");
+    fireEvent.click(screen.getByLabelText("Catalan"));
+    expect(lines("Jobs searched")).toEqual(["recepcionista", "secretaria"]);
+    fireEvent.click(screen.getByRole("button", { name: "Save the search" }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(saveSearch).toHaveBeenCalledWith("colombiana", {
+      keywords: ["recepcionista", "secretaria"], locations: ["Barcelona, Spain", "Girona, Spain"], nearbyKm: null,
+      languages: ["es", "ca"],
+    });
+    expect(screen.getByText("Search saved")).toBeTruthy();
+  });
+
+  it("cannot remove the last job or the last language", () => {
+    showSearch();
+    fireEvent.click(screen.getByRole("button", { name: "Remove administrativa" }));
+    expect((screen.getByRole("button", { name: "Remove recepcionista" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Spanish") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("says so when the search is refused", async () => {
+    saveSearch.mockRejectedValue(new Error("refused"));
+    showSearch();
+    fireEvent.click(screen.getByRole("button", { name: "Save the search" }));
+    expect(await screen.findByText("The search could not be saved")).toBeTruthy();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("is not shown when the page has no search", () => {

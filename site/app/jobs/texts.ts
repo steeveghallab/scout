@@ -30,6 +30,9 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "A run for this profile is already going": "Ya hay una búsqueda en curso para este perfil",
     "The run could not start": "No se pudo iniciar la búsqueda",
     "Jobs searched": "Empleos buscados", "Where": "Dónde", "Languages": "Idiomas",
+    "Add job": "Añadir empleo", "New job": "Nuevo empleo", "Add place": "Añadir lugar", "New place": "Nuevo lugar",
+    "Remove": "Quitar", "km around the places": "km alrededor de los lugares", "Save the search": "Guardar la búsqueda",
+    "Search saved": "Búsqueda guardada", "The search could not be saved": "No se pudo guardar la búsqueda",
   },
 };
 

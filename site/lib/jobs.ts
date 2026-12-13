@@ -21,7 +21,7 @@ type JobRow = {
 
 type HistoryRow = { id: Generated<number>; job_id: number; from_stage: string | null; to_stage: string; changed_at: string };
 
-/** A profile's saved search: keywords, locations and languages as JSON lists (profileSearch of lib/profiles.ts). */
+/** A profile's saved search: keywords, locations and languages as JSON lists (lib/profiles.ts). */
 type ProfileSearchRow = { profile: string; keywords: string; locations: string; nearby_km: number | null; languages: string };
 
 export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow };
@@ -32,7 +32,7 @@ export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_descript
 };
 
 /** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
-function allow(profiles: string[], profile: string) {
+export function allow(profiles: string[], profile: string) {
   if (!profiles.includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
 }
 

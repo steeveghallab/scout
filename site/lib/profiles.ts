@@ -1,9 +1,10 @@
-// The settings of config/profiles.yaml the site uses, and a profile's search saved in the database. next.config.ts ships the file to Vercel.
+// The settings of config/profiles.yaml the site uses, and a profile's search saved in the database, read and saved. next.config.ts ships the file to Vercel.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Kysely } from "kysely";
 import { parse } from "yaml";
-import type { JobsDb } from "./jobs";
+import { allow, type JobsDb } from "./jobs";
+import { SEARCH_LANGUAGES } from "./search-languages";
 
 /** The page texts of app/jobs/texts.ts. */
 export const VIEWER_LANGUAGES = ["en", "es"] as const;
@@ -47,4 +48,24 @@ export async function profileSearch(db: Kysely<JobsDb>, profile: string, profile
     keywords: list(p.keywords), locations: list(p.locations),
     nearbyKm: typeof p.nearby_km === "number" ? p.nearby_km : null, languages: list(p.languages),
   };
+}
+
+/** Saves `search` as the row of `profile` in profile_search, its lines trimmed, without empty or repeated ones, when
+ * `profile` is in `profiles` (profilesFor of lib/people.ts); else refused, as is a search with no keyword, no
+ * language, a language not in SEARCH_LANGUAGES, or a km that is not a whole number above 0. */
+export async function saveProfileSearch(db: Kysely<JobsDb>, profiles: string[], profile: string,
+  search: ProfileSearch): Promise<void> {
+  allow(profiles, profile);
+  const lines = (values: string[]) => [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+  const [keywords, locations, languages] = [lines(search.keywords), lines(search.locations), lines(search.languages)];
+  if (!keywords.length) throw new Error("The search has no keyword.");
+  if (!languages.length) throw new Error("The search has no language.");
+  const unknown = languages.filter((code) => !SEARCH_LANGUAGES.includes(code));
+  if (unknown.length) throw new Error(`Unknown languages: ${unknown.join(", ")}.`);
+  const km = search.nearbyKm;
+  if (km !== null && !(Number.isInteger(km) && km > 0)) throw new Error(`${km} km is not a whole number above 0.`);
+  const row = { keywords: JSON.stringify(keywords), locations: JSON.stringify(locations), nearby_km: km,
+    languages: JSON.stringify(languages) };
+  await db.insertInto("profile_search").values({ profile, ...row })
+    .onConflict((oc) => oc.column("profile").doUpdateSet(row)).execute();
 }

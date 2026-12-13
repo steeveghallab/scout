@@ -1,7 +1,7 @@
 "use client";
 // The jobs page: filters, sort, descriptions, theme and page texts, plus each job's
 // last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
-// profiles (the admin), a profile picker; under the title, the shown profile's search, read only. A description is read when it is first opened; a keyword is searched in the
+// profiles (the admin), a profile picker; under the title, the shown profile's search, a form saved on the server, then the page is read again. A description is read when it is first opened; a keyword is searched in the
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
@@ -10,10 +10,11 @@ import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import type { Job } from "../../lib/jobs";
 import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
+import { SEARCH_LANGUAGES } from "../../lib/search-languages";
 import { SignOut } from "../sign-out";
 import { STAGES } from "../../lib/stages";
 import type { Run } from "../../lib/github";
-import { openDescription, runOf, searchKeyword, setJobStage, startRun } from "./actions";
+import { openDescription, runOf, saveSearch, searchKeyword, setJobStage, startRun } from "./actions";
 import { translate } from "./texts";
 import "./jobs.css";
 
@@ -54,6 +55,99 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
     const ad = a.date_found ?? "", bd = b.date_found ?? "";
     return ad < bd ? 1 : ad > bd ? -1 : 0;
   });
+}
+
+/** A list of lines, one per line with its remove button (off for the last one when `keepOne`), and a box to add one. */
+function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabel }: {
+  name: string; values: string[]; onChange: (values: string[]) => void; keepOne: boolean; addLabel: string;
+  removeLabel: string; newLabel: string;
+}) {
+  const [line, setLine] = useState("");
+  const add = () => {
+    const value = line.trim();
+    if (value && !values.includes(value)) onChange([...values, value]);
+    setLine("");
+  };
+  return (
+    <div className="search-lines">
+      <strong>{name}:</strong>
+      <ul aria-label={name}>
+        {values.map((value) => (
+          <li key={value}>
+            <span>{value}</span>
+            <button type="button" aria-label={`${removeLabel} ${value}`} disabled={keepOne && values.length === 1}
+              onClick={() => onChange(values.filter((v) => v !== value))}>×</button>
+          </li>
+        ))}
+      </ul>
+      <input type="text" aria-label={newLabel} value={line} onChange={(e) => setLine(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+      <button type="button" aria-label={addLabel} onClick={add}>{addLabel}</button>
+    </div>
+  );
+}
+
+/** The search of `profile`: jobs and places one per line, Remote, km and languages; nothing is kept until it is saved. */
+function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileSearch; lang: ViewerLanguage }) {
+  const router = useRouter();
+  const t = (key: string) => translate(lang, key);
+  const [search, setSearch] = useState(saved);
+  const [km, setKm] = useState(saved.nearbyKm === null ? "" : String(saved.nearbyKm));
+  const [note, setNote] = useState("");
+  const remote = search.locations.includes("Remote");
+  const places = search.locations.filter((place) => place !== "Remote");
+  const languageName = new Intl.DisplayNames([LOCALE[lang]], { type: "language" });
+
+  async function save() {
+    setNote("");
+    try {
+      await saveSearch(profile, { ...search, nearbyKm: km.trim() === "" ? null : Number(km) });
+      setNote(t("Search saved"));
+      router.refresh();
+    } catch {
+      setNote(t("The search could not be saved"));
+    }
+  }
+
+  return (
+    <div className="profile-search" data-testid="search">
+      <Lines name={t("Jobs searched")} values={search.keywords} keepOne addLabel={t("Add job")}
+        removeLabel={t("Remove")} newLabel={t("New job")}
+        onChange={(keywords) => setSearch((s) => ({ ...s, keywords }))} />
+      <Lines name={t("Where")} values={places} keepOne={false} addLabel={t("Add place")}
+        removeLabel={t("Remove")} newLabel={t("New place")}
+        onChange={(list) => setSearch((s) => ({ ...s, locations: remote ? [...list, "Remote"] : list }))} />
+      <div className="search-options">
+        <label>
+          <input type="checkbox" checked={remote} onChange={() => setSearch((s) => ({
+            ...s, locations: remote ? s.locations.filter((p) => p !== "Remote") : [...s.locations, "Remote"],
+          }))} />
+          {t("Remote")}
+        </label>
+        <label htmlFor="nearbyKm">{t("km around the places")}</label>
+        <input id="nearbyKm" type="number" min={1} step={1} value={km} onChange={(e) => setKm(e.target.value)} />
+      </div>
+      <fieldset className="search-options">
+        <legend>{t("Languages")}:</legend>
+        {SEARCH_LANGUAGES.map((code) => {
+          const on = search.languages.includes(code);
+          return (
+            <label key={code}>
+              <input type="checkbox" checked={on} disabled={on && search.languages.length === 1}
+                onChange={() => setSearch((s) => ({
+                  ...s, languages: on ? s.languages.filter((c) => c !== code) : [...s.languages, code],
+                }))} />
+              {languageName.of(code) ?? code}
+            </label>
+          );
+        })}
+      </fieldset>
+      <div className="search-options">
+        <button type="button" onClick={save}>{t("Save the search")}</button>
+        {note && <span className="run-status">{note}</span>}
+      </div>
+    </div>
+  );
 }
 
 export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearch }: {
@@ -228,15 +322,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
         </div>
       </div>
 
-      {profileSearch && (
-        <div className="profile-search" data-testid="search">
-          <p><strong>{t("Jobs searched")}:</strong> {profileSearch.keywords.join(", ")}</p>
-          <p><strong>{t("Where")}:</strong> {profileSearch.locations.map((place) => place === "Remote" ? t("Remote")
-            : profileSearch.nearbyKm === null ? place : `${place} (${profileSearch.nearbyKm} km)`).join(", ")}</p>
-          <p><strong>{t("Languages")}:</strong> {profileSearch.languages.map((code) =>
-            new Intl.DisplayNames([LOCALE[lang]], { type: "language" }).of(code) ?? code).join(", ")}</p>
-        </div>
-      )}
+      {profileSearch && <SearchForm key={profile} profile={profile} saved={profileSearch} lang={lang} />}
 
       <div className="filters">
         <div className="field">
