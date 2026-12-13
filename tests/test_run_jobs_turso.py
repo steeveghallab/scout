@@ -1,6 +1,7 @@
 """run_jobs.py reads and writes the last complete date, the Adzuna calls and the spend only in Turso (V18.1)."""
 
 import importlib.util
+import json
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -334,3 +335,56 @@ def test_run_stops_when_the_search_cannot_be_read_from_turso(tmp_path, monkeypat
     use_temp_dbs(tmp_path, monkeypatch, unreachable)
     with pytest.raises(SystemExit, match="search not read from Turso"):
         rj._with_search({"_name": "colombiana_test", "keywords": ["administrativa"]})
+
+
+def save_search(path, locations):
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO profile_search (profile, keywords, locations, nearby_km, languages) VALUES "
+                 "('colombiana_test', '[\"secretaria\"]', ?, 30, '[\"es\"]')", (json.dumps(locations),))
+    conn.commit()
+    conn.close()
+
+
+def not_found(path):
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("SELECT not_found FROM profile_search WHERE profile = 'colombiana_test'").fetchone()[0]
+    finally:
+        conn.close()
+
+
+FILE_PROFILE = {"_name": "colombiana_test", "keywords": ["administrativa"], "locations": ["Barcelona, Spain"],
+                "languages": ["es"]}
+
+
+def test_an_unknown_city_is_skipped_and_written_as_not_found(tmp_path, monkeypatch, capsys):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    save_search(path, ["Nowhereville, Spain", "Barcelona, Spain", "Remote"])
+    profile = rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
+    assert profile["locations"] == ["Barcelona, Spain", "Remote"]
+    assert json.loads(not_found(path)) == ["Nowhereville, Spain"]
+    assert "Nowhereville, Spain" in capsys.readouterr().out
+
+
+def test_a_run_with_every_city_known_writes_none_not_found(tmp_path, monkeypatch):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    save_search(path, ["Barcelona, Spain", "Remote"])
+    profile = rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
+    assert profile["locations"] == ["Barcelona, Spain", "Remote"]
+    assert json.loads(not_found(path)) == []
+
+
+def test_a_search_from_the_file_skips_an_unknown_city_without_writing(tmp_path, monkeypatch, capsys):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    profile = rj._skip_unknown_cities({**FILE_PROFILE, "locations": ["Nowhereville, Spain", "Barcelona, Spain"]}, None)
+    assert profile["locations"] == ["Barcelona, Spain"]
+    assert "Nowhereville, Spain" in capsys.readouterr().out
+    assert sqlite3.connect(path).execute("SELECT COUNT(*) FROM profile_search").fetchone()[0] == 0
+
+
+def test_no_known_city_left_writes_the_cities_not_found_then_stops_the_run(tmp_path, monkeypatch):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    save_search(path, ["Nowhereville, Spain", "Remote"])
+    with pytest.raises(SystemExit, match="no city of the search is a known place"):
+        rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
+    assert json.loads(not_found(path)) == ["Nowhereville, Spain"]

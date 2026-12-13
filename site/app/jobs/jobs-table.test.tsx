@@ -48,12 +48,12 @@ function show(lang: "en" | "es" = "en", withOld = false, profiles = ["SG_test"])
 
 const SEARCH = {
   keywords: ["administrativa", "recepcionista"], locations: ["Barcelona, Spain", "Remote"], nearbyKm: 30,
-  languages: ["es"],
+  languages: ["es"], notFound: [] as string[],
 };
 
-function showSearch(lang: "en" | "es" = "en") {
+function showSearch(lang: "en" | "es" = "en", search = SEARCH) {
   render(<JobsTable jobs={JOBS} profile="colombiana" profiles={["colombiana"]} lang={lang} withOld={false}
-    profileSearch={SEARCH} />);
+    profileSearch={search} />);
 }
 
 /** The lines of the search list `name` (Jobs searched / Where), as shown. */
@@ -102,6 +102,17 @@ describe("profile search", () => {
       languages: ["es", "ca"],
     });
     expect(screen.getByText("Search saved")).toBeTruthy();
+  });
+
+  it("marks each place the last run did not find, in the profile's viewer language", () => {
+    const search = { ...SEARCH, locations: ["Barcelonaa, Spain", "Barcelona, Spain", "Remote"], notFound: ["Barcelonaa, Spain"] };
+    showSearch("en", search);
+    expect(lines("Where")).toEqual(["Barcelonaa, Spain", "Barcelona, Spain"]);
+    const marks = screen.getAllByText("not found: write it as City, Country");
+    expect(marks.map((mark) => mark.closest("li")?.querySelector("span")?.textContent)).toEqual(["Barcelonaa, Spain"]);
+    cleanup();
+    showSearch("es", search);
+    expect(screen.getAllByText("no encontrado: escríbelo como Ciudad, País")).toHaveLength(1);
   });
 
   it("cannot remove the last job or the last language", () => {

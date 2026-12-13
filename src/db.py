@@ -120,13 +120,15 @@ CREATE TABLE IF NOT EXISTS writes_done (
 );
 
 -- The search of a profile (keywords, locations and languages as JSON lists), read by run_jobs.py and the jobs page
--- (profileSearch of site/lib/profiles.ts) in place of config/profiles.yaml's
+-- (profileSearch of site/lib/profiles.ts) in place of config/profiles.yaml's. not_found: the locations the last run
+-- did not find (JSON list), written by run_jobs.py, emptied by saveProfileSearch
 CREATE TABLE IF NOT EXISTS profile_search (
     profile TEXT PRIMARY KEY,
     keywords TEXT NOT NULL,
     locations TEXT NOT NULL,
     nearby_km INTEGER,
-    languages TEXT NOT NULL
+    languages TEXT NOT NULL,
+    not_found TEXT
 );
 
 CREATE TABLE IF NOT EXISTS spend_log (
@@ -349,6 +351,12 @@ def get_profile_search(conn: sqlite3.Connection, profile: str) -> dict | None:
         return None
     return {"keywords": json.loads(row[0]), "locations": json.loads(row[1]), "nearby_km": row[2],
             "languages": json.loads(row[3])}
+
+
+def set_not_found(conn: sqlite3.Connection, profile: str, locations: list[str]) -> None:
+    """The locations of `profile`'s saved search the run did not find; nothing when it has no row. The caller
+    commits."""
+    conn.execute("UPDATE profile_search SET not_found = ? WHERE profile = ?", (json.dumps(locations), profile))
 
 
 def get_test_passes(conn: sqlite3.Connection) -> dict[str, str]:

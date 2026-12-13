@@ -57,10 +57,11 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
   });
 }
 
-/** A list of lines, one per line with its remove button (off for the last one when `keepOne`), and a box to add one. */
-function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabel }: {
+/** A list of lines, one per line with its remove button (off for the last one when `keepOne`) and `markLabel` after each
+ * line of `marked`, and a box to add one. */
+function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabel, marked = [], markLabel = "" }: {
   name: string; values: string[]; onChange: (values: string[]) => void; keepOne: boolean; addLabel: string;
-  removeLabel: string; newLabel: string;
+  removeLabel: string; newLabel: string; marked?: string[]; markLabel?: string;
 }) {
   const [line, setLine] = useState("");
   const add = () => {
@@ -75,6 +76,7 @@ function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabe
         {values.map((value) => (
           <li key={value}>
             <span>{value}</span>
+            {marked.includes(value) && <em className="not-found">{markLabel}</em>}
             <button type="button" aria-label={`${removeLabel} ${value}`} disabled={keepOne && values.length === 1}
               onClick={() => onChange(values.filter((v) => v !== value))}>×</button>
           </li>
@@ -87,7 +89,8 @@ function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabe
   );
 }
 
-/** The search of `profile`: jobs and places one per line, Remote, km and languages; nothing is kept until it is saved. */
+/** The search of `profile`: jobs and places one per line, each place the last run did not find marked, Remote, km and
+ * languages; nothing is kept until it is saved. */
 function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileSearch; lang: ViewerLanguage }) {
   const router = useRouter();
   const t = (key: string) => translate(lang, key);
@@ -101,7 +104,8 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
   async function save() {
     setNote("");
     try {
-      await saveSearch(profile, { ...search, nearbyKm: km.trim() === "" ? null : Number(km) });
+      const { keywords, locations, languages } = search;
+      await saveSearch(profile, { keywords, locations, nearbyKm: km.trim() === "" ? null : Number(km), languages });
       setNote(t("Search saved"));
       router.refresh();
     } catch {
@@ -115,7 +119,8 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
         removeLabel={t("Remove")} newLabel={t("New job")}
         onChange={(keywords) => setSearch((s) => ({ ...s, keywords }))} />
       <Lines name={t("Where")} values={places} keepOne={false} addLabel={t("Add place")}
-        removeLabel={t("Remove")} newLabel={t("New place")}
+        removeLabel={t("Remove")} newLabel={t("New place")} marked={saved.notFound}
+        markLabel={t("not found: write it as City, Country")}
         onChange={(list) => setSearch((s) => ({ ...s, locations: remote ? [...list, "Remote"] : list }))} />
       <div className="search-options">
         <label>

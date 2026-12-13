@@ -7,7 +7,9 @@ source that does not fit is printed and recorded SKIPPED ("does not fit: languag
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 The profile's search (keywords, locations, nearby_km, languages) is its row in Turso (`profile_search`), read once
-and given to each source's process, else config/profiles.yaml's; a Turso that cannot be read stops the run.
+and given to each source's process, else config/profiles.yaml's; a Turso that cannot be read stops the run. A city
+of the search that is unknown or names several places is not searched, printed, and written in Turso as not found
+(`profile_search.not_found`); a search with cities and none known stops the run.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
@@ -53,7 +55,7 @@ from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import keywords_to_search, page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
 from discovery.sources.passive.infojobs_api import apify_setting, keywords_to_search as apify_keywords_to_search  # noqa: E402
-from discovery.places import city_countries, profile_cities, residence, update_places  # noqa: E402
+from discovery.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
 import db  # noqa: E402
@@ -265,6 +267,24 @@ def _with_search(profile: dict) -> tuple[dict, dict | None]:
     except (Exception, SystemExit) as e:
         raise SystemExit(f"search not read from Turso ({e})")
     return (apply_search(profile, search), search) if search else (profile, None)
+
+
+def _skip_unknown_cities(profile: dict, search: dict | None) -> dict:
+    """`profile` without its cities that are unknown or name several places (without_unknown_cities), each printed;
+    with a `search` saved in Turso, those cities written as its not found (_on_turso; a Turso that cannot be written
+    gives a warning). Raises SystemExit when the profile had cities and none is left."""
+    kept, unknown = without_unknown_cities(profile)
+    for city in unknown:
+        print(f'WARN: city "{city}" not searched: it is not a known place or names several; '
+              f'write it as "City, Country" or "City, State or region, Country"')
+    if search:
+        try:
+            _on_turso("search", lambda conn: db.set_not_found(conn, profile["_name"], unknown))
+        except (Exception, SystemExit) as e:
+            print(f"  WARN: cities not found not saved in Turso ({e})")
+    if unknown and not city_countries(kept):
+        raise SystemExit(f"no city of the search is a known place ({', '.join(unknown)})")
+    return kept
 
 
 class LastDateUnknown(Exception):
@@ -742,9 +762,11 @@ def main() -> None:
         else:
             profile, search = _with_search(profile)
         check_settings(config)   # a setting every plugin reads, missing from config/settings.yaml, stops the run
-        if not args.worker:
+        if args.worker:
+            profile = without_unknown_cities(profile)[0]
+        else:
             update_places(config["reuse_saved"]["places_days"], config["waits"]["website_seconds"])
-        profile_cities(profile)   # a city that is unknown or names several places stops the run
+            profile = _skip_unknown_cities(profile, search)
         profile_languages(profile)   # a profile with no languages stops the run
     except (ValueError, RuntimeError, SystemExit) as e:
         print(f"ERROR: {e}")

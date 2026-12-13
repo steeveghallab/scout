@@ -28,6 +28,6 @@ export async function runOf(profile: string, id?: number): Promise<github.Run | 
   return github.runOf(await profilesFor(getAuth(), await headers()), profile, id);
 }
 
-export async function saveSearch(profile: string, search: ProfileSearch): Promise<void> {
+export async function saveSearch(profile: string, search: Omit<ProfileSearch, "notFound">): Promise<void> {
   return saveProfileSearch(getJobsDb(), await profilesFor(getAuth(), await headers()), profile, search);
 }

@@ -7,8 +7,8 @@ built by an older version of this code.
 A location is read as "Place, Region, Country": the first part is the place, the other parts may name
 its state or region ("CA", "Catalonia", "Cataluña") and its country ("Spain", "España", "ES", "ESP");
 they narrow the places that share the name. A profile city must then name one place with people or an administrative seat,
-else the run stops and asks for the region or country ("San Diego, California, United States"), never
-guesses. A job's place shared by several places is the one closest to the profile's cities. An area
+else it is not found: `without_unknown_cities` leaves it out, `profile_cities` raises and asks for the region or
+country ("San Diego, California, United States"), never guesses. A job's place shared by several places is the one closest to the profile's cities. An area
 name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that names no
 place but a region or a province ("Asturias", "Bizkaia") is read as its places with people or a seat, the
 nearest one counting. A job's place that is a country or an unknown name is not found.
@@ -475,29 +475,44 @@ def _cities(profile: dict | None) -> list[str]:
             if str(loc).strip() and str(loc).strip().lower() != "remote"]
 
 
+def _point(loc: str) -> tuple[tuple[float, float, str] | None, str]:
+    """(latitude, longitude, country code) of the city, and ""; (None, why) when it is unknown or names several
+    places."""
+    place, *rest = [p.strip() for p in loc.split(",")]
+    countries, regions = _named(rest)
+    rows = {r[0]: r[1:] for r in _db().execute(
+        "SELECT gid, lat, lon, cc, admin1, pop FROM place WHERE name = ? AND big = 1", (_fold(place),))}
+    found = sorted((r for r in rows.values()
+                    if (not regions or (r[2], r[3]) in regions) and (not countries or r[2] in countries)),
+                   key=lambda r: -r[4])
+    if found and all(_km(r[:2], found[0][:2]) <= _SAME_PLACE_KM for r in found):
+        found = found[:1]
+    if not found or any(_named([p]) == (set(), set()) for p in rest):
+        return None, "is not a known place"
+    if len(found) > 1:
+        return None, f"names {len(found)} places"
+    return found[0][:3], ""
+
+
 @lru_cache(maxsize=32)
 def _resolve(locations: tuple[str, ...]) -> tuple[tuple[float, float, str], ...]:
     """(latitude, longitude, country code) of each city."""
     points = []
     for loc in locations:
-        place, *rest = [p.strip() for p in loc.split(",")]
-        countries, regions = _named(rest)
-        rows = {r[0]: r[1:] for r in _db().execute(
-            "SELECT gid, lat, lon, cc, admin1, pop FROM place WHERE name = ? AND big = 1", (_fold(place),))}
-        found = sorted((r for r in rows.values()
-                        if (not regions or (r[2], r[3]) in regions) and (not countries or r[2] in countries)),
-                       key=lambda r: -r[4])
-        if found and all(_km(r[:2], found[0][:2]) <= _SAME_PLACE_KM for r in found):
-            found = found[:1]
-        unknown_part = any(_named([p]) == (set(), set()) for p in rest)
-        if len(found) != 1 or unknown_part:
-            why = ("is not a known place" if not found or unknown_part
-                   else f"names {len(found)} places")
+        point, why = _point(loc)
+        if point is None:
             raise ValueError(f'profile city "{loc}" {why}: write it as "City, Country", or '
-                             f'"City, State or region, Country" (e.g. "San Diego, California, United States") '
-                             f'in config/profiles.yaml')
-        points.append(found[0][:3])
+                             f'"City, State or region, Country" (e.g. "San Diego, California, United States")')
+        points.append(point)
     return tuple(points)
+
+
+def without_unknown_cities(profile: dict) -> tuple[dict, list[str]]:
+    """`profile` without its cities that are unknown or name several places, and those cities."""
+    unknown = [loc for loc in _cities(profile) if _point(loc)[0] is None]
+    if not unknown:
+        return profile, []
+    return {**profile, "locations": [loc for loc in profile["locations"] if str(loc).strip() not in unknown]}, unknown
 
 
 def profile_cities(profile: dict | None) -> list[tuple[float, float]]:

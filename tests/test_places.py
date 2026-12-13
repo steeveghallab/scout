@@ -6,7 +6,8 @@ import pytest
 
 from conftest import with_settings
 from discovery import places
-from discovery.places import city_name, distance_km, profile_cities, provinces_within_reach, residence
+from discovery.places import (city_name, distance_km, profile_cities, provinces_within_reach, residence,
+                              without_unknown_cities)
 from discovery.sources.passive.indeed_es import IndeedEsSource
 from discovery.sources.passive.indeed_fr import IndeedFrSource
 from discovery.sources.passive.jobup_ch import JobupChSource
@@ -256,6 +257,15 @@ def test_nearby_km_profile_city(city):
 def test_nearby_km_profile_city_must_be_one_place(city):
     with pytest.raises(ValueError, match="State or region"):
         profile_cities({"locations": [city]})
+
+
+def test_a_city_unknown_or_naming_several_places_is_left_out():
+    profile = {"locations": ["Nowhereville, Spain", "Barcelona, Spain", "Barcelona", "Remote"], "nearby_km": 30}
+    kept, not_found = without_unknown_cities(profile)
+    assert kept == {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
+    assert not_found == ["Nowhereville, Spain", "Barcelona"]
+    assert len(profile_cities(kept)) == 1
+    assert without_unknown_cities(SG) == (SG, [])
 
 
 def test_city_name():

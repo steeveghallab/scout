@@ -33,6 +33,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Add job": "Añadir empleo", "New job": "Nuevo empleo", "Add place": "Añadir lugar", "New place": "Nuevo lugar",
     "Remove": "Quitar", "km around the places": "km alrededor de los lugares", "Save the search": "Guardar la búsqueda",
     "Search saved": "Búsqueda guardada", "The search could not be saved": "No se pudo guardar la búsqueda",
+    "not found: write it as City, Country": "no encontrado: escríbelo como Ciudad, País",
   },
 };
 

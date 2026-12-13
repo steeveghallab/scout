@@ -22,7 +22,10 @@ type JobRow = {
 type HistoryRow = { id: Generated<number>; job_id: number; from_stage: string | null; to_stage: string; changed_at: string };
 
 /** A profile's saved search: keywords, locations and languages as JSON lists (lib/profiles.ts). */
-type ProfileSearchRow = { profile: string; keywords: string; locations: string; nearby_km: number | null; languages: string };
+type ProfileSearchRow = {
+  profile: string; keywords: string; locations: string; nearby_km: number | null; languages: string;
+  not_found: string | null;
+};
 
 export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow };
 
