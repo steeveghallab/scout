@@ -398,3 +398,35 @@ def test_a_job_with_no_text_in_the_list_is_saved_with_the_text_of_its_job_page(t
     listed = source.normalize({"id": "2", "slug": "pm", "title": "PM", "description": "Lead the projects of our team."})
     assert job_pages.asked == ["https://wellfound.com/jobs/5245760-project-manager"]
     assert listed["description"] == "Lead the projects of our team."
+
+
+def test_a_remote_job_whose_list_names_a_us_city_and_whose_job_page_names_the_united_states_is_dropped(
+        tmp_path, job_pages):
+    """P622 (R9, §3): the countries a remote hire may live in are the job page's JSON-LD applicantLocationRequirements,
+    where the list's acceptedRemoteLocationNames may hold a city ("Charleston, South Carolina") or none ("Everywhere").
+    A job whose page names only the United States is dropped for a profile in Spain; one whose page names Spain among
+    other countries is kept, though its list names none; a job page naming none leaves the list's names."""
+    def page(*countries):
+        return ('<script type="application/ld+json">' + json.dumps(
+            {"@type": "JobPosting", "description": "<p>Lead our projects.</p>", "jobLocationType": "TELECOMMUTE",
+             "applicantLocationRequirements": [{"@type": "Country", "name": c} for c in countries]}) + "</script>")
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
+
+    job_pages.html = page("United States")
+    us = source.normalize({"id": "5146740", "slug": "project-manager-construction", "title": "Project Manager",
+                           "remote": True, "remoteConfig": {"kind": "REMOTE"},
+                           "acceptedRemoteLocationNames": ["Charleston, South Carolina"]})
+    job_pages.html = page("Portugal", "Poland", "Spain")
+    europe = source.normalize({"id": "5245335", "slug": "freelance-project-manager", "title": "Project Manager",
+                               "remote": True, "remoteConfig": {"kind": "REMOTE"}, "acceptedRemoteLocationNames": []})
+    job_pages.html = page("Portugal", "Poland")
+    abroad = source.normalize({"id": "3", "slug": "pm", "title": "Project Manager", "remote": True,
+                               "remoteConfig": {"kind": "REMOTE"}, "acceptedRemoteLocationNames": []})
+    job_pages.html = page()
+    listed = source.normalize({"id": "4", "slug": "pm", "title": "Project Manager", "remote": True,
+                               "remoteConfig": {"kind": "REMOTE"}, "acceptedRemoteLocationNames": ["United States"]})
+
+    assert [us["location"], europe["location"], listed["location"]] == [
+        "Remote: United States", "Remote: Portugal, Poland, Spain", "Remote: United States"]
+    assert [source._matches_profile(job, profile) for job in (us, europe, abroad, listed)] == [False, True, False, False]

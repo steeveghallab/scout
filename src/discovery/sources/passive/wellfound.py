@@ -17,10 +17,12 @@ page with no job (an empty data list). No check page seen live. Every job is rea
 `__NEXT_DATA__` Apollo cache (`props.pageProps.apolloState.data`), not from the HTML:
 `JobListingSearchResult:<id>` entries hold title, `remote` (also on jobs whose ad says hybrid: tag LOOSE_REMOTE unless
 `remoteConfig.kind` is REMOTE), `locationNames` (the job's office, "Job Location"),
-`acceptedRemoteLocationNames` (countries a remote hire may live in, "Hires remotely in"; none listed: the job page
-says "Everywhere"), `compensation`, `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
+`acceptedRemoteLocationNames` ("Hires remotely in": countries, or a city, "Charleston, South Carolina"; none
+listed: the job page says "Everywhere"), `compensation`, `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
 `StartupResult` whose `highlightedJobListings` points to the job. The list holds no ad text: it is read from the
-job page's JSON-LD JobPosting (a plain request, checked live), kept whole in raw_data["job_page"].
+job page's JSON-LD JobPosting (a plain request, checked live), kept whole in raw_data["job_page"]. The countries a
+remote hire may live in are that JobPosting's applicantLocationRequirements (countries where the list holds a city or
+none, checked live); the list's acceptedRemoteLocationNames when the page names none or was not loaded.
 Pages are not sorted newest first (checked live: dates on one page span years, in no order), so
 paging never stops at `fetch_since()`'s date; a job older than it is dropped instead, under its own
 reason (_older_than_asked).
@@ -54,6 +56,16 @@ _JOB_LIST = ('"__NEXT_DATA__"',)
 def _slug(text: str) -> str:
     """The site's slug for a role or place: "Scrum Master" -> "scrum-master", "United States" -> "united-states"."""
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _hire_places(raw: dict) -> list[str]:
+    """Where a remote hire may live: the names of the job page's applicantLocationRequirements, else the list's
+    acceptedRemoteLocationNames; [] when neither names one (everywhere)."""
+    page = raw.get("job_page")
+    reqs = page.get("applicantLocationRequirements") if isinstance(page, dict) else None
+    reqs = reqs if isinstance(reqs, list) else [reqs]
+    return ([r["name"] for r in reqs if isinstance(r, dict) and r.get("name")]
+            or raw.get("acceptedRemoteLocationNames") or [])
 
 
 def _jobs_from_page(html: str, role: str, place: str | None) -> list[dict] | None:
@@ -164,10 +176,10 @@ class WellfoundSource(BaseSource):
         return records
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
-        """A remote job is judged by the countries it hires in, not by its office: the shared keep filter is given
-        "Remote: <those countries>", or "Remote" when it hires everywhere."""
+        """A remote job is judged by the countries it hires in (_hire_places), not by its office: the shared keep
+        filter is given "Remote: <those countries>", or "Remote" when it hires everywhere."""
         if normalized.get("remote"):
-            allowed = normalized["raw_data"].get("acceptedRemoteLocationNames") or []
+            allowed = _hire_places(normalized["raw_data"])
             location = "Remote" + (": " + ", ".join(allowed) if allowed else "")
             normalized = {**normalized, "location": location}
         return super()._matches_profile(normalized, profile)
@@ -187,10 +199,10 @@ class WellfoundSource(BaseSource):
         loose_remote = bool(raw.get("remote")) and (raw.get("remoteConfig") or {}).get("kind") != "REMOTE"
         mode = work_mode(title, description, site_says_remote=bool(raw.get("remote")))
         remote = mode == "remote"
+        raw_data = self._with_job_page(raw, url)
         places = raw.get("locationNames") or []
-        allowed = raw.get("acceptedRemoteLocationNames") or []
         if remote:
-            location = "Remote: " + (", ".join(allowed) or "Everywhere")
+            location = "Remote: " + (", ".join(_hire_places(raw_data)) or "Everywhere")
             if places:
                 location += " (" + ", ".join(places) + ")"
         else:
@@ -225,5 +237,5 @@ class WellfoundSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": self._with_job_page(raw, url),
+            "raw_data": raw_data,
         }
