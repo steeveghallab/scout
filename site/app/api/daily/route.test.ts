@@ -36,7 +36,7 @@ describe("POST /api/daily", () => {
     expect(github).not.toHaveBeenCalled();
   });
 
-  it("a call with the secret sends one dispatch of daily.yml on main with the settings' profile and database", async () => {
+  it("a call with the secret sends one dispatch of daily.yml on main with the settings' profile and test database", async () => {
     expect((await call(`Bearer ${SETTINGS.CRON_SECRET}`)).status).toBe(200);
     expect(github).toHaveBeenCalledOnce();
     const [url, init] = github.mock.calls[0] as [string, RequestInit];
@@ -44,6 +44,13 @@ describe("POST /api/daily", () => {
     expect(init.method).toBe("POST");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer github_pat_test");
     expect(JSON.parse(init.body as string)).toEqual({ ref: "main", inputs: { profile: "SG_test", database: "test" } });
+  });
+
+  it("a call with the secret into the prod database sends its dispatch on release", async () => {
+    vi.stubEnv("DAILY_DATABASE", "prod");
+    expect((await call(`Bearer ${SETTINGS.CRON_SECRET}`)).status).toBe(200);
+    const [, init] = github.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ ref: "release", inputs: { profile: "SG_test", database: "prod" } });
   });
 
   it("a GitHub refusal answers an error with GitHub's status", async () => {

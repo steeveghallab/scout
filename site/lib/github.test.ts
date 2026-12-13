@@ -32,7 +32,7 @@ describe("GitHub runs of daily.yml", () => {
 
   const dispatches = () => github.mock.calls.filter(([url]) => url === DISPATCH);
 
-  it("a start sends one dispatch of daily.yml on main with the profile and the settings' database", async () => {
+  it("a start into test sends one dispatch of daily.yml on main with the profile and the settings' database", async () => {
     runs = [run(7, "Daily fetch SG_test test", "completed", "success")];
     const started = await startRun(["SG", "SG_test"], "SG_test");
     expect(started).toMatchObject({ id: 42, going: true });
@@ -41,6 +41,23 @@ describe("GitHub runs of daily.yml", () => {
     expect(init.method).toBe("POST");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer github_pat_test");
     expect(JSON.parse(init.body as string)).toEqual({ ref: "main", inputs: { profile: "SG_test", database: "test" } });
+  });
+
+  it("a start into prod sends one dispatch of daily.yml on release", async () => {
+    vi.stubEnv("DAILY_DATABASE", "prod");
+    await startRun(["SG"], "SG");
+    expect(dispatches()).toHaveLength(1);
+    const [, init] = dispatches()[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ ref: "release", inputs: { profile: "SG", database: "prod" } });
+  });
+
+  it("the newest run is read on the branch of the settings' database", async () => {
+    const branches = () => github.mock.calls.map(([url]) => url as string).filter((url) => url.startsWith(`${RUNS}?`))
+      .map((url) => new URL(url).searchParams.get("branch"));
+    await runOf(["SG_test"], "SG_test");
+    vi.stubEnv("DAILY_DATABASE", "prod");
+    await runOf(["SG_test"], "SG_test");
+    expect(branches()).toEqual(["main", "release"]);
   });
 
   it("a profile outside the login's profiles sends nothing", async () => {
