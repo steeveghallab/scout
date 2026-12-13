@@ -318,6 +318,7 @@ JOB_PAGES = {
     "remote_es_list": (lambda url: "/api/jobs" not in url, lambda url: _Response()),
     "talent_com_fr": (lambda url: "/view?id=" in url, lambda url: _Response()),
     "tecnoempleo": (lambda url: "/rf-" in url, lambda url: _Response()),
+    "wellfound": (lambda url: "/jobs/" in url, lambda url: _Response()),
     "weworkremotely": (lambda url: "/remote-jobs/keep-" in url, lambda url: _Response()),
 }
 
@@ -341,8 +342,8 @@ def run(name, profile, monkeypatch, tmp_path):
         monkeypatch.setattr(requests, "get", fake_request)
         monkeypatch.setattr(requests, "post", fake_request)
         monkeypatch.setattr(requests.Session, "get", lambda self, url, **kwargs: fake_request(url, **kwargs))
-    if name == "pagepersonnel_fr":
-        monkeypatch.setattr(requests, "get", fake_request)   # its job pages
+    if name in ("pagepersonnel_fr", "wellfound"):
+        monkeypatch.setattr(requests, "get", fake_request)   # their job pages
     if hasattr(cls, "_search_key"):
         monkeypatch.setattr(cls, "_search_key", lambda self: ("key", "prod_jobs"))
     if pages_attr:
