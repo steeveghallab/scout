@@ -27,66 +27,13 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.1: Spain complete
+## Release 1.1.1: Gaps seen in the Release 1.1 checks
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P553 | infojobs_api: Most Apify searches fail | Done |  |
-|  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
-|  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
-|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist | Done | S4 |
-|  | D118 | `scripts/pre_push_check.py`: Every push runs every test whatever files it changes | Done |  |
-|  | D119 | `scripts/pre_push_check.py`: A push that changes a file that is not Python runs every test | Done | D118 |
-|  | D120 | `.claude/rules/testing.md`, `.claude/skills/`: The docs say every push runs `pytest tests/` | Done | D118, D119 |
-|  | D121 | `scripts/check_hooks.py`: A laptop without the pre-push hook pushes with no check | Done |  |
-|  | D104 | `scripts/pre_push_check.py`: Every push runs every test (`pytest tests/`, about 650 tests, about 2 minutes), whatever files it changes | Done |  |
-|  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Done |  |
-|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 53 plugins (0 to 20), and nothing reads it | Done |  |
-|  | S54 | shared (no plugin): A site's answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S6 |
-| S55.4 | P559 | ashby: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.7 | P562 | dailyremote: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.8 | P563 | dynamite_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.14 | P569 | greenhouse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.17 | P572 | indeed_es: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.21 | P576 | jobfluent: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | P611 | jobfluent: Reads the whole city lists, not the site's own keyword search | Done |  |
-| S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | P612 | manfred: A job's date is Manfred's list's `updatedAt` (its only date), the day the offer last changed | Done | — |
-|  | P613 | manfred: A job's url is `/es/job-offers/<id>/<slug>`; the site answers it with a 301 | Done | — |
-| S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.39 | P594 | remote_es_list: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.47 | P602 | tecnoempleo: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.50 | P605 | wellfound: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.51 | P606 | weworkremotely: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-| S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | P614 | workable: Its three company boards written in the code (skyscanner, factorial, gft) hold no job | Done |  |
-|  | P615 | wellfound: A job older than `fetch_since()`'s date, dropped in its `_matches_profile`, is counted as "outside the profile's places or remote rules" | Done |  |
-|  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run | Done |  |
-|  | P554 | infojobs_api: The jobs returned do not match the keyword | Done |  |
-|  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Done |  |
-|  | P617 | hellowork: Its own retry after a lost connection instead of the shared one | Done |  |
-|  | P616 | shared (no plugin): A lost connection to Turso loses a source's result | Done |  |
-|  | P618 | shared (no plugin): A lost connection to Turso loses the run state | Done | P616 |
-|  | P610 | infojobs_api: A republished job is saved with its first publication date | Done |  |
-| S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Done | P553, P554, P555, P574 |
-| S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
-|  | D117 | `config/sources.yaml`: adzuna is off, so no profile runs it | Done | P556 |
-|  | V43 | `site/`: The admin cannot add a person on the site, so a profile with no login is seen by no one | Done |  |
-|  | V46 | `site/`: A job's description is small and narrow on a computer | Done |  |
-|  | V47 | `site/`: A description written in Markdown shows its marks as text | Done | V46 |
-|  | V48 | `site/`: A person who opens another profile's address gets a server error page | Done |  |
-|  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | Done |  |
-|  | V45 | V45.1–V45.5: A person cannot change their own search | Done | V44 |
-|  | V45.1 | `site/`, `scripts/run_jobs.py`: The search is read only from `config/profiles.yaml` | Done | V44 |
-|  | V45.2 | `site/`: The search is shown read only | Done | V45.1 |
-|  | V45.3 | `scripts/run_jobs.py`, `site/`: An unknown city stops the run | Done | V45.2 |
-|  | V45.4 | `scripts/run_jobs.py`, `site/`: A search can have no city | Done | V45.3 |
-|  | V45.5 | Turso prod: The prod database has no `profile_search.not_found` column | Done | V45.3 |
-|  | D124 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` has no check of the prod site | Done |  |
+|  | P620 | ashby: A job's pay is not saved | Open |  |
+|  | P621 | wellfound: A job is saved with no description | Open |  |
+|  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Open |  |
 
 ## Release 1.2: Remote correct
 
@@ -657,6 +604,62 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P553 | infojobs_api: Most Apify searches fail | Done |  |
+|  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
+|  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
+|  | S6 | shared (no plugin): SUSPECT means "0 jobs kept", not "0 jobs received"; the "may be broken" counter described in the docs does not exist | Done | S4 |
+|  | D118 | `scripts/pre_push_check.py`: Every push runs every test whatever files it changes | Done |  |
+|  | D119 | `scripts/pre_push_check.py`: A push that changes a file that is not Python runs every test | Done | D118 |
+|  | D120 | `.claude/rules/testing.md`, `.claude/skills/`: The docs say every push runs `pytest tests/` | Done | D118, D119 |
+|  | D121 | `scripts/check_hooks.py`: A laptop without the pre-push hook pushes with no check | Done |  |
+|  | D104 | `scripts/pre_push_check.py`: Every push runs every test (`pytest tests/`, about 650 tests, about 2 minutes), whatever files it changes | Done |  |
+|  | D110 | `.claude/skills/fix-item/SKILL.md`, `CLAUDE.md`: An item whose change is backlog text only goes through every code step | Done |  |
+|  | S15 | shared + plugins: `MIN_EXPECTED_RESULTS` is set in `base.py` (1) and in 53 plugins (0 to 20), and nothing reads it | Done |  |
+|  | S54 | shared (no plugin): A site's answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S6 |
+| S55.4 | P559 | ashby: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.7 | P562 | dailyremote: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.8 | P563 | dynamite_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.14 | P569 | greenhouse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.17 | P572 | indeed_es: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.21 | P576 | jobfluent: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P611 | jobfluent: Reads the whole city lists, not the site's own keyword search | Done |  |
+| S55.27 | P582 | kairosds: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.30 | P585 | lever: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.32 | P587 | manfred: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P612 | manfred: A job's date is Manfred's list's `updatedAt` (its only date), the day the offer last changed | Done | — |
+|  | P613 | manfred: A job's url is `/es/job-offers/<id>/<slug>`; the site answers it with a 301 | Done | — |
+| S55.35 | P590 | paradigma_digital: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.37 | P592 | recruitee: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.39 | P594 | remote_es_list: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.47 | P602 | tecnoempleo: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.50 | P605 | wellfound: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.51 | P606 | weworkremotely: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+| S55.52 | P607 | workable: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P614 | workable: Its three company boards written in the code (skyscanner, factorial, gft) hold no job | Done |  |
+|  | P615 | wellfound: A job older than `fetch_since()`'s date, dropped in its `_matches_profile`, is counted as "outside the profile's places or remote rules" | Done |  |
+|  | P544 | greenhouse; ashby: Doctolib's jobs are lost every run | Done |  |
+|  | P554 | infojobs_api: The jobs returned do not match the keyword | Done |  |
+|  | P555 | infojobs_api: A lost connection to api.apify.com ends the search | Done |  |
+|  | P617 | hellowork: Its own retry after a lost connection instead of the shared one | Done |  |
+|  | P616 | shared (no plugin): A lost connection to Turso loses a source's result | Done |  |
+|  | P618 | shared (no plugin): A lost connection to Turso loses the run state | Done | P616 |
+|  | P610 | infojobs_api: A republished job is saved with its first publication date | Done |  |
+| S55.19 | P574 | infojobs_api: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | P552 | infojobs_api: Disabled, so a profile with `use_apify: true` never gets InfoJobs jobs | Done | P553, P554, P555, P574 |
+| S55.1 | P556 | adzuna: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Done | S54 |
+|  | D117 | `config/sources.yaml`: adzuna is off, so no profile runs it | Done | P556 |
+|  | V43 | `site/`: The admin cannot add a person on the site, so a profile with no login is seen by no one | Done |  |
+|  | V46 | `site/`: A job's description is small and narrow on a computer | Done |  |
+|  | V47 | `site/`: A description written in Markdown shows its marks as text | Done | V46 |
+|  | V48 | `site/`: A person who opens another profile's address gets a server error page | Done |  |
+|  | V49 | `site/`: The admin's profile menu lists only the profiles of people with a login | Done |  |
+|  | V45 | V45.1–V45.5: A person cannot change their own search | Done | V44 |
+|  | V45.1 | `site/`, `scripts/run_jobs.py`: The search is read only from `config/profiles.yaml` | Done | V44 |
+|  | V45.2 | `site/`: The search is shown read only | Done | V45.1 |
+|  | V45.3 | `scripts/run_jobs.py`, `site/`: An unknown city stops the run | Done | V45.2 |
+|  | V45.4 | `scripts/run_jobs.py`, `site/`: A search can have no city | Done | V45.3 |
+|  | V45.5 | Turso prod: The prod database has no `profile_search.not_found` column | Done | V45.3 |
+|  | D124 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` has no check of the prod site | Done |  |
 |  | V50 | V50.1–V50.3: Prod runs the code of `main`, not of the last release | Done |  |
 |  | V50.1 | `site/lib/github.ts`: The daily runs into prod start on `main` | Done |  |
 |  | V50.2 | Branch `release`: No branch holds what prod runs | Done | V50.1 |
