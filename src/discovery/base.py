@@ -565,6 +565,10 @@ class BaseSource(ABC):
         Some sources (e.g. greenhouse's `content=true`) return HTML that has
         already been entity-escaped once (literal "&lt;div&gt;..." in the JSON
         string) — unescape first so tag-stripping actually sees real tags.
+
+        A paragraph, heading or other block starts a paragraph; a list item, table row or <br> a line; an
+        in-line tag (bold, link…) stays inside its sentence. Text with block tags is HTML: its own line breaks
+        are spaces, as a browser shows them. Text with in-line tags only keeps its line breaks.
         """
         if not html_or_text:
             return None
@@ -572,15 +576,40 @@ class BaseSource(ABC):
         text = _html.unescape(html_or_text)
         if "<" in text and ">" in text:
             try:
-                from bs4 import BeautifulSoup
-                text = BeautifulSoup(text, "lxml").get_text(separator="\n")
+                text = BaseSource._html_text(text)
             except Exception:
                 text = re.sub(r"<[^>]+>", " ", text)
         text = text.replace("\r\n", "\n")
         text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r" ?\n ?", "\n", text)
         text = re.sub(r"\n\s*\n+", "\n\n", text)
         text = text.strip()
         return text or None
+
+    _PARAGRAPH_TAGS = ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "dl", "table", "section",
+                       "article", "header", "footer", "main", "aside", "nav", "blockquote", "pre", "figure",
+                       "address", "details", "summary", "form", "hr"]
+    _LINE_TAGS = ["li", "tr", "dt", "dd", "br"]
+
+    @staticmethod
+    def _html_text(html: str) -> str:
+        """The text of `html` with a line break only where its tags start a paragraph or a line (_clean_description)."""
+        from bs4 import BeautifulSoup, NavigableString
+
+        soup = BeautifulSoup(html, "lxml")
+        if not soup.find(BaseSource._PARAGRAPH_TAGS + BaseSource._LINE_TAGS):
+            return soup.get_text()
+        for string in soup.find_all(string=True):
+            if type(string) is NavigableString and not string.find_parent("pre"):
+                string.replace_with(re.sub(r"\s+", " ", string))
+        for tag in soup.find_all(BaseSource._PARAGRAPH_TAGS):
+            tag.insert_before("\n\n")
+            tag.insert_after("\n\n")
+        for tag in soup.find_all(BaseSource._LINE_TAGS):
+            tag.insert_before("\n")
+        for tag in soup.find_all(["td", "th"]):
+            tag.insert_before(" ")
+        return soup.get_text()
 
     def _fetch_description(self, url: str, selector: str | None = None) -> str | None:
         """Fetch a job's own detail page and pull the description text out of it.
