@@ -34,6 +34,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Remove": "Quitar", "km around the places": "km alrededor de los lugares", "Save the search": "Guardar la búsqueda",
     "Search saved": "Búsqueda guardada", "The search could not be saved": "No se pudo guardar la búsqueda",
     "not found: write it as City, Country": "no encontrado: escríbelo como Ciudad, País",
+    "Add at least one city": "Añade al menos una ciudad",
   },
 };
 

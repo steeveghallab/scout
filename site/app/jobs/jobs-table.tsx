@@ -10,6 +10,7 @@ import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import type { Job } from "../../lib/jobs";
 import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
+import { hasCity } from "../../lib/search-cities";
 import { SEARCH_LANGUAGES } from "../../lib/search-languages";
 import { SignOut } from "../sign-out";
 import { STAGES } from "../../lib/stages";
@@ -90,7 +91,7 @@ function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabe
 }
 
 /** The search of `profile`: jobs and places one per line, each place the last run did not find marked, Remote, km and
- * languages; nothing is kept until it is saved. */
+ * languages; nothing is kept until it is saved, and a search with no city is not saved. */
 function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileSearch; lang: ViewerLanguage }) {
   const router = useRouter();
   const t = (key: string) => translate(lang, key);
@@ -103,6 +104,10 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
 
   async function save() {
     setNote("");
+    if (!hasCity(search.locations)) {
+      setNote(t("Add at least one city"));
+      return;
+    }
     try {
       const { keywords, locations, languages } = search;
       await saveSearch(profile, { keywords, locations, nearbyKm: km.trim() === "" ? null : Number(km), languages });
@@ -118,7 +123,7 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
       <Lines name={t("Jobs searched")} values={search.keywords} keepOne addLabel={t("Add job")}
         removeLabel={t("Remove")} newLabel={t("New job")}
         onChange={(keywords) => setSearch((s) => ({ ...s, keywords }))} />
-      <Lines name={t("Where")} values={places} keepOne={false} addLabel={t("Add place")}
+      <Lines name={t("Where")} values={places} keepOne addLabel={t("Add place")}
         removeLabel={t("Remove")} newLabel={t("New place")} marked={saved.notFound}
         markLabel={t("not found: write it as City, Country")}
         onChange={(list) => setSearch((s) => ({ ...s, locations: remote ? [...list, "Remote"] : list }))} />

@@ -9,7 +9,7 @@ Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 The profile's search (keywords, locations, nearby_km, languages) is its row in Turso (`profile_search`), read once
 and given to each source's process, else config/profiles.yaml's; a Turso that cannot be read stops the run. A city
 of the search that is unknown or names several places is not searched, printed, and written in Turso as not found
-(`profile_search.not_found`); a search with cities and none known stops the run.
+(`profile_search.not_found`); a search with no city, or none known, stops the run.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
@@ -272,7 +272,7 @@ def _with_search(profile: dict) -> tuple[dict, dict | None]:
 def _skip_unknown_cities(profile: dict, search: dict | None) -> dict:
     """`profile` without its cities that are unknown or name several places (without_unknown_cities), each printed;
     with a `search` saved in Turso, those cities written as its not found (_on_turso; a Turso that cannot be written
-    gives a warning). Raises SystemExit when the profile had cities and none is left."""
+    gives a warning). Raises SystemExit when no city is left."""
     kept, unknown = without_unknown_cities(profile)
     for city in unknown:
         print(f'WARN: city "{city}" not searched: it is not a known place or names several; '
@@ -282,8 +282,9 @@ def _skip_unknown_cities(profile: dict, search: dict | None) -> dict:
             _on_turso("search", lambda conn: db.set_not_found(conn, profile["_name"], unknown))
         except (Exception, SystemExit) as e:
             print(f"  WARN: cities not found not saved in Turso ({e})")
-    if unknown and not city_countries(kept):
-        raise SystemExit(f"no city of the search is a known place ({', '.join(unknown)})")
+    if not city_countries(kept):
+        raise SystemExit(f"no city of the search is a known place ({', '.join(unknown)})" if unknown
+                         else "the search has no city: add at least one")
     return kept
 
 

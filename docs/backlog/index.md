@@ -84,7 +84,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V45.1 | `site/`, `scripts/run_jobs.py`: The search is read only from `config/profiles.yaml` | Done | V44 |
 |  | V45.2 | `site/`: The search is shown read only | Done | V45.1 |
 |  | V45.3 | `scripts/run_jobs.py`, `site/`: An unknown city stops the run | Done | V45.2 |
-|  | V45.4 | `scripts/run_jobs.py`, `site/`: A search can have no city | Open | V45.3 |
+|  | V45.4 | `scripts/run_jobs.py`, `site/`: A search can have no city | Done | V45.3 |
 |  | V45.5 | Turso prod: The prod database has no `profile_search.not_found` column | Open | V45.3 |
 
 ## Release 1.2: Remote correct

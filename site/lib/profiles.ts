@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type { Kysely } from "kysely";
 import { parse } from "yaml";
 import { allow, type JobsDb } from "./jobs";
+import { hasCity } from "./search-cities";
 import { SEARCH_LANGUAGES } from "./search-languages";
 
 /** The page texts of app/jobs/texts.ts. */
@@ -56,14 +57,15 @@ export async function profileSearch(db: Kysely<JobsDb>, profile: string, profile
 
 /** Saves `search` as the row of `profile` in profile_search, its lines trimmed, without empty or repeated ones, and
  * no location not found, when
- * `profile` is in `profiles` (profilesFor of lib/people.ts); else refused, as is a search with no keyword, no
- * language, a language not in SEARCH_LANGUAGES, or a km that is not a whole number above 0. */
+ * `profile` is in `profiles` (profilesFor of lib/people.ts); else refused, as is a search with no keyword, no city
+ * (hasCity), no language, a language not in SEARCH_LANGUAGES, or a km that is not a whole number above 0. */
 export async function saveProfileSearch(db: Kysely<JobsDb>, profiles: string[], profile: string,
   search: Omit<ProfileSearch, "notFound">): Promise<void> {
   allow(profiles, profile);
   const lines = (values: string[]) => [...new Set(values.map((v) => v.trim()).filter(Boolean))];
   const [keywords, locations, languages] = [lines(search.keywords), lines(search.locations), lines(search.languages)];
   if (!keywords.length) throw new Error("The search has no keyword.");
+  if (!hasCity(locations)) throw new Error("The search has no city.");
   if (!languages.length) throw new Error("The search has no language.");
   const unknown = languages.filter((code) => !SEARCH_LANGUAGES.includes(code));
   if (unknown.length) throw new Error(`Unknown languages: ${unknown.join(", ")}.`);

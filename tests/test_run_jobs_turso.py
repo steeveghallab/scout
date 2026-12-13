@@ -388,3 +388,12 @@ def test_no_known_city_left_writes_the_cities_not_found_then_stops_the_run(tmp_p
     with pytest.raises(SystemExit, match="no city of the search is a known place"):
         rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
     assert json.loads(not_found(path)) == ["Nowhereville, Spain"]
+
+
+def test_a_search_with_no_city_stops_the_run(tmp_path, monkeypatch):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    save_search(path, ["Remote"])
+    with pytest.raises(SystemExit, match="the search has no city"):
+        rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
+    with pytest.raises(SystemExit, match="the search has no city"):
+        rj._skip_unknown_cities({**FILE_PROFILE, "locations": []}, None)

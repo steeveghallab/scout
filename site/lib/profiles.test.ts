@@ -101,11 +101,18 @@ describe("saving the search", () => {
     expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [], notFound: [] });
   });
 
+  it("refuses a search with no city", async () => {
+    for (const locations of [["Remote"], [], [" "]]) {
+      await expect(saveProfileSearch(db, ["nobody"], "nobody", { ...search, locations })).rejects.toThrow("no city");
+    }
+    expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [], notFound: [] });
+  });
+
   it("drops empty and repeated lines", async () => {
     await saveProfileSearch(db, ["nobody"], "nobody",
-      { ...search, keywords: [" secretaria ", "", "secretaria", "recepcionista"], locations: ["", "Remote"] });
+      { ...search, keywords: [" secretaria ", "", "secretaria", "recepcionista"], locations: ["", "Girona, Spain", "Girona, Spain", "Remote"] });
     expect(await profileSearch(db, "nobody", path))
-      .toEqual({ ...search, keywords: ["secretaria", "recepcionista"], locations: ["Remote"] });
+      .toEqual({ ...search, keywords: ["secretaria", "recepcionista"] });
   });
 });
 

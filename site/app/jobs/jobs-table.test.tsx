@@ -115,11 +115,24 @@ describe("profile search", () => {
     expect(screen.getAllByText("no encontrado: escríbelo como Ciudad, País")).toHaveLength(1);
   });
 
-  it("cannot remove the last job or the last language", () => {
+  it("cannot remove the last job, the last place or the last language", () => {
     showSearch();
     fireEvent.click(screen.getByRole("button", { name: "Remove administrativa" }));
     expect((screen.getByRole("button", { name: "Remove recepcionista" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Remove Barcelona, Spain" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText("Spanish") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("refuses to save a search with no city, in the profile's viewer language", async () => {
+    showSearch("en", { ...SEARCH, locations: ["Remote"] });
+    fireEvent.click(screen.getByRole("button", { name: "Save the search" }));
+    expect(await screen.findByText("Add at least one city")).toBeTruthy();
+    expect(saveSearch).not.toHaveBeenCalled();
+    cleanup();
+    showSearch("es", { ...SEARCH, locations: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar la búsqueda" }));
+    expect(await screen.findByText("Añade al menos una ciudad")).toBeTruthy();
+    expect(saveSearch).not.toHaveBeenCalled();
   });
 
   it("says so when the search is refused", async () => {
