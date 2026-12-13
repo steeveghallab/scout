@@ -27,15 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.0.6: Prod runs only a released version
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | V50 | V50.1–V50.3: Prod runs the code of `main`, not of the last release | Open |  |
-|  | V50.1 | `site/lib/github.ts`: The daily runs into prod start on `main` | Done |  |
-|  | V50.2 | Branch `release`: No branch holds what prod runs | Done | V50.1 |
-|  | V50.3 | `/finish-release`: Tags only `main` | Done | V50.2 |
-
 ## Release 1.1: Spain complete
 
 | # | ID | Title | Status | Depends on |
@@ -649,9 +640,12 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
 | S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
+|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
+|  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
 |  | D122 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`: A push is refused with no reason named | Done | — |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S48 and S55 when their plugin subtasks are `Done`.
@@ -660,6 +654,10 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | V50 | V50.1–V50.3: Prod runs the code of `main`, not of the last release | Done |  |
+|  | V50.1 | `site/lib/github.ts`: The daily runs into prod start on `main` | Done |  |
+|  | V50.2 | Branch `release`: No branch holds what prod runs | Done | V50.1 |
+|  | V50.3 | `/finish-release`: Tags only `main` | Done | V50.2 |
 |  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Done |  |
 |  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
 |  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Done |  |
