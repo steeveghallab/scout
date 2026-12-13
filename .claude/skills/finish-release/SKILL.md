@@ -85,12 +85,10 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
      site and the runs into prod.
      - Fix release: in `.claude/worktrees/release`, `git push origin release`, then the tag there. In
        the main folder: `git worktree remove .claude/worktrees/release`, `git worktree prune`.
-     - Main release: the tag on `main`. Then the ID that starts each subject of
-       `git log origin/release --not v$ARGUMENTS --format=%s` starts a subject of
-       `git log v$ARGUMENTS --format=%s` (each commit of a fix release comes from `main`), else stop
-       and show the ones that do not. Then
-       `git push --force-with-lease=release:<sha of origin/release> origin v$ARGUMENTS^{commit}:refs/heads/release`,
-       `git branch -f release v$ARGUMENTS^{commit}`.
+     - Main release: the tag on `main`. Then
+       `git push --force-with-lease=release:<sha of origin/release> origin v$ARGUMENTS^{commit}:refs/heads/release`
+       (its hook refuses it when a commit of `release` has an ID that starts no subject of the tag's history:
+       stop and show them), `git branch -f release v$ARGUMENTS^{commit}`.
      - Already tagged: no tag, `release` unchanged.
 10. **Prod run.** On GitHub Actions, as a real daily run, on the production profile `prod_release`
    (keyword "Project Manager"), never another profile:
