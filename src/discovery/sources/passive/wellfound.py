@@ -18,10 +18,9 @@ page with no job (an empty data list). No check page seen live. Every job is rea
 `JobListingSearchResult:<id>` entries hold title, `remote` (also on jobs whose ad says hybrid: tag LOOSE_REMOTE unless
 `remoteConfig.kind` is REMOTE), `locationNames` (the job's office, "Job Location"),
 `acceptedRemoteLocationNames` (countries a remote hire may live in, "Hires remotely in"; none listed: the job page
-says "Everywhere"), `compensation`, full
-`description` (Markdown), `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
-`StartupResult` whose `highlightedJobListings` points to the job. Job pages answer 403 to plain
-requests, so none are loaded.
+says "Everywhere"), `compensation`, `liveStartAt` (unix seconds), `jobType`, `slug`; the company is the
+`StartupResult` whose `highlightedJobListings` points to the job. The list holds no ad text: it is read from the
+job page's JSON-LD JobPosting (a plain request, checked live), kept whole in raw_data["job_page"].
 Pages are not sorted newest first (checked live: dates on one page span years, in no order), so
 paging never stops at `fetch_since()`'s date; a job older than it is dropped instead, under its own
 reason (_older_than_asked).
@@ -84,6 +83,8 @@ def _jobs_from_page(html: str, role: str, place: str | None) -> list[dict] | Non
 
 
 class WellfoundSource(BaseSource):
+    DESCRIPTION_FROM_JSONLD = True
+    KEEPS_JOB_PAGE = True
 
     _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _older_than_asked call
                         # (no fetch()) through
@@ -179,7 +180,10 @@ class WellfoundSource(BaseSource):
 
     def normalize(self, raw: dict) -> dict:
         title = (raw.get("title") or "").strip()
-        description = raw.get("description") or ""
+        job_id = str(raw.get("id", ""))
+        slug = raw.get("slug") or ""
+        url = f"{_BASE_URL}/jobs/{job_id}-{slug}" if slug else f"{_BASE_URL}/jobs/{job_id}"
+        description = raw.get("description") or self._fetch_description(url) or ""
         loose_remote = bool(raw.get("remote")) and (raw.get("remoteConfig") or {}).get("kind") != "REMOTE"
         mode = work_mode(title, description, site_says_remote=bool(raw.get("remote")))
         remote = mode == "remote"
@@ -197,10 +201,6 @@ class WellfoundSource(BaseSource):
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("compensation") or "")
 
         date_posted = date_value(raw.get("liveStartAt"))
-
-        job_id = str(raw.get("id", ""))
-        slug = raw.get("slug") or ""
-        url = f"{_BASE_URL}/jobs/{job_id}-{slug}" if slug else f"{_BASE_URL}/jobs/{job_id}"
 
         return {
             "source": SOURCE_NAME,
@@ -225,5 +225,5 @@ class WellfoundSource(BaseSource):
             "contact_email": None,
             "contact_name": None,
             "contact_phone": None,
-            "raw_data": raw,
+            "raw_data": self._with_job_page(raw, url),
         }

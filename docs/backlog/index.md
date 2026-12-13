@@ -32,9 +32,11 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P620 | ashby: A job's pay is not saved | Done |  |
-|  | P621 | wellfound: A job is saved with no description | Open |  |
+|  | P621 | wellfound: A job is saved with no description | Done |  |
+|  | P622 | wellfound: A remote job open only to the United States is kept for a profile in Spain | Open |  |
 |  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Done |  |
 |  | D126 | `scripts/pre_push_check.py`: The push check refuses moving `release` to a main release | Done |  |
+|  | S58 | shared (no plugin), `base.py`: A word in bold or in a link starts a new line in the saved description | Open |  |
 
 ## Release 1.2: Remote correct
 
@@ -47,6 +49,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
+|  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 
 S47 is `Done` when its plugin subtasks are `Done`.
 
