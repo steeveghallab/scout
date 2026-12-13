@@ -2,11 +2,40 @@ import json
 import re
 from datetime import date, timedelta
 
+import pytest
+import requests
+
 from conftest import with_settings
 import db
 import discovery.base as base
 import discovery.sources.passive.wellfound as wf
 from discovery.sources.passive.wellfound import WellfoundSource
+
+
+class JobPage:
+    """A job page answer: `html` with status 200."""
+    def __init__(self, html):
+        self.status_code, self.headers, self.text = 200, {"Content-Type": "text/html; charset=utf-8"}, html
+        self.content = html.encode("utf-8")
+
+    def raise_for_status(self):
+        pass
+
+
+@pytest.fixture(autouse=True)
+def job_pages(monkeypatch):
+    """Job pages are never asked online: each one answers a page with no job data, unless a test sets
+    `job_pages.html`; `job_pages.asked` lists the urls asked."""
+    class Pages:
+        html = "<html></html>"
+        asked = []
+
+    def fake_get(url, **kwargs):
+        Pages.asked.append(url)
+        return JobPage(Pages.html)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    return Pages
 
 
 def page_html(ids, role=None):
@@ -101,7 +130,7 @@ def test_wellfound_drops_an_office_job_whose_every_city_is_far_and_a_remote_job_
     """P263 (R9): an office job in several cities is kept when one of them is near a profile city and dropped
     when every one is far (the shared keep filter reads each city of the job); a remote job open only to
     other countries is dropped, one open to Spain or Europe kept."""
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
     cases = {
         "office_far": {"id": "1", "title": "A", "remote": False, "locationNames": ["London", "Paris", "Madrid"]},
@@ -119,7 +148,7 @@ def test_wellfound_decides_a_remote_job_by_its_hire_countries_not_its_office(tmp
     """P345 (R9): a remote job's place is its office ("Job Location"); the countries it hires in are
     `acceptedRemoteLocationNames`, none listed being "Everywhere". A remote job hiring everywhere is kept
     whatever its office, one hiring only in other countries dropped even with its office near Barcelona."""
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
     cases = {
         "everywhere_office_abroad": {"id": "1", "title": "A", "remote": True, "locationNames": ["Romania"],
@@ -227,7 +256,7 @@ def test_wellfound_drops_a_job_older_than_the_last_run(tmp_path, monkeypatch):
                 "liveStartAt": live_start_at(days_ago)}
 
     records = [job("1", 8, []), job("2", 6, []), job("3", 6, ["Japan"])]
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     monkeypatch.setattr(source, "fetch", lambda profile: records)
     source._since = date.today() - timedelta(days=7)
     jobs = source.run({"locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]})
@@ -252,7 +281,7 @@ def test_wellfound_marks_its_fetch_complete(tmp_path, monkeypatch, capsys):
 def test_wellfound_reads_the_posting_date_with_the_shared_date_reader(tmp_path):
     """P325: `liveStartAt` (Unix seconds) is read with the shared `date_value` (dates.py), not the
     plugin's own `datetime.fromtimestamp`; a value outside 2000-2100 (not a date) gives None."""
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     assert source.normalize({"id": "1", "title": "A", "liveStartAt": 1700000000})["date_posted"] == "2023-11-14"
     assert source.normalize({"id": "2", "title": "B", "liveStartAt": 1})["date_posted"] is None
     assert source.normalize({"id": "3", "title": "C"})["date_posted"] is None
@@ -263,7 +292,7 @@ def test_wellfound_keeps_a_hybrid_job_flagged_remote_by_the_site_as_hybrid(tmp_p
     description, `work_mode`) decide; a job the site flags remote whose text names partial home
     office is kept as hybrid (tagged "hybrid", "(hybrid)" after its place), like every other
     plugin, not as a remote job."""
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     profile = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30, "languages": ["en"]}
     hybrid_raw = {"id": "1", "title": "Product Manager", "remote": True, "locationNames": ["Barcelona"],
                   "acceptedRemoteLocationNames": [], "description": "2 days a week home office, 3 in our office."}
@@ -321,7 +350,7 @@ def test_wellfound_date_filter_still_applies_on_a_cache_hit(tmp_path, monkeypatc
 def test_a_loose_remote_flag_is_tagged(tmp_path):
     """V37.3: `remote` is loose (set on jobs whose ad says hybrid, and whose work type is ONSITE); the work type
     (remoteConfig.kind REMOTE) is clear."""
-    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
     raw = {"id": "1", "title": "Product Manager", "remote": True, "locationNames": ["Miami"],
            "acceptedRemoteLocationNames": [], "description": "Join our team."}
     loose = source.normalize({**raw, "remoteConfig": {"kind": "ONSITE_OR_REMOTE"}})
@@ -350,3 +379,22 @@ def test_a_wellfound_search_with_no_job_says_why(tmp_path, monkeypatch):
                                     {"search": "'Broken' in remote", "kind": base.NO_JOB_LIST},
                                     {"search": "'Empty' in remote", "kind": base.EMPTY_DATA_LIST}]
     assert [s["search"] for s in source.searches_not_fetched] == ["'Broken' in remote"]
+
+
+def test_a_job_with_no_text_in_the_list_is_saved_with_the_text_of_its_job_page(tmp_path, job_pages):
+    """P621 (R13): the list's job data has no ad text; the job page's JSON-LD JobPosting has it: the job is saved
+    with that text and the page's JobPosting in raw_data["job_page"]. A job whose list data has the text is saved
+    with it, its job page not asked."""
+    posting = {"@type": "JobPosting", "title": "Project Manager",
+               "description": "<p><strong>AeroCloud</strong> builds software for airports. You lead our projects.</p>"}
+    job_pages.html = f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path), "waits": {"pause_between_requests_seconds": 0}}))
+
+    job = source.normalize({"id": "5245760", "slug": "project-manager", "title": "Project Manager"})
+    assert job_pages.asked == ["https://wellfound.com/jobs/5245760-project-manager"]
+    assert "builds software for airports. You lead our projects." in job["description"]
+    assert job["raw_data"]["job_page"] == posting
+
+    listed = source.normalize({"id": "2", "slug": "pm", "title": "PM", "description": "Lead the projects of our team."})
+    assert job_pages.asked == ["https://wellfound.com/jobs/5245760-project-manager"]
+    assert listed["description"] == "Lead the projects of our team."
