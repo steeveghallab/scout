@@ -8,7 +8,7 @@ import { JobsTable } from "./jobs/jobs-table";
 
 /** The signed-in person's jobs, or those of `?profile=` when profilesFor gives it (the admin), else the
  * person's own (`/`); `?old=1` also the
- * jobs not seen for OLD_AFTER_DAYS. The profile's search is read once jobsFor allowed the profile. */
+ * jobs not seen for OLD_AFTER_DAYS. The profile's search is read once the profile is allowed. */
 export default async function Home({ searchParams }: {
   searchParams: Promise<{ old?: string | string[]; profile?: string | string[] }>;
 }) {
@@ -21,7 +21,8 @@ export default async function Home({ searchParams }: {
   const profile = typeof params.profile === "string" ? params.profile : session.user.profile;
   const profiles = await profilesFor(auth, requestHeaders, session);
   if (!profiles.includes(profile)) redirect(withOld ? "/?old=1" : "/");
-  const jobs = await jobsFor(getJobsDb(), profiles, profile, { withOld });
+  const db = getJobsDb();
+  const [jobs, search] = await Promise.all([jobsFor(db, profiles, profile, { withOld }), profileSearch(db, profile)]);
   return <JobsTable jobs={jobs} profile={profile} profiles={profiles} lang={viewerLanguage(profile)} withOld={withOld}
-    profileSearch={profileSearch(profile)} />;
+    profileSearch={search} />;
 }

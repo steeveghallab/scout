@@ -119,6 +119,16 @@ CREATE TABLE IF NOT EXISTS writes_done (
     done_at TEXT NOT NULL
 );
 
+-- The search of a profile (keywords, locations and languages as JSON lists), read by run_jobs.py and the jobs page
+-- (profileSearch of site/lib/profiles.ts) in place of config/profiles.yaml's
+CREATE TABLE IF NOT EXISTS profile_search (
+    profile TEXT PRIMARY KEY,
+    keywords TEXT NOT NULL,
+    locations TEXT NOT NULL,
+    nearby_km INTEGER,
+    languages TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS spend_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     profile TEXT NOT NULL,
@@ -328,6 +338,17 @@ def set_keywords_searched(conn: sqlite3.Connection, profile: str, source: str, k
         "ON CONFLICT(profile, source, keyword) DO UPDATE SET last_searched = excluded.last_searched",
         [(profile, source, keyword, day) for keyword in keywords],
     )
+
+
+def get_profile_search(conn: sqlite3.Connection, profile: str) -> dict | None:
+    """The saved search of `profile` (keywords, locations, nearby_km, languages; nearby_km None when it has none);
+    None when it has no row."""
+    row = conn.execute("SELECT keywords, locations, nearby_km, languages FROM profile_search WHERE profile = ?",
+                       (profile,)).fetchone()
+    if row is None:
+        return None
+    return {"keywords": json.loads(row[0]), "locations": json.loads(row[1]), "nearby_km": row[2],
+            "languages": json.loads(row[3])}
 
 
 def get_test_passes(conn: sqlite3.Connection) -> dict[str, str]:

@@ -309,3 +309,28 @@ def test_run_state_write_lost_twice_warns_and_saves_nothing(tmp_path, monkeypatc
     assert saved_state(path) == {"calls": [], "keywords": {}, "apify keywords": {}, "last run": None,
                                  "spend": [], "passes": []}
     assert capsys.readouterr().out.count("not saved in Turso") == 4
+
+
+def test_search_is_the_profiles_row_in_turso_else_the_file(tmp_path, monkeypatch):
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    profile = {"_name": "colombiana_test", "keywords": ["administrativa"], "locations": ["Barcelona, Spain"],
+               "nearby_km": 30, "languages": ["es"], "viewer_language": "es"}
+    assert rj._with_search(profile) == (profile, None)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO profile_search (profile, keywords, locations, nearby_km, languages) VALUES "
+                 "('colombiana_test', '[\"recepcionista\", \"secretaria\"]', '[\"Madrid, Spain\"]', NULL, "
+                 "'[\"es\", \"en\"]')")
+    conn.commit()
+    conn.close()
+    search = {"keywords": ["recepcionista", "secretaria"], "locations": ["Madrid, Spain"], "nearby_km": None,
+              "languages": ["es", "en"]}
+    assert rj._with_search(profile) == ({"_name": "colombiana_test", "viewer_language": "es",
+                                         "keywords": ["recepcionista", "secretaria"], "locations": ["Madrid, Spain"],
+                                         "languages": ["es", "en"]}, search)
+    assert rj.apply_search(profile, search) == rj._with_search(profile)[0]
+
+
+def test_run_stops_when_the_search_cannot_be_read_from_turso(tmp_path, monkeypatch):
+    use_temp_dbs(tmp_path, monkeypatch, unreachable)
+    with pytest.raises(SystemExit, match="search not read from Turso"):
+        rj._with_search({"_name": "colombiana_test", "keywords": ["administrativa"]})

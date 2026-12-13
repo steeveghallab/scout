@@ -21,7 +21,10 @@ type JobRow = {
 
 type HistoryRow = { id: Generated<number>; job_id: number; from_stage: string | null; to_stage: string; changed_at: string };
 
-export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow };
+/** A profile's saved search: keywords, locations and languages as JSON lists (profileSearch of lib/profiles.ts). */
+type ProfileSearchRow = { profile: string; keywords: string; locations: string; nearby_km: number | null; languages: string };
+
+export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow };
 
 /** A job of the list: no description, but whether it has one and its work modes ("unknown" when none). */
 export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at"> & {

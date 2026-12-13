@@ -1,7 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { NodeSqliteDialect } from "@better-auth/kysely-adapter/node-sqlite-dialect";
+import { Kysely } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
+import type { JobsDb } from "./jobs";
 import { profileNames, profileSearch, viewerLanguage } from "./profiles";
 
 const dir = mkdtempSync(join(tmpdir(), "scout-profiles-"));
@@ -20,7 +24,17 @@ writeFileSync(path, [
   "    viewer_language: fr",
 ].join("\n"));
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+/** A database with the tables of SCHEMA of src/db.py and one saved search, SG's. */
+const file = new DatabaseSync(join(dir, "scout.db"));
+file.exec(readFileSync(resolve(process.cwd(), "..", "src", "db.py"), "utf8").split('SCHEMA = """')[1].split('"""')[0]);
+file.exec("INSERT INTO profile_search (profile, keywords, locations, nearby_km, languages) VALUES"
+  + " ('SG', '[\"Product Owner\"]', '[\"Madrid, Spain\"]', NULL, '[\"en\", \"fr\"]')");
+const db = new Kysely<JobsDb>({ dialect: new NodeSqliteDialect({ database: file }) });
+
+afterAll(() => {
+  file.close();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 describe("viewer language", () => {
   it("is the profile's viewer_language", () => {
@@ -35,16 +49,22 @@ describe("viewer language", () => {
 });
 
 describe("profile search", () => {
-  it("is the profile's keywords, places, km and languages", () => {
-    expect(profileSearch("colombiana", path)).toEqual({
+  it("is the profile's keywords, places, km and languages of the file when the database has none", async () => {
+    expect(await profileSearch(db, "colombiana", path)).toEqual({
       keywords: ["administrativa", "recepcionista"], locations: ["Barcelona, Spain", "Remote"], nearbyKm: 30,
       languages: ["es"],
     });
   });
 
-  it("is empty lists and no km when the profile has none or is not in the file", () => {
-    expect(profileSearch("other", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
-    expect(profileSearch("nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+  it("is the profile's row of the database when it has one", async () => {
+    expect(await profileSearch(db, "SG", path)).toEqual({
+      keywords: ["Product Owner"], locations: ["Madrid, Spain"], nearbyKm: null, languages: ["en", "fr"],
+    });
+  });
+
+  it("is empty lists and no km when the profile has none or is not in the file", async () => {
+    expect(await profileSearch(db, "other", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
+    expect(await profileSearch(db, "nobody", path)).toEqual({ keywords: [], locations: [], nearbyKm: null, languages: [] });
   });
 });
 

@@ -6,6 +6,9 @@ Runs every passive plugin enabled in config/sources.yaml that fits the profile's
 source that does not fit is printed and recorded SKIPPED ("does not fit: language" / "does not fit: country").
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
+The profile's search (keywords, locations, nearby_km, languages) is its row in Turso (`profile_search`), read once
+and given to each source's process, else config/profiles.yaml's; a Turso that cannot be read stops the run.
+
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
 Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
 
@@ -244,6 +247,24 @@ def _on_turso(label: str, work, target: str | None = None):
             conn.close()
 
     return turso_db.send_retrying(send, label)
+
+
+def apply_search(profile: dict, search: dict) -> dict:
+    """`profile` with the keywords, locations, nearby_km and languages of `search`; a nearby_km of None removes it."""
+    merged = {**profile, **search}
+    if merged.get("nearby_km") is None:
+        merged.pop("nearby_km", None)
+    return merged
+
+
+def _with_search(profile: dict) -> tuple[dict, dict | None]:
+    """`profile` with its saved search in Turso (apply_search), and that search; with no row, `profile` as
+    config/profiles.yaml gives it, and None. Raises SystemExit when Turso cannot be read (_on_turso)."""
+    try:
+        search = _on_turso("search", lambda conn: db.get_profile_search(conn, profile["_name"]))
+    except (Exception, SystemExit) as e:
+        raise SystemExit(f"search not read from Turso ({e})")
+    return (apply_search(profile, search), search) if search else (profile, None)
 
 
 class LastDateUnknown(Exception):
@@ -696,6 +717,7 @@ def main() -> None:
     parser.add_argument("--result-file", help=argparse.SUPPRESS)
     parser.add_argument("--since", help=argparse.SUPPRESS)
     parser.add_argument("--keywords", help=argparse.SUPPRESS)
+    parser.add_argument("--search", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     # Every line shows up at once even when the output goes to a file; a character the console
@@ -714,12 +736,17 @@ def main() -> None:
 
     try:
         profile = get_profile(config, args.profile)
+        if args.worker:
+            search = json.loads(args.search) if args.search else None
+            profile = apply_search(profile, search) if search else profile
+        else:
+            profile, search = _with_search(profile)
         check_settings(config)   # a setting every plugin reads, missing from config/settings.yaml, stops the run
         if not args.worker:
             update_places(config["reuse_saved"]["places_days"], config["waits"]["website_seconds"])
         profile_cities(profile)   # a city that is unknown or names several places stops the run
         profile_languages(profile)   # a profile with no languages stops the run
-    except (ValueError, RuntimeError) as e:
+    except (ValueError, RuntimeError, SystemExit) as e:
         print(f"ERROR: {e}")
         sys.exit(1)
 
@@ -745,6 +772,7 @@ def main() -> None:
         return
 
     print(f"Profile:   {profile_name}")
+    print(f"Search:    {'saved in Turso' if search else 'config/profiles.yaml'}")
     print(f"Keywords:  {profile.get('keywords', [])}")
     print(f"Locations: {profile.get('locations', [])}")
     print()
@@ -845,6 +873,8 @@ def main() -> None:
                "--worker", name, "--result-file", str(result_path)]
         if args.refresh:
             cmd.append("--refresh")
+        if search:
+            cmd += ["--search", json.dumps(search)]
         if since:
             cmd += ["--since", since.isoformat()]
         if name == "adzuna":

@@ -1,7 +1,9 @@
-// The settings of config/profiles.yaml the site uses. next.config.ts ships the file to Vercel.
+// The settings of config/profiles.yaml the site uses, and a profile's search saved in the database. next.config.ts ships the file to Vercel.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { Kysely } from "kysely";
 import { parse } from "yaml";
+import type { JobsDb } from "./jobs";
 
 /** The page texts of app/jobs/texts.ts. */
 export const VIEWER_LANGUAGES = ["en", "es"] as const;
@@ -31,9 +33,15 @@ export function viewerLanguage(profile: string, profilesPath = PROFILES): Viewer
 /** What `profile` searches: its keywords, locations, nearby_km and languages. */
 export type ProfileSearch = { keywords: string[]; locations: string[]; nearbyKm: number | null; languages: string[] };
 
-/** The search of `profile`; empty lists and no km when it has none or is not in the file. */
-export function profileSearch(profile: string, profilesPath = PROFILES): ProfileSearch {
-  const p = readProfile(profile, profilesPath);
+/** The search of `profile`: its row of profile_search in `db`, else its search in the file; empty lists and no km
+ * when it has none or is not in the file. */
+export async function profileSearch(db: Kysely<JobsDb>, profile: string, profilesPath = PROFILES): Promise<ProfileSearch> {
+  const row = await db.selectFrom("profile_search").select(["keywords", "locations", "nearby_km", "languages"])
+    .where("profile", "=", profile).executeTakeFirst();
+  const p: Record<string, unknown> = row
+    ? { keywords: JSON.parse(row.keywords), locations: JSON.parse(row.locations), nearby_km: row.nearby_km,
+      languages: JSON.parse(row.languages) }
+    : readProfile(profile, profilesPath);
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
   return {
     keywords: list(p.keywords), locations: list(p.locations),
