@@ -34,7 +34,8 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    `origin/release`. Else stop and show what is left.
 3. **Plan.** Show, in plain words: the release goal (the section title), its kind (fix, main or
    already tagged) and what it changes in prod, the commits of step 4 (fix release), the live run of
-   step 6, the prod run of step 10, and which sources of each call a paid service (Apify, Adzuna).
+   step 6, the prod run of step 10, the prod site checks of step 10, and which sources of each call a
+   paid service (Apify, Adzuna).
    Wait for the user's yes.
 4. **Fix release: the code of `release`.** `git worktree add .claude/worktrees/release release`,
    `config/secrets.yaml` copied into it. Steps 4 to 7 and the tag of step 9 happen in it, with its
@@ -96,6 +97,12 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    Then the checks of step 7 (except the prod one) on the `prod_release` jobs in prod, plus: each step
    of the run ended OK, and the number of `prod_release` jobs in prod equals "Jobs in today file" of
    the run's log (`gh run view --log`).
+   **Prod site.** Each line of the release whose commits change a file of `site/`
+   (`git log main --grep "\b<ID>\b" --name-only`) has its Expected behavior checked on the prod site:
+   - The user confirms in Vercel that the production deployment of `release`'s newest commit is Ready.
+   - For each such line, the user is told what the prod site should show and where; the user opens
+     it and says what it shows.
+   - Each answer is written down, its line named; one that does not match Expected behavior is a failure.
    A failure: shown, its own backlog line; the tag and `release` stay; the user chooses what follows.
 11. **Prod run stays.** The `prod_release` rows stay in prod, as after any real daily run: the user
     sees them in prod. Then offer to delete them. On the user's yes, through
@@ -106,4 +113,4 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
     - Delete them (`pipeline_history` first), then show every count is 0.
     - `api_quota_usage` stays: its calls happened.
 12. **Report** in plain words, facts only: the release is tagged and on `release`, what was proven on the test and the
-    prod database, the backlog lines added. End with: next: `/clear`.
+    prod database, what the prod site showed for each line that changes `site/`, the backlog lines added. End with: next: `/clear`.

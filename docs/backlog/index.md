@@ -86,7 +86,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V45.3 | `scripts/run_jobs.py`, `site/`: An unknown city stops the run | Done | V45.2 |
 |  | V45.4 | `scripts/run_jobs.py`, `site/`: A search can have no city | Done | V45.3 |
 |  | V45.5 | Turso prod: The prod database has no `profile_search.not_found` column | Done | V45.3 |
-|  | D124 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` has no check of the prod site | Open |  |
+|  | D124 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` has no check of the prod site | Done |  |
 
 ## Release 1.2: Remote correct
 
