@@ -527,7 +527,7 @@ sources:
           - https://www.indeed.com/help/job-seekers/articles/204488950-improving-your-job-searches-tips-and-help?hl=en&co=US
       seen_in_runs: unknown
   infojobs_api:
-    enabled: false
+    enabled: true
     countries:
       value: [ES]
       proof:
