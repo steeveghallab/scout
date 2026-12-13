@@ -27,31 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.0.3: A profile runs only the sources of its sectors
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Done |  |
-| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
-| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | Done | S53 |
-| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
-| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | Done | S53 |
-|  | P550 | manfred: A proof of its market is no longer on its page | Done |  |
-|  | P551 | tecnoempleo: A proof of its countries is no longer on its page | Done |  |
-|  | D113 | `.claude/rules/testing.md`, `config/profiles.yaml`: Every live test runs on `SG_test`, whatever the profile the change is for | Done |  |
-
-## Release 1.0.4: The jobs page shows the profile's search
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
-
-## Release 1.0.5: colombiana's keyword comment
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Done |  |
-
 ## Release 1.0.6: Prod runs only a released version
 
 | # | ID | Title | Status | Depends on |
@@ -59,7 +34,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V50 | V50.1–V50.3: Prod runs the code of `main`, not of the last release | Open |  |
 |  | V50.1 | `site/lib/github.ts`: The daily runs into prod start on `main` | Done |  |
 |  | V50.2 | Branch `release`: No branch holds what prod runs | Done | V50.1 |
-|  | V50.3 | `/finish-release`: Tags only `main` | Open | V50.2 |
+|  | V50.3 | `/finish-release`: Tags only `main` | Done | V50.2 |
 
 ## Release 1.1: Spain complete
 
@@ -685,6 +660,16 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D114 | `config/profiles.yaml`: colombiana's keywords say "order matters: indeed_es uses the 1st" | Done |  |
+|  | V44 | `site/`: The jobs page does not show what the profile searches | Done |  |
+|  | S53 | shared (no plugin): A source listing one sector only runs for every profile | Done |  |
+| S53.1 | P546 | jobfluent: Lists startup tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
+| S53.2 | P547 | kairosds: Lists one tech consultancy's jobs, and runs for a profile that searches other jobs | Done | S53 |
+| S53.3 | P548 | manfred: Lists tech jobs only, and runs for a profile that searches other jobs | Done | S53 |
+| S53.4 | P549 | tecnoempleo: Lists IT and telecom jobs only, and runs for a profile that searches other jobs | Done | S53 |
+|  | P550 | manfred: A proof of its market is no longer on its page | Done |  |
+|  | P551 | tecnoempleo: A proof of its countries is no longer on its page | Done |  |
+|  | D113 | `.claude/rules/testing.md`, `config/profiles.yaml`: Every live test runs on `SG_test`, whatever the profile the change is for | Done |  |
 |  | P542 | dynamite_jobs: Finds no job: the search key is never read | Done |  |
 |  | P535 | infojobs_api: Its official-API route can never run: InfoJobs gives no new developer access | Done |  |
 |  | P543 | lever; greenhouse: Aircall's jobs are lost every run | Done |  |
