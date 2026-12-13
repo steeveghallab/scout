@@ -8,6 +8,9 @@ only when both are empty. Its location is every place of the job (location, seco
 with the country the site gives it (address.postalAddress.addressCountry) unless it names one. A remote job's
 applicants must live in the countries of its places (the job page's applicantLocationRequirements: Preply "Kyiv",
 Ukraine): REMOTE_PLACE_IS_RESIDENCE.
+
+The board is asked with its pay (includeCompensation=true): the job's Salary of its summary
+(compensation.summaryComponents) is its pay, its interval ("1 YEAR") its period.
 """
 
 import requests
@@ -71,7 +74,8 @@ class AshbySource(BaseSource):
         """One company's whole board (one request): every job, with its company name and token."""
         url = _API_URL.format(token=token)
         with self.site_request(url):
-            resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_api)
+            resp = requests.get(url, params={"includeCompensation": "true"}, headers={"User-Agent": self.identify_as},
+                                timeout=self.timeout_api)
         resp.raise_for_status()
         answer = resp.json()
         # A board with no job: its answer's kind is said; one with no job list is not fetched.
@@ -96,6 +100,7 @@ class AshbySource(BaseSource):
         places = [with_country(p.get("location"), ((p.get("address") or {}).get("postalAddress") or {}).get(
             "addressCountry")) for p in [raw] + (raw.get("secondaryLocations") or [])]
         location = "; ".join(dict.fromkeys(p for p in places if p))
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(_pay(raw))
         if location and mode == "hybrid":
             location += " (hybrid)"
         return {
@@ -107,15 +112,15 @@ class AshbySource(BaseSource):
             "url": raw.get("jobUrl", ""),
             "location": location,
             "remote": mode == "remote",
-            "salary_min": None,
-            "salary_max": None,
-            "salary_currency": None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(raw.get("title", "")),
             "date_posted": (raw.get("publishedAt") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": [t for t in [raw.get("department"), raw.get("team"), raw.get("employmentType"),
                                  "hybrid" if mode == "hybrid" else None,
-                                 LOOSE_REMOTE if loose_remote else None] if t],
+                                 LOOSE_REMOTE if loose_remote else None, salary_tag] if t],
             "description": description,
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,
@@ -123,3 +128,11 @@ class AshbySource(BaseSource):
             "contact_phone": None,
             "raw_data": raw,
         }
+
+
+def _pay(raw: dict) -> dict:
+    """The job's Salary component of its pay summary, as `_salary_by_period` reads it ("1 YEAR": unit "year")."""
+    components = (raw.get("compensation") or {}).get("summaryComponents") or []
+    salary = next((c for c in components if c.get("compensationType") == "Salary"), {})
+    return {"min": salary.get("minValue"), "max": salary.get("maxValue"), "currency": salary.get("currencyCode"),
+            "unit": (salary.get("interval") or "").removeprefix("1 ").lower()}
