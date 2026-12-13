@@ -57,7 +57,7 @@ bullets, one idea each, no IDs, file names or code words.
      A pushed tag is never moved.
 9. **Prod run.** On GitHub Actions, as a real daily run, on the production profile `prod_release`
    (keyword "Project Manager"), never another profile:
-   `gh workflow run daily.yml -f profile=prod_release -f database=prod`, followed with `gh run watch`.
+   `gh workflow run daily.yml --ref release -f profile=prod_release -f database=prod`, followed with `gh run watch`.
    Then the checks of step 6 (except the prod one) on the `prod_release` jobs in prod, plus: each step
    of the run ended OK, and the number of `prod_release` jobs in prod equals "Jobs in today file" of
    the run's log (`gh run view --log`).

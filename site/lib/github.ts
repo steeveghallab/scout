@@ -1,6 +1,7 @@
 // The runs of GitHub's `daily.yml` (requirements §6.14): started by the Vercel Schedule (app/api/daily) and by the
 // jobs page's button, with GITHUB_DISPATCH_TOKEN, which stays on the server (§6.4). A run is named
-// "Daily fetch <profile> <database>" (daily.yml run-name).
+// "Daily fetch <profile> <database>" (daily.yml run-name). A run into prod runs the code of branch `release`,
+// a run into test the code of `main`.
 const WORKFLOW = "https://api.github.com/repos/steeveghallab/scout/actions/workflows/daily.yml";
 const RUNS = "https://api.github.com/repos/steeveghallab/scout/actions/runs";
 
@@ -35,15 +36,17 @@ async function github(url: string, init: RequestInit = {}): Promise<Response> {
 
 const runName = (profile: string, database: string) => `Daily fetch ${profile} ${database}`;
 
+const branchOf = (database: string) => (database === "prod" ? "release" : "main");
+
 function toRun(run: GitHubRun): Run {
   return { id: run.id, going: run.status !== "completed", ok: run.conclusion === "success", since: run.run_started_at ?? run.created_at };
 }
 
-/** Starts daily.yml on main for `profile` into `database`; the new run's id. */
+/** Starts daily.yml on the branch of `database` for `profile` into `database`; the new run's id. */
 export async function dispatch(profile: string, database: string): Promise<number> {
   const response = await github(`${WORKFLOW}/dispatches`, {
     method: "POST",
-    body: JSON.stringify({ ref: "main", inputs: { profile, database } }),
+    body: JSON.stringify({ ref: branchOf(database), inputs: { profile, database } }),
   });
   return (await response.json()).workflow_run_id;
 }
@@ -52,17 +55,18 @@ function allowed(profiles: string[], profile: string) {
   if (!profiles.includes(profile)) throw new Error(`Profile ${profile}: not allowed.`);
 }
 
-/** The newest run of `profile` into the settings' database (DAILY_DATABASE), or the run `id` when given;
+/** The newest run of `profile` into the settings' database (DAILY_DATABASE), on its branch, or the run `id` when given;
  * none when the profile has no run among the last 100. `profiles`: those of the signed-in login. */
 export async function runOf(profiles: string[], profile: string, id?: number): Promise<Run | null> {
   allowed(profiles, profile);
-  const name = runName(profile, settings("DAILY_DATABASE").DAILY_DATABASE);
+  const { DAILY_DATABASE } = settings("DAILY_DATABASE");
+  const name = runName(profile, DAILY_DATABASE);
   if (id !== undefined) {
     const run: GitHubRun = await (await github(`${RUNS}/${id}`)).json();
     if (run.display_title !== name) throw new Error(`Run ${id} is not a run of ${profile}.`);
     return toRun(run);
   }
-  const { workflow_runs }: { workflow_runs: GitHubRun[] } = await (await github(`${WORKFLOW}/runs?branch=main&per_page=100`)).json();
+  const { workflow_runs }: { workflow_runs: GitHubRun[] } = await (await github(`${WORKFLOW}/runs?branch=${branchOf(DAILY_DATABASE)}&per_page=100`)).json();
   const run = workflow_runs.find((r) => r.display_title === name);
   return run ? toRun(run) : null;
 }

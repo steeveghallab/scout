@@ -218,6 +218,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 **Fetch**
 
 14. GitHub Actions runs each profile's fetch twice a day (morning and lunchtime), and on demand, with no laptop.
+    A run into prod runs the code of branch `release` (the last release tag); a run into test the code of `main`.
 
 **Cost**
 
