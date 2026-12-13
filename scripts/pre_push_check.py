@@ -2,6 +2,8 @@
 scripts/pre_push_check.py — body of the pre-push hook (.pre-commit-config.yaml), run before every push, on
 every branch. It refuses the push, with the reason, when:
 - the branch on the remote has commits this laptop doesn't have      -> git pull
+  On release, those commits are a fix release's copies of commits of main: the push is refused only when the
+  ID that starts one's subject starts no subject of the pushed commit's history
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
   data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
@@ -42,6 +44,8 @@ CODE = re.compile(r"(src|scripts)/.+\.py")
 TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
 CODE_FOLDERS = ("src/", "scripts/", "tests/")
 INDEX = "docs/backlog/index.md"
+RELEASE = "refs/heads/release"
+ID = re.compile(r"[A-Z]+\d+(\.[A-Z]*\d+)*")
 TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the trees whose tests passed
 
 
@@ -62,6 +66,14 @@ def is_behind(head: str | None, local_sha: str) -> bool:
     """True when the remote branch is on a commit that is not in local_sha's history."""
     return head is not None and subprocess.run(
         ["git", "merge-base", "--is-ancestor", head, local_sha], capture_output=True).returncode != 0
+
+
+def not_copied_from(head: str, local_sha: str) -> list[str]:
+    """'<commit> <subject>' for each commit of head not in local_sha's history whose subject starts with no ID
+    that starts a subject of local_sha's history."""
+    ids = {m.group() for subject in git("log", local_sha, "--format=%s").splitlines() if (m := ID.match(subject))}
+    return [line for line in git("log", head, "--not", local_sha, "--format=%h %s").splitlines()
+            if not ((m := ID.match(line.partition(" ")[2])) and m.group() in ids)]
 
 
 def pushed_commits(remote: str, head: str | None, local_sha: str) -> list[str]:
@@ -281,8 +293,13 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
     names the tests run, None when the push is refused before they run)."""
     head = remote_head(remote, branch)
     if is_behind(head, local_sha):
-        return (f"{branch} on {remote} has commits this laptop doesn't have.\n"
-                "Run: git pull, then push again."), [], None
+        if branch != RELEASE:
+            return (f"{branch} on {remote} has commits this laptop doesn't have.\n"
+                    "Run: git pull, then push again."), [], None
+        lacking = not_copied_from(head, local_sha)
+        if lacking:
+            return (f"These commits of {branch} on {remote} have an ID that starts no subject of the pushed "
+                    "commit's history:\n  " + "\n  ".join(lacking)), [], None
     commits = pushed_commits(remote, head, local_sha)
     changed = changed_files(commits)
     forbidden = [f"{sha[:7]} {path}" for sha, path in changed if path == SECRETS or TEST_PROFILE_FILES.match(path)]

@@ -64,6 +64,29 @@ def behind(work, monkeypatch):
     commit(work, "a.txt", "a")
 
 
+def commit_as(cwd, path, text, subject):
+    (cwd / path).write_text(text, encoding="utf-8")
+    git(cwd, "add", path)
+    git(cwd, "commit", "-q", "-m", subject)
+
+
+def release_moved_to_main(only_on_release=False):
+    """release on the remote holds a copy of a commit of main (a fix release), and a commit of its own when
+    only_on_release; the push moves release to a new commit of main."""
+    def make(work, monkeypatch):
+        commit_as(work, "fix.txt", "fix", "X1: fix")
+        git(work, "push", "-q", "origin", "main")
+        git(work, "checkout", "-q", "-b", "release", "main~1")
+        commit_as(work, "fix.txt", "fix, copied", "X1: fix")
+        if only_on_release:
+            commit_as(work, "hotfix.txt", "hotfix", "X3: fix made on release only")
+        git(work, "push", "-q", "origin", "release")
+        git(work, "checkout", "-q", "main")
+        commit_as(work, "a.txt", "a", "X2: release closed")
+        return "refs/heads/release"
+    return make
+
+
 def secrets(work, monkeypatch):
     commit(work, "config/secrets.yaml", "k: v")
 
@@ -90,6 +113,9 @@ CASES = {
     "clean": (clean, None),
     "new branch": (new_branch, None),
     "behind the remote": (behind, "Run: git pull, then push again."),
+    "release moved to main over copies of its commits": (release_moved_to_main(), None),
+    "release moved to main over a commit main lacks": (release_moved_to_main(only_on_release=True),
+                                                       "X3: fix made on release only"),
     "secrets": (secrets, "config/secrets.yaml"),
     "_test profile files": (files_of_a_test_profile, "data/raw_jobs/SG_test/jobs.json"),
     "failing test naming no item": (failing("assert 1 == 2"), "tests.test_a.test_x"),
