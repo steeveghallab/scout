@@ -20,7 +20,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Clear filters": "Borrar filtros", "of": "de", "jobs": "empleos",
     "Show jobs not seen for 14 days": "Mostrar los empleos no vistos en 14 días",
     "No jobs match these filters.": "Ningún empleo coincide con estos filtros.",
-    "Title": "Título", "Company": "Empresa", "Salary": "Salario", "Found": "Encontrado",
+    "Title": "Título", "Company": "Empresa", "Source": "Fuente", "Salary": "Salario", "Found": "Encontrado",
     "Published": "Publicado", "Last seen": "Visto por última vez", "Republished": "Republicado",
     "Published again: the latest publication date is shown":
       "Publicado de nuevo: se muestra la fecha de publicación más reciente",
