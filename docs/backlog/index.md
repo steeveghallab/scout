@@ -371,6 +371,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V42.1 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.36 | P591 | personio: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
+|  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 
 ### teamtailor
 
@@ -384,6 +385,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.3 | Work modes: Teamtailor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.46 | P601 | teamtailor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P634 | teamtailor: Not checked whether the site has a keyword search | Open |  |
 
 ### smartrecruiters
 
@@ -391,6 +393,42 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |---|---|---|---|---|
 | S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 | S55.43 | P598 | smartrecruiters: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+
+### ashby
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P629 | ashby: Not checked whether the site has a keyword search | Open |  |
+
+### greenhouse
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P630 | greenhouse: Not checked whether the site has a keyword search | Open |  |
+
+### lever
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P631 | lever: Not checked whether the site has a keyword search | Open |  |
+
+### recruitee
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P632 | recruitee: Not checked whether the site has a keyword search | Open |  |
+
+### kairosds
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P635 | kairosds: Not checked whether the site has a keyword search | Open |  |
+
+### paradigma_digital
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P636 | paradigma_digital: Not checked whether the site has a keyword search | Open |  |
 
 ## Release 1.11: Country boards A
 
@@ -549,6 +587,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.45 | P420 | swissdevjobs_ch: Its searches have no time limit | Open | S48 |
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.44 | P599 | swissdevjobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P637 | swissdevjobs_ch: Not checked whether the site has a keyword search | Open |  |
 
 ### job_room_swiss
 
