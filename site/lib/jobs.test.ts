@@ -55,7 +55,7 @@ describe("jobs", () => {
     expect(jobs.map((j) => j.title)).toEqual(["newest", "13 days"]);
     expect(Object.keys(jobs[0]).sort()).toEqual([
       "apply_url", "company_domain", "company_name", "date_found", "date_posted", "has_description", "id",
-      "last_seen_at", "location", "modes", "notes", "posting_language", "profile", "remote", "salary_currency",
+      "last_seen_at", "links", "location", "modes", "notes", "posting_language", "profile", "remote", "salary_currency",
       "salary_max", "salary_min", "source", "stage", "tags", "title", "url",
     ]);
     expect(jobs[0]).toMatchObject({

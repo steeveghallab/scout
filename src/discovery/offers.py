@@ -50,7 +50,7 @@ def _same_text(a: dict, b: dict) -> bool:
     return bool(words_a and words_b) and difflib.SequenceMatcher(None, words_a, words_b, autojunk=False).ratio() >= SAME_TEXT
 
 
-def _latest(dates) -> str | None:
+def latest_date(dates) -> str | None:
     """The latest of publication dates (compared by day); None when there is none."""
     return max((d for d in dates if d), key=lambda d: str(d)[:10], default=None)
 
@@ -74,33 +74,35 @@ def _offers(group: list[dict]) -> list[list[dict]]:
     for i, record in enumerate(group):
         offers[find(i)].append(record)
     offers = list(offers.values())
-    sources = [s for offer in offers for s in {r.get("source") for r in offer}]
+    sources = [s for offer in offers for s in {s for r in offer for s in str(r.get("source")).split(", ")}]
     if len(offers) > 1 and len(set(sources)) == len(sources) and all(
             _places_fit(a, b) for i, a in enumerate(group) for b in group[i + 1:]):
         return [group]
     return offers
 
 
-def one_job_per_offer(records: list[dict]) -> list[dict]:
-    """`records`, one per record_key, as jobs: the records with the same title and company name (norm; a company name
-    given) that are one offer (_offers) are one job: the record found first (date_found, then source) with "sources"
-    (its own first), "also_found" and the latest date_posted of them all. Each job at its first record's place in
-    `records`."""
+def same_offers(records: list[dict]) -> list[list[dict]]:
+    """The records of `records` that are one offer, by offer of at least two: the same title and company name (norm; a
+    company name given) and one offer by _offers. A record's source may name several sources ("arbeitnow, ashby")."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for record in records:
         company = norm(record.get("company_name"))
         if company:
             groups[(norm(record.get("title")), company)].append(record)
+    return [offer for group in groups.values() if len(group) > 1 for offer in _offers(group) if len(offer) > 1]
+
+
+def one_job_per_offer(records: list[dict]) -> list[dict]:
+    """`records`, one per record_key, as jobs: the records of one offer (same_offers) are one job: the record found
+    first (date_found, then source) with "sources" (its own first), "also_found" and the latest date_posted of them
+    all. Each job at its first record's place in `records`."""
     merged: dict[int, dict | None] = {}   # id(record) → its job, None for a record held by another
-    for group in groups.values():
-        for offer in _offers(group) if len(group) > 1 else []:
-            if len(offer) < 2:
-                continue
-            first, *others = sorted(offer, key=lambda r: (r.get("date_found") or "", r.get("source") or ""))
-            job = {**first, "sources": list(dict.fromkeys(r.get("source") for r in [first, *others])),
-                   "also_found": others}
-            job["date_posted"] = _latest(r.get("date_posted") for r in offer)
-            for record in offer:
-                merged[id(record)] = None
-            merged[id(offer[0])] = job
+    for offer in same_offers(records):
+        first, *others = sorted(offer, key=lambda r: (r.get("date_found") or "", r.get("source") or ""))
+        job = {**first, "sources": list(dict.fromkeys(r.get("source") for r in [first, *others])),
+               "also_found": others}
+        job["date_posted"] = latest_date(r.get("date_posted") for r in offer)
+        for record in offer:
+            merged[id(record)] = None
+        merged[id(offer[0])] = job
     return [merged.get(id(r), r) for r in records if merged.get(id(r), r) is not None]

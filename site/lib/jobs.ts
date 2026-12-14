@@ -11,7 +11,7 @@ import { STAGES } from "./stages";
 export const OLD_AFTER_DAYS = 14;
 
 type JobRow = {
-  id: number; source: string | null; title: string | null; company_name: string | null; company_domain: string | null;
+  id: number; source: string | null; links: string | null; title: string | null; company_name: string | null; company_domain: string | null;
   url: string | null; location: string | null; remote: number | null; salary_min: number | null;
   salary_max: number | null; salary_currency: string | null; posting_language: string | null;
   date_posted: string | null; date_found: string | null; tags: string | null; description: string | null;
@@ -29,9 +29,13 @@ type ProfileSearchRow = {
 
 export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow };
 
-/** A job of the list: no description, but whether it has one and its work modes ("unknown" when none). */
-export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at"> & {
-  remote: boolean; tags: string[]; has_description: boolean; modes: string[];
+/** A source's link to a job. */
+export type Link = { source: string; url: string };
+
+/** A job of the list: no description, but whether it has one, its work modes ("unknown" when none) and each source's
+ * link (none for a job saved before links were). */
+export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at" | "links"> & {
+  remote: boolean; tags: string[]; has_description: boolean; modes: string[]; links: Link[];
 };
 
 /** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
@@ -50,8 +54,8 @@ export function getJobsDb(): Kysely<JobsDb> {
   return db;
 }
 
-/** A JSON list of texts (`tags`, `work_modes`); else none. */
-function parseList(text: string | null): string[] {
+/** A JSON list (`tags`, `work_modes`, `links`); else none. */
+function parseList<T = string>(text: string | null): T[] {
   if (!text) return [];
   try {
     const value = JSON.parse(text);
@@ -69,7 +73,7 @@ export async function jobsFor(
   allow(profiles, profile);
   let query = database.selectFrom("jobs")
     .select([
-      "id", "source", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
+      "id", "source", "links", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
       "salary_currency", "posting_language", "date_posted", "date_found", "tags", "apply_url", "profile",
       "stage", "notes", "last_seen_at", "has_description", "work_modes",
     ])
@@ -79,11 +83,11 @@ export async function jobsFor(
       SELECT julianday(MAX(last_seen_at)) - ${OLD_AFTER_DAYS} FROM jobs WHERE profile = ${profile})`);
   }
   const rows = await query.orderBy("date_found", "desc").execute();
-  return rows.map(({ work_modes, ...r }) => {
+  return rows.map(({ work_modes, links, ...r }) => {
     const modes = parseList(work_modes);
     return {
       ...r, remote: Boolean(r.remote), tags: parseList(r.tags), has_description: Boolean(r.has_description),
-      modes: modes.length ? modes : ["unknown"],
+      modes: modes.length ? modes : ["unknown"], links: parseList<Link>(links),
     };
   });
 }

@@ -7,11 +7,15 @@ source + external_id (record_key of src/discovery/offers.py, of each source's re
 master jobs are stored once each by upsert_jobs of
 src/db.py, `turso.jobs_per_request` jobs per request (config/settings.yaml): a new job gets stage Saved and
 today as first-seen and last-seen date; a job already there gets its fields and last-seen date refreshed.
-`profile` is set when empty. A job with no dedup_hash, or not in the master, is skipped. All jobs are saved
-at once, or none. Run it after scripts/consolidate_jobs.py.
+`profile` is set when empty. A job with no dedup_hash, or not in the master, is skipped. Then the profile's rows that
+are one offer, whatever the day each was saved, are merged into one (merge_same_offers of src/db.py) and printed.
+All jobs are saved at once, or none; then all merges at once, or none. Run it after scripts/consolidate_jobs.py.
+
+--show-only: sends nothing and changes nothing; prints the rows the merge would merge, with their stages and notes.
 
 Usage:
     python scripts/send_jobs_to_turso.py --profile SG
+    python scripts/send_jobs_to_turso.py --profile SG --show-only
 """
 
 import argparse
@@ -53,22 +57,56 @@ def send(folder: Path, profile: str, conn, today: date, per_request: int) -> dic
     return counts
 
 
+def merge(conn, profile: str, per_request: int) -> list[dict]:
+    """Merge the profile's rows of one offer (merge_same_offers of src/db.py), all at once or none; return the merges."""
+    merges = db.merge_same_offers(conn, profile, per_request)
+    conn.commit()
+    return merges
+
+
+def print_merges(merges: list[dict]) -> None:
+    """Each merge: the row kept, then each row merged into it, with its stage and notes; then the values kept."""
+    def line(row):
+        notes = (row["notes"] or "").replace("\n", " / ")
+        return f"{row['stage']:<9} {row['source']}  first seen {row['first_seen_at'][:10]}  {row['url']}" + (
+            f"  notes: {notes}" if notes else "")
+    for m in merges:
+        kept, values = m["kept"], m["values"]
+        print(f"  {kept['title']} | {kept['company_name']} | {kept['location']}")
+        print(f"    kept    {line(kept)}")
+        for row in m["merged"]:
+            print(f"    merged  {line(row)}")
+        print(f"    becomes {values['stage']}, {values['source']}" + (
+            f", notes: {values['notes']}".replace("\n", " / ") if values["notes"] else ""))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Send a profile's jobs found today to Turso.")
     add_profile_argument(parser, "Profile whose jobs are sent")
+    parser.add_argument("--show-only", action="store_true",
+                        help="Send nothing, change nothing: print the rows the merge would merge")
     args = parser.parse_args()
     config = load_config()
     folder = raw_jobs_dir(args.profile)
     conn = turso_db.connect(config)
     print(f"Profile: {args.profile}   folder: {folder}   Turso database: {turso_db.database(config)}")
+    per_request = config['turso']['jobs_per_request']
     try:
-        counts = send(folder, args.profile, conn, date.today(), config['turso']['jobs_per_request'])
+        if args.show_only:
+            merges = db.merge_same_offers(conn, args.profile, per_request, apply=False)
+            print(f"Rows the merge would merge: {sum(len(m['merged']) for m in merges):,}, into {len(merges):,} rows")
+            print_merges(merges)
+            return
+        counts = send(folder, args.profile, conn, date.today(), per_request)
+        merges = merge(conn, args.profile, per_request)
     finally:
         conn.close()
     print(f"Inserted (new, stage=Saved): {counts['inserted']:,}")
     print(f"Updated (existing, stage untouched): {counts['updated']:,}")
     print(f"Skipped (no dedup_hash): {counts['no dedup_hash']:,}")
     print(f"Skipped (not in master): {counts['not in master']:,}")
+    print(f"Merged (rows of one offer, merged into one): {sum(len(m['merged']) for m in merges):,}")
+    print_merges(merges)
 
 
 if __name__ == "__main__":

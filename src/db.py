@@ -7,6 +7,7 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
+from discovery.offers import latest_date, norm, records_of, same_offers
 from discovery.work_mode import shown_work_mode
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
@@ -28,6 +29,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     dedup_hash TEXT UNIQUE NOT NULL,
     profile TEXT,
     source TEXT,
+    -- each source's link to the job, as a JSON list of {"source", "url"}, the first finder's first
+    links TEXT,
     external_id TEXT,
     title TEXT,
     company_name TEXT,
@@ -216,9 +219,29 @@ def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
     return len(changed)
 
 
+def _sources(text: str | None) -> list[str]:
+    """The sources a stored source names ("arbeitnow, ashby")."""
+    return [s for s in (text or "").split(", ") if s]
+
+
+def _links(text: str | None) -> list[dict]:
+    """The links stored as JSON text."""
+    return json.loads(text) if text else []
+
+
+def _joined_links(*lists: list[dict]) -> list[dict]:
+    """The links of `lists`, in order, each url once (its first)."""
+    by_url = {}
+    for links in lists:
+        for link in links:
+            by_url.setdefault(link["url"], link)
+    return list(by_url.values())
+
+
 def _job_values(job: dict) -> list:
     """The JOB_FIELDS of job as stored: source as every source that found it ("arbeitnow, ashby"), remote as 0/1,
-    tags as JSON text; then its LISTING_FIELDS."""
+    tags as JSON text; then its links (one per record of the job with a url, records_of) as JSON text; then its
+    LISTING_FIELDS."""
     if not job.get("dedup_hash"):
         raise ValueError("job record has no dedup_hash — cannot upsert")
     values = {k: job.get(k) for k in JOB_FIELDS}
@@ -229,27 +252,37 @@ def _job_values(job: dict) -> list:
         v = values.get(json_field)
         if v is not None and not isinstance(v, str):
             values[json_field] = json.dumps(v, ensure_ascii=False, default=str)
-    return [values[k] for k in JOB_FIELDS] + listing_values(job)
+    links = _joined_links([{"source": r.get("source"), "url": r["url"]} for r in records_of(job) if r.get("url")])
+    return [values[k] for k in JOB_FIELDS] + [json.dumps(links)] + listing_values(job)
 
 
 def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) -> dict:
     """Insert each new job (stage='Saved') or refresh an existing one's descriptive
     fields and last_seen_at — never touches stage/stage_updated_at/notes/first_seen_at
-    on an existing row. Sends two statements per pack of `per_request` jobs; a
+    on an existing row; an existing row keeps its sources and links (merge_same_offers), the job's added.
+    Sends two statements per pack of `per_request` jobs; a
     dedup_hash met earlier in `jobs` counts as updated. Returns {'inserted': n, 'updated': n}.
     """
     now = _now()
-    cols = JOB_FIELDS + LISTING_FIELDS + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
+    stored = JOB_FIELDS + ["links"] + LISTING_FIELDS
+    cols = stored + ["stage", "stage_updated_at", "first_seen_at", "last_seen_at"]
+    source, links = JOB_FIELDS.index("source"), len(JOB_FIELDS)
     row = f"({', '.join('?' * len(cols))})"
-    update = ", ".join(f"{k} = excluded.{k}" for k in JOB_FIELDS + LISTING_FIELDS + ["last_seen_at"])
+    update = ", ".join(f"{k} = excluded.{k}" for k in stored + ["last_seen_at"])
     counts = {"inserted": 0, "updated": 0}
     seen = set()
     for start in range(0, len(jobs), per_request):
         pack = [_job_values(j) + ["Saved", now, now, now] for j in jobs[start:start + per_request]]
         hashes = [v[0] for v in pack]
-        seen |= {r[0] for r in conn.execute(
-            f"SELECT dedup_hash FROM jobs WHERE dedup_hash IN ({', '.join('?' * len(hashes))})",
+        existing = {r[0]: r for r in conn.execute(
+            f"SELECT dedup_hash, source, links FROM jobs WHERE dedup_hash IN ({', '.join('?' * len(hashes))})",
             hashes).fetchall()}
+        for values in pack:
+            if values[0] in existing:
+                _, had_source, had_links = existing[values[0]]
+                values[source] = ", ".join(dict.fromkeys(_sources(had_source) + _sources(values[source])))
+                values[links] = json.dumps(_joined_links(_links(had_links), _links(values[links])))
+        seen |= set(existing)
         for h in hashes:
             counts["updated" if h in seen else "inserted"] += 1
             seen.add(h)
@@ -259,6 +292,64 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) ->
             [v for values in pack for v in values],
         )
     return counts
+
+
+# The columns of a row merge_same_offers reads; title, company_name, location, description and source are compared as
+# the records of jobs_master.json are (same_offers of src/discovery/offers.py)
+_MERGE_COLUMNS = ["id", "dedup_hash", "source", "links", "url", "title", "company_name", "location", "description",
+                  "date_posted", "stage", "stage_updated_at", "notes", "first_seen_at", "last_seen_at"]
+
+
+def _merged(kept: dict, others: list[dict]) -> dict:
+    """The values of kept's row once the rows `others` of the same offer are merged into it: every source and link (a
+    row saved with no links: its url, of its first source),
+    the latest date_posted, the stage furthest along (STAGES) with its stage_updated_at, every note, the earliest
+    first_seen_at and the latest last_seen_at."""
+    every = [kept, *others]
+    furthest = max(every, key=lambda r: STAGES.index(r["stage"]) if r["stage"] in STAGES else -1)
+    return {
+        "source": ", ".join(dict.fromkeys(s for r in every for s in _sources(r["source"]))),
+        "links": json.dumps(_joined_links(*(
+            _links(r["links"]) or [{"source": _sources(r["source"])[0], "url": r["url"]}] for r in every))),
+        "date_posted": latest_date(r["date_posted"] for r in every),
+        "stage": furthest["stage"],
+        "stage_updated_at": furthest["stage_updated_at"],
+        "notes": "\n\n".join(dict.fromkeys(r["notes"].strip() for r in every if (r["notes"] or "").strip())) or None,
+        "first_seen_at": min(r["first_seen_at"] for r in every),
+        "last_seen_at": max(r["last_seen_at"] for r in every),
+    }
+
+
+def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, apply: bool = True) -> list[dict]:
+    """The rows of `profile` that are one offer (same_offers), whatever the day each was saved, merged into the row
+    seen first (first_seen_at, then id): its values become _merged's, the pipeline_history of the others moves to it,
+    the others are deleted; rows read per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
+    "values": kept's new values}, the rows as read before. The caller commits."""
+    titles: dict[tuple, list[int]] = {}
+    for row_id, title, company in conn.execute(
+            "SELECT id, title, company_name FROM jobs WHERE profile = ?", (profile,)).fetchall():
+        if norm(company):
+            titles.setdefault((norm(title), norm(company)), []).append(row_id)
+    ids = [i for group in titles.values() if len(group) > 1 for i in group]
+    rows = []
+    for start in range(0, len(ids), per_request):
+        pack = ids[start:start + per_request]
+        rows += [dict(zip(_MERGE_COLUMNS, r)) for r in conn.execute(
+            f"SELECT {', '.join(_MERGE_COLUMNS)} FROM jobs WHERE id IN ({', '.join('?' * len(pack))})", pack).fetchall()]
+    merges = []
+    for offer in same_offers(rows):
+        kept, *others = sorted(offer, key=lambda r: (r["first_seen_at"], r["id"]))
+        merges.append({"kept": kept, "merged": others, "values": _merged(kept, others)})
+    if apply:
+        for m in merges:
+            values, other_ids = m["values"], [r["id"] for r in m["merged"]]
+            marks = ", ".join("?" * len(other_ids))
+            conn.execute(f"UPDATE jobs SET {', '.join(f'{k} = ?' for k in values)} WHERE id = ?",
+                         [*values.values(), m["kept"]["id"]])
+            conn.execute(f"UPDATE pipeline_history SET job_id = ? WHERE job_id IN ({marks})",
+                         [m["kept"]["id"], *other_ids])
+            conn.execute(f"DELETE FROM jobs WHERE id IN ({marks})", other_ids)
+    return merges
 
 
 def upsert_job(conn: sqlite3.Connection, job: dict) -> str:

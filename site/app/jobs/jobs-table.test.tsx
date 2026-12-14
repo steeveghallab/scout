@@ -22,7 +22,7 @@ function job(fields: Partial<Job>): Job {
   return {
     id: 0, source: null, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
     remote: false, salary_min: null, salary_max: null, salary_currency: null, posting_language: null,
-    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null,
+    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null, links: [],
     profile: "SG_test",
     stage: "Saved", notes: null, last_seen_at: "2026-11-30T06:00:00.000000+00:00", ...fields,
   };
@@ -207,6 +207,16 @@ describe("jobs table", () => {
       .toBe("weworkremotely");
     fireEvent.click(screen.getByRole("columnheader", { name: "Source" }));
     expect(titles()).toEqual(["Product Ops Lead", "Scrum Master", "Agile Coach"]);
+  });
+
+  it("a job found by several sources links each source to its own ad", () => {
+    const links = [{ source: "arbeitnow", url: "https://arbeitnow/a1" }, { source: "ashby", url: "https://ashby/b7" }];
+    render(<JobsTable jobs={[job({ id: 9, title: "Senior Revenue Ops", source: "arbeitnow, ashby", links })]}
+      profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} />);
+    const cell = screen.getByText("Senior Revenue Ops").closest("tr")!.querySelector('[data-label="Source"]')!;
+    expect(cell.textContent).toBe("arbeitnow, ashby");
+    expect([...cell.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
+      [["arbeitnow", "https://arbeitnow/a1"], ["ashby", "https://ashby/b7"]]);
   });
 
   it("filters by keyword in title, description and company, the description searched on the server", async () => {

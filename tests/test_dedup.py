@@ -138,3 +138,84 @@ def test_one_ad_listed_for_one_city_and_for_a_list_holding_it_on_two_sources_is_
     master = master_of(tmp_path, ("2026-12-10", records))
     assert [sorted(j["sources"]) for j in master] == [["arbeitnow", "ashby"]]
     assert len(master[0]["also_found"]) == 2
+
+
+def turso(tmp_path):
+    conn = sqlite3.connect(tmp_path / "turso.db")
+    conn.executescript(db.SCHEMA)
+    return conn
+
+
+def saved(conn, record, seen, stage="Saved", notes=None):
+    """record saved in Turso on day `seen`, with its stage and notes as the user set them."""
+    db.upsert_jobs(conn, [{**record, "profile": "SG"}], 10)
+    conn.execute("UPDATE jobs SET stage = ?, notes = ?, first_seen_at = ?, last_seen_at = ? WHERE dedup_hash = ?",
+                 (stage, notes, seen, seen, record["dedup_hash"]))
+    return conn.execute("SELECT id FROM jobs WHERE dedup_hash = ?", (record["dedup_hash"],)).fetchone()[0]
+
+
+def rows(conn):
+    return conn.execute("SELECT dedup_hash, source, links, stage, notes, first_seen_at, last_seen_at FROM jobs "
+                        "ORDER BY id").fetchall()
+
+
+def test_two_rows_of_one_offer_become_one_its_stage_the_furthest_along_and_both_notes_kept(tmp_path):
+    conn = turso(tmp_path)
+    first = saved(conn, job("arbeitnow", "a1", description=AD), "2026-12-10", "Applied", "call Tom")
+    other = saved(conn, job("ashby", "b7", description=AD), "2026-12-12", "Interview", "sent CV")
+    conn.execute("INSERT INTO pipeline_history (job_id, from_stage, to_stage, changed_at) VALUES (?, 'Saved', "
+                 "'Interview', '2026-12-12')", (other,))
+    merges = db.merge_same_offers(conn, "SG", 10)
+    assert [(m["kept"]["dedup_hash"], [r["dedup_hash"] for r in m["merged"]]) for m in merges] == [
+        ("arbeitnow-a1", ["ashby-b7"])]
+    assert rows(conn) == [("arbeitnow-a1", "arbeitnow, ashby",
+                           json.dumps([{"source": "arbeitnow", "url": "https://arbeitnow/a1"},
+                                       {"source": "ashby", "url": "https://ashby/b7"}]),
+                           "Interview", "call Tom\n\nsent CV", "2026-12-10", "2026-12-12")]
+    assert conn.execute("SELECT job_id FROM pipeline_history").fetchall() == [(first,)]
+
+
+def test_show_only_lists_the_rows_it_would_merge_and_changes_nothing(tmp_path):
+    conn = turso(tmp_path)
+    saved(conn, job("arbeitnow", "a1", description=AD), "2026-12-10", "Applied", "call Tom")
+    saved(conn, job("ashby", "b7", description=AD), "2026-12-12")
+    before = rows(conn)
+    merges = db.merge_same_offers(conn, "SG", 10, apply=False)
+    assert [(m["kept"]["stage"], m["kept"]["notes"], m["merged"][0]["stage"]) for m in merges] == [
+        ("Applied", "call Tom", "Saved")]
+    assert rows(conn) == before
+
+
+def test_rows_of_one_title_in_two_cities_stay_two_rows(tmp_path):
+    conn = turso(tmp_path)
+    saved(conn, job("adzuna", "1", location="Barcelona, Spain", description=AD), "2026-12-10")
+    saved(conn, job("adzuna", "2", location="Madrid, Spain", description=AD), "2026-12-12")
+    assert db.merge_same_offers(conn, "SG", 10) == [] and len(rows(conn)) == 2
+
+
+def test_a_merged_row_sent_again_by_one_source_keeps_every_source_and_link(tmp_path):
+    conn = turso(tmp_path)
+    saved(conn, job("arbeitnow", "a1", description=AD), "2026-12-10")
+    saved(conn, job("ashby", "b7", description=AD), "2026-12-12")
+    db.merge_same_offers(conn, "SG", 10)
+    master_of(tmp_path, ("2026-12-14", [job("arbeitnow", "a1", description=AD)]))
+    sj.send(tmp_path, "SG", conn, TODAY, 10)
+    assert [(r[1], len(json.loads(r[2]))) for r in rows(conn)] == [("arbeitnow, ashby", 2)]
+
+
+def test_a_job_of_several_sources_is_sent_with_the_link_of_each(tmp_path):
+    master_of(tmp_path, ("2026-12-14", [job("arbeitnow", "a1"), job("ashby", "b7")]))
+    conn = turso(tmp_path)
+    sj.send(tmp_path, "SG", conn, TODAY, 10)
+    assert json.loads(rows(conn)[0][2]) == [{"source": "arbeitnow", "url": "https://arbeitnow/a1"},
+                                            {"source": "ashby", "url": "https://ashby/b7"}]
+
+
+def test_a_row_saved_before_links_gets_the_link_of_its_first_source(tmp_path):
+    conn = turso(tmp_path)
+    saved(conn, job("jobicy", "j1", description=AD), "2026-12-10")
+    conn.execute("UPDATE jobs SET source = 'jobicy, greenhouse', links = NULL")
+    saved(conn, job("greenhouse", "g1", description=AD), "2026-12-12")
+    db.merge_same_offers(conn, "SG", 10)
+    assert json.loads(rows(conn)[0][2]) == [{"source": "jobicy", "url": "https://jobicy/j1"},
+                                            {"source": "greenhouse", "url": "https://greenhouse/g1"}]

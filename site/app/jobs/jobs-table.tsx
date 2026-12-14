@@ -434,7 +434,13 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
                   )}
                 </td>
                 <td data-label={t("Company")} className="company">{job.company_name}</td>
-                <td data-label={t("Source")}>{job.source}</td>
+                <td data-label={t("Source")}>
+                  {job.links.length ? job.links.map((link, i) => (
+                    <Fragment key={link.url}>
+                      {i ? ", " : ""}<a href={link.url} target="_blank" rel="noopener">{link.source}</a>
+                    </Fragment>
+                  )) : job.source}
+                </td>
                 <td data-label={t("Location")}>
                   {job.location}{" "}
                   {job.modes.map((m) => (
