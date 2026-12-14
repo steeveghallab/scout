@@ -27,7 +27,27 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.2: Remote correct
+## Release 1.2: Architecture
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`: One open item keeps a source off for every profile | Open |  |
+|  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
+|  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Open |  |
+|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
+|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
+|  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
+|  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
+|  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
+
+## Release 1.3: LinkedIn through Apify
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
+| S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+
+## Release 1.4: Remote correct
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -40,17 +60,33 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
-|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
-|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
+|  | D128 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
+|  | S60 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
+|  | P624 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D128 |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
-|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`: One open item keeps a source off for every profile | Open |  |
-|  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
-|  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Open |  |
-|  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
 
 S47 is `Done` when its plugin subtasks are `Done`.
 
-## Release 1.3: Remote boards A
+## Release 1.5: Settings out of the code
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
+|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
+|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
+|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
+|  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
+| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
+| F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Open | F7.1 |
+|  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.3 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.4 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
+|  | F8.5 | `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
+
+F8 is `Done` when F8.1–F8.5 are `Done`.
+
+## Release 1.6: Remote boards A
 
 ### remotive
 
@@ -103,7 +139,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S48.25 | P400 | jobicy: Its searches have no time limit | Open | S48 |
 | S55.23 | P578 | jobicy: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.4: Remote boards B
+## Release 1.7: Remote boards B
 
 ### jobspresso
 
@@ -159,7 +195,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 |  | P442 | working_nomads: The salary is read rounded from the search result | Open |  |
 | S55.53 | P608 | working_nomads: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.5: Remote boards C
+## Release 1.8: Remote boards C
 
 ### fourday_week
 
@@ -217,7 +253,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 |  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.6 | P561 | collective_work: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.6: International boards A
+## Release 1.9: International boards A
 
 ### findwork
 
@@ -279,7 +315,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.2 | P557 | ageelink: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.7: International boards B
+## Release 1.10: International boards B
 
 ### arbeitnow
 
@@ -314,6 +350,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 |  | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.6 | Work modes: Glassdoor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.13 | P568 | glassdoor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 
 ### personio
 
@@ -327,6 +364,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 |  | P191 | personio (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.1 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.36 | P591 | personio: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
 
 ### teamtailor
 
@@ -348,26 +386,7 @@ S47 is `Done` when its plugin subtasks are `Done`.
 | S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 | S55.43 | P598 | smartrecruiters: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.8: Settings out of the code
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
-|  | S12 | shared + plugins: 12 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
-|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
-|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
-|  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
-| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
-| F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Open | F7.1 |
-|  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.3 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.4 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.5 | `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
-
-F8 is `Done` when F8.1–F8.5 are `Done`.
-
-## Release 1.9: Country boards A
+## Release 1.11: Country boards A
 
 ### reed
 
@@ -416,7 +435,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.11 | P566 | france_travail: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.10: Country boards B
+## Release 1.12: Country boards B
 
 ### hellowork
 
@@ -465,7 +484,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.34 | P589 | pagepersonnel_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.11: Country boards C
+## Release 1.13: Country boards C
 
 ### talent_com_fr
 
@@ -510,7 +529,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.26 | P581 | jobup_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
-## Release 1.12: Country boards D
+## Release 1.14: Country boards D
 
 ### swissdevjobs_ch
 
@@ -572,12 +591,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs | Open |  |
-|  | P334 | linkedin: Reads only the last day of jobs, not since the last run | Open | P333, P169 |
-|  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run | Open |  |
-|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
 |  | S22 | shared (no plugin), `places.py`: A town written with ß is not found, so an on-site job there is kept wherever it is | Open |  |
-| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
@@ -589,14 +603,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
-| S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
-|  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
-|  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
-|  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S48 and S55 when their plugin subtasks are `Done`.
 
@@ -604,6 +614,9 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs | Replaced by P624 |  |
+|  | P334 | linkedin: Reads only the last day of jobs, not since the last run | Replaced by P624 | P333, P169 |
+|  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run | Replaced by P624 |  |
 |  | D122 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`: A push is refused with no reason named | Done | — |
 |  | P620 | ashby: A job's pay is not saved | Done |  |
 |  | P621 | wellfound: A job is saved with no description | Done |  |
