@@ -19,6 +19,7 @@ limits:
   max_pages_per_source: 20            # Safety ceiling per source; sources stop earlier on an empty page
   sources_at_once: 3                  # Sources run_jobs.py runs together (one browser source at a time); 1 = one by one
   detail_429s_in_a_row: 3             # Job pages stop for the run after this many 429s in a row (after the retry)
+  town_list_min_people: 1000          # The website's town list (scripts/make_town_list.py) holds the towns with at least this many people
 
 # ── FIRST RUN ───────────────────────────────────────────────────────────────
 

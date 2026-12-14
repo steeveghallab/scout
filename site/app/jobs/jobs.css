@@ -39,6 +39,7 @@ h1 { font-size: 20px; margin: 0; }
 .profile-search ul { display: contents; list-style: none; }
 .profile-search li { display: inline-flex; align-items: center; gap: 4px; }
 .profile-search .not-found { color: var(--rejected); font-size: 12px; }
+.profile-search .place-offer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
 .profile-search legend { float: left; margin-right: 6px; font-weight: bold; }
 .profile-search input[type="number"] { width: 5em; }
 

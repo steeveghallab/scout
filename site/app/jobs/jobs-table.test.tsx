@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Run } from "../../lib/github";
 import type { Job } from "../../lib/jobs";
 
-const { push, refresh, searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch } = vi.hoisted(() => ({
+const { push, refresh, searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch, checkPlace } = vi.hoisted(() => ({
   push: vi.fn(), refresh: vi.fn(), searchKeyword: vi.fn(), openDescription: vi.fn(), setJobStage: vi.fn(), saveSearch: vi.fn(),
-  startRun: vi.fn(), runOf: vi.fn(async (): Promise<Run | null> => null),
+  startRun: vi.fn(), runOf: vi.fn(async (): Promise<Run | null> => null), checkPlace: vi.fn(),
 }));
-vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch }));
+vi.mock("./actions", () => ({ searchKeyword, openDescription, setJobStage, startRun, runOf, saveSearch, checkPlace }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("../../lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 
@@ -89,8 +89,11 @@ describe("profile search", () => {
     set("New job", "secretaria");
     fireEvent.click(screen.getByRole("button", { name: "Add job" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove administrativa" }));
+    checkPlace.mockResolvedValue({ found: true });
     set("New place", "Girona, Spain");
     fireEvent.click(screen.getByRole("button", { name: "Add place" }));
+    await waitFor(() => expect(lines("Where")).toEqual(["Barcelona, Spain", "Girona, Spain"]));
+    expect(checkPlace).toHaveBeenCalledWith("Girona, Spain", "en");
     fireEvent.click(screen.getByLabelText("Remote"));
     set("km around the places", "");
     fireEvent.click(screen.getByLabelText("Catalan"));
@@ -113,6 +116,41 @@ describe("profile search", () => {
     cleanup();
     showSearch("es", search);
     expect(screen.getAllByText("no encontrado: escríbelo como Ciudad, País")).toHaveLength(1);
+  });
+
+  it("lists the places the town list offers for a place it does not name once, and a click adds one", async () => {
+    checkPlace.mockResolvedValue({ found: false, several: false, choices: ["Barcelona, Spain"] });
+    showSearch("en", { ...SEARCH, locations: ["Girona, Spain"] });
+    set("New place", "Barcelonaa, Spain");
+    fireEvent.click(screen.getByRole("button", { name: "Add place" }));
+    expect(await screen.findByText("Barcelonaa, Spain: is not a known place. Did you mean:")).toBeTruthy();
+    expect(lines("Where")).toEqual(["Girona, Spain"]);
+    expect(screen.getByRole("button", { name: "Add anyway" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Barcelona, Spain" }));
+    expect(lines("Where")).toEqual(["Girona, Spain", "Barcelona, Spain"]);
+    expect(screen.queryByText(/is not a known place/)).toBeNull();
+  });
+
+  it("lists the places a shared name names, in the profile's viewer language", async () => {
+    checkPlace.mockResolvedValue({ found: false, several: true, choices: ["Barcelona, España", "Barcelona, Venezuela"] });
+    showSearch("es");
+    set("Nuevo lugar", "Barcelona");
+    fireEvent.click(screen.getByRole("button", { name: "Añadir lugar" }));
+    expect(await screen.findByText("Barcelona: nombra varios lugares, elige uno:")).toBeTruthy();
+    expect(checkPlace).toHaveBeenCalledWith("Barcelona", "es");
+    expect(screen.queryByRole("button", { name: "Añadir de todos modos" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Barcelona, Venezuela" })).toBeTruthy();
+  });
+
+  it("adds a place the town list does not hold only after a click on Add anyway", async () => {
+    checkPlace.mockResolvedValue({ found: false, several: false, choices: [] });
+    showSearch();
+    set("New place", "Vilanoveta, Spain");
+    fireEvent.click(screen.getByRole("button", { name: "Add place" }));
+    expect(await screen.findByText("Vilanoveta, Spain: is not in the town list (over 1,000 people).")).toBeTruthy();
+    expect(lines("Where")).toEqual(["Barcelona, Spain"]);
+    fireEvent.click(screen.getByRole("button", { name: "Add anyway" }));
+    expect(lines("Where")).toEqual(["Barcelona, Spain", "Vilanoveta, Spain"]);
   });
 
   it("cannot remove the last job, the last place or the last language", () => {

@@ -14,8 +14,9 @@ import { hasCity } from "../../lib/search-cities";
 import { SEARCH_LANGUAGES } from "../../lib/search-languages";
 import { SignOut } from "../sign-out";
 import { STAGES } from "../../lib/stages";
+import type { PlaceCheck } from "../../lib/towns";
 import type { Run } from "../../lib/github";
-import { openDescription, runOf, saveSearch, searchKeyword, setJobStage, startRun } from "./actions";
+import { checkPlace, openDescription, runOf, saveSearch, searchKeyword, setJobStage, startRun } from "./actions";
 import { translate } from "./texts";
 import "./jobs.css";
 
@@ -60,16 +61,32 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
 }
 
 /** A list of lines, one per line with its remove button (off for the last one when `keepOne`) and `markLabel` after each
- * line of `marked`, and a box to add one. */
-function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabel, marked = [], markLabel = "" }: {
+ * line of `marked`, and a box to add one. With `check`, a line is added when the town list names it once; else the
+ * texts it offers are listed, a click adds one; a line it does not hold is added as typed by a click on `t("Add anyway")`. */
+function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabel, marked = [], markLabel = "", check, t }: {
   name: string; values: string[]; onChange: (values: string[]) => void; keepOne: boolean; addLabel: string;
   removeLabel: string; newLabel: string; marked?: string[]; markLabel?: string;
+  check?: (value: string) => Promise<PlaceCheck>; t?: (key: string) => string;
 }) {
   const [line, setLine] = useState("");
-  const add = () => {
-    const value = line.trim();
+  const [offer, setOffer] = useState<{ value: string; several: boolean; choices: string[] } | null>(null);
+  const keep = (value: string) => {
     if (value && !values.includes(value)) onChange([...values, value]);
     setLine("");
+    setOffer(null);
+  };
+  const add = async () => {
+    const value = line.trim();
+    setOffer(null);
+    if (!value || !check) return keep(value);
+    let checked: PlaceCheck;
+    try {
+      checked = await check(value);
+    } catch {
+      return keep(value); // the town list could not answer: the next run checks the place
+    }
+    if (checked.found) keep(value);
+    else setOffer({ value, several: checked.several, choices: checked.choices });
   };
   return (
     <div className="search-lines">
@@ -87,6 +104,14 @@ function Lines({ name, values, onChange, keepOne, addLabel, removeLabel, newLabe
       <input type="text" aria-label={newLabel} value={line} onChange={(e) => setLine(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
       <button type="button" aria-label={addLabel} onClick={add}>{addLabel}</button>
+      {offer && t && (
+        <div className="place-offer" role="group" aria-label={offer.value}>
+          <span>{offer.value}: {t(offer.several ? "names several places, pick one:"
+            : offer.choices.length ? "is not a known place. Did you mean:" : "is not in the town list (over 1,000 people).")}</span>
+          {offer.choices.map((choice) => <button type="button" key={choice} onClick={() => keep(choice)}>{choice}</button>)}
+          {!offer.several && <button type="button" onClick={() => keep(offer.value)}>{t("Add anyway")}</button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -126,7 +151,7 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
         onChange={(keywords) => setSearch((s) => ({ ...s, keywords }))} />
       <Lines name={t("Where")} values={places} keepOne addLabel={t("Add place")}
         removeLabel={t("Remove")} newLabel={t("New place")} marked={saved.notFound}
-        markLabel={t("not found: write it as City, Country")}
+        markLabel={t("not found: write it as City, Country")} check={(place) => checkPlace(place, lang)} t={t}
         onChange={(list) => setSearch((s) => ({ ...s, locations: remote ? [...list, "Remote"] : list }))} />
       <div className="search-options">
         <label>

@@ -35,6 +35,10 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Search saved": "Búsqueda guardada", "The search could not be saved": "No se pudo guardar la búsqueda",
     "not found: write it as City, Country": "no encontrado: escríbelo como Ciudad, País",
     "Add at least one city": "Añade al menos una ciudad",
+    "names several places, pick one:": "nombra varios lugares, elige uno:",
+    "is not a known place. Did you mean:": "no es un lugar conocido. ¿Quisiste decir:",
+    "is not in the town list (over 1,000 people).": "no está en la lista de ciudades (más de 1.000 habitantes).",
+    "Add anyway": "Añadir de todos modos",
   },
 };
 
