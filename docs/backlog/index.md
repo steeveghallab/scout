@@ -31,7 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Open |  |
+|  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Done |  |
 |  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
 |  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Open | S60 |
 |  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
