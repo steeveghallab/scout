@@ -39,7 +39,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Done |  |
 |  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
 |  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
-|  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
 |  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
 |  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
 |  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
@@ -590,6 +589,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P609 | careerjet: The Careerjet API answers only the addresses approved in the Careerjet partner account, and a GitHub Actions run has a new address each time | Open |  |
+|  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open | P609 |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages | Open | P609 |
 | S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P609 |
 
