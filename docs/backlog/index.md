@@ -27,18 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.1.1: Gaps seen in the Release 1.1 checks
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P620 | ashby: A job's pay is not saved | Done |  |
-|  | P621 | wellfound: A job is saved with no description | Done |  |
-|  | P622 | wellfound: A remote job open only to the United States is kept for a profile in Spain | Done |  |
-|  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Done |  |
-|  | D126 | `scripts/pre_push_check.py`: The push check refuses moving `release` to a main release | Done |  |
-|  | D127 | `scripts/pre_push_check.py`: Main's push after a ticket's merge runs the branch push's tests again | Done |  |
-|  | S58 | shared (no plugin), `base.py`: A word in bold or in a link starts a new line in the saved description | Done |  |
-
 ## Release 1.2: Remote correct
 
 | # | ID | Title | Status | Depends on |
@@ -51,6 +39,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
+|  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
 
 S47 is `Done` when its plugin subtasks are `Done`.
 
@@ -609,6 +598,13 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P620 | ashby: A job's pay is not saved | Done |  |
+|  | P621 | wellfound: A job is saved with no description | Done |  |
+|  | P622 | wellfound: A remote job open only to the United States is kept for a profile in Spain | Done |  |
+|  | D125 | `.claude/skills/finish-release/SKILL.md`: `/finish-release` step 6 leaves Adzuna asking only for today's jobs | Done |  |
+|  | D126 | `scripts/pre_push_check.py`: The push check refuses moving `release` to a main release | Done |  |
+|  | D127 | `scripts/pre_push_check.py`: Main's push after a ticket's merge runs the branch push's tests again | Done |  |
+|  | S58 | shared (no plugin), `base.py`: A word in bold or in a link starts a new line in the saved description | Done |  |
 |  | P553 | infojobs_api: Most Apify searches fail | Done |  |
 |  | D115 | `docs/backlog/` (Release 1.1): The Release 1.1 tests do not run on colombiana's search | Done |  |
 |  | D116 | `docs/backlog/V43.md`: `test_docs_consistency.py` fails on V43, its Depends on cell is "—" in its file and empty in index.md | Done |  |
