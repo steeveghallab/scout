@@ -1,5 +1,7 @@
 """P201: remote_es_list searches each profile keyword with the site's own search (/api/jobs?q=<keyword>).
 Fake site, no network."""
+from datetime import date
+
 import pytest
 import requests
 
@@ -110,10 +112,8 @@ def test_location_and_date_come_from_the_job_page(monkeypatch, tmp_path):
 
     monkeypatch.setattr(requests, "get", fake_get)
     monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
-    source = remote_es_list.RemoteEsListSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
-                                                              "waits": {"pause_between_requests_seconds": 0}}))
-    jobs = source.run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
-                       "languages": ["en"]})
+    jobs = _source(tmp_path).run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
+                                  "languages": ["en"]})
 
     assert [(job["url"], job["location"], job["date_posted"]) for job in jobs] == [
         ("https://remote.es/job-2", "Worldwide", "2026-09-06")]
@@ -148,10 +148,8 @@ def test_the_salary_comes_from_the_job_page_else_the_card(monkeypatch, tmp_path)
 
     monkeypatch.setattr(requests, "get", fake_get)
     monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
-    source = remote_es_list.RemoteEsListSource(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5},
-                                                              "waits": {"pause_between_requests_seconds": 0}}))
-    jobs = source.run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
-                       "languages": ["en"]})
+    jobs = _source(tmp_path).run({"_name": "SG_test", "keywords": ["product"], "locations": ["Barcelona, Spain", "Remote"],
+                                  "languages": ["en"]})
 
     assert [(job["external_id"], job["salary_min"], job["salary_max"], job["salary_currency"], job["tags"])
             for job in sorted(jobs, key=lambda job: job["external_id"])] == [
@@ -184,9 +182,12 @@ class _Answer:
 
 
 def _source(tmp_path, sources=None):
-    return remote_es_list.RemoteEsListSource(with_settings({
+    """The source, its last complete run on 1 September 2026: the job pages' 2026-09-06 is not older than asked."""
+    source = remote_es_list.RemoteEsListSource(with_settings({
         "cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 5, "stop_search_after_seconds": 300},
         "waits": {"pause_between_requests_seconds": 0}, **({"sources": sources} if sources else {})}))
+    source.since_date = date(2026, 9, 1)
+    return source
 
 
 def test_a_failed_search_is_reported_and_not_cached(monkeypatch, tmp_path, capsys):
@@ -338,7 +339,7 @@ def test_paging_stops_at_the_first_card_older_than_the_last_run(monkeypatch, tmp
     """P303 (R7): a search lists its jobs newest first; it stops at the first card older than the last complete
     run (that day included), without the older cards; an undated card does not stop it. The run prints the date
     asked for, and the fetch is complete."""
-    from datetime import date, timedelta
+    from datetime import timedelta
     asked = []
     site = {1: _dated_page([(1, "2 days ago"), (2, ""), (3, "1 week ago")], True),
             2: _dated_page([(4, "10 days ago"), (5, "11 days ago"), (6, "1 month ago")], True),
@@ -424,3 +425,35 @@ def test_an_answer_with_no_job_says_which_kind_it_was(answer, kind, kept, monkey
     assert [s["search"] for s in source.searches_not_fetched] == ([] if kept is not None else ["'a'"])
     assert source.empty_answers == ([{"search": "'a'", "kind": kind}] if kind else [])
     assert ("'a': no job" in capsys.readouterr().out) is bool(kind)
+
+
+def test_a_job_its_job_page_dates_before_the_date_asked_is_dropped(monkeypatch, tmp_path):
+    """S57 (R7): the card's "4 months ago" is within the date asked; the job page's datePosted, the job's date, is
+    before it: the job is dropped as older than the date asked, the one its page dates after it kept. The same
+    from the cache."""
+    from datetime import timedelta
+    since = date.today() - timedelta(days=150)
+
+    def job_page(posted):
+        return _Page('<html><script type="application/ld+json">{"@type": "JobPosting", "datePosted": "'
+                     + posted.isoformat() + '", "description": "' + "An ad long enough to be read. " * 3 + '"}'
+                     '</script><span class="chip chip-green">Remote · Worldwide</span></html>')
+
+    pages = {"https://remote.es/job-1": job_page(since - timedelta(days=10)),
+             "https://remote.es/job-2": job_page(since + timedelta(days=5))}
+
+    def fake_get(url, params=None, **kwargs):
+        return _dated_page([(1, "4 months ago"), (2, "4 months ago")], False) if url == remote_es_list._API_URL \
+            else pages[url]
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(remote_es_list, "_spellings", lambda keyword: [keyword])
+    profile = {"_name": "SG_test", "keywords": ["a"], "locations": ["Barcelona, Spain", "Remote"], "languages": ["en"]}
+    for _ in ("fetched", "cached"):
+        source = _source(tmp_path)
+        source.since_date = since
+        jobs = source.run(profile)
+
+        assert [(job["url"], job["date_posted"]) for job in jobs] == [
+            ("https://remote.es/job-2", (since + timedelta(days=5)).isoformat())]
+        assert source.dropped == {base.OLDER_THAN_ASKED: 1}

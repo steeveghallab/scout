@@ -349,15 +349,19 @@ class BaseSource(ABC):
         self.dropped[reason] = self.dropped.get(reason, 0) + n
 
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
-        """One raw record → a ready-to-write job (normalize, keep filter, job page, keep filter again, language,
-        tags, dedup hash); None when it is dropped (keep filter, its job page gone, or a detected language not in
-        the profile's), with its reason in _why_dropped."""
+        """One raw record → a ready-to-write job (normalize, keep filter, job page, date and keep filter again,
+        language, tags, dedup hash); None when it is dropped (keep filter, its job page gone, a date older than
+        asked, or a detected language not in the profile's), with its reason in _why_dropped."""
         # A job dropped from the list's own data never needs its job page (one request saved per job).
         if self._passes_from_list(raw, profile) is None:
             return None
         normalized = self.normalize(raw)  # second pass for kept jobs: loads the description
         if (normalized.get("url") or "") in self._gone:
             self._why_dropped = "job page gone"
+            return None
+        # The job page can date the job before the date asked (a list card's "5 months ago" is rounded).
+        if self._older_than_asked(normalized):
+            self._why_dropped = OLDER_THAN_ASKED
             return None
         # The job page can change the work mode or the place ("Hybrid model" in the ad of a remote job).
         if not self._matches_profile(normalized, profile):
@@ -420,8 +424,9 @@ class BaseSource(ABC):
         return normalized
 
     def _older_than_asked(self, normalized: dict) -> bool:
-        """True when the job is older than the date the site was asked for. Default False: the site itself
-        sends only jobs from that date; a plugin whose site sends older ones overrides it."""
+        """True when the job is older than the date the site was asked for; checked on the list's data, then again
+        after the job page. Default False: the site itself sends only jobs from that date; a plugin whose site sends
+        older ones, or whose job page gives the date, overrides it."""
         return False
 
     def _ad_language(self, normalized: dict) -> str | None:
@@ -708,8 +713,6 @@ class BaseSource(ABC):
         429, fixes a charset the page does not declare. None when the site keeps answering 429 (after
         `limits.detail_429s_in_a_row` in a row, no more job pages this run) or job pages are paused.
         Raises on an error answer or a timeout; a page that answers 404 or 410 is gone: its job is dropped."""
-        import requests
-
         if self._details_paused:
             return None  # the site keeps answering 429: no more detail pages this run
         page_url = self._detail_page_url(url)

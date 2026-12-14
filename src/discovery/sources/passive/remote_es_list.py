@@ -14,7 +14,8 @@ period as a tag ("GBP 14 per hour").
 Search: ?q=<keyword>&page=N, newest first. The search matches the exact capital letters, so each keyword is
 searched as written, in lower case and with each word capitalised. A search stops when hasMore=False, at an
 empty page, or at the first card older than fetch_since() (the card's "1 month ago" is rounded down: an older
-card is an older job); still going at limits.max_pages_per_source: reported (mark_page_limit_reached).
+card is an older job); still going at limits.max_pages_per_source: reported (mark_page_limit_reached). A job
+its page dates before fetch_since() is dropped (_older_than_asked).
 The site has no date filter. The fetch is complete when no search stopped at the page limit.
 ~12 articles per page. A job found by several searches is kept once.
 All jobs on this board are remote (chip-green present on every card).
@@ -120,6 +121,9 @@ class RemoteEsListSource(BaseSource):
     REMOTE_PLACE_IS_RESIDENCE = True   # the page's chip "Remote · Manchester" says where applicants must be
     KEEPS_JOB_PAGE = True
 
+    _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _older_than_asked call
+                        # (no fetch()) through
+
     def __init__(self, config: dict):
         super().__init__(config)
         self._places: dict[str, str | None] = {}  # url → place read from its job page
@@ -133,11 +137,13 @@ class RemoteEsListSource(BaseSource):
         return resp
 
     def fetch(self, profile: dict) -> list[dict]:
+        # Set before the cache check: _older_than_asked drops a job its page dates before it, cached or not.
+        self._since = self.fetch_since()
         cached = self._load_cache()
         if cached is not None:
             return cached
 
-        since = self.fetch_since().isoformat()
+        since = self._since.isoformat()
         searches = [s for keyword in profile.get("keywords", []) for s in _spellings(keyword)]
         records = []
         seen_ids: set[str] = set()
@@ -155,6 +161,12 @@ class RemoteEsListSource(BaseSource):
         if not self.page_limit_reached:
             self.mark_fetch_complete()   # not when a search was not fetched (search_not_fetched)
         return records
+
+    def _older_than_asked(self, normalized: dict) -> bool:
+        """R7: the card's "5 months ago" is rounded down, so a job its job page dates before fetch_since()'s date
+        is dropped after its page is read."""
+        posted = normalized.get("date_posted")
+        return bool(posted) and date.fromisoformat(posted) < self._since
 
     def _search(self, keyword: str, since: str, seen_ids: set[str], records: list[dict],
                 found: list[dict]) -> list[dict]:
