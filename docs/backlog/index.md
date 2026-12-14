@@ -46,6 +46,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D129 |
 |  | V51 | Jobs page: The jobs page does not show which source found each job | To be tested |  |
 |  | S66 | shared (no plugin), `base.py`, `src/db.py`, `scripts/run_jobs.py`: An offer found by two sources is saved twice | Open | V51 |
+|  | V52 | Search form: a place is checked only by the next run | To define |  |
 
 ## Release 1.3: LinkedIn through Apify
 
@@ -607,7 +608,6 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
-|  | V52 | Search form: a place is checked only by the next run | To define |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
