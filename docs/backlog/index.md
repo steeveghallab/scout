@@ -40,6 +40,13 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
+|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
+|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
+|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
+|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`: One open item keeps a source off for every profile | Open |  |
+|  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
+|  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Open |  |
+|  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
 
 S47 is `Done` when its plugin subtasks are `Done`.
 
@@ -582,15 +589,14 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
-|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
 | S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
-|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
-|  | D122 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`: A push is refused with no reason named | Done | — |
+|  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
+|  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
+|  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S48 and S55 when their plugin subtasks are `Done`.
 
@@ -598,6 +604,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D122 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`, `.claude/skills/add-source/SKILL.md`: A push is refused with no reason named | Done | — |
 |  | P620 | ashby: A job's pay is not saved | Done |  |
 |  | P621 | wellfound: A job is saved with no description | Done |  |
 |  | P622 | wellfound: A remote job open only to the United States is kept for a profile in Spain | Done |  |
