@@ -67,13 +67,13 @@ the report when the item is not proven (step 6) follow this:
 4. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
 5. Make the change, then the cleanup of step 2. Both go in the item's commit.
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
-   its "after" matching Expected behavior.
+   its "after" matching the After of Expected behavior.
    Mandatory whenever a live test ran: before step 7 and before writing the report of step 8,
    check the Turso prod database got no test write (`testing.md` rule 7).
    Skipping this check means the item is not proven: do not run step 7 or 8 until it is done.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open, do not run step 7 or 8, and report in plain words
-   (as "What it is about" says): which test failed, what it showed instead of Expected behavior,
+   (as "What it is about" says): which test failed, what it showed instead of the After of Expected behavior,
    and what in Scout is still the way it was before (**Today**, unchanged).
 7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
    `.py` file of `src/` or `scripts/` changed) and

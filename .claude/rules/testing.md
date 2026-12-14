@@ -50,7 +50,7 @@ paths:
 7. **Database: test only.** Set `SCOUT_TURSO_DATABASE=test`; before reporting, check the Turso
    prod database got no test write.
 8. **Once, after.** Run the live test once, with the fix in place, and check its result against
-   Expected behavior. The unit test already proves the bug and the fix (rule 2); the live test is not
+   the After of Expected behavior. The unit test already proves the bug and the fix (rule 2); the live test is not
    run again against the unfixed code to re-show the same thing — no toggling the fix off and back on.
 9. **Three-minute check-in.** A live command (a test, or any setup it needs: a places-data build,
    a download) still running after 3 minutes, with no visible progress, is reported to the user —
@@ -77,5 +77,5 @@ paths:
 
 ## Reporting
 
-15. **Report evidence.** The command run, its result against Expected behavior, the jobs compared
+15. **Report evidence.** The command run, its result against the After of Expected behavior, the jobs compared
     (title + URL), and which parts were tested live and which only by unit test.

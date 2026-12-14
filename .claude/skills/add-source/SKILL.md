@@ -78,7 +78,7 @@ Every message that presents the item (step 3 below) starts with this section:
    silently (each keyword searched, paging, the date filter, a failed request, the rate-limit wait).
 10. Test. `Done` = the unit test passes, and the live test (the item's **Test live** cell, run on
    `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
-   needs more) matches **Expected behavior**; 2–3 saved jobs checked against the live page
+   needs more) matches the After of **Expected behavior**; 2–3 saved jobs checked against the live page
    (`testing.md` rule 10). Not proven = not done: leave the item open.
 11. In `docs/backlog/<ID>.md`, set its **Unit test** cell to the test's name and **Status** to
     `Done`; in its index line, **Status** to `Done`; run

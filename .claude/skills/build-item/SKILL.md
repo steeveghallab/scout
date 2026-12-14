@@ -66,7 +66,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel
    keys in their own settings; never committed.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
-   **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
+   the After of **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
 10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)

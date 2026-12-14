@@ -101,7 +101,7 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    - The user confirms in Vercel that the production deployment of `release`'s newest commit is Ready.
    - For each such line, the user is told what the prod site should show and where; the user opens
      it and says what it shows.
-   - Each answer is written down, its line named; one that does not match Expected behavior is a failure.
+   - Each answer is written down, its line named; one that does not match the After of Expected behavior is a failure.
    A failure: shown, its own backlog line; the tag and `release` stay; the user chooses what follows.
 11. **Prod run stays.** The `prod_release` rows stay in prod, as after any real daily run: the user
     sees them in prod. Then offer to delete them. On the user's yes, through

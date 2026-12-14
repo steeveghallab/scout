@@ -9,7 +9,7 @@ fields:
 | **Requirement** | P, S, F, L lines: the `requirements.md` section (`R<n>` or `§<n>`) or `architecture.md` it comes from, then how it must work. V lines: its `§6.<n>` of `requirements.md`. D lines: no section |
 | **Today** | What it does now (bug) or what is missing (feature) |
 | **Proposed fix** | The change; adapted to the site and shown to the user before any change |
-| **Expected behavior** | What the user sees when it works |
+| **Expected behavior** | Two parts in plain words, with no code names, both using the same real example: **Before**: what the user sees today. **After**: what the user sees once it works |
 | **Test live** | Keyword or case, the test data it needs (keywords, places, languages, settings), expected result |
 | **Unit test** | The pytest test that proves it, only when needed (`—` when none) |
 | **Depends on** | Lines that must be `Done` first |
@@ -31,6 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Open |  |
 |  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
 |  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Open | S60 |
 |  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
