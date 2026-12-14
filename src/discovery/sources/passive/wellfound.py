@@ -113,8 +113,7 @@ class WellfoundSource(BaseSource):
 
         keywords = profile.get("keywords") or []
         if not keywords:
-            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
-            return []
+            return self.not_run("keywords missing: the profile has no keywords")
 
         # (name printed, place slug): the country of each profile city once, then remote (place None)
         countries = list(dict.fromkeys(country_name(city) for city in _cities(profile)))

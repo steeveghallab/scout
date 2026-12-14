@@ -159,6 +159,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   answer with 0 records ends `EMPTY`; records received and all dropped end `OK` — never `OK` with fewer jobs.
   The status note says the records received (since the day asked for), the jobs kept and the number
   dropped per reason; with 0 records, each search run and the records it returned.
+- A source that does not run (a key, setting, browser or quota missing, or it does not fit the profile) ends
+  `NOT RUN`, its note what is missing in words ("key missing: careerjet.api_key in config/secrets.yaml").
   `except Exception: return []` without a printed reason fails. A source error never stops the run.
 - A lost connection is sent once more after the site's wait before the search is listed as not fetched; a request
   that starts something billed or changed on the site is sent again only when it never reached the site.

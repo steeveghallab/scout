@@ -22,6 +22,7 @@ with no shared helper yet is a backlog line.
 | A lost connection, sent once more | `send_retrying(url, send)` in place of `with site_request(url):`; a request that starts something billed or changed on the site: `resend=False` (sent again only when it never reached the site) (`base.py`) |
 | A wait a site's own docs ask for before reading an answer | `pause` (`base.py`) |
 | Page limit reached | `mark_page_limit_reached` (`base.py`) |
+| Source not run for something missing (key, setting, browser), said in the status note | `not_run` (`base.py`); run `NOT RUN` (`run_jobs.py`) |
 | Kind of an answer that holds no job (check or refusal page, the site's own "no results", page with no job list, empty data list), from the site's own marks; said in the status note | `empty_answer` (`base.py`) |
 | Time limit per search | `run_search` (`base.py`), stopped at its next `wait_for_site`; seconds: `limits.stop_search_after_seconds` |
 | Search not fetched, jobs of ended searches kept | `run_search(..., jobs_of, read)` (an error stops that search only; the jobs of its pages read, added to `read`, kept; the jobs written to `partial_path`), `search_not_fetched` (`base.py`); read by `source_outcome` (`run_jobs.py`): source `PARTIAL`, `ERR` when no job is kept |

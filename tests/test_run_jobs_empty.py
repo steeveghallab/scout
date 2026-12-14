@@ -81,6 +81,24 @@ def test_jobs_kept_end_ok_with_the_page_limit_note(tmp_path):
     assert out["note"] == "1 received, 1 kept; page limit reached"
 
 
+class KeylessSource(ListSource):
+    """Needs a key it does not have: does not run."""
+    def __init__(self, config):
+        super().__init__(config, [])
+
+    def fetch(self, profile):
+        return self.not_run("key missing: list.api_key in config/secrets.yaml")
+
+
+def test_a_source_not_run_for_a_missing_key_ends_not_run_with_the_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(rj, "_load_plugin", lambda name: (None, KeylessSource))
+    path = tmp_path / "list.json"
+    rj.run_worker("list", with_settings({"cache_dir": str(tmp_path)}), PROFILE, None, False, path)
+    out = rj.source_outcome(path, 0)
+    assert out["status"] == "NOT RUN" and out["error"] is None and out["jobs"] == []
+    assert out["note"] == "key missing: list.api_key in config/secrets.yaml"
+
+
 def test_run_status_file_holds_records_received_and_dropped(tmp_path):
     path = tmp_path / "status.json"
     rj._record_status(path, "list", "OK", 0, 1.0, "", [], 40, {OUTSIDE_PLACES: 40})

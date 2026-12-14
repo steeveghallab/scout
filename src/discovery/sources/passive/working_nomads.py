@@ -34,8 +34,7 @@ class WorkingNomadsSource(BaseSource):
 
         keywords = profile.get("keywords") or []
         if not keywords:
-            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
-            return []
+            return self.not_run("keywords missing: the profile has no keywords")
 
         # The site's date filter reads a bare day as its start in UTC: jobs from the start of fetch_since()'s day
         since = {"range": {"pub_date": {"gte": self.fetch_since().isoformat()}}}

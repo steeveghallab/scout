@@ -41,7 +41,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
 |  | D128 | `config/profiles.yaml`: `colombiana_test` searches 12 keywords | Done |  |
 |  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Done |  |
-|  | S65 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
+|  | S65 | shared (no plugin), `scripts/run_jobs.py`, `base.py`, the plugins that stop for something missing, `site/app/runs/`: A source skipped for a missing key is reported as "the site sent 0 records" | Done |  |
 |  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D129 |
 |  | V51 | Jobs page: The jobs page does not show which source found each job | Done |  |
 |  | S66 | shared (no plugin), `base.py`, `src/db.py`, `scripts/run_jobs.py`: An offer found by two sources is saved twice | Open | V51 |

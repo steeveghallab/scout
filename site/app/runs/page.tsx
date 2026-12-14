@@ -43,7 +43,7 @@ export default async function Runs() {
                   {results.map((r) => (
                     <tr key={r.source}>
                       <td className="job-title">{r.source}</td>
-                      <td data-label="Result"><span className={`stage-badge status-${r.status}`}>{r.status}</span></td>
+                      <td data-label="Result"><span className={`stage-badge status-${r.status.replace(/ /g, "-")}`}>{r.status}</span></td>
                       <td data-label="Jobs">{r.jobs}</td>
                       <td data-label="Note">{r.note}</td>
                       <td data-label="Finished" className="published">{utc(r.finished_at)}</td>

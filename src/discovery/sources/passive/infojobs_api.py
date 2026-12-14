@@ -144,14 +144,11 @@ class InfoJobsApiSource(BaseSource):
         cfg = self.config.get("infojobs", {}) or {}
         name = profile.get("_name", "?")
         if not profile.get("use_apify", cfg.get("use_apify")):
-            print(f"  SKIPPED [infojobs_api]: Apify is off for profile "
-                  f"{name} (set use_apify: true on the profile, or infojobs.use_apify: true — it uses an Apify account)")
-            return []
+            return self.not_run(f"Apify is off for profile {name}: use_apify is not true on the profile "
+                                f"or in infojobs.use_apify")
         api_key = profile.get("apify_api_key") or self.config.get("apify", {}).get("api_key", "")
         if not api_key:
-            print(f"  SKIPPED [infojobs_api]: use_apify is set for profile {name} but there is no apify_api_key "
-                  f"(on the profile) or apify.api_key")
-            return []
+            return self.not_run("key missing: apify_api_key on the profile, or apify.api_key, in config/secrets.yaml")
         source = "the profile's own key" if profile.get("apify_api_key") else "the global apify.api_key"
         print(f"  [infojobs_api] profile {name}: Apify via {source} (…{api_key[-4:]})")
 
@@ -161,8 +158,7 @@ class InfoJobsApiSource(BaseSource):
         if keywords is None:
             keywords = [k for k in (profile.get("keywords") or []) if k.strip()]
         if not keywords:
-            print("  SKIPPED [infojobs_api]: no keywords in profile")
-            return []
+            return self.not_run("keywords missing: the profile has no keywords")
         searches = apify_searches(profile)
         provinces = [pid for pid, _, workplace in searches if not workplace]
         cities = [loc for loc in (profile.get("locations") or []) if loc.lower() != "remote"]
@@ -170,8 +166,7 @@ class InfoJobsApiSource(BaseSource):
             print(f"  WARN [infojobs_api]: no InfoJobs province within {profile.get('nearby_km', DEFAULT_NEARBY_KM)}"
                   f" km of {'; '.join(cities)} — no on-site search")
         if not searches:
-            print(f"  SKIPPED [infojobs_api]: profile {name} has no city in Spain and takes no remote job")
-            return []
+            return self.not_run("city missing: the profile has no city in Spain and takes no remote job")
 
         since = self.fetch_since().isoformat()   # R7: jobs since the last complete run (first run: one month back)
         days = self.pick_window(_WINDOWS)

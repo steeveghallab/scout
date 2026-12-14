@@ -5,7 +5,7 @@
 .status-OK { background: var(--offer); }
 .status-PARTIAL, .status-SUSPECT { background: var(--interview); }
 .status-ERR { background: var(--rejected); }
-.status-SKIPPED { background: var(--saved); }
+.status-SKIPPED, .status-NOT-RUN { background: var(--saved); }
 .runs-profile th { cursor: default; }
 .runs-profile th:hover { color: var(--muted); }
 

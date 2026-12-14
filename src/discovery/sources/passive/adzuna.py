@@ -123,8 +123,8 @@ class AdzunaSource(BaseSource):
         app_id = adzuna.get("app_id", "")
         app_key = adzuna.get("app_key", "")
         if not app_id or not app_key:
-            print("  SKIPPED [adzuna]: no app_id/app_key — register at developer.adzuna.com")
-            return []
+            return self.not_run("key missing: adzuna.app_id and adzuna.app_key in config/secrets.yaml "
+                                "(free at developer.adzuna.com)")
 
         for cc in missing_editions(profile, self.config):
             print(f"  WARN [adzuna]: no Adzuna edition for {cc} — its searches are not run")

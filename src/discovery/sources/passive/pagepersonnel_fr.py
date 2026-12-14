@@ -95,10 +95,9 @@ class PagepersonnelFrSource(BaseSource):
             return cached
 
         try:
-            from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
+            from playwright.sync_api import sync_playwright
         except ImportError:
-            print(f"  SKIP [{SOURCE_NAME}]: Playwright not installed")
-            return []
+            return self.not_run("browser missing: Playwright is not installed")
 
         records = []
         seen_ids: set[str] = set()
@@ -158,8 +157,7 @@ class PagepersonnelFrSource(BaseSource):
                 browser.close()
 
         except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not available")
-            return []
+            return self.not_run("browser missing: Playwright cannot launch Chromium here")
         except Exception as e:
             print(f"  WARN [{SOURCE_NAME}]: unexpected error — {e}")
             return []

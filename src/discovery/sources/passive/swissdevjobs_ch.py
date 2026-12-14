@@ -184,8 +184,7 @@ class SwissDevJobsSource(BaseSource):
             records = [r for r in records if not _is_advert(r)]
 
         except BrowserNotAvailableError:
-            print(f"  WARN [{SOURCE_NAME}]: Playwright not installed — skipping")
-            return []
+            return self.not_run("browser missing: Playwright is not installed")
         except Exception as e:
             print(f"  WARN [{SOURCE_NAME}]: render error — {e}")
             return []

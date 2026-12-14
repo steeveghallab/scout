@@ -3,7 +3,7 @@ scripts/run_jobs.py — full passive run.
 
 Runs every passive plugin enabled in config/sources.yaml for the profile that fits its languages and countries
 (a _test profile: its `sources` list) and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json. An enabled
-source that does not fit is printed and recorded SKIPPED ("does not fit: language" / "does not fit: country").
+source that does not fit is printed and recorded NOT RUN ("does not fit the profile's languages").
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
 
 The profile's search (keywords, locations, nearby_km, languages) is its row in Turso (`profile_search`), read once
@@ -12,7 +12,8 @@ of the search that is unknown or names several places is not searched, printed, 
 (`profile_search.not_found`); a search with no city, or none known, stops the run.
 
 A full run runs every source, whatever its tier. Sources with NEEDS_BROWSER=True run when
-Playwright can launch Chromium; if it can't, they are listed as skipped (no browser).
+Playwright can launch Chromium; if it can't, they are recorded NOT RUN ("browser missing: …"). A source that does
+not run for a key or setting it lacks (base.py not_run) is recorded NOT RUN with what is missing.
 
 Each source runs in its own process (this script with --worker), up to limits.sources_at_once at
 once. A source runs until it ends: only each of its searches has a time limit
@@ -133,8 +134,6 @@ def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searc
     called when the run actually hit the API (not when adzuna.py served the day's cache file).
     Weeks are ISO weeks (Mon-Sun); Adzuna doesn't document how it defines a week."""
     adzuna_cfg = config["adzuna"]
-    if not adzuna_cfg.get("app_id") or not adzuna_cfg.get("app_key"):
-        return  # adzuna.py skips itself without credentials — no calls made
     calls = len(adzuna_searches(profile, config, keywords)) * adzuna_page_limit(config)[0]
     if calls == 0:
         return
@@ -549,11 +548,12 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
     """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
     InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
-    received, asked_since, searches_run, empty_answers, dropped, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    received, asked_since, searches_run, empty_answers, dropped, not_run, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
               "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": [],
-              "received": None, "asked_since": None, "searches_run": [], "empty_answers": [], "dropped": {}}
+              "received": None, "asked_since": None, "searches_run": [], "empty_answers": [], "dropped": {},
+              "not_run": None}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -598,6 +598,7 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             result["searches_run"] = list(getattr(source, "searches_run", []) or [])
             result["empty_answers"] = list(getattr(source, "empty_answers", []) or [])
             result["dropped"] = dict(getattr(source, "dropped", {}) or {})
+            result["not_run"] = getattr(source, "not_run_reason", None)
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
     tmp.replace(result_path)
@@ -617,16 +618,20 @@ def partial_path(result_path: Path) -> Path:
 
 
 def source_outcome(result_path: Path, returncode) -> dict:
-    """What one source's process left: status (OK, EMPTY, PARTIAL, ERR), jobs,
+    """What one source's process left: status (OK, EMPTY, PARTIAL, ERR, NOT RUN), jobs,
     searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
     result's fetch_completed, spend_events, adzuna_from_cache, received, dropped. A source with a search not
     fetched is PARTIAL with the jobs of its ended searches (for one crashed or ended in error: its partial file)
     when it has some, else ERR. With every search fetched: EMPTY when the site sent 0 records, else OK (0 jobs
-    kept included); the note says what was received, kept and dropped (_status_note)."""
+    kept included); the note says what was received, kept and dropped (_status_note). A source that did not run
+    (base.py not_run) is NOT RUN, its note what is missing."""
     result = _read_result(result_path)
     outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
                "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False,
                "received": None, "dropped": {}}
+    if result is not None and not result.get("error") and result.get("not_run"):
+        outcome.update(status="NOT RUN", note=result["not_run"])
+        return outcome
     if result is not None and not result.get("error"):
         jobs = result.get("jobs") or []
         searches = result.get("searches_not_fetched") or []
@@ -850,9 +855,11 @@ def main() -> None:
         all_plugins, left_out = split_by_fit(all_plugins, profile, config.get("sources") or {},
                                              [cc for _, cc in city_countries(profile)])
         print(f"Sources:   {len(all_plugins)} enabled in config/sources.yaml that fit the profile")
+        left_out = [(name, f"does not fit the profile's "
+                           f"{ {'language': 'languages', 'country': 'countries', 'sector': 'sectors'}[why]}")
+                    for name, why in left_out]
         for name, why in left_out:
-            print(f"  left out {name}: does not fit the profile's "
-                  f"{ {'language': 'languages', 'country': 'countries', 'sector': 'sectors'}[why]}")
+            print(f"  NOT RUN {name}: {why}")
 
     # Today's file is updated after every source, so a crash or a stop part-way through a run
     # keeps everything fetched so far. Check it is readable now, before hours of fetching.
@@ -868,7 +875,7 @@ def main() -> None:
         _save_run_result(profile_name, run_started_at, source, status, jobs, note)
 
     for name, why in left_out:
-        record(name, "SKIPPED", 0, 0.0, f"does not fit: {why}")
+        record(name, "NOT RUN", 0, 0.0, why)
 
     try:
         _read_today(out_path)
@@ -879,7 +886,7 @@ def main() -> None:
     max_concurrent = 1 if args.sequential else max(1, int(limits.get("sources_at_once", 3)))
 
     sources_run = 0
-    skipped_no_browser: list[str] = []
+    not_run: list[tuple[str, str]] = list(left_out)   # (source, why it did not run)
     sources_failed = 0
     not_fetched: list[tuple[str, dict]] = []   # (source, search not fetched)
     seen_hashes: set[str] = set()
@@ -898,10 +905,10 @@ def main() -> None:
         name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
         if needs_browser and not _browser_available():
-            print(f"[{position}/{total}] SKIPPED {name}: needs a browser, but Playwright can't "
-                  f"launch Chromium here (pip install playwright && playwright install chromium)")
-            skipped_no_browser.append(name)
-            record(name, "SKIPPED", 0, 0.0, "no browser")
+            why = "browser missing: Playwright cannot launch Chromium here"
+            print(f"[{position}/{total}] NOT RUN {name}: {why} (pip install playwright && playwright install chromium)")
+            not_run.append((name, why))
+            record(name, "NOT RUN", 0, 0.0, why)
             continue
         try:
             since = _last_complete_date(profile_name, name)
@@ -928,9 +935,10 @@ def main() -> None:
                 record(name, "ERR", 0, 0.0, f"keywords searched not read from Turso: {e}")
                 continue
             if not adzuna_keywords:
-                print(f"[{position}/{total}] SKIPPED {name}: no Adzuna calls left today for this profile "
-                      f"(adzuna_daily_calls, adzuna.daily_calls)")
-                record(name, "SKIPPED", 0, 0.0, "no Adzuna calls left today")
+                why = "no Adzuna calls left today for this profile"
+                print(f"[{position}/{total}] NOT RUN {name}: {why} (adzuna_daily_calls, adzuna.daily_calls)")
+                not_run.append((name, why))
+                record(name, "NOT RUN", 0, 0.0, why)
                 continue
             print(f"[{position}/{total}] {name} searches today: {', '.join(adzuna_keywords)}")
             cmd += ["--keywords", json.dumps(adzuna_keywords)]
@@ -943,9 +951,10 @@ def main() -> None:
                 record(name, "ERR", 0, 0.0, f"keywords searched or Apify spend not read from Turso: {e}")
                 continue
             if not apify_keywords:
-                print(f"[{position}/{total}] SKIPPED {name}: no Apify budget left today for this profile "
-                      f"(InfoJobs's apify.shares of apify_daily_usd)")
-                record(name, "SKIPPED", 0, 0.0, "no Apify budget left today")
+                why = "no Apify budget left today for this profile"
+                print(f"[{position}/{total}] NOT RUN {name}: {why} (InfoJobs's apify.shares of apify_daily_usd)")
+                not_run.append((name, why))
+                record(name, "NOT RUN", 0, 0.0, why)
                 continue
             print(f"[{position}/{total}] {name} searches today: {', '.join(apify_keywords)}")
             cmd += ["--keywords", json.dumps(apify_keywords)]
@@ -973,6 +982,10 @@ def main() -> None:
 
         outcome = source_outcome(task.result_path, task.proc.returncode)
         status, jobs, note = outcome["status"], outcome["jobs"], outcome["note"]
+        if status == "NOT RUN":   # its log above already says why (base.py not_run)
+            not_run.append((task.name, note))
+            record(task.name, status, 0, seconds, note)
+            return
         searches = outcome["searches_not_fetched"]
         not_fetched.extend((task.name, s) for s in searches)
         if outcome["error"]:
@@ -1032,10 +1045,9 @@ def main() -> None:
     print()
     print("-" * 45)
     print(f"Sources run:        {sources_run:>6}")
-    print(f"Sources skipped:    {len(skipped_no_browser):>6}  (no browser available)"
-          + (f": {', '.join(skipped_no_browser)}" if skipped_no_browser else ""))
-    print(f"Sources left out:   {len(left_out):>6}  (do not fit the profile)"
-          + (f": {', '.join(f'{name} ({why})' for name, why in left_out)}" if left_out else ""))
+    print(f"Sources not run:    {len(not_run):>6}")
+    for name, why in not_run:
+        print(f"  {name}: {why}")
     print(f"Sources failed:     {sources_failed:>6}")
     print(f"Jobs fetched:       {fetched_new + duplicates:>6,}")
     print(f"Duplicates removed: {duplicates:>6,}")

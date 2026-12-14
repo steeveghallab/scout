@@ -60,12 +60,13 @@ def test_indeed_country_from_sources_yaml(tmp_path, monkeypatch):
     assert {c["country_indeed"] for c in calls} == {"portugal"}
 
 
-def test_no_country_no_search(tmp_path, monkeypatch, capsys):
+def test_no_country_no_search(tmp_path, monkeypatch):
     """P093: without exactly one country in config/sources.yaml, nothing is searched and the run says why."""
     calls = fake_jobspy(monkeypatch)
-    assert IndeedEsSource(with_settings(config(tmp_path, []))).fetch(PROFILE) == []
+    source = IndeedEsSource(with_settings(config(tmp_path, [])))
+    assert source.fetch(PROFILE) == []
     assert calls == []
-    assert "WARN [indeed_es]" in capsys.readouterr().out
+    assert source.not_run_reason.startswith("country missing:")
 
 
 def test_a_missing_countries_stops_the_run_with_its_name(tmp_path, monkeypatch):

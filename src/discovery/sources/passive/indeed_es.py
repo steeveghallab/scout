@@ -57,14 +57,12 @@ class IndeedEsSource(BaseSource):
 
         keywords = profile.get("keywords") or []
         if not keywords:
-            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
-            return []
+            return self.not_run("keywords missing: the profile has no keywords")
 
         codes = self.config["sources"][SOURCE_NAME]["countries"]["value"]
         country = _indeed_country(codes[0]) if len(codes) == 1 else None
         if country is None:
-            print(f"  WARN [{SOURCE_NAME}]: needs one Indeed country in config/sources.yaml countries, got {codes} — nothing searched")
-            return []
+            return self.not_run(f"country missing: config/sources.yaml countries needs one Indeed country, got {codes}")
 
         # One search per profile city (Indeed returns the city's whole area, nearby towns included)
         # and, when the profile takes remote jobs, one with no place: all of the country, then all of

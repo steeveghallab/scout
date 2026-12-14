@@ -85,8 +85,7 @@ class CareerjetSource(BaseSource):
         cfg = self.config.get("careerjet", {}) or {}
         api_key = cfg.get("api_key", "")
         if not api_key:
-            print("  SKIPPED [careerjet]: no api_key — register free at careerjet.com/partners/api")
-            return []
+            return self.not_run("key missing: careerjet.api_key in config/secrets.yaml (free at careerjet.com/partners/api)")
 
         credentials = base64.b64encode(f"{api_key}:".encode()).decode()
         headers = {

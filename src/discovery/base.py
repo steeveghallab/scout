@@ -141,6 +141,8 @@ class BaseSource(ABC):
         self.dropped: dict[str, int] = {}
         # Each answer empty_answer() named, {"search", "kind"}: the status note says it next to its search.
         self.empty_answers: list[dict] = []
+        # Set by not_run(): why the source did not run (what is missing); run_jobs.py reports it NOT RUN.
+        self.not_run_reason: str | None = None
         self._why_dropped = ""  # set by _prepare() and _passes_from_list() when they return None
 
     @abstractmethod
@@ -185,6 +187,13 @@ class BaseSource(ABC):
             print(f"  [{self._src_name()}] {f'{what!r}: ' if what else ''}jobs from {since.isoformat()} ({origin})")
         self.asked_since = min(self.asked_since or since, since)
         return since
+
+    def not_run(self, reason: str) -> list:
+        """The source does not run, for `reason`: what is missing, in words ("key missing: careerjet.api_key in
+        config/secrets.yaml"). Printed; run_jobs.py reports the source NOT RUN with it. Returns [] for fetch()."""
+        print(f"  NOT RUN [{self._src_name()}]: {reason}")
+        self.not_run_reason = reason
+        return []
 
     def mark_fetch_complete(self) -> None:
         """Call only after every page was read: run_jobs.py then moves the last-run day to today.

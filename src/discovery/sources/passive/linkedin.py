@@ -83,12 +83,10 @@ class LinkedInSource(BaseSource):
 
         keywords = profile.get("keywords") or []
         if not keywords:
-            print(f"  WARN [{SOURCE_NAME}]: profile has no keywords — nothing searched")
-            return []
+            return self.not_run("keywords missing: the profile has no keywords")
         cities = [loc for loc in profile.get("locations") or [] if loc.strip().lower() != "remote"]
         if not cities:
-            print(f"  WARN [{SOURCE_NAME}]: profile has no city — nothing searched")
-            return []
+            return self.not_run("city missing: the profile has no city")
 
         radius = _radius(profile.get("nearby_km") or DEFAULT_NEARBY_KM)
         country = cities[0].rsplit(",", 1)[-1].strip()
