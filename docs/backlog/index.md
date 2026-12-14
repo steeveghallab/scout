@@ -39,6 +39,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
 |  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
 |  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
+|  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
+|  | S65 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
+|  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D129 |
 
 ## Release 1.3: LinkedIn through Apify
 
@@ -60,9 +63,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
-|  | D128 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
-|  | S60 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
-|  | P624 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D128 |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
 
 S47 is `Done` when its plugin subtasks are `Done`.
