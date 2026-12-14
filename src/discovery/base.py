@@ -14,6 +14,7 @@ from urllib3.exceptions import NewConnectionError
 
 from discovery.dates import page_description, page_job_data, page_posted_date
 from discovery.language import detect_language, profile_languages
+from discovery.offers import norm, records_of
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
                               remote_open_to, within_reach)
 from discovery.work_mode import names_place, wants_remote
@@ -655,8 +656,8 @@ class BaseSource(ABC):
 
     def _known_job(self, url: str) -> dict | None:
         """What an earlier run saved for this url, from `config['known_jobs_files']`
-        (jobs_master.json and today's file, set by run_jobs.py): {"description", "detail", "date_posted",
-        "job_page_saved", "job_page"}. `detail` is the `raw_data["detail"]` a plugin stored when it loaded the
+        (jobs_master.json and today's file, set by run_jobs.py; each source's record of a job): {"description",
+        "detail", "date_posted", "job_page_saved", "job_page"}. `detail` is the `raw_data["detail"]` a plugin stored when it loaded the
         detail page; `job_page` its `raw_data["job_page"]` (_with_job_page), `job_page_saved` True when it has one."""
         if self._known_jobs is None:
             self._known_jobs = {}
@@ -665,7 +666,7 @@ class BaseSource(ABC):
                     jobs = json.loads(Path(path).read_text(encoding="utf-8"))
                 except Exception:
                     continue  # file missing or unreadable: nothing to reuse from it
-                for job in jobs if isinstance(jobs, list) else []:
+                for job in (r for job in jobs for r in records_of(job)) if isinstance(jobs, list) else []:
                     url_ = job.get("url")
                     if not url_:
                         continue
@@ -893,13 +894,7 @@ class BaseSource(ABC):
             return numbers[0], numbers[0], currency
         return min(numbers), max(numbers), currency
 
-    @staticmethod
-    def _norm(text: str) -> str:
-        """Lowercase, strip punctuation, collapse whitespace."""
-        text = (text or "").lower()
-        text = re.sub(r"[^\w\s]", "", text)
-        text = re.sub(r"\s+", " ", text).strip()
-        return text
+    _norm = staticmethod(norm)
 
     def _detect_language(self, text: str) -> str | None:
         """en / es / fr / de / ca / pt from the text's own words, None when too short to tell

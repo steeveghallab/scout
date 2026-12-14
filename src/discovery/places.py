@@ -725,6 +725,15 @@ def _place_countries(location: str | None) -> set[str]:
     return {p[2] for p in found if p[3]} or {p[2] for p in found}
 
 
+def place_countries(location: str | None) -> set[str] | None:
+    """Countries a job's location names, as countries or regions or by its places ("Remote, Canada" → {"CA"});
+    None when it names the whole world ("Worldwide"); empty when it names none ("Remote")."""
+    if not location:
+        return set()
+    named = _countries_named(location)
+    return None if named is None else named | _place_countries(location)
+
+
 def outside_country(location: str | None, profile: dict | None) -> bool:
     """True when the location names countries or regions ("United Arab Emirates", "Brussels Region,
     Belgium"), none of them the profile's country."""
@@ -810,6 +819,26 @@ def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
 def _no_place(text: str) -> bool:
     """True when the text holds only filler and work-mode words ("Remote", "Flexible / Remote"): it names no place."""
     return not _PART_SPLIT.sub(" ", _WORK_MODE.sub(" ", _FILLER.sub(" ", _fold(text)))).strip()
+
+
+def _job_places(location: str | None) -> tuple[tuple[float, float, str, int], ...]:
+    """The places a job's location names (`_places`), each of a list ("Paris, France; Lyon, France") read on its
+    own, "(hybrid)" and the like ignored; () when it names none ("Remote", a country)."""
+    points = []
+    for part in (location or "").split(";"):
+        text = " ".join(part.replace(")", "(").split("(")[::2]).strip()
+        if text and not _no_place(text):
+            points += _places(text)
+    return tuple(points)
+
+
+def same_place(a: str | None, b: str | None) -> bool | None:
+    """True when two job locations name one place: a place of one within _SAME_PLACE_KM of a place of the other;
+    False when both name places and none is ("Lyon" and "Metz"); None when one names none ("Remote", "Spain")."""
+    places_a, places_b = _job_places(a), _job_places(b)
+    if not (places_a and places_b):
+        return None
+    return any(_km(p[:2], q[:2]) <= _SAME_PLACE_KM for p in places_a for q in places_b)
 
 
 def remote_only(location: str | None) -> bool:

@@ -5,8 +5,10 @@ data/raw_jobs/<profile>/archived/<date>/. Each profile has its own folder and it
 this script only ever touches the folder of the profile it is given.
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in the
-  profile's folder. Deduplication key: source + external_id (the earliest sighting is kept, except
-  its date_posted: the latest publication date seen for the job wins).
+  profile's folder. Deduplication key of a record: source + external_id (the earliest sighting is kept,
+  except its date_posted: the latest publication date seen for the job wins).
+- The records of the same offer found by several sources are one job (one_job_per_offer of
+  src/discovery/offers.py), holding every source that found it.
 - Today's file stays in place — a later run today still adds to it — and is archived on the
   first merge after today.
 - jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
@@ -31,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument  # noqa: E402
+from discovery.offers import one_job_per_offer, record_key, records_of  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")
@@ -49,10 +52,6 @@ def _archived_files(archive_dir: Path) -> list[Path]:
     if not archive_dir.exists():
         return []
     return sorted(f for d in archive_dir.iterdir() if d.is_dir() for f in _daily_files(d))
-
-
-def _key(rec: dict) -> tuple:
-    return (rec.get("source"), rec.get("external_id"))
 
 
 def _archive(src: Path, archive_dir: Path) -> Path:
@@ -78,6 +77,11 @@ def _load(path: Path) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _records(path: Path) -> list[dict]:
+    """Every record of a file's jobs (records_of)."""
+    return [record for job in _load(path) for record in records_of(job)]
+
+
 def _ensure_baseline(master_file: Path, data_dir: Path, archive_dir: Path) -> int | None:
     """Once: save the master's jobs that no daily file contains (their daily files were lost),
     so --rebuild can always reproduce the full master. Returns records saved, or None if the
@@ -88,10 +92,10 @@ def _ensure_baseline(master_file: Path, data_dir: Path, archive_dir: Path) -> in
     daily_keys = set()
     for f in _archived_files(archive_dir) + _daily_files(data_dir):
         try:
-            daily_keys.update(_key(r) for r in _load(f))
+            daily_keys.update(record_key(r) for r in _load(f))
         except Exception:
             pass
-    only_in_master = [r for r in _load(master_file) if _key(r) not in daily_keys]
+    only_in_master = [r for r in _records(master_file) if record_key(r) not in daily_keys]
     archive_dir.mkdir(parents=True, exist_ok=True)
     baseline.write_text(json.dumps(only_in_master, ensure_ascii=False, indent=2), encoding="utf-8")
     return len(only_in_master)
@@ -121,17 +125,19 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
     if rebuild:
         baseline = archive_dir / BASELINE_NAME
         if baseline.exists():
-            for rec in _load(baseline):
-                seen.setdefault(_key(rec), rec)
+            for rec in _records(baseline):
+                seen.setdefault(record_key(rec), rec)
         sources = _archived_files(archive_dir) + _daily_files(data_dir)
         # Oldest first so the earliest sighting wins, same as a normal merge.
         sources.sort(key=lambda f: DATE_PATTERN.match(f.name).group(1))
-    else:
+    master_before = 0
+    if not rebuild:
         if master_file.exists():
-            for rec in json.loads(master_file.read_text(encoding="utf-8")):
-                seen.setdefault(_key(rec), rec)
+            master = _load(master_file)
+            master_before = len(master)
+            for rec in (r for job in master for r in records_of(job)):
+                seen.setdefault(record_key(rec), rec)
         sources = _daily_files(data_dir)
-    master_before = 0 if rebuild else len(seen)
 
     total = 0
     duplicates = 0
@@ -146,7 +152,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
         merged_files.append(f)
         for rec in records:
             total += 1
-            k = _key(rec)
+            k = record_key(rec)
             if k in seen:
                 duplicates += 1
                 # The latest publication date wins: a site that re-publishes or refreshes an ad
@@ -160,13 +166,13 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
             else:
                 seen[k] = rec
 
-    merged = sorted(seen.values(), key=lambda r: r.get("date_found") or "", reverse=True)
+    merged = sorted(one_job_per_offer(list(seen.values())), key=lambda r: r.get("date_found") or "", reverse=True)
 
     if rebuild and master_file.exists():
-        current = len(_load(master_file))
-        if len(merged) < current:
+        current = len(_records(master_file))
+        if len(seen) < current:
             raise RebuildWouldLoseJobs(
-                f"Rebuild would produce {len(merged):,} jobs but the current master has "
+                f"Rebuild would produce {len(seen):,} records but the current master has "
                 f"{current:,} — master left unchanged.")
 
     tmp = master_file.with_suffix(".json.tmp")
@@ -189,6 +195,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
         "duplicates": duplicates,
         "dates_updated": dates_updated,
         "master_after": len(merged),
+        "several_sources": sum(1 for job in merged if job.get("also_found")),
         "archived": archived,
         "merged": merged,
         "master_file": master_file,
@@ -226,12 +233,13 @@ def main():
     print(f"Duplicates skipped: {result['duplicates']:,}  (publication date moved to a later one: "
           f"{result['dates_updated']:,})")
     print(f"Jobs in master now: {result['master_after']:,}  ->  {result['master_file']}")
+    print(f"Jobs found by several sources: {result['several_sources']:,}")
     if result["archived"]:
         print(f"Archived {len(result['archived'])} file(s):")
         for p in result["archived"]:
             print(f"  {p.relative_to(DATA_DIR)}")
 
-    source_counts = Counter(r.get("source") for r in result["merged"])
+    source_counts = Counter(s for r in result["merged"] for s in r.get("sources") or [r.get("source")])
     print("\nTop 5 sources:")
     for source, count in source_counts.most_common(5):
         print(f"  {source}: {count:,}")

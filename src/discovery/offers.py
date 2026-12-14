@@ -1,0 +1,106 @@
+"""
+src/discovery/offers.py — one job per offer in a profile's jobs_master.json. A record is one source's sighting of
+an offer (its key: record_key); the records of the same offer are one job (one_job_per_offer): its own record with
+"sources" (every source that found it) and "also_found" (the other records, whole).
+"""
+
+import difflib
+import re
+from collections import defaultdict
+
+from discovery.places import place_countries, same_place
+
+# Two ad texts this alike (share of their words, in order) are one ad, put online again or copied by another source.
+SAME_TEXT = 0.9
+
+
+def norm(text: str) -> str:
+    """Lowercase, strip punctuation, collapse whitespace."""
+    text = (text or "").lower()
+    text = re.sub(r"[^\w\s]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def record_key(record: dict) -> tuple:
+    """A record's key: its source and the source's own id of the offer."""
+    return record.get("source"), record.get("external_id")
+
+
+def records_of(job: dict) -> list[dict]:
+    """The records a job of jobs_master.json holds: its own, then each other source's (also_found)."""
+    own = {k: v for k, v in job.items() if k not in ("sources", "also_found")}
+    return [own, *(job.get("also_found") or [])]
+
+
+def _places_fit(a: dict, b: dict) -> bool:
+    """False when the two records' locations name places and none is the same (same_place: "Lyon" and "Metz"), or,
+    when one names no place, both name countries (place_countries) and share none ("Remote, Canada" and "Remote,
+    Germany")."""
+    same = same_place(a.get("location"), b.get("location"))
+    if same is not None:
+        return same
+    countries_a, countries_b = place_countries(a.get("location")), place_countries(b.get("location"))
+    return not (countries_a and countries_b) or bool(countries_a & countries_b)
+
+
+def _same_text(a: dict, b: dict) -> bool:
+    """True when both records have an ad text and they are at least SAME_TEXT alike (norm's words, in order)."""
+    words_a, words_b = norm(a.get("description")).split(), norm(b.get("description")).split()
+    return bool(words_a and words_b) and difflib.SequenceMatcher(None, words_a, words_b, autojunk=False).ratio() >= SAME_TEXT
+
+
+def _latest(dates) -> str | None:
+    """The latest of publication dates (compared by day); None when there is none."""
+    return max((d for d in dates if d), key=lambda d: str(d)[:10], default=None)
+
+
+def _offers(group: list[dict]) -> list[list[dict]]:
+    """The records of one title and company, by offer: those whose places fit (_places_fit) and ad texts are the same
+    (_same_text), whatever their source; then all of them when each source is in one offer only and every two places
+    fit (the same offer seen by several sources whose texts differ or are missing)."""
+    offer_of = list(range(len(group)))
+
+    def find(i):
+        while offer_of[i] != i:
+            i = offer_of[i]
+        return i
+
+    for i in range(len(group)):
+        for k in range(i + 1, len(group)):
+            if find(i) != find(k) and _places_fit(group[i], group[k]) and _same_text(group[i], group[k]):
+                offer_of[find(k)] = find(i)
+    offers = defaultdict(list)
+    for i, record in enumerate(group):
+        offers[find(i)].append(record)
+    offers = list(offers.values())
+    sources = [s for offer in offers for s in {r.get("source") for r in offer}]
+    if len(offers) > 1 and len(set(sources)) == len(sources) and all(
+            _places_fit(a, b) for i, a in enumerate(group) for b in group[i + 1:]):
+        return [group]
+    return offers
+
+
+def one_job_per_offer(records: list[dict]) -> list[dict]:
+    """`records`, one per record_key, as jobs: the records with the same title and company name (norm; a company name
+    given) that are one offer (_offers) are one job: the record found first (date_found, then source) with "sources"
+    (its own first), "also_found" and the latest date_posted of them all. Each job at its first record's place in
+    `records`."""
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for record in records:
+        company = norm(record.get("company_name"))
+        if company:
+            groups[(norm(record.get("title")), company)].append(record)
+    merged: dict[int, dict | None] = {}   # id(record) → its job, None for a record held by another
+    for group in groups.values():
+        for offer in _offers(group) if len(group) > 1 else []:
+            if len(offer) < 2:
+                continue
+            first, *others = sorted(offer, key=lambda r: (r.get("date_found") or "", r.get("source") or ""))
+            job = {**first, "sources": list(dict.fromkeys(r.get("source") for r in [first, *others])),
+                   "also_found": others}
+            job["date_posted"] = _latest(r.get("date_posted") for r in offer)
+            for record in offer:
+                merged[id(record)] = None
+            merged[id(offer[0])] = job
+    return [merged.get(id(r), r) for r in records if merged.get(id(r), r) is not None]

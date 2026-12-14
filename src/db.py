@@ -217,10 +217,13 @@ def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
 
 
 def _job_values(job: dict) -> list:
-    """The JOB_FIELDS of job as stored: remote as 0/1, tags as JSON text; then its LISTING_FIELDS."""
+    """The JOB_FIELDS of job as stored: source as every source that found it ("arbeitnow, ashby"), remote as 0/1,
+    tags as JSON text; then its LISTING_FIELDS."""
     if not job.get("dedup_hash"):
         raise ValueError("job record has no dedup_hash — cannot upsert")
     values = {k: job.get(k) for k in JOB_FIELDS}
+    if job.get("sources"):
+        values["source"] = ", ".join(job["sources"])
     values["remote"] = 1 if job.get("remote") else 0
     for json_field in ("tags",):
         v = values.get(json_field)

@@ -44,7 +44,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S65 | shared (no plugin), `scripts/run_jobs.py`, `base.py`, the plugins that stop for something missing, `site/app/runs/`: A source skipped for a missing key is reported as "the site sent 0 records" | Done |  |
 |  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Done | D129 |
 |  | V51 | Jobs page: The jobs page does not show which source found each job | Done |  |
-|  | S66 | shared (no plugin), `base.py`, `src/db.py`, `scripts/run_jobs.py`: An offer found by two sources is saved twice | Open | V51 |
+|  | S66 | shared (no plugin), `base.py`, `src/discovery/offers.py`, `src/discovery/places.py`, `src/db.py`, `scripts/consolidate_jobs.py`, `scripts/send_jobs_to_turso.py`: An offer found by two sources is saved twice | Done | V51 |
+|  | S68 | shared (no plugin), `scripts/send_jobs_to_turso.py`, `src/db.py`: The jobs saved twice before S66 stay twice in Turso | Open | S66 |
 |  | V52 | Search form: a place is checked only by the next run | To define |  |
 
 ## Release 1.3: LinkedIn through Apify
