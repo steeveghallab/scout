@@ -40,7 +40,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
 |  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
 |  | D128 | `config/profiles.yaml`: `colombiana_test` searches 12 keywords | Done |  |
-|  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
+|  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Done |  |
 |  | S65 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
 |  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Open | D129 |
 |  | V51 | Jobs page: The jobs page does not show which source found each job | To be tested |  |
