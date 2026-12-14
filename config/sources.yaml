@@ -1,8 +1,9 @@
 # Scout — each source: on or off, its countries, market, posting languages, dated cards, limits and wait (committed to git).
 # One entry per plugin of src/discovery/sources/passive/, named as its SOURCE_NAME.
 #
-# enabled       true = every profile runs it; false = only --source, a _test profile's `sources` list or
-#               the test rotation runs it
+# enabled       true = every profile runs it; a list of profile names = only those profiles run it;
+#               false = only --source, a _test profile's `sources` list or the test rotation runs it.
+#               A profile runs it while no open backlog item changes the jobs that profile gets from it
 # countries     ISO country codes of the jobs it lists; [] = international
 # market        1 = domestic only: its remote jobs are for people living in its countries
 #               2 = domestic plus remote jobs open to people in other countries

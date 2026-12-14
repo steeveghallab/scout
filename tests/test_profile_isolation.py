@@ -41,7 +41,14 @@ def test_a_profile_runs_only_enabled_sources():
     assert names(rj.select_plugins(PLUGINS, {"_name": "SG"}, None, FACTS)) == ["reed", "tecnoempleo"]
 
 
-@pytest.mark.parametrize("value", [None, "yes", 1])
+def test_a_source_enabled_for_named_profiles_runs_only_for_them():
+    facts = {**FACTS, "jobfluent": {"enabled": ["colombiana"]}}
+    assert names(rj.select_plugins(PLUGINS, {"_name": "colombiana"}, None, facts)) == [
+        "reed", "jobfluent", "tecnoempleo"]
+    assert names(rj.select_plugins(PLUGINS, {"_name": "SG"}, None, facts)) == ["reed", "tecnoempleo"]
+
+
+@pytest.mark.parametrize("value", [None, "yes", 1, [], ["colombiana", 1]])
 def test_a_source_without_enabled_true_or_false_stops_the_run(value):
     facts = {**FACTS, "jobfluent": {} if value is None else {"enabled": value}}
     with pytest.raises(ValueError, match="jobfluent"):

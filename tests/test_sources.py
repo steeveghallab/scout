@@ -44,12 +44,15 @@ def test_every_source_is_in_sources_yaml():
                if not p.name.startswith("_")}
     sources = yaml.safe_load((ROOT / "config/sources.yaml").read_text(encoding="utf-8"))["sources"]
     assert set(sources) == plugins
+    profiles = set(yaml.safe_load((ROOT / "config/profiles.yaml").read_text(encoding="utf-8"))["profiles"])
     wrong = []
     for name, entry in sources.items():
         if set(entry) - {"enabled", "countries", "market", "languages", "sectors", "dated_cards_days",
                          "whole_list_results", "whole_list_hours", "limits", "wait_seconds"}:
             wrong.append((name, "unknown field"))
-        if not isinstance(entry.get("enabled"), bool):
+        enabled = entry.get("enabled")
+        if not (isinstance(enabled, bool) or (isinstance(enabled, list) and enabled
+                                              and set(enabled) <= profiles)):
             wrong.append((name, "enabled"))
         if set(entry.get("limits") or {}) != {"published", "seen_in_runs"}:
             wrong.append((name, "limits"))

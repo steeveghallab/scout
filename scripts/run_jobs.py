@@ -1,7 +1,7 @@
 """
 scripts/run_jobs.py — full passive run.
 
-Runs every passive plugin enabled in config/sources.yaml that fits the profile's languages and countries
+Runs every passive plugin enabled in config/sources.yaml for the profile that fits its languages and countries
 (a _test profile: its `sources` list) and writes data/raw_jobs/<profile>/jobs_YYYY-MM-DD.json. An enabled
 source that does not fit is printed and recorded SKIPPED ("does not fit: language" / "does not fit: country").
 Compatible with scripts/consolidate_jobs.py → jobs_master.json workflow.
@@ -164,18 +164,31 @@ def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) 
     return hashlib.sha256(f"{dedup_hash}|profile:{profile_name}".encode()).hexdigest()
 
 
+def _valid_enabled(enabled) -> bool:
+    """True when a source's `enabled` is true, false or a non-empty list of profile names."""
+    if isinstance(enabled, list):
+        return bool(enabled) and all(isinstance(n, str) for n in enabled)
+    return isinstance(enabled, bool)
+
+
+def _enabled_for(enabled, profile_name: str) -> bool:
+    """True when a source's `enabled` is true or lists the profile."""
+    return enabled is True or (isinstance(enabled, list) and profile_name in enabled)
+
+
 def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None, facts: dict,
                    rotation: list[str] | None = None) -> list[tuple]:
     """The plugins this run uses. `--source` runs that one source; a test rotation runs the sources it
     picked; a profile whose name ends in `_test` runs the sources of its `sources` list; otherwise every
-    source with `enabled: true` in config/sources.yaml (`facts`). Raises ValueError when a source's
-    `enabled` is not true or false, when a profile not ending in `_test` has `sources`, or when a listed
-    name matches no plugin."""
+    source whose `enabled` in config/sources.yaml (`facts`) is true or lists the profile. Raises ValueError
+    when a source's `enabled` is not true, false or a list of profile names, when a profile not ending in
+    `_test` has `sources`, or when a listed name matches no plugin."""
     profile_name = profile.get("_name", "?")
     wrong = [source_name(m, c) for m, c in all_plugins
-             if not isinstance((facts.get(source_name(m, c)) or {}).get("enabled"), bool)]
+             if not _valid_enabled((facts.get(source_name(m, c)) or {}).get("enabled"))]
     if wrong:
-        raise ValueError(f"config/sources.yaml: `enabled` must be true or false for: {', '.join(wrong)}")
+        raise ValueError(f"config/sources.yaml: `enabled` must be true, false or a list of profile names for: "
+                         f"{', '.join(wrong)}")
     if profile.get("sources") and not profile_name.endswith("_test"):
         raise ValueError(f"profile {profile_name}: `sources` is only for a profile whose name ends in _test; "
                          f"a profile runs every source enabled in config/sources.yaml")
@@ -183,7 +196,8 @@ def select_plugins(all_plugins: list[tuple], profile: dict, only: str | None, fa
         return [(m, c) for m, c in all_plugins if source_name(m, c) == only]
     listed = rotation if rotation is not None else profile.get("sources")
     if not listed:
-        return [(m, c) for m, c in all_plugins if facts[source_name(m, c)]["enabled"]]
+        return [(m, c) for m, c in all_plugins
+                if _enabled_for(facts[source_name(m, c)]["enabled"], profile_name)]
     known = {source_name(m, c) for m, c in all_plugins}
     unknown = [n for n in listed if n not in known]
     if unknown:

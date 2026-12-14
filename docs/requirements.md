@@ -229,7 +229,7 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 **Profiles**
 
 17. The first profile is `colombiana`.
-18. A profile runs only plugins with no open backlog item.
+18. A profile runs only plugins with no open backlog item that changes the jobs that profile gets from them.
 19. The jobs page shows the search of the profile shown: its jobs, places, km and languages. Each person changes
     the search of their own profile there; the admin changes any. The search of a profile is kept in Turso;
     `config/profiles.yaml` gives it when Turso has none. A search has at least one city.

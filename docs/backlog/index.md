@@ -31,7 +31,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`: One open item keeps a source off for every profile | Open |  |
+|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
+|  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Open | S60 |
 |  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
 |  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Open |  |
 |  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
