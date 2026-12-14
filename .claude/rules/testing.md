@@ -26,7 +26,8 @@ paths:
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
    all code changes are done, before the commit, `npm test` runs once (in the root: `site/`'s
    tests). The pytest tests its changed files can affect run once, in the hook of the branch's push
-   (`scripts/pre_push_check.py`, its docstring). Neither uses the network or an online database, and
+   (`scripts/pre_push_check.py`, its docstring); the whole suite runs by hand only in finish-release
+   step 5. Neither uses the network or an online database, and
    neither has a failure other than one that names its open backlog item.
 4. **Short tests.** Every test, unit or live, is as short as its case allows: the smallest limits that
    show the case (seconds, pages, keywords, data) and no waiting before or between runs. A test that

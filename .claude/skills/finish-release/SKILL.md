@@ -50,8 +50,10 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    - A conflict outside `docs/` and `.claude/`: stop, show it, `git reset --hard origin/release` in
      the worktree; the release stays open, the user chooses what follows.
    - Nothing is pushed before step 9.
-5. **All unit tests.** `pytest tests/` once; `npm test` once when a line of the release changed a
-   file of `site/`. A failure stops here: show it, it gets its own backlog line (`CLAUDE.md` rule 10),
+5. **All unit tests.** First this laptop's packages as the repository lists them:
+   `pip install -r requirements.txt -r requirements-dev.txt`, and `npm ci --prefix site` when a line
+   of the release changed a file of `site/`. Then `SCOUT_RELEASE_TESTS=1 python -m pytest tests/ -q`
+   once; `npm test` once when a line of the release changed a file of `site/`. A failure stops here: show it, it gets its own backlog line (`CLAUDE.md` rule 10),
    the release stays open. A fix release: in `.claude/worktrees/release`.
 6. **Live run of the release.** On `SG_test`, as `testing.md` 5 to 7 say, for the run only: `sources`
    lists every source enabled in `config/sources.yaml`, `test_rotation` removed,

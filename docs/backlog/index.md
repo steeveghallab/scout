@@ -27,33 +27,15 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.2: Architecture
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Done |  |
-|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
-|  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Done | S60 |
-|  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Done |  |
-|  | P626 | kairosds, `config/sources.yaml`: kairosds is `[tech]` from a company's own words | Done | S61 |
-|  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Done |  |
-|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
-|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
-|  | D128 | `config/profiles.yaml`: `colombiana_test` searches 12 keywords | Done |  |
-|  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Done |  |
-|  | S65 | shared (no plugin), `scripts/run_jobs.py`, `base.py`, the plugins that stop for something missing, `site/app/runs/`: A source skipped for a missing key is reported as "the site sent 0 records" | Done |  |
-|  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Done | D129 |
-|  | V51 | Jobs page: The jobs page does not show which source found each job | Done |  |
-|  | S66 | shared (no plugin), `base.py`, `src/discovery/offers.py`, `src/discovery/places.py`, `src/db.py`, `scripts/consolidate_jobs.py`, `scripts/send_jobs_to_turso.py`: An offer found by two sources is saved twice | Done | V51 |
-|  | S68 | shared (no plugin), `scripts/send_jobs_to_turso.py`, `src/db.py`, `src/discovery/offers.py`, `site/lib/jobs.ts`, `site/app/jobs/jobs-table.tsx`: The jobs saved twice before S66 stay twice in Turso | Done | S66 |
-|  | V52 | Search form: a place is checked only by the next run | Done |  |
-
 ## Release 1.3: LinkedIn through Apify
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
 | S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Open |  |
+|  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Open |  |
+|  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Open |  |
 
 ## Release 1.4: Remote correct
 
@@ -661,6 +643,22 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Done |  |
+|  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
+|  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Done | S60 |
+|  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Done |  |
+|  | P626 | kairosds, `config/sources.yaml`: kairosds is `[tech]` from a company's own words | Done | S61 |
+|  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Done |  |
+|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
+|  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
+|  | D128 | `config/profiles.yaml`: `colombiana_test` searches 12 keywords | Done |  |
+|  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Done |  |
+|  | S65 | shared (no plugin), `scripts/run_jobs.py`, `base.py`, the plugins that stop for something missing, `site/app/runs/`: A source skipped for a missing key is reported as "the site sent 0 records" | Done |  |
+|  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Done | D129 |
+|  | V51 | Jobs page: The jobs page does not show which source found each job | Done |  |
+|  | S66 | shared (no plugin), `base.py`, `src/discovery/offers.py`, `src/discovery/places.py`, `src/db.py`, `scripts/consolidate_jobs.py`, `scripts/send_jobs_to_turso.py`: An offer found by two sources is saved twice | Done | V51 |
+|  | S68 | shared (no plugin), `scripts/send_jobs_to_turso.py`, `src/db.py`, `src/discovery/offers.py`, `site/lib/jobs.ts`, `site/app/jobs/jobs-table.tsx`: The jobs saved twice before S66 stay twice in Turso | Done | S66 |
+|  | V52 | Search form: a place is checked only by the next run | Done |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs | Replaced by P624 |  |
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run | Replaced by P624 | P333, P169 |
 |  | P430 | linkedin: The remote searches in Saudi Arabia, the United Arab Emirates and Qatar are not run | Replaced by P624 |  |
