@@ -12,6 +12,11 @@
       "Bash(python -m pytest tests/test_code_rules.py tests/test_dynamite_jobs_search.py tests/test_max_jobs_passive_sources.py -q)"
     ]
   },
+  "sandbox": {
+    "network": {
+      "allowedDomains": ["github.com", "jobs.kairosds.com"]
+    }
+  },
   "hooks": {
     "PreToolUse": [
       {
