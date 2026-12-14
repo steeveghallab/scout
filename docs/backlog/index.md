@@ -39,7 +39,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Done |  |
 |  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
 |  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Done |  |
-|  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |
 |  | D128 | `config/profiles.yaml`: `colombiana_test` repeats colombiana's search | Open |  |
 |  | D129 | repository secret `SECRETS_YAML`: On GitHub Actions, InfoJobs and Adzuna never run: the secret holds no Apify key and no Adzuna key | Open |  |
 |  | S65 | shared (no plugin), `scripts/run_jobs.py`: A source skipped for a missing key is reported as "the site sent 0 records" | Open |  |
@@ -66,6 +65,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
+|  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
@@ -319,6 +319,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.3 | P378 | ageelink: Its searches have no time limit | Open | S48 |
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.2 | P557 | ageelink: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | P627 | ageelink: Does not use the profile's keywords | Open |  |
 
 ## Release 1.10: International boards B
 
