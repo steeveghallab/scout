@@ -55,7 +55,8 @@ from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery import apify  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
-from discovery.sources.passive.adzuna import keywords_to_search, page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
+from discovery.sources.passive.adzuna import (keywords_to_search, no_keyword_reason, page_limit as adzuna_page_limit,  # noqa: E402
+                                              searches as adzuna_searches)
 from discovery.sources.passive.infojobs_api import apify_setting, keywords_to_search as apify_keywords_to_search  # noqa: E402
 from discovery.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
@@ -935,7 +936,7 @@ def main() -> None:
                 record(name, "ERR", 0, 0.0, f"keywords searched not read from Turso: {e}")
                 continue
             if not adzuna_keywords:
-                why = "no Adzuna calls left today for this profile"
+                why = no_keyword_reason(profile, config)
                 print(f"[{position}/{total}] NOT RUN {name}: {why} (adzuna_daily_calls, adzuna.daily_calls)")
                 not_run.append((name, why))
                 record(name, "NOT RUN", 0, 0.0, why)

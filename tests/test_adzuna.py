@@ -61,15 +61,6 @@ def test_the_country_adzuna_gives_a_job_is_read(tmp_path, title, area, descripti
     assert source._matches_profile(job, SG) is kept
 
 
-def test_missing_remote_words_stop_the_run_with_their_name(tmp_path):
-    config = with_settings({"cache_dir": str(tmp_path), "adzuna": {"app_id": "id", "app_key": "key"}, "sources": FACTS})
-    del config["adzuna"]["remote_words"]
-    source = AdzunaSource(config)
-    source.keywords_today = dict.fromkeys(SG["keywords"])
-    with pytest.raises(KeyError, match="remote_words"):
-        source.fetch(SG)
-
-
 FACTS = {"adzuna": {"countries": {"value": ["GB", "BE", "DE", "ES", "FR", "NL"]}}}
 SG = {"keywords": ["Project Manager"], "languages": ["en"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 25}
 
@@ -95,8 +86,7 @@ def test_the_town_adzuna_gives_a_remote_job_is_not_read(tmp_path, profile, descr
 def make(tmp_path):
     source = AdzunaSource(with_settings({"cache_dir": str(tmp_path), "sources": FACTS, "remote_countries": {"en": ["Belgium"]},
                                          "waits": {"pause_between_requests_seconds": 0},
-                                         "adzuna": {"app_id": "id", "app_key": "key", "remote_words": {"es": ["remoto"], "en": ["remote"]},
-                                                    "remote_countries": ["ES", "BE", "LU"]}}))
+                                         "adzuna": {"app_id": "id", "app_key": "key"}}))
     source.keywords_today = dict.fromkeys(SG["keywords"])
     return source
 
@@ -120,39 +110,22 @@ def record(monkeypatch):
     return calls
 
 
-def test_searches_come_from_the_profiles_places(tmp_path, monkeypatch):
+@pytest.mark.parametrize("locations", [["Barcelona, Spain", "Remote"], ["Barcelona, Spain"]])
+def test_each_keyword_is_searched_in_the_profiles_cities_only(tmp_path, monkeypatch, locations):
     """P001: before, every keyword was searched over the whole of es, gb, fr, de and nl (adzuna.countries),
-    never in the profile's city and never for remote jobs."""
+    never in the profile's city. P625: before, a profile taking remote jobs also searched "<keyword> remote" and
+    "<keyword> remoto" over each country of its reach: 3 searches a keyword in Spain, 6 calls, more than a share
+    of 2 calls. Its remote jobs now come from its cities' searches."""
     calls = record(monkeypatch)
-    make(tmp_path).fetch({**SG, "languages": ["es", "en"]})
-    assert calls == [("es", {"what": "Project Manager", "where": "Barcelona", "distance": 25}),
-                     ("es", {"what": "Project Manager remoto"}), ("es", {"what": "Project Manager remote"}),
-                     ("be", {"what": "Project Manager remoto"}), ("be", {"what": "Project Manager remote"})]
-
-
-@pytest.mark.parametrize("languages, words", [(["es"], ["remoto"]), (["en", "es"], ["remote", "remoto"])])
-def test_remote_is_searched_with_the_words_of_the_profiles_languages(tmp_path, monkeypatch, languages, words):
-    """P532: before, every profile searched "remoto" and "remote", whatever its languages: a profile reading only
-    Spanish also searched "remote", whose English ads the language filter dropped, each search an Adzuna call."""
-    calls = record(monkeypatch)
-    make(tmp_path).fetch({**SG, "languages": languages})
-    assert [search["what"] for country, search in calls if country == "es" and "where" not in search] == [
-        f"Project Manager {word}" for word in words]
-
-
-def test_a_profile_without_remote_runs_no_remote_search(tmp_path, monkeypatch):
-    calls = record(monkeypatch)
-    make(tmp_path).fetch({**SG, "locations": ["Barcelona, Spain"]})
+    make(tmp_path).fetch({**SG, "languages": ["es", "en"], "locations": locations})
     assert calls == [("es", {"what": "Project Manager", "where": "Barcelona", "distance": 25})]
 
 
 def test_a_country_without_an_adzuna_edition_is_printed_and_skipped(tmp_path, monkeypatch, capsys):
     calls = record(monkeypatch)
-    source = make(tmp_path)
-    source.config["remote_countries"] = {"en": ["Belgium", "Luxembourg"]}
-    source.fetch(SG)
-    assert "no Adzuna edition for LU" in capsys.readouterr().out
-    assert {cc for cc, _ in calls} == {"es", "be"}
+    make(tmp_path).fetch({**SG, "locations": ["Barcelona, Spain", "Riyadh, Saudi Arabia"]})
+    assert "no Adzuna edition for SA" in capsys.readouterr().out
+    assert {cc for cc, _ in calls} == {"es"}
 
 
 def test_a_failed_search_is_reported_without_the_key_and_not_cached(tmp_path, monkeypatch):
@@ -178,8 +151,8 @@ def test_a_failed_search_is_reported_without_the_key_and_not_cached(tmp_path, mo
 
     monkeypatch.setattr(requests, "get", fake_get)
     source = make(tmp_path)
-    records = source.fetch({**SG, "languages": ["es", "en"]})
-    assert len(calls) == 5 and len(records) == 4                     # the other searches still ran
+    records = source.fetch({**SG, "locations": ["Barcelona, Spain", "Madrid, Spain", "Valencia, Spain"]})
+    assert len(calls) == 3 and len(records) == 2                     # the other searches still ran
     assert [s["search"] for s in source.searches_not_fetched] == ["'Project Manager' in Barcelona (es)"]
     reason = source.searches_not_fetched[0]["reason"]
     assert "503" in reason and "app_id=<hidden>&app_key=<hidden>&" in reason
@@ -255,7 +228,7 @@ def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path,
 
     def fake_get(url, params=None, timeout=None, **kw):
         timeouts.append(timeout)
-        clock.now += 50 if "/es/" in url and params["what"] == "Project Manager remoto" else 1   # each page: 50 s
+        clock.now += 50 if params["where"] == "Madrid" else 1   # each page: 50 s
         return Resp()
 
     monkeypatch.setattr(requests, "get", fake_get)
@@ -264,10 +237,10 @@ def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(tmp_path,
     source.config["waits"]["api_seconds"] = 100
     source.config["adzuna"]["max_pages"] = 3
     source.timeout_api = 100
-    records = source.fetch({**SG, "languages": ["es", "en"]})
-    assert "search 'Project Manager remoto' in the whole country (es) stopped after 60s" in capsys.readouterr().out
-    assert [s["search"] for s in source.searches_not_fetched] == ["'Project Manager remoto' in the whole country (es)"]
-    assert len(timeouts) == 3 + 2 + 3 + 3 + 3 and len(records) == 4 * 150 + 100   # its 3rd page never asked
+    records = source.fetch({**SG, "locations": ["Barcelona, Spain", "Madrid, Spain", "Valencia, Spain"]})
+    assert "search 'Project Manager' in Madrid (es) stopped after 60s" in capsys.readouterr().out
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Project Manager' in Madrid (es)"]
+    assert len(timeouts) == 3 + 2 + 3 and len(records) == 2 * 150 + 100   # its 3rd page never asked
     assert timeouts[4] == 10                         # cut from the request's own 100 s to the search's 10 s left
     assert source.fetch_completed is False and source._load_cache() is None
 
@@ -285,11 +258,10 @@ def test_adzuna_waits_between_two_calls(tmp_path, monkeypatch):
 
 def test_keywords_rotate_under_the_daily_budget():
     """L1: before, only the first 5 keywords were ever searched, whatever the calls left in Adzuna's quota.
-    A keyword costs 6 calls here (Barcelona, "remoto" and "remote" in Spain only, 2 pages each)."""
-    config = with_settings({"sources": FACTS, "remote_countries": {"en": ["Belgium"]},
-                            "adzuna": {"remote_words": {"es": ["remoto"], "en": ["remote"]}, "remote_countries": ["ES"], "daily_calls": 80}})
-    profile = {**SG, "keywords": ["a", "b", "c", "d", "e"], "languages": ["es", "en"], "adzuna_daily_calls": 12}
-    assert adzuna.keyword_calls(profile, config) == 6
+    A keyword costs 2 calls here (Barcelona, 2 pages)."""
+    config = with_settings({"sources": FACTS, "adzuna": {"daily_calls": 80}})
+    profile = {**SG, "keywords": ["a", "b", "c", "d", "e"], "languages": ["es", "en"], "adzuna_daily_calls": 4}
+    assert adzuna.keyword_calls(profile, config) == 2
     searched: dict[str, str] = {}
     days = []
     for day in ("2026-12-01", "2026-12-02", "2026-12-03"):
@@ -300,9 +272,22 @@ def test_keywords_rotate_under_the_daily_budget():
     # a rerun the same day: the profile's share is used
     assert adzuna.keywords_to_search(profile, config, searched, 0, "2026-12-03") == []
     # every profile's calls of the day count against adzuna.daily_calls
-    assert adzuna.keywords_to_search(profile, config, searched, 74, "2026-12-04") == ["b"]
+    assert adzuna.keywords_to_search(profile, config, searched, 78, "2026-12-04") == ["b"]
     # a profile with no share runs no search
     assert adzuna.keywords_to_search({**SG, "keywords": ["a"]}, config, {}, 0, "2026-12-04") == []
+
+
+@pytest.mark.parametrize("share, calls_today, reason", [
+    (1, 0, "adzuna_daily_calls (1) is under one keyword's calls (2): no keyword ever fits"),
+    (2, 80, "no Adzuna calls left today for this profile"),
+])
+def test_a_run_with_no_keyword_says_why(share, calls_today, reason):
+    """P625: before, a share under one keyword's calls (prod_release: 1, a keyword 6 calls) said "no Adzuna calls
+    left today" every day, though no call was used."""
+    config = with_settings({"sources": FACTS, "adzuna": {"daily_calls": 80}})
+    profile = {**SG, "adzuna_daily_calls": share}
+    assert adzuna.keywords_to_search(profile, config, {}, calls_today, "2026-12-14") == []
+    assert adzuna.no_keyword_reason(profile, config) == reason
 
 
 def test_each_keyword_asks_for_jobs_since_its_last_search(tmp_path, monkeypatch, capsys):
