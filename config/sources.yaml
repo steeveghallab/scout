@@ -887,7 +887,7 @@ sources:
         - url: https://jobs.kairosds.com/
           quote: 'lang="es"'
     sectors:
-      value: [tech]
+      value: []  # inferred: a company's own careers page; it does not say it lists only tech jobs
       proof:
         - url: https://jobs.kairosds.com/
           quote: "Buscamos personas que quieran transformar las empresas a través de la tecnología"
