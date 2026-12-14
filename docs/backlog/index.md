@@ -37,7 +37,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Done |  |
 |  | P626 | kairosds, `config/sources.yaml`: kairosds is `[tech]` from a company's own words | Done | S61 |
 |  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Done |  |
-|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
+|  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Done |  |
 |  | S57 | shared (no plugin), `base.py`: A job whose job page dates it before the date asked is saved | Open |  |
 |  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open |  |
 |  | S64 | shared (no plugin), plugins of `src/discovery/sources/passive/`: No shared helper for the profile's keywords | Open |  |

@@ -203,7 +203,7 @@ def test_the_fetch_is_complete_only_when_every_search_and_board_ran(tmp_path, mo
     _search_site(monkeypatch)
     _board_site(monkeypatch)
     source = make(tmp_path / "cap", workable={"tokens": {"a": "A", "b": "B"}})
-    monkeypatch.setattr(source, "_passes_from_list", lambda raw, profile: raw)
+    monkeypatch.setattr(source, "_prepare", lambda raw, profile: raw)
     source._profile = {**PROFILE, "max_jobs_per_source": 1}
     source.fetch({**PROFILE, "max_jobs_per_source": 1})
     assert source.fetch_completed is False

@@ -41,6 +41,19 @@ class _FirstPageDropped(_Pages):
     PAGES = [["drop 1", "drop 2", "drop 3", "drop 4"], ["Job 1", "Job 2", "Job 3"], ["Job 4", "Job 5"]]
 
 
+class _PlaceOnJobPage(_Pages):
+    """The list names no place; each job page does, as remote_es_list's chip: the first page's jobs are
+    elsewhere."""
+    def normalize(self, raw):
+        job = super().normalize(raw)
+        job["location"] = ("Elsewhere" if raw["title"].startswith("Job 0.") else "Barcelona") \
+            if job["description"] else None
+        return job
+
+    def _matches_profile(self, normalized, profile):
+        return normalized["location"] != "Elsewhere"
+
+
 ADS = {"en": "We are looking for a Scrum Master to join our team. You will work with the developers.",
        "es": "Buscamos un Scrum Master para nuestro equipo. Trabajarás con los desarrolladores y serás "
              "responsable de la planificación."}
@@ -104,3 +117,11 @@ def test_jobs_whose_language_needs_the_job_page_count():
     source, jobs = run(_Pages, {"_name": "SG_test", "languages": ["es"], "max_jobs_per_source": 5})
     assert source.pages_read == 2
     assert len(jobs) == 5
+
+
+def test_jobs_their_job_page_drops_do_not_count():
+    """S56: a job the list lets through and its job page drops is not counted; each job page is opened once."""
+    source, jobs = run(_PlaceOnJobPage, {"_name": "SG_test", "max_jobs_per_source": 1})
+    assert source.pages_read == 2
+    assert [j["title"] for j in jobs] == ["Job 1.0"]
+    assert source.job_pages_opened == 5

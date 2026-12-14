@@ -163,7 +163,7 @@ def test_the_fetch_is_complete_only_when_every_board_was_read(monkeypatch, tmp_p
     _site(monkeypatch)
     source = _make(tmp_path / "cap")
     source._profile = {"locations": ["Remote"], "languages": ["en"], "max_jobs_per_source": 1}
-    monkeypatch.setattr(source, "_passes_from_list", lambda raw, profile: raw)
+    monkeypatch.setattr(source, "_prepare", lambda raw, profile: raw)
     assert len(source.fetch({})) == 1
     assert source.fetch_completed is False
 

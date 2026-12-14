@@ -193,12 +193,17 @@ class BaseSource(ABC):
 
     def enough_jobs(self, records) -> bool:
         """Call after each list page with the raw records fetched so far; stop fetching when True (the
-        fetch is complete). True once the profile's `max_jobs_per_source` of them pass _passes_from_list,
-        with no job page opened. Always False for a profile without the key."""
+        fetch is complete). True once the profile's `max_jobs_per_source` of them pass _prepare, their job
+        page included (loaded once: run() reuses it); no job page opened after the last one. Always False for a
+        profile without the key."""
         cap = (self._profile or {}).get("max_jobs_per_source")
         if not cap:
             return False
-        kept = sum(1 for raw in records if self._passes_from_list(raw, self._profile) is not None)
+        kept = 0
+        for raw in records:
+            if kept >= cap:
+                break
+            kept += self._prepare(raw, self._profile) is not None
         if kept < cap:
             return False
         if not self._max_jobs_announced:
