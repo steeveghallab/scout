@@ -83,18 +83,9 @@ profiles:
 
   colombiana_test:           # Test profile for live tests of colombiana's search (Spanish, administrative / HR jobs)
     keywords:
-      - "administrativa"
-      - "recursos humanos"
-      - "auxiliar administrativo"
       - "administrativo"
-      - "asistente administrativo"
-      - "secretaria"
+      - "recursos humanos"
       - "recepcionista"
-      - "auxiliar de recursos humanos"
-      - "técnico de recursos humanos"
-      - "asistente de recursos humanos"
-      - "administrativo de personal"
-      - "gestión de nóminas"
     languages:
       - es
     locations:
