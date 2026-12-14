@@ -25,8 +25,11 @@ Personal Python tool for the user's job search, run once a day.
    on `main`, with no branch.
    A commit may hold several tickets; its message starts with a ticket's ID (`D30: …`) and names
    the ID of each other one. For a change with no ticket, Claude says so before starting.
-10. An issue seen while working gets its own backlog line: facts checked, existing items checked
-    first. It is not fixed in the current ticket.
+10. An issue seen while working is proven before it is reported or gets a backlog line: it happens
+    again in at least two more runs, one of them from a fresh start (server, cache, profile), and its
+    cause is shown by a run that changes only that cause. An issue that does not happen again is
+    reported as not reproduced, with what was run, and gets no backlog line. A proven issue gets its
+    own backlog line: existing items checked first. It is not fixed in the current ticket.
 11. Never raise a site's terms or bot rules, and never call Scout a bot. Never use the user's own
     login or session on a site.
 
