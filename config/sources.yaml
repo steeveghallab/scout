@@ -1064,7 +1064,7 @@ sources:
       seen_in_runs: unknown
     wait_seconds: 30
   smartrecruiters:
-    enabled: false
+    enabled: [colombiana]  # open items read: P508 (remote jobs under a city abroad: SG's), P598 (no job changed)
     countries:
       value: []
       proof:

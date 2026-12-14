@@ -33,7 +33,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Done |  |
 |  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
-|  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Open | S60 |
+|  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Done | S60 |
 |  | S61 | shared (no plugin), `config/sources.yaml`: Only 4 sources declare their sectors | Open |  |
 |  | S62 | shared (no plugin), `src/discovery/sources/passive/infojobs_api.py`, `src/db.py`, `config/settings.yaml`: The Apify budget is InfoJobs's, not the account's | Open |  |
 |  | S56 | shared (no plugin), `base.py`: With `max_jobs_per_source`, a job its job page then drops is counted as kept | Open |  |
@@ -607,6 +607,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
+|  | V52 | Search form: a place is checked only by the next run | To define |  |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
