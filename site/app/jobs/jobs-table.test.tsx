@@ -20,7 +20,7 @@ afterEach(() => {
 
 function job(fields: Partial<Job>): Job {
   return {
-    id: 0, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
+    id: 0, source: null, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
     remote: false, salary_min: null, salary_max: null, salary_currency: null, posting_language: null,
     date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null,
     profile: "SG_test",
@@ -30,13 +30,13 @@ function job(fields: Partial<Job>): Job {
 
 const JOBS = [
   job({
-    id: 1, title: "Product Ops Lead", company_name: "Acme", location: "Barcelona, Spain", remote: true,
+    id: 1, source: "greenhouse", title: "Product Ops Lead", company_name: "Acme", location: "Barcelona, Spain", remote: true,
     salary_min: 50000, salary_max: 60000, salary_currency: "EUR", stage: "Applied",
     date_posted: "2026-11-20T00:00:00", date_found: "2026-11-25", tags: ["republished"],
     has_description: true, modes: ["remote", "hybrid"], last_seen_at: "2026-11-29T06:00:00.000000+00:00",
   }),
   job({
-    id: 2, title: "Scrum Master", company_name: "Beta", location: "Madrid", date_found: "2026-11-28",
+    id: 2, source: "weworkremotely", title: "Scrum Master", company_name: "Beta", location: "Madrid", date_found: "2026-11-28",
     has_description: true, modes: ["onsite"],
   }),
   job({ id: 3, title: "Agile Coach", company_name: "Gamma", location: "Remote", salary_min: 40000, date_found: "2026-11-10" }),
@@ -153,7 +153,7 @@ describe("jobs table", () => {
   it("shows the viewer's columns, the last-seen date, newest found first, and the count", () => {
     show();
     expect(screen.getAllByRole("columnheader").map((th) => th.textContent?.replace(/ [▲▼]$/, ""))).toEqual(
-      ["Title", "Company", "Location", "Salary", "Stage", "Published", "Found", "Last seen"],
+      ["Title", "Company", "Source", "Location", "Salary", "Stage", "Published", "Found", "Last seen"],
     );
     expect(titles()).toEqual(["Scrum Master", "Product Ops Lead", "Agile Coach"]);
     expect(count()).toBe("3 of 3 jobs");
@@ -161,6 +161,14 @@ describe("jobs table", () => {
     expect(first.textContent).toContain("50,000–60,000 EUR");
     expect(first.textContent).toContain("2026-11-20");
     expect(first.textContent).toContain("2026-11-29");
+  });
+
+  it("each row shows its job's source, and a click on Source sorts by it", () => {
+    show();
+    expect(screen.getByText("Scrum Master").closest("tr")?.querySelector('[data-label="Source"]')?.textContent)
+      .toBe("weworkremotely");
+    fireEvent.click(screen.getByRole("columnheader", { name: "Source" }));
+    expect(titles()).toEqual(["Product Ops Lead", "Scrum Master", "Agile Coach"]);
   });
 
   it("filters by keyword in title, description and company, the description searched on the server", async () => {
@@ -236,7 +244,7 @@ describe("jobs table", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
     const cell = (await screen.findByText("Hybrid role in our office")).closest("td")!;
     expect(openDescription).toHaveBeenCalledWith(1);
-    expect(cell.colSpan).toBe(8);
+    expect(cell.colSpan).toBe(9);
     expect(cell.parentElement!.previousElementSibling).toBe(screen.getByRole("link", { name: "Product Ops Lead" }).closest("tr"));
     fireEvent.click(screen.getAllByRole("button", { name: "show description" })[1]);
     expect(screen.queryByText("Hybrid role in our office")).toBeNull();

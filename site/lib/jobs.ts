@@ -11,7 +11,7 @@ import { STAGES } from "./stages";
 export const OLD_AFTER_DAYS = 14;
 
 type JobRow = {
-  id: number; title: string | null; company_name: string | null; company_domain: string | null;
+  id: number; source: string | null; title: string | null; company_name: string | null; company_domain: string | null;
   url: string | null; location: string | null; remote: number | null; salary_min: number | null;
   salary_max: number | null; salary_currency: string | null; posting_language: string | null;
   date_posted: string | null; date_found: string | null; tags: string | null; description: string | null;
@@ -69,7 +69,7 @@ export async function jobsFor(
   allow(profiles, profile);
   let query = database.selectFrom("jobs")
     .select([
-      "id", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
+      "id", "source", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
       "salary_currency", "posting_language", "date_posted", "date_found", "tags", "apply_url", "profile",
       "stage", "notes", "last_seen_at", "has_description", "work_modes",
     ])

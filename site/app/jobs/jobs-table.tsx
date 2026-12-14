@@ -22,7 +22,8 @@ import "./jobs.css";
 const LOCALE: Record<ViewerLanguage, string> = { en: "en-US", es: "es-ES" };
 const DESC_FIRST = new Set(["date_found", "date_posted", "salary_min", "last_seen_at"]);
 const COLUMNS: [keyof Job, string][] = [
-  ["title", "Title"], ["company_name", "Company"], ["location", "Location"], ["salary_min", "Salary"],
+  ["title", "Title"], ["company_name", "Company"], ["source", "Source"],
+  ["location", "Location"], ["salary_min", "Salary"],
   ["stage", "Stage"], ["date_posted", "Published"], ["date_found", "Found"], ["last_seen_at", "Last seen"],
 ];
 const NO_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "", stage: "", workMode: "" };
@@ -408,6 +409,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
                   )}
                 </td>
                 <td data-label={t("Company")} className="company">{job.company_name}</td>
+                <td data-label={t("Source")}>{job.source}</td>
                 <td data-label={t("Location")}>
                   {job.location}{" "}
                   {job.modes.map((m) => (
