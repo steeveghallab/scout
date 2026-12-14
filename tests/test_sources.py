@@ -72,6 +72,12 @@ def test_every_source_is_in_sources_yaml():
     assert wrong == []
 
 
+def test_every_source_states_its_sectors():
+    """S61: each source has `sectors`, [] when it lists any sector; `unknown` only when its pages do not load."""
+    sources = yaml.safe_load((ROOT / "config/sources.yaml").read_text(encoding="utf-8"))["sources"]
+    assert [name for name, entry in sources.items() if "sectors" not in entry] == []
+
+
 class Answer:
     def __init__(self, text):
         self.text, self.status_code = text, 200

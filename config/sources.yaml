@@ -10,7 +10,8 @@
 #               3 = international
 # languages     ISO language codes of its postings; [] = any
 # sectors       the kinds of jobs it lists (tech); [] = any. A profile with `sectors` runs it only when one is
-#               among the profile's
+#               among the profile's. Every source has it: [tech] only when the site says it lists only tech
+#               jobs; `unknown` only when its pages do not load
 # limits
 #   published     what the site's own pages say: a rate limit, a paid quota, a cap set by the site;
 #                 or value "not published" with `checked`: the pages read
@@ -42,6 +43,11 @@ sources:
         - url: https://developer.adzuna.com/swagger/spec/test2.json
           quote: "ISO 8601 country code of the country of interest"
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://developer.adzuna.com/docs/categories
+          quote: 'Job categories are employment sectors, for example "Accounting & Finance Jobs"'
     limits:
       published:
         value: 25/minute, 250/day, 1,000/week, 2,500/month
@@ -67,6 +73,11 @@ sources:
           quote: 'lang="fr-FR"'
         - url: https://www.ageelink.com/offres-emploi/job/AGCR.PMO.SEN.1124-SC/pmo-senior
           quote: "Our client is a CRM consulting company based in Paris, France."
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://ageelink.com/cabinet-recrutement-it/
+          quote: "Ageelink est le cabinet numéro 1 en France pour le recrutement des profils spécialisés en IT"
     limits:
       published:
         value: not published
@@ -96,6 +107,11 @@ sources:
           quote: "English Speaking Jobs"
         - url: https://www.arbeitnow.com/jobs/locations/remote
           quote: "The listing will say 100% remote or vollständig remote"
+    sectors:
+      value: []
+      proof:
+        - url: https://www.arbeitnow.com/
+          quote: "Customer Service"
     limits:
       published:
         value: not published
@@ -115,6 +131,11 @@ sources:
           quote: "Country associated with the job's secondary location"
     market: unknown
     languages: unknown
+    sectors:
+      value: []  # inferred: recruiting software any company uses for every role it hires
+      proof:
+        - url: https://www.ashbyhq.com/
+          quote: "All-in-one Recruiting Software for Ambitious Teams"
     limits:
       published:
         value: not published
@@ -160,6 +181,11 @@ sources:
       proof:
         - url: https://www.careerjet.com/about-us
           quote: "Careerjet's job search engine network encompasses over 90 countries, featuring separate interfaces that are translated into 28 languages."
+    sectors:
+      value: []  # inferred: a search engine of every job site
+      proof:
+        - url: https://www.careerjet.com/about-us
+          quote: "Careerjet is a job search engine"
     limits:
       published:
         value: not published
@@ -188,6 +214,11 @@ sources:
           quote: "le français demeure la langue « standard » de notre société et de notre activité"
         - url: https://www.collective.work/jobs/en/telecom-service-designer-fdms
           quote: "The telecom team consists of two parts."
+    sectors:
+      value: []  # inferred: its job board names no kind of job
+      proof:
+        - url: https://www.collective.work/
+          quote: "Un job board sous perfusion IA"
     limits:
       published:
         value: not published
@@ -213,6 +244,11 @@ sources:
       proof:
         - url: https://dailyremote.com/
           quote: 'lang="en"'
+    sectors:
+      value: []
+      proof:
+        - url: https://dailyremote.com/
+          quote: "Software Development Design Support Sales Writing Product Legal Finance"
     limits:
       published:
         value: not published
@@ -238,6 +274,11 @@ sources:
       proof:
         - url: https://dynamitejobs.com/
           quote: 'lang="en"'
+    sectors:
+      value: []
+      proof:
+        - url: https://dynamitejobs.com/
+          quote: "Admin / Virtual Assistant"
     limits:
       published:
         value: not published
@@ -265,6 +306,11 @@ sources:
       proof:
         - url: https://findwork.dev/
           quote: 'lang="en"'
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://findwork.dev/
+          quote: "The largest search engine for development and design jobs."
     limits:
       published:
         value: not published
@@ -290,6 +336,11 @@ sources:
       proof:
         - url: https://4dayweek.io/
           quote: 'lang="en"'
+    sectors:
+      value: []
+      proof:
+        - url: https://4dayweek.io/
+          quote: "HR / People"
     limits:
       published:
         value: 60/minute per IP on /api/v1 and /api/v2
@@ -321,6 +372,11 @@ sources:
           quote: '<html lang="fr"'
         - url: https://candidat.francetravail.fr/offres/recherche?motsCles=Postdoctoral+Researcher+in+Immunology+and+Virology
           quote: "You will work primarily at Institut Pasteur (Paris, 15th arrondissement)"
+    sectors:
+      value: []
+      proof:
+        - url: https://candidat.francetravail.fr/offres/recherche
+          quote: "Découvrez les 41 secteurs les plus recherchés"
     limits:
       published:
         value: not published
@@ -350,6 +406,11 @@ sources:
           quote: '"language":"English"'
         - url: https://germantechjobs.de/jobs/Dly-Senior-Cloud--DevOps-Engineer-mfd
           quote: "Plan and potentially execute a migration from Azure Germany to an EU-based hosting provider"
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://germantechjobs.de/en/ueber-uns
+          quote: "GermanTechJobs is the first IT job board built with engineers in mind"
     limits:
       published:
         value: not published
@@ -375,6 +436,11 @@ sources:
       proof:
         - url: https://www.glassdoor.com/about/press-release/glassdoor-launches-in-spain-and-italy/
           quote: "Glassdoor is now available in seven languages – English, French, German, Dutch, Spanish, Portuguese and Italian."
+    sectors:
+      value: []
+      proof:
+        - url: https://www.glassdoor.com/index.htm
+          quote: "Auxiliar administrativo/a"
     limits:
       published:
         value: not published
@@ -397,6 +463,11 @@ sources:
           quote: >-
             Available job post languages English Chinese Dutch Finnish French German Hebrew Italian
             Japanese Korean Norwegian Polish Portuguese Russian Spanish Swedish Tajik Thai
+    sectors:
+      value: []  # inferred: hiring software any company uses for every role it hires
+      proof:
+        - url: https://www.greenhouse.com/
+          quote: "a complete hiring ecosystem that brings employers and job seekers together in one place"
     limits:
       published:
         value: not published
@@ -427,6 +498,11 @@ sources:
           quote: 'lang="fr-fr"'
         - url: https://www.hellowork.com/fr-fr/emplois/84459624.html
           quote: "Support the development of clear, consistent and customer-focused digital content for a leading international airline group."
+    sectors:
+      value: []
+      proof:
+        - url: https://www.hellowork.com/fr-fr/
+          quote: "Emploi Ressources Humaines"
     limits:
       published:
         value: not published
@@ -452,6 +528,11 @@ sources:
       proof:
         - url: https://himalayas.app/
           quote: 'lang="en"'
+    sectors:
+      value: []  # inferred: a remote job board that names no kind of job
+      proof:
+        - url: https://himalayas.app/
+          quote: "Himalayas is the leading remote job board."
     limits:
       published:
         value: 120/minute, 25,000/day per account
@@ -490,6 +571,11 @@ sources:
       proof:
         - backlog: P095
           quote: "a 3-day list held the 6 jobs of a fresh 3-day list that a 31-day run missed"
+    sectors:
+      value: []  # inferred: a general job board
+      proof:
+        - url: https://es.indeed.com/
+          quote: "En Indeed puedes buscar miles de empleos en línea"
     limits:
       published:
         value: not published
@@ -519,6 +605,11 @@ sources:
       proof:
         - url: https://fr.indeed.com/
           quote: '<html dir="ltr" lang="fr">'
+    sectors:
+      value: []  # inferred: a general job board
+      proof:
+        - url: https://fr.indeed.com/
+          quote: "accédez à des millions"
     limits:
       published:
         value: not published
@@ -540,6 +631,11 @@ sources:
       proof:
         - url: https://www.infojobs.net/
           quote: 'lang="es"'
+    sectors:
+      value: []  # inferred: a general job board
+      proof:
+        - url: https://nosotros.infojobs.net/sobre-infojobs/
+          quote: "somos líderes del sector del empleo en España"
     limits:
       published:
         value: not published
@@ -563,6 +659,11 @@ sources:
           quote: "German French Italian English"
         - url: https://www.job-room.ch/job-publication
           quote: "currently it is not possible to post all job-openings in English as the Swiss Standard Classification of Occupations CH-ISCO-19 has not yet been translated into English. Please use any other available language."
+    sectors:
+      value: []  # inferred: the public employment service lists every kind of job
+      proof:
+        - url: https://www.arbeit.swiss/en
+          quote: "Unemployment Insurance and public employment service in Switzerland"
     limits:
       published:
         value: not published
@@ -627,6 +728,11 @@ sources:
           quote: "Explore 200,000+ verified remote opportunities across 100+ countries."
         - url: https://jobgether.com/offer/6ad0735b49c73d7b99814391-analista-de-desenvolvimento-de-negocios-junior-business-development
           quote: "Planejar e realizar prospecção ativa por LinkedIn, e-mail, WhatsApp e outros canais"
+    sectors:
+      value: []
+      proof:
+        - url: https://jobgether.com/remote-jobs
+          quote: "Customer Support & Service"
     limits:
       published:
         value: crawl delay 2 s
@@ -651,6 +757,11 @@ sources:
       proof:
         - url: https://jobicy.com/
           quote: 'lang="en-US"'
+    sectors:
+      value: []
+      proof:
+        - url: https://jobicy.com/
+          quote: "Customer service"
     limits:
       published:
         value: a new pass at most once per hour; listings of the last 7 days only
@@ -681,6 +792,11 @@ sources:
           quote: '"regions.3":"Western Switzerland"'
         - url: https://www.jobs.ch/en/
           quote: '"regions.4":"Ticino"'
+    sectors:
+      value: []
+      proof:
+        - url: https://www.jobs.ch/en/
+          quote: "Entry level customer support, no experience needed"
     limits:
       published:
         value: not published
@@ -706,6 +822,11 @@ sources:
       proof:
         - url: https://jobspresso.co/
           quote: 'lang="en-US"'
+    sectors:
+      value: []
+      proof:
+        - url: https://jobspresso.co/
+          quote: "HR & Recruiting"
     limits:
       published:
         value: crawl delay 3 s
@@ -731,6 +852,11 @@ sources:
       proof:
         - url: https://www.jobup.ch/en/
           quote: "All job offers available in French-speaking Switzerland on jobup.ch"
+    sectors:
+      value: []
+      proof:
+        - url: https://www.jobup.ch/en/
+          quote: "Administration / Office management"
     limits:
       published:
         value: not published
@@ -794,6 +920,11 @@ sources:
       proof:
         - url: https://landing.jobs/
           quote: 'lang="en-US"'
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://landing.jobs/about
+          quote: "Europe's Tech Talent Platform"
     limits:
       published:
         value: not published
@@ -807,6 +938,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://www.lennysjobs.com/
+          quote: "Product, Engineering, Design & Growth Jobs"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -819,6 +955,11 @@ sources:
           quote: "An ISO 3166-1 alpha-2 code for a country / territory (or null to indicate an unknown country). This is not filterable."
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://www.lever.co/
+          quote: "20+ Industries. Thousands of Customers."
     limits:
       published:
         value: crawl delay 1 s
@@ -843,6 +984,11 @@ sources:
       proof:
         - url: https://about.linkedin.com/
           quote: "1 billion members in more than 200 countries and territories worldwide."
+    sectors:
+      value: []  # inferred: a general job board
+      proof:
+        - url: https://about.linkedin.com/
+          quote: "Create economic opportunity for every member of the global workforce"
     limits:
       published:
         value: not published
@@ -903,6 +1049,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://nodesk.co/remote-jobs/
+          quote: "customer support, sales and marketing people"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -911,6 +1062,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://www.pagepersonnel.fr/
+          quote: "Finance et Comptabilité"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -937,6 +1093,11 @@ sources:
       proof:
         - url: https://www.paradigmadigital.com/empleo/ofertas/
           quote: 'lang="es"'
+    sectors:
+      value: []  # inferred: a company's own careers page; it does not say it lists only tech jobs
+      proof:
+        - url: https://www.paradigmadigital.com/empleo/ofertas/
+          quote: "Somos soñadores, valientes, visionarios, analistas, creativos, inquietos"
     limits:
       published:
         value: crawl delay 10 s
@@ -950,6 +1111,7 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors: unknown  # its pages do not load
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -970,6 +1132,11 @@ sources:
       proof:
         - url: https://support.recruitee.com/en/articles/2611233-show-your-jobs-in-multiple-languages
           quote: "Make your job postings accessible to a global audience by translating them into multiple languages on your careers site."
+    sectors:
+      value: []  # inferred: hiring software any company uses for every role it hires
+      proof:
+        - url: https://recruitee.com/about
+          quote: "Join 7,000+ companies growing their organizations today."
     limits:
       published:
         value: not published
@@ -985,6 +1152,7 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors: unknown  # its pages do not load
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1015,6 +1183,11 @@ sources:
           quote: "This role will be remote , and based in the UK."
         - url: https://remote.es/patient-care-specialist-20
           quote: "You must live within the continental United States (+ Hawaii) to apply."
+    sectors:
+      value: []
+      proof:
+        - url: https://remote.es/
+          quote: "Customer Support"
     limits:
       published:
         value: not published
@@ -1029,6 +1202,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://remotefr.com/
+          quote: "Trouves un emploi tech 100%"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1037,6 +1215,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://remoteok.com/
+          quote: "Customer Support Rep, Sales Professional"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1053,6 +1236,11 @@ sources:
         - url: https://github.com/remotive-com/remote-jobs-api
           quote: "Geographical restriction for the remote candidate, if any."
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://remotive.com/
+          quote: "customer support rep, product or sales professional"
     limits:
       published:
         value: advised max. 4 requests/day; blocked above 2 requests/minute
@@ -1080,6 +1268,11 @@ sources:
       proof:
         - url: https://assets.smartrecruiters.com/recruiting-software/smartrecruit/
           quote: "Yes, SmartRecruit is available in 37 languages"
+    sectors:
+      value: []
+      proof:
+        - url: https://www.smartrecruiters.com/
+          quote: "Healthcare Manufacturing Retail Hospitality Transportation"
     limits:
       published:
         value: 10 requests per second
@@ -1092,6 +1285,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: [tech]
+      proof:
+        - url: https://swissdevjobs.ch/
+          quote: "IT & Software developer jobs in Switzerland"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1100,6 +1298,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []  # inferred: a general job board
+      proof:
+        - url: https://fr.talent.com/
+          quote: "Accédez à des milliers"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1108,6 +1311,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []  # inferred: hiring software any company uses for every role it hires
+      proof:
+        - url: https://www.teamtailor.com/en/
+          quote: "Everything you need for hiring people."
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1141,6 +1349,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://www.themuse.com/
+          quote: "People & HR"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1149,6 +1362,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://www.usajobs.gov/
+          quote: "Human resources management"
     limits:
       published: unknown
       seen_in_runs: unknown
@@ -1169,6 +1387,11 @@ sources:
         - url: https://wellfound.com/browse/tech-job-locations
           quote: "Africa Alberta Amsterdam Argentina Asia Australia Austria"
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://wellfound.com/
+          quote: "Operations Manager Jobs"
     limits:
       published:
         value: not published
@@ -1194,6 +1417,11 @@ sources:
       proof:
         - url: https://weworkremotely.com/remote-jobs.rss
           quote: "<language>en-US</language>"
+    sectors:
+      value: []
+      proof:
+        - url: https://weworkremotely.com/
+          quote: "search and refine jobs across programming, marketing, customer service"
     limits:
       published:
         value: 1,000/day per authenticated user on /api/v1
@@ -1214,6 +1442,11 @@ sources:
       proof:
         - url: https://help.workable.com/hc/en-us/articles/360042634954-Language-Kit-overview
           quote: "The following languages are offered: Danish Dutch French French (Canada) German Greek Portuguese Spanish Spanish (Latin America)"
+    sectors:
+      value: []
+      proof:
+        - url: https://www.workable.com/
+          quote: "top job boards across all industries in over 100 countries"
     limits:
       published:
         value: not published
@@ -1229,6 +1462,11 @@ sources:
     countries: unknown
     market: unknown
     languages: unknown
+    sectors:
+      value: []
+      proof:
+        - url: https://www.workingnomads.com/jobs
+          quote: "Remote Administration jobs"
     limits:
       published: unknown
       seen_in_runs: unknown
