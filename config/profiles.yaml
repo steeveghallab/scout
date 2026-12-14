@@ -185,7 +185,8 @@ profiles:
 #                          out. Absent = every source
 #   use_apify: false       true = InfoJobs may use Apify for this profile
 #   apify_jobs_per_search: 10  jobs at most per Apify search for this profile, over infojobs.apify_jobs_per_search
-#   apify_daily_usd: 0.15  dollars a day this profile may spend through Apify, over infojobs.apify_daily_usd
+#   apify_daily_usd: 0.15  dollars a day this profile's Apify account may spend, every source together, over
+#                          apify.daily_usd (settings.yaml)
 #   adzuna_daily_calls: 80 Adzuna calls a day for this profile, out of adzuna.daily_calls (settings.yaml); its keywords
 #                          searched longest ago first, as many as fit. Absent = no Adzuna search
 #   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.

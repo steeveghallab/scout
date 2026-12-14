@@ -51,6 +51,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
+from discovery import apify  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import keywords_to_search, page_limit as adzuna_page_limit, searches as adzuna_searches  # noqa: E402
@@ -102,12 +103,15 @@ def _uses_apify(config: dict, profile: dict) -> bool:
 
 def _apify_plan(config: dict, profile: dict) -> list[str]:
     """The profile's keywords this run searches on InfoJobs through Apify (infojobs_api.keywords_to_search), from
-    the days they were last searched and the profile's Apify spend today, read in the Turso database the run uses.
-    Raises when it cannot be read (_on_turso)."""
-    searched, spent = _on_turso("infojobs_api", lambda conn: (
+    the days they were last searched and the profile's Apify spend today, by every source and by InfoJobs, read in
+    the Turso database the run uses (apify.budget_left). Raises when it cannot be read (_on_turso)."""
+    today = date.today().isoformat()
+    searched, spent, spent_here = _on_turso("infojobs_api", lambda conn: (
         db.get_keyword_searches(conn, profile["_name"], "infojobs_api"),
-        db.get_spend(conn, profile["_name"], "apify", date.today().isoformat())))
-    return apify_keywords_to_search(profile, config, searched, spent)
+        db.get_spend(conn, profile["_name"], "apify", today),
+        db.get_spend(conn, profile["_name"], "apify", today, "infojobs_api")))
+    left = apify.budget_left(profile, config, "infojobs_api", spent, spent_here)
+    return apify_keywords_to_search(profile, config, searched, left)
 
 
 def _record_keywords_searched(profile: dict, source: str, keywords: list[str]) -> None:
@@ -334,7 +338,8 @@ def _record_run_outcome(profile_name: str, source_name: str, source) -> None:
     spends = [{"profile": profile_name, "service": ev["service"], "run_date": today, "jobs": ev.get("jobs"),
                "cost_usd": ev["cost_usd"], "cost_kind": ev["cost_kind"],
                "account_month_usd": ev.get("account_month_usd"),
-               "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end")}
+               "account_limit_usd": ev.get("account_limit_usd"), "cycle_end": ev.get("cycle_end"),
+               "source": source_name}
               for ev in events]
     def write(conn) -> None:
         if completed:
@@ -938,7 +943,8 @@ def main() -> None:
                 record(name, "ERR", 0, 0.0, f"keywords searched or Apify spend not read from Turso: {e}")
                 continue
             if not apify_keywords:
-                print(f"[{position}/{total}] SKIPPED {name}: no Apify budget left today for this profile (apify_daily_usd)")
+                print(f"[{position}/{total}] SKIPPED {name}: no Apify budget left today for this profile "
+                      f"(InfoJobs's apify.shares of apify_daily_usd)")
                 record(name, "SKIPPED", 0, 0.0, "no Apify budget left today")
                 continue
             print(f"[{position}/{total}] {name} searches today: {', '.join(apify_keywords)}")

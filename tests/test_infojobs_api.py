@@ -283,17 +283,16 @@ def test_apify_keywords_rotate_under_the_daily_budget():
     """L2: before, only the first 3 keywords were ever searched through Apify."""
     keywords = [f"k{n}" for n in range(12)]
     profile = {"keywords": keywords, "locations": ["Barcelona, Spain", "Remote"]}   # 2 searches a keyword
-    config = with_settings({"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.15}})
+    config = with_settings({"infojobs": {"apify_jobs_per_search": 10}})
     # A keyword costs 2 searches x ($0.001 start + 10 jobs x $0.0008) = $0.018: 8 fit in $0.15
-    assert ij.keywords_to_search(profile, config, {}, 0.0) == keywords[:8]
+    assert ij.keywords_to_search(profile, config, {}, 0.15) == keywords[:8]
     searched = {k: "2026-12-09" for k in keywords[:8]}
-    assert ij.keywords_to_search(profile, config, searched, 0.0) == keywords[8:] + keywords[:4]   # never searched first
+    assert ij.keywords_to_search(profile, config, searched, 0.15) == keywords[8:] + keywords[:4]   # never searched first
     searched = {k: "2026-12-09" for k in keywords} | {"k9": "2026-12-01"}
-    assert ij.keywords_to_search(profile, config, searched, 0.0) == ["k9", "k0", "k1", "k2", "k3", "k4", "k5",
-                                                                     "k6"]                 # oldest first
-    assert ij.keywords_to_search(profile, config, {}, 0.12) == keywords[:1]   # $0.03 left today: one keyword
-    assert ij.keywords_to_search(profile, config, {}, 0.15) == []
-    assert ij.keywords_to_search({**profile, "apify_daily_usd": 0.05}, config, {}, 0.0) == keywords[:2]
+    assert ij.keywords_to_search(profile, config, searched, 0.15) == ["k9", "k0", "k1", "k2", "k3", "k4", "k5",
+                                                                      "k6"]                 # oldest first
+    assert ij.keywords_to_search(profile, config, {}, 0.03) == keywords[:1]   # $0.03 left today: one keyword
+    assert ij.keywords_to_search(profile, config, {}, 0.0) == []
 
 
 def test_the_apify_route_searches_only_the_keywords_of_the_day(tmp_path, monkeypatch):

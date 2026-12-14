@@ -3,7 +3,7 @@
 OFF unless `use_apify: true` is set on the profile or in `infojobs:`; the key is the profile's own `apify_api_key`, else
 the global `apify.api_key`. Spends Apify credit (free plan: $5/month, no card, runs are blocked when it is used up).
 A run searches the keywords run_jobs.py picks (`keywords_to_search`): searched longest ago first, as many as fit in
-what is left of the profile's `apify_daily_usd` today. Each keyword is searched in every InfoJobs province holding a town
+what InfoJobs may still spend today of the profile's Apify budget (`budget_left`, discovery/apify.py). Each keyword is searched in every InfoJobs province holding a town
 within the profile's `nearby_km` of one of its cities, and, when the profile's locations include Remote, once in all of
 Spain for fully remote jobs (the actor's `teleworking` "remote-only"). Each search returns at most
 `apify_jobs_per_search` jobs (a free Apify account: 100 at most). The spend is each run's own `usageTotalUsd`: the actor
@@ -107,17 +107,16 @@ def apify_setting(profile: dict, config: dict, key: str):
     return profile.get(key, (config.get("infojobs") or {}).get(key))
 
 
-def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], spent_today: float) -> list[str]:
+def keywords_to_search(profile: dict, config: dict, searched: dict[str, str], left: float) -> list[str]:
     """The profile's keywords a run searches through Apify: never searched first, then searched longest ago
-    (`searched`: keyword -> day), ties in the profile's order; as many as fit in what is left of the profile's
-    `apify_daily_usd` today (`spent_today`), each keyword costing its searches x (a run + `apify_jobs_per_search`
-    jobs) at the actor's prices."""
+    (`searched`: keyword -> day), ties in the profile's order; as many as fit in the dollars InfoJobs may still spend
+    today (`left`, apify.budget_left), each keyword costing its searches x (a run + `apify_jobs_per_search` jobs) at
+    the actor's prices."""
     keywords = list(dict.fromkeys(k for k in (profile.get("keywords") or []) if k.strip()))
     jobs = int(apify_setting(profile, config, "apify_jobs_per_search"))
     cost = len(apify_searches(profile)) * (_APIFY_RUN_PRICE + jobs * _APIFY_JOB_PRICE)
     if not cost:
         return []
-    left = float(apify_setting(profile, config, "apify_daily_usd")) - spent_today
     order = sorted(keywords, key=lambda keyword: (keyword in searched, searched.get(keyword, "")))
     return order[:max(int(round(left / cost, 6)), 0)]
 
@@ -140,9 +139,8 @@ class InfoJobsApiSource(BaseSource):
         return records
 
     def _fetch_apify(self, profile: dict) -> list[dict]:
-        # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify,
-        # apify_jobs_per_search and apify_daily_usd. A value set on the profile wins over the global infojobs.* /
-        # apify.api_key.
+        # Each profile can carry its own Apify account: profiles.<name>.apify_api_key, use_apify and
+        # apify_jobs_per_search. A value set on the profile wins over the global infojobs.* / apify.api_key.
         cfg = self.config.get("infojobs", {}) or {}
         name = profile.get("_name", "?")
         if not profile.get("use_apify", cfg.get("use_apify")):

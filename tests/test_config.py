@@ -82,7 +82,8 @@ def test_old_config_yaml_is_refused(tmp_path):
         config.load_config(str(tmp_path))
 
 
-_DATA_KEYED = {("careerjet", "locales")}   # maps whose keys are data (country codes), not setting names
+_DATA_KEYED = {("careerjet", "locales"), ("apify", "shares")}   # maps whose keys are data (country codes, sources),
+                                                                # not setting names
 
 
 def _leaves(data: dict, path=()):

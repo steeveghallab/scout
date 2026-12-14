@@ -1,7 +1,7 @@
 """
 scripts/quota_status.py — show recorded API call usage per source/period, added up over every Turso
 database (src/turso_db.py DATABASES: test and prod runs use the same API accounts), and the money spent
-read from the database the run uses, with each profile's Apify spend today against its apify_daily_usd.
+read from the database the run uses, with each profile's Apify spend today against its Apify day (discovery/apify.py).
 
 This is a best-effort estimate based on each source's documented request
 pattern (see the call recorded in scripts/run_jobs.py for adzuna), not exact
@@ -22,12 +22,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import db  # noqa: E402
 import turso_db  # noqa: E402
 from config import load_config  # noqa: E402
-from discovery.sources.passive.infojobs_api import apify_setting  # noqa: E402
+from discovery import apify  # noqa: E402
 
 
 def _print_spend(conn, config: dict | None = None) -> None:
     """Money spent through paid services (Apify), per profile, for the current billing cycle, then each profile's
-    spend today against its `apify_daily_usd` (from `config`; '?' without it)."""
+    spend today against its Apify day, then each source's against its share (apify.daily_usd, apify.shares, from
+    `config`; '?' without it)."""
     latest = conn.execute(
         "SELECT account_month_usd, account_limit_usd, cycle_end FROM spend_log "
         "WHERE account_month_usd IS NOT NULL ORDER BY id DESC LIMIT 1"
@@ -55,9 +56,13 @@ def _print_spend(conn, config: dict | None = None) -> None:
     profiles = (config or {}).get("profiles") or {}
     for (name,) in conn.execute("SELECT DISTINCT profile FROM spend_log WHERE service = 'apify' AND run_date = ? "
                                 "ORDER BY profile", (today,)).fetchall():
-        budget = apify_setting(profiles.get(name) or {}, config or {}, "apify_daily_usd")
+        day = apify.daily_usd(profiles.get(name) or {}, config) if config else None
         print(f"Today {name}: ${db.get_spend(conn, name, 'apify', today):.4f} of "
-              f"{f'${float(budget):.2f}' if budget is not None else '?'} a day")
+              f"{f'${day:.2f}' if day is not None else '?'} a day")
+        for (source,) in conn.execute("SELECT DISTINCT source FROM spend_log WHERE profile = ? AND service = 'apify' "
+                                      "AND run_date = ? AND source IS NOT NULL ORDER BY source", (name, today)):
+            print(f"  {source}: ${db.get_spend(conn, name, 'apify', today, source):.4f} of "
+                  f"{f'${apify.share(config, source) * day:.2f}' if day is not None else '?'}")
     print("Only runs made through Scout are listed; the account figure is Apify's own.\n")
 
 

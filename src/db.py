@@ -142,7 +142,8 @@ CREATE TABLE IF NOT EXISTS spend_log (
     account_month_usd REAL,
     account_limit_usd REAL,
     cycle_end TEXT,
-    recorded_at TEXT NOT NULL
+    recorded_at TEXT NOT NULL,
+    source TEXT
 );
 
 -- Logins of the site (site/lib/auth.ts), as Better Auth's getMigrations writes them.
@@ -373,24 +374,27 @@ def record_test_pass(conn: sqlite3.Connection, source: str, day: str) -> None:
     )
 
 
-def get_spend(conn: sqlite3.Connection, profile: str, service: str, day: str) -> float:
-    """Money `profile` spent through `service` on `day` (YYYY-MM-DD); 0 when none."""
-    row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM spend_log WHERE profile = ? AND service = ? AND run_date = ?",
-                       (profile, service, day)).fetchone()
+def get_spend(conn: sqlite3.Connection, profile: str, service: str, day: str, source: str | None = None) -> float:
+    """Money `profile` spent through `service` on `day` (YYYY-MM-DD), by every source or by `source` only; 0 when
+    none."""
+    where, args = ("AND source = ?", (source,)) if source else ("", ())
+    row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM spend_log WHERE profile = ? AND service = ? AND run_date = ? "
+                       f"{where}", (profile, service, day, *args)).fetchone()
     return float(row[0])
 
 
 def record_spend(conn: sqlite3.Connection, profile: str, service: str, run_date: str, jobs: int | None,
                  cost_usd: float, cost_kind: str, account_month_usd: float | None = None,
-                 account_limit_usd: float | None = None, cycle_end: str | None = None) -> None:
-    """One paid call. `cost_kind` is 'measured' (difference of the service's own usage counter
+                 account_limit_usd: float | None = None, cycle_end: str | None = None,
+                 source: str | None = None) -> None:
+    """One paid call of `source`. `cost_kind` is 'measured' (difference of the service's own usage counter
     before and after the call) or 'estimate' (price list x jobs, used when the counter is unreadable).
     The caller commits."""
     conn.execute(
         "INSERT INTO spend_log (profile, service, run_date, jobs, cost_usd, cost_kind, "
-        "account_month_usd, account_limit_usd, cycle_end, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "account_month_usd, account_limit_usd, cycle_end, recorded_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (profile, service, run_date, jobs, cost_usd, cost_kind, account_month_usd, account_limit_usd,
-         cycle_end, _now()),
+         cycle_end, _now(), source),
     )
 
 

@@ -70,8 +70,9 @@ def test_outcome_written_only_to_turso(tmp_path, monkeypatch):
                             ["ops"], searched=True)
     conn = sqlite3.connect(path)
     assert db.get_last_complete_date(conn, "SG_test", "infojobs_api") == today
-    assert [tuple(r) for r in conn.execute("SELECT profile, service, run_date, jobs, cost_usd, "
-                                           "account_limit_usd FROM spend_log")] == [("SG_test", "apify", today, 40, 0.07, 5.0)]
+    assert [tuple(r) for r in conn.execute("SELECT profile, service, run_date, jobs, cost_usd, account_limit_usd, "
+                                           "source FROM spend_log")] == [
+        ("SG_test", "apify", today, 40, 0.07, 5.0, "infojobs_api")]
     assert [tuple(r) for r in conn.execute("SELECT period_type, calls_used, quota_limit "
                                            "FROM api_quota_usage ORDER BY period_type")] == [
         ("daily", 2, 80), ("monthly", 2, 2500), ("weekly", 2, 1000)]
@@ -118,15 +119,17 @@ def test_adzuna_keywords_searched_are_recorded_and_the_next_run_takes_the_others
 def test_apify_keywords_of_the_day_come_from_turso_and_are_recorded_once_searched(tmp_path, monkeypatch):
     """L2: before, every run searched the same first 3 keywords through Apify, whatever was spent that day."""
     path = use_temp_dbs(tmp_path, monkeypatch)
-    config = {"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.05}}
+    config = {"infojobs": {"apify_jobs_per_search": 10}, "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 1.0}}}
     profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Remote"]}   # $0.0108 a keyword
     today = date.today().isoformat()
     assert rj._apify_plan(config, profile) == ["a", "b", "c"]
     conn = sqlite3.connect(path)
-    db.record_spend(conn, "SG_test", "apify", today, 30, 0.0324, "measured")
+    db.record_spend(conn, "SG_test", "apify", today, 30, 0.0324, "measured", source="infojobs_api")
     conn.commit()
     conn.close()
     assert rj._apify_plan(config, profile) == ["a"]            # $0.0176 left today: one keyword
+    halves = {**config, "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 0.5, "linkedin": 0.5}}}
+    assert rj._apify_plan(halves, profile) == []               # S62: InfoJobs's half ($0.025) is spent
     rj._record_keywords_searched(profile, "infojobs_api", ["a"])
     assert db.get_keyword_searches(sqlite3.connect(path), "SG_test", "infojobs_api") == {"a": today}
     assert rj._apify_plan(config, {**profile, "_name": "other"}) == ["a", "b", "c"]   # another profile's day
@@ -230,7 +233,7 @@ def test_result_write_refused_by_turso_is_not_sent_again(tmp_path, monkeypatch, 
 
 
 ROTATION = {"test_rotation_sources": ["remotive"]}
-APIFY = {"infojobs": {"apify_jobs_per_search": 10, "apify_daily_usd": 0.05}}
+APIFY = {"infojobs": {"apify_jobs_per_search": 10}, "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 1.0}}}
 SPEND = {"service": "apify", "jobs": 40, "cost_usd": 0.07, "cost_kind": "measured"}
 
 

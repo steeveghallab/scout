@@ -26,6 +26,7 @@ with no shared helper yet is a backlog line.
 | Time limit per search | `run_search` (`base.py`), stopped at its next `wait_for_site`; seconds: `limits.stop_search_after_seconds` |
 | Search not fetched, jobs of ended searches kept | `run_search(..., jobs_of, read)` (an error stops that search only; the jobs of its pages read, added to `read`, kept; the jobs written to `partial_path`), `search_not_fetched` (`base.py`); read by `source_outcome` (`run_jobs.py`): source `PARTIAL`, `ERR` when no job is kept |
 | Cities of the profile with their country, countries a search covers, a site's provinces within reach of them | `city_countries`, `reach_countries`, `provinces_within_reach`; the country written in a profile location: `country_name` (`places.py`) |
+| A profile's Apify budget, shared by every source through Apify | `budget_left`, `daily_usd`, `share` (`apify.py`); the day's spend, by every source or one: `get_spend` (`db.py`) |
 | Keywords of the profile | No shared helper |
 
 ## No hardcoded values
