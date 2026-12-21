@@ -449,6 +449,21 @@ def test_a_residence_place_with_only_small_places_in_other_countries_drops_the_j
     assert source._matches_profile(job, SG) is expected
 
 
+@pytest.mark.parametrize("location, residence, expected", [
+    ("Remote · London", True, False),     # a town only in other countries, whatever region the title names
+    ("Remote · Valencia", True, True),
+    ("Remote · London", False, True),     # a source whose place is not where the person must live: the title decides
+])
+def test_the_place_where_the_person_must_live_decides_before_the_title(tmp_path, location, residence, expected):
+    """S69 (§3): on a source whose remote job's place is where the person must live, that place decides before the
+    title: "Sales Manager, Revenue Generation - EMEA" in "Remote · London" is dropped (remote.es)."""
+    class Source(TecnoempleoSource):
+        REMOTE_PLACE_IS_RESIDENCE = residence
+    source = Source(with_settings({"cache_dir": str(tmp_path)}))
+    job = {"remote": True, "title": "Sales Manager, Revenue Generation - EMEA", "location": location}
+    assert source._matches_profile(job, SG) is expected
+
+
 @pytest.mark.parametrize("place, country, expected", [
     ("Kyiv", "Ukraine", "Kyiv, Ukraine"),
     ("Remote", "France", "Remote, France"),

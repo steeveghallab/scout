@@ -21,7 +21,7 @@ world; it is limited to other countries when it names only others ("Remote – U
 countries decides alone, the title counts when it names none; a city, or
 nothing, says nothing, except on a source whose remote job's place is where the person must live
 (`REMOTE_PLACE_IS_RESIDENCE`): there a place in one of those countries opens it, a place only in others
-("Remote · Manchester") limits it; a place with no people or seat counts when the name has no other. Its
+("Remote · Manchester") limits it, before the title; a place with no people or seat counts when the name has no other. Its
 words ("only", "must live in", "worldwide", "Europe") are read in every language Scout reads (`_WORDS`). When
 its location and title name no country, its description's limits decide (`_LIMITS`): where the person must live
 ("must live in the US"), and where they may work ("authorized to work in the US", also open to the profile's
@@ -640,23 +640,23 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
     when it names no country (a city, nothing), its description's limits decide (description_open_to); None when
     the profile has no city. `place_is_residence` (the job's
     place is where the person must live): a location that names no country but places with people or a seat, or
-    only places without them, is True when one of them is in those countries ("Remote · Valencia"), False when
-    none is ("Remote · Manchester": England and New Hampshire; "Remote · Llay, Wrexham": a place in GB with no
-    people)."""
+    only places without them, decides before the title: True when one of them is in those countries ("Remote ·
+    Valencia"), False when none is ("Remote · Manchester": England and New Hampshire; "Remote · Llay, Wrexham": a
+    place in GB with no people; "Sales Manager - EMEA" in "Remote · London")."""
     country = profile_country(profile)
     if not country:
         return None
     if within_reach(job.get("location"), profile):
         return True
-    named = set()
-    for text, in_title in ((job.get("location"), False), (job.get("title"), True)):
-        named = _countries_named(text or "", in_title)
-        if named is None:
-            return True
-        if named:
-            break
+    named = _countries_named(job.get("location") or "")
+    if named is None:
+        return True
     if not named and place_is_residence:
         named = _place_countries(job.get("location"))
+    if not named:
+        named = _countries_named(job.get("title") or "", in_title=True)
+        if named is None:
+            return True
     if not named:
         return description_open_to(job.get("description"), profile, also)
     return bool(named & ({country} | _named(list(also))[0]))
