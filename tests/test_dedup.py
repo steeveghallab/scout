@@ -7,6 +7,8 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 import db
 
 
@@ -219,3 +221,31 @@ def test_a_row_saved_before_links_gets_the_link_of_its_first_source(tmp_path):
     db.merge_same_offers(conn, "SG", 10)
     assert json.loads(rows(conn)[0][2]) == [{"source": "jobicy", "url": "https://jobicy/j1"},
                                             {"source": "greenhouse", "url": "https://greenhouse/g1"}]
+
+
+@pytest.mark.parametrize("other, jobs", [
+    ("GA, Spain", 2),                   # Indeed's code of Galicia: another region
+    ("CT, Spain", 1),                   # Indeed's code of Catalonia, Barcelona's region
+    ("Catalonia, Spain", 1),
+    ("Madrid, Spain", 2),
+    ("Spain", 2),                       # a country only: not the city's place
+    ("Remote", 1),                      # remote: the place does not matter
+    ("Remote, Spain", 1),
+])
+def test_one_ad_in_barcelona_and_elsewhere_is_one_job_only_where_the_place_is_the_same(other, jobs, tmp_path):
+    records = [job("indeed_es", "1", location="Barcelona, CT, Spain", description=AD),
+               job("indeed_es", "2", location=other, description=AD)]
+    assert len(master_of(tmp_path, ("2026-12-10", records))) == jobs
+
+
+def test_one_ad_in_one_country_only_twice_is_one_job(tmp_path):
+    records = [job("indeed_es", "1", location="Spain", description=AD), job("indeed_es", "2", location="Spain",
+                                                                           description=AD)]
+    assert len(master_of(tmp_path, ("2026-12-10", records))) == 1
+
+
+def test_a_region_code_is_read_only_to_compare_two_ads_not_by_the_keep_filter():
+    from discovery.places import within_reach
+    profile = {"locations": ["Barcelona, Spain"], "nearby_km": 30}
+    assert within_reach("GA, Spain", profile) is None
+    assert within_reach("CT, Spain", profile) is None

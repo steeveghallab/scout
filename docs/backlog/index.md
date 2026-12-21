@@ -660,7 +660,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 |  | P625 | adzuna: `prod_release` on GitHub Actions gets no Adzuna call | Done | D129 |
 |  | V51 | Jobs page: The jobs page does not show which source found each job | Done |  |
 |  | S66 | shared (no plugin), `base.py`, `src/discovery/offers.py`, `src/discovery/places.py`, `src/db.py`, `scripts/consolidate_jobs.py`, `scripts/send_jobs_to_turso.py`: An offer found by two sources is saved twice | Done | V51 |
-|  | S68 | shared (no plugin), `scripts/send_jobs_to_turso.py`, `src/db.py`, `src/discovery/offers.py`, `site/lib/jobs.ts`, `site/app/jobs/jobs-table.tsx`: The jobs saved twice before S66 stay twice in Turso | Done | S66 |
+|  | S68 | shared (no plugin), `scripts/send_jobs_to_turso.py`, `src/db.py`, `src/discovery/offers.py`, `site/lib/jobs.ts`, `site/app/jobs/jobs-table.tsx`, `src/discovery/places.py`, `requirements.txt`: The jobs saved twice before S66 stay twice in Turso | Done | S66 |
 |  | V52 | Search form: a place is checked only by the next run | Done |  |
 |  | P435 | linkedin: LinkedIn answers 429 to the first request; 0 jobs | Replaced by P624 |  |
 |  | P334 | linkedin: Reads only the last day of jobs, not since the last run | Replaced by P624 | P333, P169 |

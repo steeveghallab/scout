@@ -771,22 +771,28 @@ def _found(text: str) -> tuple[tuple[float, float], ...]:
 
 
 @lru_cache(maxsize=1024)
-def _area(text: str) -> tuple[tuple[float, float, str, int], ...]:
+def _area(text: str, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
     """(latitude, longitude, country code, 1) of each place with people or a seat inside the regions and provinces the
-    location's first part names ("Asturias", "Bizkaia, Spain"), narrowed by the countries its other parts
-    name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
+    location's first part names ("Asturias", "Bizkaia, Spain"), or, with `codes`, names by its ISO 3166-2 code in a
+    country its other parts name ("GA, Spain": Galicia, not Gabon; _iso_areas), narrowed by the countries its other
+    parts name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
     parts that are not all countries ("Paris, Berlin, Milan, Barcelona" lists cities: not the province of
     Paris); () with data built by an older version (kept when its refresh failed), which has no provinces."""
     place, *rest = [p.strip() for p in text.split(",")]
     folded = _fold(place)
-    if (not folded or folded.isdigit() or _db().execute("SELECT 1 FROM country WHERE name = ?", (folded,)).fetchone()
-            or any(not _named([part])[0] for part in rest)):
+    if any(not _named([part])[0] for part in rest):
         return ()
     if not _db().execute("SELECT 1 FROM sqlite_master WHERE name = 'province'").fetchone():
         return ()
     countries = _named(rest)[0]
-    areas = ({(cc, admin1, None) for cc, admin1 in _db().execute("SELECT cc, admin1 FROM region WHERE name = ?", (folded,))}
-             | set(_db().execute("SELECT cc, admin1, admin2 FROM province WHERE name = ?", (folded,))))
+    areas = _iso_areas(place, countries) if codes and re.fullmatch(r"[A-Z]{1,3}", place) else set()
+    if not areas:
+        if (not folded or folded.isdigit()
+                or _db().execute("SELECT 1 FROM country WHERE name = ?", (folded,)).fetchone()):
+            return ()
+        areas = ({(cc, admin1, None) for cc, admin1 in _db().execute("SELECT cc, admin1 FROM region WHERE name = ?",
+                                                                     (folded,))}
+                 | set(_db().execute("SELECT cc, admin1, admin2 FROM province WHERE name = ?", (folded,))))
     points = []
     for cc, admin1, admin2 in areas:
         if countries and cc not in countries:
@@ -800,19 +806,41 @@ def _area(text: str) -> tuple[tuple[float, float, str, int], ...]:
     return tuple(points)
 
 
-def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
+def _iso_areas(code: str, countries: set[str]) -> set[tuple[str, str, str | None]]:
+    """(country, admin1, admin2 or None) of the region or province whose ISO 3166-2 code is `code` in one of
+    `countries` ("GA" in {"ES"}: Galicia, as Indeed writes it), found by the names the ISO list (pycountry) gives it
+    ("Catalunya [Cataluña]"; "Valenciana, Comunidad" also as "Comunidad Valenciana")."""
+    import pycountry
+
+    areas = set()
+    for cc in countries:
+        area = pycountry.subdivisions.get(code=f"{cc}-{code}")
+        names = set()
+        for name in re.split(r"\s*[\[\]/]\s*", area.name) if area else []:
+            parts = [part.strip() for part in name.split(",")]
+            names |= {*parts, " ".join(parts[::-1])}
+        for name in names:
+            folded = _fold(name)
+            areas |= {(cc, admin1, None) for (admin1,) in _db().execute(
+                "SELECT admin1 FROM region WHERE name = ? AND cc = ?", (folded, cc))}
+            areas |= set(_db().execute("SELECT cc, admin1, admin2 FROM province WHERE name = ? AND cc = ?", (folded, cc)))
+    return areas
+
+
+def _places(text: str, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
     """The places a location can mean, as `_candidates` gives them: an area name not found is read as its
     place; a place not found that holds " - " is read from each side of it ("Bruxelles - Saint-Gilles,
     Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a province is read as its places with
     people or a seat (`_area`); a place not found is read again without a leading "anywhere in" or "all"
-    ("Anywhere in Québec"). () when the place is not found (a country, an unknown name)."""
+    ("Anywhere in Québec"). () when the place is not found (a country, an unknown name). `codes`: a region's ISO
+    3166-2 code is read too (_area)."""
     found = _found(text)
     if not found and " - " in text:
         found = tuple(p for side in text.split(" - ") if side.strip()
-                      for p in _found(side.strip()) or _area(side.strip()))
-    found = found or _area(text)
+                      for p in _found(side.strip()) or _area(side.strip(), codes))
+    found = found or _area(text, codes)
     if not found and _WHOLE.match(text):
-        return _places(_WHOLE.sub("", text))
+        return _places(_WHOLE.sub("", text), codes)
     return found
 
 
@@ -821,29 +849,42 @@ def _no_place(text: str) -> bool:
     return not _PART_SPLIT.sub(" ", _WORK_MODE.sub(" ", _FILLER.sub(" ", _fold(text)))).strip()
 
 
-def _job_places(location: str | None) -> tuple[tuple[float, float, str, int], ...]:
-    """The places a job's location names (`_places`), each of a list ("Paris, France; Lyon, France") read on its
-    own, "(hybrid)" and the like ignored; () when it names none ("Remote", a country)."""
+def _job_places(location: str | None, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
+    """The places a job's location names (`_places`, with `codes`), each of a list ("Paris, France; Lyon, France")
+    read on its own, "(hybrid)" and the like ignored; () when it names none ("Remote", a country)."""
     points = []
     for part in (location or "").split(";"):
         text = " ".join(part.replace(")", "(").split("(")[::2]).strip()
         if text and not _no_place(text):
-            points += _places(text)
+            points += _places(text, codes)
     return tuple(points)
 
 
 def same_place(a: str | None, b: str | None) -> bool | None:
     """True when two job locations name one place: a place of one within _SAME_PLACE_KM of a place of the other;
-    False when both name places and none is ("Lyon" and "Metz"); None when one names none ("Remote", "Spain")."""
-    places_a, places_b = _job_places(a), _job_places(b)
+    False when both name places and none is ("Lyon" and "Metz"); None when one names none ("Remote", "Spain"). A
+    region's ISO 3166-2 code is read ("GA, Spain"), here only: the keep filter leaves it unread."""
+    places_a, places_b = _job_places(a, codes=True), _job_places(b, codes=True)
     if not (places_a and places_b):
         return None
     return any(_km(p[:2], q[:2]) <= _SAME_PLACE_KM for p in places_a for q in places_b)
 
 
+def has_place(location: str | None) -> bool:
+    """True when a job's location names a place (_job_places, a region's ISO 3166-2 code read as in same_place): a
+    city, a region or a province, not only a country or "Remote"."""
+    return bool(_job_places(location, codes=True))
+
+
+def says_remote(location: str | None) -> bool:
+    """True when the location says the job is remote or open to the whole world ("Remote", "Remote, Spain",
+    "Worldwide")."""
+    return bool(_REMOTE.search(_fold(location)) or _WORLD_RE.search(_fold(location)))
+
+
 def remote_only(location: str | None) -> bool:
     """True when the location says only that the job is remote ("Remote", "Flexible / Remote", "Worldwide")."""
-    return bool(_REMOTE.search(_fold(location)) or _WORLD_RE.search(_fold(location))) and _no_place(location or "")
+    return says_remote(location) and _no_place(location or "")
 
 
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:

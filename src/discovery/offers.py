@@ -8,7 +8,7 @@ import difflib
 import re
 from collections import defaultdict
 
-from discovery.places import place_countries, same_place
+from discovery.places import has_place, place_countries, same_place, says_remote
 
 # Two ad texts this alike (share of their words, in order) are one ad, put online again or copied by another source.
 SAME_TEXT = 0.9
@@ -34,14 +34,19 @@ def records_of(job: dict) -> list[dict]:
 
 
 def _places_fit(a: dict, b: dict) -> bool:
-    """False when the two records' locations name places and none is the same (same_place: "Lyon" and "Metz"), or,
-    when one names no place, both name countries (place_countries) and share none ("Remote, Canada" and "Remote,
-    Germany")."""
-    same = same_place(a.get("location"), b.get("location"))
-    if same is not None:
-        return same
-    countries_a, countries_b = place_countries(a.get("location")), place_countries(b.get("location"))
-    return not (countries_a and countries_b) or bool(countries_a & countries_b)
+    """True when the two records' locations are one place: never when both name countries (place_countries) and
+    share none ("Remote, Canada" and "Remote, Germany"); else when one says remote (says_remote: "Remote" and
+    "Barcelona"), when both name places and one of each is the same (same_place: "Barcelona" and "Catalonia", not
+    "Barcelona" and "Galicia"), or when neither names a place (has_place: "Spain" and "Spain"). A place and a
+    country only ("Barcelona" and "Spain") are two."""
+    loc_a, loc_b = a.get("location"), b.get("location")
+    countries_a, countries_b = place_countries(loc_a), place_countries(loc_b)
+    if countries_a and countries_b and not countries_a & countries_b:
+        return False
+    if says_remote(loc_a) or says_remote(loc_b):
+        return True
+    same = same_place(loc_a, loc_b)
+    return same if same is not None else not (has_place(loc_a) or has_place(loc_b))
 
 
 def _same_text(a: dict, b: dict) -> bool:
