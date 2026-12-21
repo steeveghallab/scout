@@ -41,7 +41,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Open |  |
 |  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
 |  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
-|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Open |  |
+|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
 
 ## Release 1.4: Remote correct
 
