@@ -32,13 +32,13 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
-|  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Needs answer |  |
+|  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
 |  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
 | S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Open |  |
 |  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Open |  |
 |  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Open |  |
-|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Needs answer |  |
+|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Open |  |
 
 ## Release 1.4: Remote correct
 
