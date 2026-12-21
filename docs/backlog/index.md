@@ -31,6 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
 |  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
 |  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
 |  | P624 | linkedin: LinkedIn has no route that returns jobs | Open | S62 |
