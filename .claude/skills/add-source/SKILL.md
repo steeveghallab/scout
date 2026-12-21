@@ -44,14 +44,16 @@ Every message that presents the item (step 3 below) starts with this section:
    - **Side effects:** anything else that changes or can break.
    - With no backlog line for the site: the new line, every field filled as the `backlog`
      section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
-     `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, in the
-     worktree, and committed with the site.
-4. From `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
+     `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, on
+     `main`, before the worktree.
+4. A new backlog line of step 3: in the main folder, on `main`, `git pull`, write
+   `docs/backlog/<ID>.md` and its index line, run `python scripts/make_backlog_html.py` and
+   `pytest tests/test_docs_consistency.py`, commit the files by name (`<ID>: new line`), `git push`.
+   Then, from `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
    `config/secrets.yaml` into `.claude/worktrees/<ID>/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/<ID>`, with its `cd` in brackets. Every run of
    Scout in it sets `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute
-   path), so the place data is never downloaded again. A new backlog line of step 3 is written
-   now: `docs/backlog/<ID>.md` and its index line.
+   path), so the place data is never downloaded again.
 5. Probe the site live: find its job list (a public API, or an HTML list page) and one job's detail
    page. No login, no account, no key of the user's unless the item's line says to use one.
 6. Write `src/discovery/sources/passive/<site>.py`, in the shape of `remote_es_list.py`:
@@ -80,13 +82,11 @@ Every message that presents the item (step 3 below) starts with this section:
    `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches the After of **Expected behavior**; 2–3 saved jobs checked against the live page
    (`testing.md` rule 10). Not proven = not done: leave the item open.
-11. In `docs/backlog/<ID>.md`, set its **Unit test** cell to the test's name and **Status** to
-    `Done`; in its index line, **Status** to `Done`; run
-    `python scripts/make_backlog_html.py`.
-12. Report in plain words, facts only: what Scout now searches that it did not before; then the
+11. Report in plain words, facts only: what Scout now searches that it did not before; then the
     evidence (`testing.md` item 15): the command run, before → after job counts, the jobs compared.
-    Propose the commit message, starting with the ID. The user's OK means: commit the files by name
-    in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`,
+    Propose the two commit messages: the site's, starting with the ID, and step 12's (`<ID>: Done.`,
+    naming each backlog line added while adding the site). The user's OK covers both. It means:
+    commit the files by name in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`,
     `(cd .claude/worktrees/<ID> && git push origin <ID>)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
     `git merge --ff-only <ID>`, `git push`, `git push origin --delete <ID>`,
@@ -94,4 +94,9 @@ Every message that presents the item (step 3 below) starts with this section:
     each branch `git branch --merged main` lists, except `main`. A branch another worktree uses
     stays: never `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete
     <ID>`, then the rebase and the branch's push again.
+12. In the main folder, on `main`: in `docs/backlog/<ID>.md`, set its **Unit test** cell to the
+    test's name and **Status** to `Done`; in its index line, **Status** to `Done`; write each backlog
+    line added while adding the site, under its own ID; run `python scripts/make_backlog_html.py` and
+    `pytest tests/test_docs_consistency.py`; commit the files by name with step 11's message,
+    `git push`.
 13. End the report, and each message after it, with: next: `/clear`.

@@ -69,13 +69,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    the After of **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
-10. In `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's name (`—` when no code changed)
-    and **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in its release
-    (`/finish-release` moves it to `## Done`); run
-    `python scripts/make_backlog_html.py`.
-11. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
-    explained in one sentence. Propose the commit message, starting with the ID. The user's OK
-    means: commit the files by name in the worktree, then `git rebase main` in it,
+10. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
+    explained in one sentence. Propose the two commit messages: the code's, starting with the ID, and
+    step 11's (`$ARGUMENTS: Done.`, naming each backlog line added while building). The user's OK
+    covers both. It means: commit the files by name in the worktree, then `git rebase main` in it,
     `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
     failure; nothing is merged; the user chooses what follows. Then, in the main folder,
     `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
@@ -83,4 +80,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays: never
     `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
     rebase and the branch's push again.
+11. In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's
+    name (`—` when no code changed) and **Status** to `Done`; in its index line, **Status** to `Done`,
+    the line staying in its release (`/finish-release` moves it to `## Done`); write each backlog line
+    added while building, under its own ID; run `python scripts/make_backlog_html.py` and
+    `pytest tests/test_docs_consistency.py`; commit the files by name with step 10's message,
+    `git push`.
 12. End the report, and each message after it, with: next: `/clear`.

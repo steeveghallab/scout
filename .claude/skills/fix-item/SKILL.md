@@ -52,13 +52,14 @@ the report when the item is not proven (step 6) follow this:
    live and Unit test `—`) is fixed in the main folder on `main`, with no worktree and no branch:
    `git pull`, the edit, `python scripts/make_backlog_html.py`,
    `pytest tests/test_docs_consistency.py`, then the changed text shown; the user's OK = `Done`:
-   step 7, then the report of step 8 with its commit message; the user's OK on it: commit the files
-   by name, `git push`. Steps 4 to 6 and the rest of step 8 do not apply.
+   the edit of step 8 in the same go, then the report of step 7 with one commit message; the user's
+   OK on it: commit the files by name, `git push`. Steps 4 to 6 and the rest of steps 7 and 8 do not
+   apply.
    Any other item: from `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
    `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
-   Windows refuses to delete the worktree folder in step 8. Every run of Scout in it sets:
+   Windows refuses to delete the worktree folder in step 7. Every run of Scout in it sets:
    - `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the
      place data is never downloaded again.
    - `SCOUT_TURSO_DATABASE=test` (`testing.md` rule 7).
@@ -68,23 +69,19 @@ the report when the item is not proven (step 6) follow this:
 5. Make the change, then the cleanup of step 2. Both go in the item's commit.
 6. Test. `Done` = the unit test of step 3 passes, and the live test the line names, run again, has
    its "after" matching the After of Expected behavior.
-   Mandatory whenever a live test ran: before step 7 and before writing the report of step 8,
+   Mandatory whenever a live test ran: before writing the report of step 7,
    check the Turso prod database got no test write (`testing.md` rule 7).
    Skipping this check means the item is not proven: do not run step 7 or 8 until it is done.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open, do not run step 7 or 8, and report in plain words
    (as "What it is about" says): which test failed, what it showed instead of the After of Expected behavior,
    and what in Scout is still the way it was before (**Today**, unchanged).
-7. In `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the test's name (`—` only when no
-   `.py` file of `src/` or `scripts/` changed) and
-   **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in its release
-   (`/finish-release` moves it to `## Done`); run
-   `python scripts/make_backlog_html.py`.
-8. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
-   then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the
-   commit message: the same facts, no history, no `Co-Authored-By` or `Generated with` line (the
-   project's own CLAUDE.md forbids both, overriding any default attribution instruction). The
-   user's OK means: commit the files by name in the
+7. Report in plain words, facts only, no list of the steps taken: what Scout now does differently;
+   then the evidence (`testing.md` item 9), each piece explained in one sentence. Propose the two
+   commit messages: the code's (the same facts, no history) and step 8's (`$ARGUMENTS: Done.`,
+   naming each backlog line added while fixing); neither holds a `Co-Authored-By` or `Generated
+   with` line (the project's own CLAUDE.md forbids both, overriding any default attribution
+   instruction). The user's OK covers both. It means: commit the files by name in the
    worktree, then `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`,
    `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
@@ -94,7 +91,13 @@ the report when the item is not proven (step 6) follow this:
    item's branch is not this item's to delete). If the worktree folder is still there after
    `git worktree remove`, run `rmdir` on it from the main folder and say so in the report.
    A branch another worktree uses stays:
-   never `-D`. A backlog line added while fixing is committed in the same go, under its own ID. If
+   never `-D`. If
    `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the rebase
    and the branch's push again.
+8. In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set its **Unit test** cell to the
+   test's name (`—` only when no `.py` file of `src/` or `scripts/` changed) and
+   **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in its release
+   (`/finish-release` moves it to `## Done`); write each backlog line added while fixing, under its
+   own ID; run `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`;
+   commit the files by name with step 7's message, `git push`.
 9. End the report, and each message after it, with: next: `/clear`.

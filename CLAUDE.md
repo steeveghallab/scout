@@ -21,8 +21,10 @@ Personal Python tool for the user's job search, run once a day.
    Everything Claude writes (docs, backlog lines, commit messages, messages to the user) holds facts
    only: what is true now, no dates of changes, no history, no list of steps taken.
 9. Each ticket is fixed on a branch named after its ID (`D30`) and merged into `main` when Done.
-   Exception: a ticket whose change touches only `docs/backlog/` and `docs/backlog*.html` is fixed
-   on `main`, with no branch.
+   Every change to `docs/backlog/` and `docs/backlog*.html` (a new line, a status, a move) is made on
+   `main`, never on a ticket's branch: a ticket whose change touches only them is fixed on `main`,
+   with no branch; a ticket's `Done`, and each backlog line added while fixing it, are written on
+   `main` after its branch's merge, in a commit of their own (`D30: Done.`).
    A commit may hold several tickets; its message starts with a ticket's ID (`D30: …`) and names
    the ID of each other one. For a change with no ticket, Claude says so before starting.
 10. An issue seen while working is proven before it is reported or gets a backlog line: it happens
