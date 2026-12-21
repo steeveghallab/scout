@@ -13,7 +13,7 @@ import requests
 from urllib3.exceptions import NewConnectionError
 
 from discovery.dates import page_description, page_job_data, page_posted_date
-from discovery.language import detect_language, profile_languages
+from discovery.language import asked_languages, detect_language, profile_languages, spoken_languages
 from discovery.offers import norm, records_of
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
                               remote_open_to, within_reach)
@@ -51,6 +51,7 @@ def profile_slug(name: str) -> str:
 OUTSIDE_PLACES = "outside the profile's places or remote rules"
 OLDER_THAN_ASKED = "older than the date asked"
 OTHER_LANGUAGE = "in a language the profile does not search"
+OTHER_LANGUAGE_ASKED = "asks for another language"
 
 # Kinds of a site's answer that holds no job (BaseSource.empty_answer), in the order they are checked.
 REFUSAL_PAGE = "check or refusal page"
@@ -361,7 +362,8 @@ class BaseSource(ABC):
     def _prepare(self, raw: dict, profile: dict) -> dict | None:
         """One raw record → a ready-to-write job (normalize, keep filter, job page, date and keep filter again,
         language, tags, dedup hash); None when it is dropped (keep filter, its job page gone, a date older than
-        asked, or a detected language not in the profile's), with its reason in _why_dropped."""
+        asked, a detected language not in the profile's, or a language asked that the person does not speak), with
+        its reason in _why_dropped."""
         # A job dropped from the list's own data never needs its job page (one request saved per job).
         if self._passes_from_list(raw, profile) is None:
             return None
@@ -394,6 +396,9 @@ class BaseSource(ABC):
                 self._why_dropped = OTHER_LANGUAGE
                 return None
             normalized["posting_language"] = lang
+        if self._asks_other_language(normalized, profile):
+            self._why_dropped = OTHER_LANGUAGE_ASKED
+            return None
         if normalized.get("tags"):
             seen_tags = set()
             deduped = []
@@ -411,8 +416,9 @@ class BaseSource(ABC):
 
     def _passes_from_list(self, raw: dict, profile: dict) -> dict | None:
         """One raw record normalized with no job page opened; None when the list's own data drops it: no
-        title, a date older than fetch_since()'s (_older_than_asked), the keep filter, or a language detected
-        from the list's text (title + description) not in the profile's, with its reason in _why_dropped. A job whose language needs its job page passes."""
+        title, a date older than fetch_since()'s (_older_than_asked), the keep filter, a language detected
+        from the list's text (title + description) not in the profile's, or a language that text asks for and the
+        person does not speak, with its reason in _why_dropped. A job whose language needs its job page passes."""
         self._defer_details = True
         try:
             normalized = self.normalize(raw)
@@ -431,6 +437,9 @@ class BaseSource(ABC):
         if lang and lang not in profile_languages(profile):
             self._why_dropped = OTHER_LANGUAGE
             return None
+        if self._asks_other_language(normalized, profile):
+            self._why_dropped = OTHER_LANGUAGE_ASKED
+            return None
         return normalized
 
     def _older_than_asked(self, normalized: dict) -> bool:
@@ -438,6 +447,12 @@ class BaseSource(ABC):
         after the job page. Default False: the site itself sends only jobs from that date; a plugin whose site sends
         older ones, or whose job page gives the date, overrides it."""
         return False
+
+    @staticmethod
+    def _asks_other_language(normalized: dict, profile: dict) -> bool:
+        """True when the job asks for a language (asked_languages) the person does not speak (spoken_languages)."""
+        asked = asked_languages(normalized.get("title"), normalized.get("description"))
+        return bool(asked) and bool(asked - set(spoken_languages(profile)))
 
     def _ad_language(self, normalized: dict) -> str | None:
         """The ad's language from its title + description, None when too little text to tell."""

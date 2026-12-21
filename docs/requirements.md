@@ -21,6 +21,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | **Keywords** | The jobs to search for |
 | **Locations** | The cities where the person can work, and the places around them. The first city is where the person lives. `Remote` when the person takes remote jobs: every profile has it unless the person refuses them |
 | **Languages** | The posting languages the person reads; else the run stops |
+| **Spoken languages** | The languages the person works in (optional, default: Languages) |
 | **Sectors** | The kinds of jobs searched (optional): a source listing other sectors only (`sectors` in `config/sources.yaml`) is left out |
 | **Work permits** | Other countries the person may work for (optional): a remote job asking for a permit to work in one of them is kept |
 | **Nearby km** | On-site and hybrid jobs within this distance of one of the cities are kept (default 30). A city is written "City, Country" (Barcelona, Spain), or "City, State or region, Country" when the country has several (San Diego, California, United States); else the run stops |
@@ -33,7 +34,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 - **Other countries** whose remote jobs a profile takes come from its languages: `remote_countries`
   in `config/settings.yaml`, the same for every profile.
 - **Never a filter:** salary (fetched, the user checks it), contract type (permanent, fixed-term,
-  freelance, internship), job title, seniority, hybrid or on-site work (no profile setting to
+  freelance, internship), job title (except a language it names, section 3), seniority, hybrid or on-site work (no profile setting to
   refuse them).
 - **First-run depth:** the person is asked when the profile is created whether to go further back
   than R7's default.
@@ -60,6 +61,9 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |
 | Language cannot be detected | Kept |
+| Title naming a language not in the profile's spoken languages ("Recepcionista con inglés") | Dropped |
+| Description saying a language not in the profile's spoken languages is required ("Inglés imprescindible", "Fluent German required") | Dropped |
+| Description naming that language as a plus ("inglés valorable", "German is a plus") | Kept |
 | Its job page answers "not found" or "gone" (404, 410) | Dropped |
 
 ---

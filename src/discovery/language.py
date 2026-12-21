@@ -6,9 +6,13 @@ counts for each of them ("de" for Spanish, French and Catalan; "ó" for Spanish 
 what one language has alone decides between them ("y", "con", "ñ" → Spanish; "amb", "i", "els", "ò"
 → Catalan; "et", "avec", "ê" → French; "het", "een", "ij" → Dutch). The language with the most hits
 wins when it has at least `_MIN_HITS` and more than any other.
+
+The languages a job asks for (`asked_languages`) come from the languages its title names and those a line of
+its description names as required, read against the ones the person works in (`spoken_languages`).
 """
 
 import re
+import unicodedata
 
 # (languages, words): each word counts once for every language listed.
 _WORDS = [
@@ -93,3 +97,82 @@ def profile_languages(profile: dict) -> list[str]:
         raise ValueError(f"Profile '{(profile or {}).get('_name')}' has no languages: add `languages` "
                          f"(en, fr, es…) in config/profiles.yaml")
     return languages
+
+
+def spoken_languages(profile: dict) -> list[str]:
+    """The profile's `spoken_languages` (en, fr, es…): the languages the person works in; absent, its `languages`
+    (profile_languages)."""
+    return (profile or {}).get("spoken_languages") or profile_languages(profile)
+
+
+def _plain(text: str) -> str:
+    """`text` in lower case with no accents ("Inglés" → "ingles")."""
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+
+
+# (language, words): each word, with no accents, names the language in a title or a description.
+_NAMES = [
+    ("en", "english ingles anglais englisch"),
+    ("es", "spanish espanol castellano espagnol spanisch espanhol"),
+    ("fr", "french frances francais franzosisch"),
+    ("de", "german aleman allemand deutsch alemao alemany"),
+    ("ca", "catalan catala katalanisch"),
+    ("pt", "portuguese portugues portugais portugiesisch"),
+    ("nl", "dutch neerlandes holandes neerlandais niederlandisch nederlands"),
+    ("it", "italian italiano italien italienisch"),
+    ("zh", "chinese chino chinois mandarin"),
+    ("ja", "japanese japones japonais"),
+    ("ar", "arabic arabe"),
+    ("ru", "russian ruso russe"),
+    ("pl", "polaco polonais"),
+    ("tr", "turkish turco turc"),
+    ("gl", "galician gallego galego"),
+    ("eu", "basque euskera vasco euskara"),
+]
+# (language, words): each word names the language in a description only ("lengua inglesa"); in a title it names a
+# company's country ("Administrativo/a para empresa catalana").
+_DESCRIPTION_NAMES = [
+    ("en", "inglesa"), ("fr", "francesa"), ("de", "alemana"), ("ca", "catalana"), ("pt", "portuguesa"),
+    ("nl", "holandesa neerlandesa"), ("it", "italiana"), ("ja", "japonesa"),
+]
+_TITLE_NAME = {w: lang for lang, words in _NAMES for w in words.split()}
+_DESCRIPTION_NAME = {**_TITLE_NAME, **{w: lang for lang, words in _DESCRIPTION_NAMES for w in words.split()}}
+# Words that make a language named near them required, or a plus.
+_REQUIRED = set("imprescindible obligatorio obligatoria requerido requerida requiere requieren requisito requisitos "
+                "necesario necesaria nivel avanzado avanzados avanzadas alto alta altos nativo nativa bilingue "
+                "fluido fluida fluidez dominio profesional hablar hables habla hablado hablada idioma idiomas "
+                "b1 b2 c1 c2 fluent fluently fluency native required requirement mandatory essential proficient "
+                "proficiency level advanced bilingual speak speaks speaking speaker courant obligatoire exige "
+                "indispensable maitrise niveau".split())
+_PLUS = set("valorable valorables valora valorara valoraran valoramos valorado deseable deseado plus ventaja apreciable "
+            "opcional preferible preferred preferably bonus advantage advantageous nice optional atout souhaite "
+            "apprecie".split())
+_NEAR = 5                                  # words between a language and the word that makes it required
+_NOT = {"no", "not", "sin"}                # "Inglés no imprescindible": not required
+_PART_RE = re.compile(r"[\n.;!?•,]+")
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def _asked_in(text: str, names: dict[str, str], named_is_asked: bool) -> set[str]:
+    """The languages a part of a title or of a description (up to a comma or the end of its line) asks for: none
+    when the part has a word making them a plus ("Se valorará el nivel de inglés y francés"); else each one it names
+    with a word making it required within `_NEAR` words, not after "no" ("Nivel de inglés B2"), or with
+    `named_is_asked` (a title) each one it names."""
+    words = _WORD_RE.findall(_plain(text))
+    if _PLUS & set(words):
+        return set()
+    required = [j for j, w in enumerate(words) if w in _REQUIRED and (j == 0 or words[j - 1] not in _NOT)]
+    return {names[w] for i, w in enumerate(words)
+            if w in names and (named_is_asked or any(abs(j - i) <= _NEAR for j in required))}
+
+
+def asked_languages(title: str | None, description: str | None) -> set[str]:
+    """The languages a job asks for: each one its title names ("Recepcionista con inglés"), and each one a line of
+    its description names as required ("Inglés imprescindible", "Fluent German required"); one named as a plus
+    ("inglés valorable", "German is a plus") is not asked (_asked_in)."""
+    asked = set()
+    for part in _PART_RE.split(title or ""):
+        asked |= _asked_in(part, _TITLE_NAME, True)
+    for part in _PART_RE.split(description or ""):
+        asked |= _asked_in(part, _DESCRIPTION_NAME, False)
+    return asked

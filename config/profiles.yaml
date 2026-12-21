@@ -23,6 +23,7 @@ profiles:
       - en
       - fr
       - es
+    spoken_languages: [en, fr, es]
     locations:                 # On-site cities, and "Remote" to get remote jobs
       - Barcelona, Spain       # On-site
       - Remote                 # Fully remote — any country, no restriction
@@ -68,6 +69,7 @@ profiles:
       - "gestión de nóminas"
     languages:
       - es
+    spoken_languages: [es]
     locations:
       - Barcelona, Spain
       - Remote
@@ -88,6 +90,7 @@ profiles:
       - "recepcionista"
     languages:
       - es
+    spoken_languages: [es]
     locations:
       - Barcelona, Spain
       - Remote
@@ -150,6 +153,7 @@ profiles:
       - en
       - fr
       - es
+    spoken_languages: [en, fr, es]
     locations:
       - Barcelona, Spain
       - Remote
@@ -171,6 +175,8 @@ profiles:
 #   work_permits: []       other countries the person may work for (United States): a remote job whose description
 #                          asks for a permit to work there is kept. Absent = only the country of the first city and
 #                          remote_countries (settings.yaml)
+#   spoken_languages: [es] the languages the person works in: a job whose title names another one, or whose
+#                          description says another one is required, is dropped. Absent = languages
 #   viewer_language: en    language of the site's jobs page texts — en or es
 #   sectors: [tech]        the kinds of jobs searched: a source whose `sectors` (sources.yaml) holds none of them is left
 #                          out. Absent = every source

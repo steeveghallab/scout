@@ -97,10 +97,10 @@ def test_the_list_is_asked_for_once(monkeypatch, tmp_path):
 
 
 def test_with_no_ad_text_a_job_has_the_language_manfred_gives_for_its_ad(monkeypatch, tmp_path):
-    offers = [offer(1, "English", ["EN"]), offer(2, "Both", ["EN", "ES"]), offer(3, "Spanish", ["ES"]),
-              offer(4, "Not given", None)]
+    offers = [offer(1, "Offer EN", ["EN"]), offer(2, "Offer EN ES", ["EN", "ES"]), offer(3, "Offer ES", ["ES"]),
+              offer(4, "Offer none", None)]
     _, kept = run(offers, dict.fromkeys(range(1, 5)), ["es"], monkeypatch, tmp_path)
-    assert kept == {"English": "en", "Both": "es", "Spanish": "es", "Not given": None}
+    assert kept == {"Offer EN": "en", "Offer EN ES": "es", "Offer ES": "es", "Offer none": None}
 
 
 @pytest.mark.parametrize("languages, kept", [(["es"], {}), (["en", "es"], {"Product Manager": "en"})])

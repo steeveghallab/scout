@@ -1,0 +1,81 @@
+"""S71: a job asking for a language the profile does not speak (`spoken_languages`, absent = `languages`) is
+dropped: its title names it, or a part of its description says it is required; a language named as a plus is not
+asked. Fake source, no network."""
+import pytest
+
+from conftest import with_settings
+from discovery.base import OTHER_LANGUAGE_ASKED, BaseSource
+from discovery.language import asked_languages, spoken_languages
+
+COLOMBIANA = {"_name": "colombiana_test", "languages": ["es"], "spoken_languages": ["es"]}
+SG = {"_name": "SG_test", "languages": ["en", "fr", "es"], "spoken_languages": ["en", "fr", "es"]}
+OFFER = "Buscamos una persona para nuestro equipo de oficina en Barcelona, con experiencia en tareas administrativas."
+
+
+class _Ad(BaseSource):
+    """One job: `title` and `description`."""
+
+    def __init__(self, title, description):
+        super().__init__(with_settings({"cache_dir": "unused"}))
+        self.ad = (title, description)
+
+    def fetch(self, profile):
+        return [{"title": self.ad[0]}]
+
+    def normalize(self, raw):
+        return {"title": self.ad[0], "external_id": "1", "company_name": "Acme", "url": "https://site.com/1",
+                "description": self.ad[1]}
+
+    def _matches_profile(self, normalized, profile):
+        return True
+
+
+def kept(profile, title, description=OFFER):
+    return bool(_Ad(title, description).run(profile))
+
+
+@pytest.mark.parametrize("profile, title, description", [
+    (COLOMBIANA, "Administrativo/a comercial con alto nivel ingles", OFFER),
+    (COLOMBIANA, "Recepcionista con Catalán e inglés nivel C1", OFFER),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nRequisitos:\n- Inglés imprescindible.\n- Office."),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nSe requiere un nivel alto de inglés y de Excel."),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nImprescindible inglés C1, se valorará el catalán."),
+    (SG, "Product Manager", "We are looking for a Product Manager to join our team.\nFluent German is required."),
+    (SG, "Product Manager - Dutch speaking", "We are looking for a Product Manager to join our team."),
+])
+def test_a_job_asking_for_a_language_the_profile_does_not_speak_is_dropped(profile, title, description):
+    assert not kept(profile, title, description)
+
+
+@pytest.mark.parametrize("profile, title, description", [
+    (COLOMBIANA, "Administrativo/a", OFFER),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nSe valorará inglés."),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nImprescindible castellano, inglés valorable."),
+    (COLOMBIANA, "Administrativo/a", "Empresa catalana con más de 20 años busca administrativo/a.\n"
+                                     "Requisitos: experiencia mínima de 2 años."),
+    (COLOMBIANA, "Auxiliar administrativo (inglés valorable)", OFFER),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nSe valorará el conocimiento del inglés y el dominio de Excel."),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nInglés no imprescindible, aunque se valorará positivamente."),
+    (COLOMBIANA, "Administrativo/a", OFFER + "\nValorable nivel de inglés B2 o superior."),
+    (SG, "Product Manager", "We are looking for a Product Manager to join our team.\n"
+                            "Fluent English and French required. German is a plus."),
+])
+def test_a_job_asking_for_no_language_or_one_the_profile_speaks_or_one_as_a_plus_is_kept(profile, title, description):
+    assert kept(profile, title, description)
+
+
+def test_the_drop_is_counted_as_asks_for_another_language():
+    source = _Ad("Recepcionista con inglés", OFFER)
+    source.run(COLOMBIANA)
+    assert source.dropped == {OTHER_LANGUAGE_ASKED: 1}
+
+
+def test_spoken_languages_absent_are_the_profile_languages():
+    assert spoken_languages({"_name": "X", "languages": ["en", "es"]}) == ["en", "es"]
+    assert spoken_languages({"_name": "X", "languages": ["es"], "spoken_languages": ["es", "en"]}) == ["es", "en"]
+    assert kept({"_name": "X", "languages": ["es"], "spoken_languages": ["es", "en"]}, "Recepcionista con inglés")
+
+
+def test_asked_languages_reads_names_in_any_case_and_accent():
+    assert asked_languages("RECEPCIONISTA CON INGLÉS", None) == {"en"}
+    assert asked_languages("Administrativo", "Nivel de francés: C1.\nAlemán valorable.") == {"fr"}
