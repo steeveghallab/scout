@@ -10,8 +10,10 @@ they narrow the places that share the name. A profile city must then name one pl
 else it is not found: `without_unknown_cities` leaves it out, `profile_cities` raises and asks for the region or
 country ("San Diego, California, United States"), never guesses. A job's place shared by several places is the one closest to the profile's cities. An area
 name ("Greater Munich Metropolitan Area", "Riyadh Region") is read as its place. A job's place that names no
-place but a region or a province ("Asturias", "Bizkaia") is read as its places with people or a seat, the
-nearest one counting. A job's place that is a country or an unknown name is not found.
+place but a region or a province ("Asturias", "Bizkaia"), or its ISO 3166-2 code in the country named with it
+("MD, Spain"), is read as its places with people or a seat, the nearest one counting; so is an unknown place
+before a region and a country ("Centro-Madrid, MD, Spain"). A job's place that is a country or an unknown name is
+not found.
 
 The profile's country is its first city's. A remote job is open to it when its location or title names
 that country, a region containing it (`_REGIONS`), one of the profile's `remote_countries` or the whole
@@ -771,11 +773,10 @@ def _found(text: str) -> tuple[tuple[float, float], ...]:
 
 
 @lru_cache(maxsize=1024)
-def _area(text: str, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
+def _area(text: str) -> tuple[tuple[float, float, str, int], ...]:
     """(latitude, longitude, country code, 1) of each place with people or a seat inside the regions and provinces the
-    location's first part names ("Asturias", "Bizkaia, Spain"), or, with `codes`, names by its ISO 3166-2 code in a
-    country its other parts name ("GA, Spain": Galicia, not Gabon; _iso_areas), narrowed by the countries its other
-    parts name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
+    location's first part names ("Asturias", "Bizkaia, Spain"), or names by its ISO 3166-2 code in a country its other
+    parts name ("GA, Spain": Galicia, not Gabon; _iso_areas), narrowed by the countries its other parts name. () for a country, a code made of digits, a name that is neither a region nor a province, or other
     parts that are not all countries ("Paris, Berlin, Milan, Barcelona" lists cities: not the province of
     Paris); () with data built by an older version (kept when its refresh failed), which has no provinces."""
     place, *rest = [p.strip() for p in text.split(",")]
@@ -785,7 +786,7 @@ def _area(text: str, codes: bool = False) -> tuple[tuple[float, float, str, int]
     if not _db().execute("SELECT 1 FROM sqlite_master WHERE name = 'province'").fetchone():
         return ()
     countries = _named(rest)[0]
-    areas = _iso_areas(place, countries) if codes and re.fullmatch(r"[A-Z]{1,3}", place) else set()
+    areas = _iso_areas(place, countries) if re.fullmatch(r"[A-Z]{1,3}", place) else set()
     if not areas:
         if (not folded or folded.isdigit()
                 or _db().execute("SELECT 1 FROM country WHERE name = ?", (folded,)).fetchone()):
@@ -827,20 +828,22 @@ def _iso_areas(code: str, countries: set[str]) -> set[tuple[str, str, str | None
     return areas
 
 
-def _places(text: str, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
+def _places(text: str) -> tuple[tuple[float, float, str, int], ...]:
     """The places a location can mean, as `_candidates` gives them: an area name not found is read as its
     place; a place not found that holds " - " is read from each side of it ("Bruxelles - Saint-Gilles,
-    Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a province is read as its places with
-    people or a seat (`_area`); a place not found is read again without a leading "anywhere in" or "all"
-    ("Anywhere in Québec"). () when the place is not found (a country, an unknown name). `codes`: a region's ISO
-    3166-2 code is read too (_area)."""
+    Bruxelles", "Madrid - Barcelona", "Madrid - Bizkaia"); a region or a province, also by its ISO 3166-2 code
+    ("MD, Spain"), is read as its places with people or a seat (`_area`); a place not found before a region and a
+    country is read as that region ("Centro-Madrid, MD, Spain"); a place not found is read again without a leading
+    "anywhere in" or "all" ("Anywhere in Québec"). () when the place is not found (a country, an unknown name)."""
     found = _found(text)
     if not found and " - " in text:
         found = tuple(p for side in text.split(" - ") if side.strip()
-                      for p in _found(side.strip()) or _area(side.strip(), codes))
-    found = found or _area(text, codes)
+                      for p in _found(side.strip()) or _area(side.strip()))
+    found = found or _area(text)
+    if not found and text.count(",") >= 2:
+        found = _area(text.split(",", 1)[1].strip())
     if not found and _WHOLE.match(text):
-        return _places(_WHOLE.sub("", text), codes)
+        return _places(_WHOLE.sub("", text))
     return found
 
 
@@ -849,31 +852,30 @@ def _no_place(text: str) -> bool:
     return not _PART_SPLIT.sub(" ", _WORK_MODE.sub(" ", _FILLER.sub(" ", _fold(text)))).strip()
 
 
-def _job_places(location: str | None, codes: bool = False) -> tuple[tuple[float, float, str, int], ...]:
-    """The places a job's location names (`_places`, with `codes`), each of a list ("Paris, France; Lyon, France")
+def _job_places(location: str | None) -> tuple[tuple[float, float, str, int], ...]:
+    """The places a job's location names (`_places`), each of a list ("Paris, France; Lyon, France")
     read on its own, "(hybrid)" and the like ignored; () when it names none ("Remote", a country)."""
     points = []
     for part in (location or "").split(";"):
         text = " ".join(part.replace(")", "(").split("(")[::2]).strip()
         if text and not _no_place(text):
-            points += _places(text, codes)
+            points += _places(text)
     return tuple(points)
 
 
 def same_place(a: str | None, b: str | None) -> bool | None:
     """True when two job locations name one place: a place of one within _SAME_PLACE_KM of a place of the other;
-    False when both name places and none is ("Lyon" and "Metz"); None when one names none ("Remote", "Spain"). A
-    region's ISO 3166-2 code is read ("GA, Spain"), here only: the keep filter leaves it unread."""
-    places_a, places_b = _job_places(a, codes=True), _job_places(b, codes=True)
+    False when both name places and none is ("Lyon" and "Metz"); None when one names none ("Remote", "Spain")."""
+    places_a, places_b = _job_places(a), _job_places(b)
     if not (places_a and places_b):
         return None
     return any(_km(p[:2], q[:2]) <= _SAME_PLACE_KM for p in places_a for q in places_b)
 
 
 def has_place(location: str | None) -> bool:
-    """True when a job's location names a place (_job_places, a region's ISO 3166-2 code read as in same_place): a
-    city, a region or a province, not only a country or "Remote"."""
-    return bool(_job_places(location, codes=True))
+    """True when a job's location names a place (_job_places): a city, a region or a province ("GA, Spain"), not only
+    a country or "Remote"."""
+    return bool(_job_places(location))
 
 
 def says_remote(location: str | None) -> bool:

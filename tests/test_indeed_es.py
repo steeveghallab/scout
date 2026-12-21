@@ -461,3 +461,23 @@ def test_a_search_with_no_job_says_why(tmp_path, monkeypatch):
                                     {"search": "'Bloqueo' in all of spain", "kind": "page with no job list"},
                                     {"search": "'Roto' in all of spain", "kind": "page with no job list"}]
     assert [s["search"] for s in source.searches_not_fetched] == ["'Bloqueo' in all of spain", "'Roto' in all of spain"]
+
+
+def test_the_search_with_no_place_keeps_only_remote_jobs(tmp_path, monkeypatch):
+    """P639: the search with no place (all of Spain) is there for remote jobs: an on-site job only it found is
+    dropped, whatever its place says ("Spain", a region code); an on-site job a city search also found is kept."""
+    ad = "Buscamos una persona para tareas administrativas en nuestra oficina."
+    jobs = {"near": {"title": "Administrativo/a", "location": "Sabadell, CT, Spain", "description": ad},
+            "far": {"title": "Auxiliar administrativo", "location": "Spain", "description": ad},
+            "remote": {"title": "Administrativo/a", "location": "Spain", "description": "Trabajo 100% remoto. " + ad}}
+    found = {"Barcelona": ["near"], None: ["near", "far", "remote"]}
+
+    def scrape_jobs(**kw):
+        return pd.DataFrame([{**jobs[k], "job_url": f"https://es.indeed.com/viewjob?jk={k}", "is_remote": False}
+                             for k in found[kw["location"]]])
+
+    monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+    kept = source.run({"keywords": ["administrativo"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30,
+                       "languages": ["es"]})
+    assert sorted(j["url"].rsplit("=", 1)[1] for j in kept) == ["near", "remote"]

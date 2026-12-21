@@ -242,10 +242,3 @@ def test_one_ad_in_one_country_only_twice_is_one_job(tmp_path):
     records = [job("indeed_es", "1", location="Spain", description=AD), job("indeed_es", "2", location="Spain",
                                                                            description=AD)]
     assert len(master_of(tmp_path, ("2026-12-10", records))) == 1
-
-
-def test_a_region_code_is_read_only_to_compare_two_ads_not_by_the_keep_filter():
-    from discovery.places import within_reach
-    profile = {"locations": ["Barcelona, Spain"], "nearby_km": 30}
-    assert within_reach("GA, Spain", profile) is None
-    assert within_reach("CT, Spain", profile) is None

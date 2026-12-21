@@ -5,7 +5,9 @@ job found by several keywords is kept once). Ads written only in Catalan are not
 Spanish keywords. Per keyword: one search per profile city (Indeed answers with the city's whole
 area, nearby towns included; the radius makes no difference) and, when the profile's `locations`
 holds "Remote", one search with no place: all of Indeed Spain, where the remote jobs are, then the same
-search on the Indeed site of each of the profile's `remote_countries` (places.py). The city searches'
+search on the Indeed site of each of the profile's `remote_countries` (places.py). A job only the searches with
+no place found is kept only when remote: those searches also return on-site jobs anywhere in the country; each
+job's raw data names the city of each search that found it (`scout_found_in`, null for no place). The city searches'
 Indeed country site is the one country of `countries` in config/sources.yaml. A country with no Indeed
 site in JobSpy is printed and listed as not fetched.
 Jobs since the profile's last complete run, that day included (`days_since`, sent in hours), remote or
@@ -31,7 +33,7 @@ from urllib.parse import urlsplit
 
 from discovery.base import BaseSource
 from discovery.dates import date_value
-from discovery.places import city_name, remote_country_codes
+from discovery.places import city_name, remote_country_codes, remote_only
 from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
@@ -40,6 +42,9 @@ NEEDS_BROWSER = False
 
 # Where Indeed's answer holds its job list
 _JOB_LIST = ("data", "jobSearch", "results")
+
+# Key of a job's raw data: the city of each search that found it, None for a search with no place
+_FOUND_IN = "scout_found_in"
 
 # JobSpy's pay interval → the period of _salary_by_period
 _PAY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}
@@ -85,13 +90,14 @@ class IndeedEsSource(BaseSource):
         facts = self.config["sources"][SOURCE_NAME]
         whole, whole_hours = facts["whole_list_results"]["value"], facts["whole_list_hours"]["value"]
         raw_list = []
-        seen = set()
+        seen = {}   # id → record of the earlier searches
         plain = jobspy.Indeed
         jobspy.Indeed = scraper = _newest_first(plain, self)   # this fetch only: scrape_jobs builds it from jobspy.Indeed
 
         def search(keyword: str, place: str | None, site: str, where: str, read: list) -> list[dict]:
-            """One keyword in one place: its jobs not in `seen`, added to `read` piece by piece. A JobSpy
-            error raises (run_search lists the search as not fetched, the jobs of the pieces read kept)."""
+            """One keyword in one place: its jobs not in `seen`, added to `read` piece by piece; `place` added to
+            the found in of a job in `seen`. A JobSpy error raises (run_search lists the search as not fetched,
+            the jobs of the pieces read kept)."""
             here = set()
             what, results = f"'{keyword}' in {where}", 0
             # Pieces of the search's window, in hours back from now (end 0 = up to now), of at most
@@ -129,9 +135,12 @@ class IndeedEsSource(BaseSource):
                 for r in df.to_dict("records"):
                     rec = _sanitize(r)
                     key = rec.get("id") or rec.get("job_url")
+                    if key in seen and place not in seen[key][_FOUND_IN]:
+                        seen[key][_FOUND_IN].append(place)
                     if key in seen or key in here:
                         continue
                     here.add(key)
+                    rec[_FOUND_IN] = [place]
                     read.append(rec)
             if not results and scraper.answer is not None:   # each answer held an empty job list
                 self.empty_answer(what, scraper.answer, data_list=_JOB_LIST)
@@ -147,7 +156,7 @@ class IndeedEsSource(BaseSource):
                     found = self.run_search(f"'{keyword}' in {where}",
                                             lambda: search(keyword, place, site, where, read), jobs_of=lambda f: f, read=read)
                     for rec in found or []:
-                        seen.add(rec.get("id") or rec.get("job_url"))
+                        seen[rec.get("id") or rec.get("job_url")] = rec
                         raw_list.append(rec)
         finally:
             jobspy.Indeed = plain
@@ -156,6 +165,15 @@ class IndeedEsSource(BaseSource):
             self.mark_fetch_complete()   # not when a search was not fetched (search_not_fetched)
         self._save_cache(raw_list)
         return raw_list
+
+    def _matches_profile(self, normalized: dict, profile: dict) -> bool:
+        """BaseSource's keep filter; a job only the searches with no place found (all of a country, for its remote
+        jobs) is kept only when remote."""
+        found_in = (normalized.get("raw_data") or {}).get(_FOUND_IN)
+        remote = normalized.get("remote") or remote_only(normalized.get("location"))
+        if found_in and not any(found_in) and not remote:
+            return False
+        return super()._matches_profile(normalized, profile)
 
     def normalize(self, raw: dict) -> dict:
         from jobspy.model import Location

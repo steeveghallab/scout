@@ -112,6 +112,20 @@ def test_onsite_job_under_another_country_or_far_area_is_dropped(source, locatio
 
 
 @pytest.mark.parametrize("location, expected", [
+    ("MD, Spain", False),                         # Indeed's code of the Madrid region: every place of it far
+    ("VC, Spain", False),                         # the Valencian Community
+    ("Centro-Madrid, MD, Spain", False),          # a place not found: read as its region
+    ("CT, Spain", True),                          # Catalonia holds Barcelona
+    ("Sant Martí-Barcelona, CT, Spain", True),
+    ("Spain", True),                              # a country only: kept
+])
+def test_an_on_site_job_placed_only_in_a_far_region_is_dropped(source, location, expected):
+    """P639: a region's ISO 3166-2 code within the country named with it is read as its region, and a place not
+    found as the region named after it; a region whose every place is beyond nearby_km is far."""
+    assert source._matches_profile({"remote": False, "location": location}, SG) is expected
+
+
+@pytest.mark.parametrize("location, expected", [
     ("Berlin Office, DE", False),          # lever: "Office" hides "Berlin" from the place lookup
     ("Paris HQ, FR", False),               # "HQ" is already a filler word, but was never stripped here
     ("Barcelona Office, ES", True),        # a filler word does not hide a place within reach
