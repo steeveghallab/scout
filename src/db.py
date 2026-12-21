@@ -7,7 +7,7 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from discovery.offers import latest_date, norm, records_of, same_offers
+from discovery.offers import company, latest_date, norm, records_of, same_offers
 from discovery.work_mode import shown_work_mode
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
@@ -326,10 +326,10 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
     the others are deleted; rows read per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
     "values": kept's new values}, the rows as read before. The caller commits."""
     titles: dict[tuple, list[int]] = {}
-    for row_id, title, company in conn.execute(
+    for row_id, title, name in conn.execute(
             "SELECT id, title, company_name FROM jobs WHERE profile = ?", (profile,)).fetchall():
-        if norm(company):
-            titles.setdefault((norm(title), norm(company)), []).append(row_id)
+        if company(name):
+            titles.setdefault((norm(title), company(name)), []).append(row_id)
     ids = [i for group in titles.values() if len(group) > 1 for i in group]
     rows = []
     for start in range(0, len(ids), per_request):

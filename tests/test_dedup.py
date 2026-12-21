@@ -242,3 +242,18 @@ def test_one_ad_in_one_country_only_twice_is_one_job(tmp_path):
     records = [job("indeed_es", "1", location="Spain", description=AD), job("indeed_es", "2", location="Spain",
                                                                            description=AD)]
     assert len(master_of(tmp_path, ("2026-12-10", records))) == 1
+
+
+@pytest.mark.parametrize("other", ["pubGENIUS.inc", "pubGENIUS Inc.", "PubGenius, LLC", "pubGENIUS S.L.", "pubGENIUS SAS"])
+def test_company_names_that_differ_by_a_legal_form_are_one_company(other, tmp_path):
+    records = [job("workable", "1", company="pubGENIUS", description=AD), job("wellfound", "2", company=other)]
+    assert [sorted(j["sources"]) for j in master_of(tmp_path, ("2026-12-10", records))] == [["wellfound", "workable"]]
+    conn = turso(tmp_path)
+    saved(conn, job("workable", "1", company="pubGENIUS", description=AD), "2026-12-10")
+    saved(conn, job("wellfound", "2", company=other, description=AD), "2026-12-12")
+    assert len(db.merge_same_offers(conn, "SG", 10)) == 1 and len(rows(conn)) == 1
+
+
+def test_a_legal_form_glued_to_the_name_is_part_of_it(tmp_path):
+    records = [job("workable", "1", company="Visa", description=AD), job("wellfound", "2", company="Vis SA")]
+    assert len(master_of(tmp_path, ("2026-12-10", records))) == 2

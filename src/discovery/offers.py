@@ -10,6 +10,9 @@ from collections import defaultdict
 
 from discovery.places import has_place, place_countries, same_place, says_remote
 
+# A legal form at the end of a company name, after a space, a dot or a comma ("pubGENIUS.inc", "Acme S.L.")
+LEGAL_FORM = re.compile(r"(?<=\w)[\s.,]+(?:inc|llc|ltd|gmbh|s\.?\s?a\.?\s?s|s\.?\s?l|s\.?\s?a|b\.?\s?v)\.?$")
+
 # Two ad texts this alike (share of their words, in order) are one ad, put online again or copied by another source.
 SAME_TEXT = 0.9
 
@@ -20,6 +23,11 @@ def norm(text: str) -> str:
     text = re.sub(r"[^\w\s]", "", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+def company(name: str) -> str:
+    """A company name as offers compare it: norm of it without its legal form (LEGAL_FORM)."""
+    return norm(LEGAL_FORM.sub("", (name or "").strip().lower()))
 
 
 def record_key(record: dict) -> tuple:
@@ -87,13 +95,13 @@ def _offers(group: list[dict]) -> list[list[dict]]:
 
 
 def same_offers(records: list[dict]) -> list[list[dict]]:
-    """The records of `records` that are one offer, by offer of at least two: the same title and company name (norm; a
+    """The records of `records` that are one offer, by offer of at least two: the same title (norm) and company (company; a
     company name given) and one offer by _offers. A record's source may name several sources ("arbeitnow, ashby")."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for record in records:
-        company = norm(record.get("company_name"))
-        if company:
-            groups[(norm(record.get("title")), company)].append(record)
+        name = company(record.get("company_name"))
+        if name:
+            groups[(norm(record.get("title")), name)].append(record)
     return [offer for group in groups.values() if len(group) > 1 for offer in _offers(group) if len(offer) > 1]
 
 
