@@ -26,7 +26,6 @@ KNOWN_MISSING_KEYS = {
     "smartrecruiters.tokens": "companies added to smartrecruiters.py's own list",
     "workable.tokens": "companies added to workable.py's own list",
     "careerjet.user_ip": "a commented-out line in secrets.example.yaml",
-    "infojobs.use_apify": "used when the profile has no use_apify",
 }
 
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
@@ -87,7 +86,7 @@ SITE_LIMITS = {
         "_MAX_HITS = 1000": "algolia.com/doc/api-reference/api-parameters/hitsPerPage",
         "_MIN_DESCRIPTION = 20": "dynamitejobs.com/remote-jobs",
     },
-    "src/discovery/sources/passive/infojobs_api.py": {
+    "src/discovery/apify.py": {
         "_WAIT_PER_CALL = 60": "docs.apify.com/api/v2/act-runs-post",
         "_COST_SETTLE_SECONDS = 10": "docs.apify.com/api/v2/actor-run-get",
     },
@@ -103,6 +102,7 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
+    "src/discovery/apify.py": {"timeout=15": "S9"},
     "src/discovery/browser.py": {
         "_CONSENT_WAIT_MS = 5000": "S9",
         "fetch_rendered(timeout=15000)": "S9",
@@ -131,10 +131,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S9"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S9"},
     "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13"},
-    "src/discovery/sources/passive/infojobs_api.py": {
-        "_ACTOR_TIMEOUT = 90": "S9",
-        "timeout=15": "S9",
-    },
+    "src/discovery/sources/passive/infojobs_api.py": {"ACTOR_TIMEOUT = 90": "S9"},
     "src/discovery/sources/passive/job_room_swiss.py": {"_PAGE_SIZE = 50": "S13"},
     "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 200": "S13"},
     "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "S13"},

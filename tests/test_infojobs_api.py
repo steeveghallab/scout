@@ -8,6 +8,7 @@ import urllib3
 from conftest import with_settings
 import db
 import discovery.base as base
+from discovery import apify
 import discovery.sources.passive.infojobs_api as ij
 from discovery.work_mode import LOOSE_REMOTE
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
@@ -35,7 +36,7 @@ def no_apify_usage_call(monkeypatch):
     """The Apify route reads the account's usage counter, waits for each run's cost to settle, then reads it; no
     test may reach the network for them or wait."""
     monkeypatch.setattr(InfoJobsApiSource, "_apify_usage", lambda self, key: None)
-    monkeypatch.setattr(ij, "_COST_SETTLE_SECONDS", 0)
+    monkeypatch.setattr(apify, "_COST_SETTLE_SECONDS", 0)
 
 
 def make(tmp_path, config=None):
@@ -62,7 +63,7 @@ def fake_apify(monkeypatch, answer):
     payloads, runs = [], {}
 
     def post(url, params=None, json=None, headers=None, timeout=None):
-        assert url == ij._RUNS_URL
+        assert url == apify._RUNS_URL.format(actor=InfoJobsApiSource.ACTOR_ID)
         payloads.append(json)
         got = answer(json, headers)
         run = str(len(payloads))
@@ -279,20 +280,24 @@ def test_no_cap_warning_when_the_oldest_job_returned_is_before_the_since_date(tm
 
 # ── keywords of the day under the daily budget (L2) ───────────────────────────
 
+def keywords_of_day(profile, config, searched, left):
+    return apify.keywords_to_search(profile, searched, left, InfoJobsApiSource.keyword_cost(profile, config))
+
+
 def test_apify_keywords_rotate_under_the_daily_budget():
     """L2: before, only the first 3 keywords were ever searched through Apify."""
     keywords = [f"k{n}" for n in range(12)]
     profile = {"keywords": keywords, "locations": ["Barcelona, Spain", "Remote"]}   # 2 searches a keyword
     config = with_settings({"infojobs": {"apify_jobs_per_search": 10}})
     # A keyword costs 2 searches x ($0.001 start + 10 jobs x $0.0008) = $0.018: 8 fit in $0.15
-    assert ij.keywords_to_search(profile, config, {}, 0.15) == keywords[:8]
+    assert keywords_of_day(profile, config, {}, 0.15) == keywords[:8]
     searched = {k: "2026-12-09" for k in keywords[:8]}
-    assert ij.keywords_to_search(profile, config, searched, 0.15) == keywords[8:] + keywords[:4]   # never searched first
+    assert keywords_of_day(profile, config, searched, 0.15) == keywords[8:] + keywords[:4]   # never searched first
     searched = {k: "2026-12-09" for k in keywords} | {"k9": "2026-12-01"}
-    assert ij.keywords_to_search(profile, config, searched, 0.15) == ["k9", "k0", "k1", "k2", "k3", "k4", "k5",
+    assert keywords_of_day(profile, config, searched, 0.15) == ["k9", "k0", "k1", "k2", "k3", "k4", "k5",
                                                                       "k6"]                 # oldest first
-    assert ij.keywords_to_search(profile, config, {}, 0.03) == keywords[:1]   # $0.03 left today: one keyword
-    assert ij.keywords_to_search(profile, config, {}, 0.0) == []
+    assert keywords_of_day(profile, config, {}, 0.03) == keywords[:1]   # $0.03 left today: one keyword
+    assert keywords_of_day(profile, config, {}, 0.0) == []
 
 
 def test_the_apify_route_searches_only_the_keywords_of_the_day(tmp_path, monkeypatch):
@@ -575,7 +580,7 @@ def test_every_apify_call_waits_the_pause_after_the_previous_one(tmp_path, monke
             start = now[0]
             now[0] += 5
             calls.append((url.split("/v2/")[1], start, now[0]))
-            return Resp(200, usage) if url == ij._APIFY_LIMITS_URL else send(url, *a, **k)
+            return Resp(200, usage) if url == apify._LIMITS_URL else send(url, *a, **k)
         return call
 
     monkeypatch.setattr(requests, "post", timed(start_run))
@@ -598,7 +603,7 @@ def lost_connection(sent: bool) -> requests.ConnectionError:
         return requests.ConnectionError(urllib3.exceptions.ProtocolError("Connection aborted.",
                                                                          ConnectionResetError(10054, "reset")))
     return requests.ConnectionError(urllib3.exceptions.MaxRetryError(
-        None, ij._RUNS_URL, urllib3.exceptions.NewConnectionError(None, "Failed to establish a new connection")))
+        None, apify._RUNS_URL.format(actor=InfoJobsApiSource.ACTOR_ID), urllib3.exceptions.NewConnectionError(None, "Failed to establish a new connection")))
 
 
 def test_a_connection_error_on_the_dataset_read_is_retried_and_the_run_is_not_started_again(tmp_path, monkeypatch,

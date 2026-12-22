@@ -28,6 +28,7 @@ with no shared helper yet is a backlog line.
 | Search not fetched, jobs of ended searches kept | `run_search(..., jobs_of, read)` (an error stops that search only; the jobs of its pages read, added to `read`, kept; the jobs written to `partial_path`), `search_not_fetched` (`base.py`); read by `source_outcome` (`run_jobs.py`): source `PARTIAL`, `ERR` when no job is kept |
 | Cities of the profile with their country, countries a search covers, a site's provinces within reach of them | `city_countries`, `reach_countries`, `provinces_within_reach`; the country written in a profile location: `country_name` (`places.py`) |
 | A profile's Apify budget, shared by every source through Apify | `budget_left`, `daily_usd`, `share` (`apify.py`); the day's spend, by every source or one: `get_spend` (`db.py`) |
+| A source read through an Apify actor (use_apify, key, keywords of the day, runs, spend) | `ApifySource` (`apify.py`): `apify_key`, `keywords_of_run`, `apify_run`, `record_apify_spend`, `keyword_cost`; the keywords of the day: `keywords_to_search` (`apify.py`), planned for every such source by `_apify_plan` (`run_jobs.py`) |
 
 ## No hardcoded values
 

@@ -9,11 +9,15 @@ from pathlib import Path
 import pytest
 
 import db
+from discovery import apify
+from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
+
+INFOJOBS = ("infojobs_api", InfoJobsApiSource)   # the source an Apify plan is for
 
 
 class FakeSource:
@@ -121,17 +125,46 @@ def test_apify_keywords_of_the_day_come_from_turso_and_are_recorded_once_searche
     config = {"infojobs": {"apify_jobs_per_search": 10}, "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 1.0}}}
     profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Remote"]}   # $0.0108 a keyword
     today = date.today().isoformat()
-    assert rj._apify_plan(config, profile) == ["a", "b", "c"]
+    assert rj._apify_plan(config, profile, *INFOJOBS) == ["a", "b", "c"]
     conn = sqlite3.connect(path)
     db.record_spend(conn, "SG_test", "apify", today, 30, 0.0324, "measured", source="infojobs_api")
     conn.commit()
     conn.close()
-    assert rj._apify_plan(config, profile) == ["a"]            # $0.0176 left today: one keyword
+    assert rj._apify_plan(config, profile, *INFOJOBS) == ["a"]            # $0.0176 left today: one keyword
     halves = {**config, "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 0.5, "linkedin": 0.5}}}
-    assert rj._apify_plan(halves, profile) == []               # S62: InfoJobs's half ($0.025) is spent
+    assert rj._apify_plan(halves, profile, *INFOJOBS) == []               # S62: InfoJobs's half ($0.025) is spent
     rj._record_keywords_searched(profile, "infojobs_api", ["a"])
     assert db.get_keyword_searches(sqlite3.connect(path), "SG_test", "infojobs_api") == {"a": today}
-    assert rj._apify_plan(config, {**profile, "_name": "other"}) == ["a", "b", "c"]   # another profile's day
+    assert rj._apify_plan(config, {**profile, "_name": "other"}, *INFOJOBS) == ["a", "b", "c"]   # another profile's day
+
+
+class OtherApifySource(apify.ApifySource):
+    """A source through Apify other than InfoJobs: one search a keyword, $0.001 a run, $0.001 a job."""
+    RUN_PRICE, JOB_PRICE, SETTINGS = 0.001, 0.001, "other"
+
+    @classmethod
+    def searches_per_keyword(cls, profile, config):
+        return 1
+
+
+def test_every_source_through_apify_plans_its_keywords_from_its_own_share_and_searches(tmp_path, monkeypatch):
+    """S72: before, the run planned the keywords of the day of InfoJobs only; another source through Apify searched
+    every keyword whatever its share of the day."""
+    path = use_temp_dbs(tmp_path, monkeypatch)
+    config = {"other": {"apify_jobs_per_search": 9, "use_apify": True},
+              "apify": {"daily_usd": 0.05, "shares": {"infojobs_api": 0.5, "other": 0.5}}}
+    profile = {"_name": "SG_test", "keywords": ["a", "b", "c"], "locations": ["Remote"]}   # $0.01 a keyword
+    assert rj._uses_apify(config, profile, OtherApifySource)
+    assert not rj._uses_apify(config, profile, FakeSource)
+    today = date.today().isoformat()
+    assert rj._apify_plan(config, profile, "other", OtherApifySource) == ["a", "b"]   # its half: $0.025
+    conn = sqlite3.connect(path)
+    db.record_spend(conn, "SG_test", "apify", today, 9, 0.01, "measured", source="infojobs_api")
+    conn.commit()
+    conn.close()
+    assert rj._apify_plan(config, profile, "other", OtherApifySource) == ["a", "b"]   # InfoJobs's spend is not its
+    rj._record_keywords_searched(profile, "other", ["a"])
+    assert rj._apify_plan(config, profile, "other", OtherApifySource) == ["b", "c"]   # searched longest ago first
 
 
 def test_adzuna_calls_of_every_database_count_against_the_day(tmp_path, monkeypatch):
@@ -247,7 +280,7 @@ def test_each_run_state_read_is_sent_once_more_after_a_lost_connection(tmp_path,
     profile = {"_name": "SG_test", "keywords": ["a"], "locations": ["Barcelona, Spain"], "adzuna_daily_calls": 4}
     for read, expected in ((lambda: rj._last_complete_date("SG_test", "adzuna"), date(2026, 10, 1)),
                            (lambda: rj._adzuna_plan(ADZUNA, profile), {"a": None}),
-                           (lambda: rj._apify_plan(APIFY, {**profile, "locations": ["Remote"]}), ["a"]),
+                           (lambda: rj._apify_plan(APIFY, {**profile, "locations": ["Remote"]}, *INFOJOBS), ["a"]),
                            (rj._test_passes, {"remotive": "2026-12-01"})):
         monkeypatch.setattr(rj, "_turso", turso_losing(path, monkeypatch, 1))
         assert read() == expected
