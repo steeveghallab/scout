@@ -5,26 +5,33 @@ disable-model-invocation: true
 ---
 
 Add the job website $ARGUMENTS. Only this site.
+An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog line, not fixed here.
 
 `<site>` = the site's name from $ARGUMENTS, lowercase, without `https://`, `www.` or the domain
 ending, words joined by `_` (`www.jobteaser.com` → `jobteaser`). `<ID>` = the ID of its backlog item.
 
 ## Read only this
 
+Reads 1 to 4 first, then steps 1 and 2; the other reads only when neither stops.
+
 1. `docs/dead-sources.md`: `grep -n -i "<site>" docs/dead-sources.md`.
 2. The site's index line, if one exists: `grep -n -i "<site>" docs/backlog/index.md`. With no index
    line: the header of `docs/backlog/index.md` (the fields of a line and where a new one goes).
 3. The item's line: `docs/backlog/<ID>.md`.
 4. The index line of each item in its **Depends on** cell (`grep -n "| <ID> |"`, one per ID).
-5. `docs/requirements.md` §5 "Requirements for every plugin" (R1–R13), and the model plugin it
+5. What already exists for the site: the `docs/backlog/<ID>.md` of each `Done` line read 2 found;
+   when `src/discovery/sources/passive/<site>.py` exists, the file completely, its history
+   (`git log --oneline -15 -- <file>`) and the full message (`git show -s <hash>`) of each commit
+   that touches the same behavior as the item.
+6. `docs/requirements.md` §5 "Requirements for every plugin" (R1–R13), and the model plugin it
    names: `src/discovery/sources/passive/remote_es_list.py`.
-6. `docs/architecture.md` — the shared helper for every need a plugin has.
-7. `.claude/rules/testing.md`.
-8. `config/sources.yaml`'s header comment (the fact format) and its own entry if one already exists
+7. `docs/architecture.md` — the shared helper for every need a plugin has.
+8. `.claude/rules/testing.md`.
+9. `config/sources.yaml`'s header comment (the fact format) and its own entry if one already exists
    for this source.
-9. `config/settings.yaml` (`test_rotation_sources`) and `config/profiles.yaml` (`SG_test`).
+10. `config/settings.yaml` (`test_rotation_sources`) and `config/profiles.yaml` (`SG_test`).
 
-## What it is about
+## How to write to the user
 
 Every message that presents the item (step 3 below) starts with this section:
 - Written for someone who doesn't know the code.
@@ -39,6 +46,8 @@ Every message that presents the item (step 3 below) starts with this section:
    and stop.
 2. If a line in **Depends on** is not `Done`, stop and tell the user.
 3. Present in plain words, then wait for the user's yes:
+   - **Already done:** what Scout already does for this site, and which finished item did it, in
+     plain words. The proposed work covers only what is left. `—` when there is nothing.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the item's cells, explained.
    - **Side effects:** anything else that changes or can break.
@@ -46,7 +55,7 @@ Every message that presents the item (step 3 below) starts with this section:
      section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
      `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, on
      `main`, before the worktree.
-4. A new backlog line of step 3: in the main folder, on `main`, `git pull`, write
+4. **Worktree.** In the main folder, on `main`: `git pull`. A new backlog line of step 3: write
    `docs/backlog/<ID>.md` and its index line, run `python scripts/make_backlog_html.py` and
    `pytest tests/test_docs_consistency.py`, commit the files by name (`<ID>: new line`), `git push`.
    Then, from `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
@@ -82,21 +91,27 @@ Every message that presents the item (step 3 below) starts with this section:
    `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches the After of **Expected behavior**; 2–3 saved jobs checked against the live page
    (`testing.md` rule 10). Not proven = not done: leave the item open.
-11. Report in plain words, facts only: what Scout now searches that it did not before; then the
-    evidence (`testing.md` item 15): the command run, before → after job counts, the jobs compared.
-    Propose the two commit messages: the site's, starting with the ID, and step 12's (`<ID>: Done.`,
-    naming each backlog line added while adding the site). The user's OK covers both. It means:
-    commit the files by name in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`,
-    `(cd .claude/worktrees/<ID> && git push origin <ID>)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
-    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
-    `git merge --ff-only <ID>`, `git push`, `git push origin --delete <ID>`,
-    `git worktree remove .claude/worktrees/<ID>`, `git worktree prune`, then `git branch -d`
-    each branch `git branch --merged main` lists, except `main`. A branch another worktree uses
-    stays: never `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete
-    <ID>`, then the rebase and the branch's push again.
-12. In the main folder, on `main`: in `docs/backlog/<ID>.md`, set its **Unit test** cell to the
-    test's name and **Status** to `Done`; in its index line, **Status** to `Done`; write each backlog
-    line added while adding the site, under its own ID; run `python scripts/make_backlog_html.py` and
-    `pytest tests/test_docs_consistency.py`; commit the files by name with step 11's message,
-    `git push`.
-13. End the report, and each message after it, with: next: `/clear`.
+11. **Report and push.** Report in plain words, facts only: what Scout now searches that it did not
+    before; then the evidence (`testing.md` item 15): the command run, before → after job counts,
+    the jobs compared. Propose the two commit messages: the site's, starting with the ID, and step
+    13's (`<ID>: Done.`, naming each backlog line added while adding the site); neither holds a
+    `Co-Authored-By` or `Generated with` line (the user's global CLAUDE.md forbids both, overriding
+    any default attribution instruction). The user's OK covers both. It means: commit the files by
+    name in the worktree, then `(cd .claude/worktrees/<ID> && git rebase main)`,
+    `(cd .claude/worktrees/<ID> && git push origin <ID>)`: its hook runs the tests its changed files
+    can affect. A refused push stops here: show the failure; nothing is merged; the user chooses
+    what follows.
+12. **Merge and clean up.** In the main folder: `git merge --ff-only <ID>`, `git push`,
+    `git push origin --delete <ID>`, `git worktree remove .claude/worktrees/<ID>`,
+    `git worktree prune`, then `git branch -d <ID>` (only this item's branch, never a sweep of every
+    branch merged into `main`: another item's branch is not this item's to delete). If the worktree
+    folder is still there after `git worktree remove`, run `rmdir` on it from the main folder and
+    say so in the report. A branch another worktree uses stays: never `-D`. If `--ff-only` refuses
+    because `main` moved: `git push origin --delete <ID>`, then the rebase and the branch's push of
+    step 11 again.
+13. **Done on `main`.** In the main folder, on `main`: in `docs/backlog/<ID>.md`, set its
+    **Unit test** cell to the test's name and **Status** to `Done`; in its index line, **Status** to
+    `Done`; write each backlog line added while adding the site, under its own ID; run
+    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; commit the
+    files by name with step 11's message, `git push`.
+14. End the report, and each message after it, with: next: `/clear`.

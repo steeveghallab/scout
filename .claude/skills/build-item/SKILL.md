@@ -6,8 +6,11 @@ disable-model-invocation: true
 
 Build backlog item $ARGUMENTS. Only this item. When the most robust build also builds another
 backlog item, propose doing both on this branch, one commit per item, each with its own test.
+An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog line, not built here.
 
 ## Read only this
+
+Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 
 1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
    the ID). Its ID starts with `V`; if not, stop and tell the user to use `/fix-item`.
@@ -15,12 +18,19 @@ backlog item, propose doing both on this branch, one commit per item, each with 
 2. The item's line: `docs/backlog/$ARGUMENTS.md`.
 3. The index line of each item in its **Depends on** cell (same grep, one per ID).
 4. The file(s) the line names, completely (those that exist).
-5. The item(s) of section 6 of `docs/requirements.md` its Requirement cell names; R1–R13 only when it
+5. The history of each file the line names that exists: `git log --oneline -15 -- <file>`, and the
+   full message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
+6. The `Done` lines in `docs/backlog/index.md` that name the same files, and the
+   `docs/backlog/<ID>.md` of each one that touches the same behavior.
+7. For a subtask: its `Done` sibling subtasks (same parent `V<n>`), first the ones that use the same
+   shared code. Their `docs/backlog/<ID>.md`, and in their files the lines that built it. Their
+   solution is the default for this item.
+8. The item(s) of section 6 of `docs/requirements.md` its Requirement cell names; R1–R13 only when it
    names them.
-6. `docs/architecture.md`, only when **Files** names a file of `src/` or `scripts/`.
-7. `.claude/rules/testing.md`.
+9. `docs/architecture.md`, only when **Files** names a file of `src/` or `scripts/`.
+10. `.claude/rules/testing.md`.
 
-## What it is about
+## How to write to the user
 
 Every message that presents the item (steps 2, 3 and 4) starts with this section:
 - Written for someone who doesn't know the code.
@@ -36,6 +46,9 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    says `To define`: stop, name the cells and propose their content. After the user's yes, write it
    in `docs/backlog/$ARGUMENTS.md` and its index line, then continue.
 3. Present in plain words, then wait for the user's yes:
+   - **Already done:** what Scout already does for this item, and which finished item did it, in
+     plain words. The proposed build covers only what is left. Any departure from how a sibling
+     solved the same thing is named and explained.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
    - **Side effects:** anything else that changes or can break.
@@ -48,9 +61,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      limits page.
 4. If the line turns out too big or wrong: stop, say why, and propose its split as new `V<n>.<m>`
    lines. Never grow the item.
-5. From `main`: `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`; copy
-   `config/secrets.yaml` into it; run `npm ci` in its `site/`. From here on, every read, edit
-   and test happens inside `.claude/worktrees/$ARGUMENTS`.
+5. **Worktree.** In the main folder, on `main`: `git pull`, then
+   `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`; copy `config/secrets.yaml` into
+   it; run `npm ci` in its `site/`. From here on, every read, edit and test happens inside
+   `.claude/worktrees/$ARGUMENTS`.
    If **Files** is `— (done by the user)`: no code. Read the official docs now (current year), then
    give the user numbered steps, one action each; wait for each step; then check **Expected
    behavior** with the user. Never create an account, add a payment method, or use a key or quota
@@ -69,21 +83,28 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    the After of **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
-10. Report in plain words, facts only: what Scout now does differently, then the evidence, each piece
-    explained in one sentence. Propose the two commit messages: the code's, starting with the ID, and
-    step 11's (`$ARGUMENTS: Done.`, naming each backlog line added while building). The user's OK
-    covers both. It means: commit the files by name in the worktree, then `git rebase main` in it,
-    `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its changed files can affect. A refused push stops here: show the
-    failure; nothing is merged; the user chooses what follows. Then, in the main folder,
-    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
-    `git worktree remove .claude/worktrees/$ARGUMENTS`, `git worktree prune`, then `git branch -d` each
-    branch `git branch --merged main` lists, except `main`. A branch another worktree uses stays: never
-    `-D`. If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
-    rebase and the branch's push again.
-11. In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set **Unit test** to the test's
-    name (`—` when no code changed) and **Status** to `Done`; in its index line, **Status** to `Done`,
-    the line staying in its release (`/finish-release` moves it to `## Done`); write each backlog line
-    added while building, under its own ID; run `python scripts/make_backlog_html.py` and
-    `pytest tests/test_docs_consistency.py`; commit the files by name with step 10's message,
-    `git push`.
-12. End the report, and each message after it, with: next: `/clear`.
+10. **Report and push.** Report in plain words, facts only: what Scout now does differently, then
+    the evidence, each piece explained in one sentence. Propose the two commit messages: the code's,
+    starting with the ID, and step 12's (`$ARGUMENTS: Done.`, naming each backlog line added while
+    building); neither holds a `Co-Authored-By` or `Generated with` line (the user's global
+    CLAUDE.md forbids both, overriding any default attribution instruction). The user's OK covers
+    both. It means: commit the files by name in the worktree, then
+    `(cd .claude/worktrees/$ARGUMENTS && git rebase main)`,
+    `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its
+    changed files can affect. A refused push stops here: show the failure; nothing is merged; the
+    user chooses what follows.
+11. **Merge and clean up.** In the main folder: `git merge --ff-only $ARGUMENTS`, `git push`,
+    `git push origin --delete $ARGUMENTS`, `git worktree remove .claude/worktrees/$ARGUMENTS`,
+    `git worktree prune`, then `git branch -d $ARGUMENTS` (only this item's branch, never a sweep of
+    every branch merged into `main`: another item's branch is not this item's to delete). If the
+    worktree folder is still there after `git worktree remove`, run `rmdir` on it from the main
+    folder and say so in the report. A branch another worktree uses stays: never `-D`.
+    If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
+    rebase and the branch's push of step 10 again.
+12. **Done on `main`.** In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set
+    **Unit test** to the test's name (`—` when no code changed) and **Status** to `Done`; in its
+    index line, **Status** to `Done`, the line staying in its release (`/finish-release` moves it to
+    `## Done`); write each backlog line added while building, under its own ID; run
+    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; commit the
+    files by name with step 10's message, `git push`.
+13. End the report, and each message after it, with: next: `/clear`.
