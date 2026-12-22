@@ -22,7 +22,7 @@ left) or failed is printed and listed as not fetched, the next search runs, and 
 Work mode: `work_mode()` on the title and the ad, the job's work-mode setting (one per job, checked on the site:
 "Solo teletrabajo", "Híbrido", "Presencial") as the site's word (_SETTINGS). "Teletrabajo posible" is the site saying
 remote, tagged LOOSE_REMOTE. A hybrid job is tagged "(hybrid)" on the location and "hybrid" in the tags,
-kept like an on-site job (`BaseSource._matches_profile`).
+kept like an on-site job (`BaseSource._matches_profile`). An on-site job is tagged ONSITE.
 """
 
 import re
@@ -31,7 +31,7 @@ from datetime import date
 from discovery import apify
 from discovery.dates import date_value
 from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
-from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
+from discovery.work_mode import LOOSE_REMOTE, ONSITE, wants_remote, work_mode
 
 SOURCE_NAME = "infojobs_api"
 SOURCE_TIER = "best_effort"
@@ -60,18 +60,17 @@ _PROVINCES = {"Madrid": "madrid", "Barcelona": "barcelona", "Valencia/València"
               "Palencia": "palencia", "Segovia": "segovia", "Cuenca": "cuenca", "Teruel": "teruel", "Zamora": "zamora",
               "Ávila": "avila", "Soria": "soria", "Melilla": "melilla", "Ceuta": "ceuta"}
 _FULLY_REMOTE = "remote-only"   # the actor's `teleworking` value "Remote only"
-# What each work-mode setting of a job says: remote, hybrid, or remote also set on other jobs (loose); any other
-# setting ("Presencial") says nothing
+# What each work-mode setting of a job says: remote, hybrid, on-site, or remote also set on other jobs (loose)
 _SETTINGS = {"Solo teletrabajo": "remote", "Híbrido": "hybrid", "Teletrabajo parcial": "hybrid",
-             "Teletrabajo posible": "loose", "Teletrabajo": "loose"}
+             "Presencial": "onsite", "Teletrabajo posible": "loose", "Teletrabajo": "loose"}
 
 
 def _work_mode(setting: str, title: str, description: str) -> tuple[str | None, bool]:
-    """('remote', 'hybrid' or None; True when the setting is loose): `work_mode()` on the title and the ad, the
-    setting (_SETTINGS) as the site's word; a hybrid setting makes the job hybrid when the ad says nothing clear."""
+    """('remote', 'hybrid', 'onsite' or None; True when the setting is loose): `work_mode()` on the title and the ad,
+    the setting (_SETTINGS) as the site's word; a hybrid or on-site setting decides when the ad says nothing clear."""
     said = _SETTINGS.get(setting)
     mode = work_mode(title, description, site_says_remote=said in ("remote", "loose")) or (
-        "hybrid" if said == "hybrid" else None)
+        said if said in ("hybrid", "onsite") else None)
     return mode, said == "loose"
 
 
@@ -264,7 +263,8 @@ class InfoJobsApiSource(apify.ApifySource):
             "date_posted": raw.get("latestPublished") or date_value(raw.get("publishedAt")),
             "date_found": date.today().isoformat(),
             "tags": (raw.get("requiredSkills") or []) + (["hybrid"] if mode == "hybrid" else [])
-                    + ([LOOSE_REMOTE] if loose else []) + ([salary_tag] if salary_tag else []),
+                    + ([ONSITE] if mode == "onsite" else []) + ([LOOSE_REMOTE] if loose else [])
+                    + ([salary_tag] if salary_tag else []),
             "description": self._clean_description(raw.get("description", "")),
             "apply_url": raw.get("applyUrl"),
             "contact_email": None,

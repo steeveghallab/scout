@@ -348,7 +348,7 @@ def test_the_actors_record_is_normalized(tmp_path, monkeypatch):
     assert job["location"] == "Terrassa, Barcelona"         # so the Barcelona keep filter accepts it
     assert job["date_posted"] == "2026-12-11" and job["remote"] is False
     assert (job["salary_min"], job["salary_max"], job["salary_currency"]) == (20000, 22000, "EUR")
-    assert job["tags"] == ["Gestión de proyectos"] and job["description"] == "Tareas administrativas"
+    assert job["tags"] == ["Gestión de proyectos", "onsite"] and job["description"] == "Tareas administrativas"
     assert s.normalize({**rec, "remoteWork": "Solo teletrabajo"})["remote"] is True
 
 
@@ -437,6 +437,16 @@ def test_the_sites_hybrid_setting_is_hybrid(tmp_path, value):
     job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "province": BARCELONA, "remoteWork": value})
     assert (job["remote"], job["location"], "hybrid" in job["tags"], db.listing_values(job)[1]) == (
         False, "Barcelona, Barcelona (hybrid)", True, '["hybrid"]')
+
+
+@pytest.mark.parametrize("description,tags,shown", [
+    ("Tareas administrativas", ["onsite"], '["onsite"]'),
+    ("Trabajo presencial y 1 día de teletrabajo a la semana.", ["hybrid"], '["hybrid"]')])
+def test_the_sites_on_site_setting_is_on_site(tmp_path, description, tags, shown):
+    """V37.18: the site's on-site setting tags the job onsite, so the jobs page shows On-site; an ad naming a home day
+    each week wins."""
+    job = make(tmp_path, APIFY_CFG).normalize({**APIFY_RECORD, "remoteWork": "Presencial", "description": description})
+    assert (job["remote"], job["tags"], db.listing_values(job)[1]) == (False, tags, shown)
 
 
 def test_work_mode_and_date_come_from_the_shared_helpers(tmp_path, monkeypatch):
