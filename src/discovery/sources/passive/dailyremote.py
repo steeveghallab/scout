@@ -7,8 +7,9 @@ does not come back newest first; checked 2026-10-29). Asked for a page past the 
 redirects to page 1. The list is read page by page and stops at the first ad older than
 `fetch_since()` (first run: one month back); every ad after it, sorted newest first, is older too.
 Server-rendered HTML. Job cards are <article class="lst-card">; the card's byline holds the job type
-("Full Time") and when it was posted, no company. All jobs are remote: the site's own hybrid filter
-(`work_arrangement=hybrid`) lists 0 jobs in all (checked 2026-10-17).
+("Full Time") and when it was posted (`data-posted` of `lst-card__posted`, no text), no company.
+All jobs are remote: the site's own hybrid filter (`work_arrangement=hybrid`) lists 0 jobs in all
+(checked 2026-10-17).
 
 The detail page has no usable description: that block is paywalled and shows placeholder Latin
 text (checked 2026-09-25), and there is no JobPosting JSON. What it does show is the skill tags
@@ -108,12 +109,14 @@ class DailyremoteSource(BaseSource):
 
                     external_id = card.get("data-id", href.split("-")[-1])
 
-                    # Byline: job type and when it was posted ("40 mins ago"); the company is the job page's
+                    # Byline: job type and when it was posted ("40 mins ago"), in the `data-posted` of
+                    # `lst-card__posted`, else in a span's text; the company is the job page's
                     date_text = ""
                     byline = card.find("div", class_="lst-card__byline")
                     if byline:
-                        date_text = next((s.get_text(strip=True) for s in byline.find_all("span")
-                                          if relative_date(s.get_text(strip=True))), "")
+                        date_text = next((t for s in byline.find_all("span")
+                                          for t in (s.get("data-posted", "").strip() or s.get_text(strip=True),)
+                                          if relative_date(t)), "")
 
                     # Sorted newest first (sort_by=time): the first ad older than `since` ends the search.
                     posted = relative_date(date_text)

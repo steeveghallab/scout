@@ -263,3 +263,27 @@ def test_a_job_type_in_the_byline_is_not_the_company(tmp_path, monkeypatch):
     job_page[0] = '<aside><h2 class="dj-company-card__name">Acme Corp</h2></aside>'
     assert make(tmp_path).normalize(raw)["company_name"] == "Acme Corp"
     assert make(tmp_path).normalize({**raw, "company_name": "Full Time"})["company_name"] == "Acme Corp"
+
+
+def test_a_cards_date_is_read_from_its_data_posted(tmp_path, monkeypatch):
+    """P623 (R7): the card's byline holds its date only in `data-posted` of `lst-card__posted` (live:
+    `<span class="lst-card__posted" data-posted="4 hours ago"></span>`); the job gets that date, and paging
+    stops at the first card older than `since`."""
+    card = ('<article class="lst-card" data-id="{id}"><h2 class="lst-card__title"><a href="/remote-job/job-{id}">'
+            'Job {id}</a></h2><div class="lst-card__byline"><span>Full Time</span><span class="lst-card__dot">·</span>'
+            '<span class="lst-card__posted" data-posted="{when}"></span></div></article>')
+    pages = [card.format(id=1, when="4 hours ago") + card.format(id=2, when="10 days ago"), card.format(id=3, when="1 hour ago")]
+    asked = []
+
+    def fake_get(url, params=None, **kwargs):
+        asked.append(params["page"])
+        n = params["page"] - 1
+        return Resp(status_code=302) if n >= len(pages) else Resp(html=pages[n])
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    source = make(tmp_path)
+    source.since_date = date.today() - timedelta(days=7)
+    recs = source.fetch({"keywords": ["Project Manager"]})
+    assert [r["external_id"] for r in recs] == ["1"]
+    assert asked == [1]
+    assert source.normalize(recs[0])["date_posted"] == date.today().isoformat()
