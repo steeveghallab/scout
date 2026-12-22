@@ -6,14 +6,15 @@ dailyremote.com, checked 2026-10-17), sorted newest first: `?search=<keyword>&so
 does not come back newest first; checked 2026-10-29). Asked for a page past the last one, the site
 redirects to page 1. The list is read page by page and stops at the first ad older than
 `fetch_since()` (first run: one month back); every ad after it, sorted newest first, is older too.
-Server-rendered HTML. Job cards are <article class="lst-card">.
-Company names are often hidden ("Company hidden"). All jobs are remote: the site's own hybrid filter
+Server-rendered HTML. Job cards are <article class="lst-card">; the card's byline holds the job type
+("Full Time") and when it was posted, no company. All jobs are remote: the site's own hybrid filter
 (`work_arrangement=hybrid`) lists 0 jobs in all (checked 2026-10-17).
 
 The detail page has no usable description: that block is paywalled and shows placeholder Latin
 text (checked 2026-09-25), and there is no JobPosting JSON. What it does show is the skill tags
 (`div.dj-tags a.dj-tag`), the company size and industry (`.dj-company-card__tag`) and sometimes
-the real company name (`.dj-company-card__name`). Those go into `tags` / `company_name`, and the
+the company name (`.dj-company-card__name`, "[Hidden Company]" when hidden). Those go into `tags` /
+`company_name`, the company empty when hidden or when the page is not loaded, and the
 parsed values are kept in `raw_data["detail"]` so later runs reuse them instead of loading the
 page again. `description` is the few-sentence summary the job card shows (`p.lst-card__summary`),
 when it has one. The card (article.lst-card) is kept whole in raw_data["card"].
@@ -107,19 +108,11 @@ class DailyremoteSource(BaseSource):
 
                     external_id = card.get("data-id", href.split("-")[-1])
 
-                    # Byline: company (first non-dot span) and when it was posted ("40 mins ago")
-                    company_name = ""
+                    # Byline: job type and when it was posted ("40 mins ago"); the company is the job page's
                     date_text = ""
                     byline = card.find("div", class_="lst-card__byline")
                     if byline:
-                        spans = [
-                            s for s in byline.find_all("span")
-                            if "lst-card__dot" not in s.get("class", [])
-                        ]
-                        if spans:
-                            first = spans[0].get_text(strip=True)
-                            company_name = "" if "hidden" in first.lower() else first
-                        date_text = next((s.get_text(strip=True) for s in spans
+                        date_text = next((s.get_text(strip=True) for s in byline.find_all("span")
                                           if relative_date(s.get_text(strip=True))), "")
 
                     # Sorted newest first (sort_by=time): the first ad older than `since` ends the search.
@@ -145,7 +138,6 @@ class DailyremoteSource(BaseSource):
                     record = {
                         "external_id": str(external_id),
                         "title": title,
-                        "company_name": company_name,
                         "url": url_full,
                         "location": location or "Remote",
                         "date_text": date_text,
@@ -238,7 +230,7 @@ class DailyremoteSource(BaseSource):
             "source": SOURCE_NAME,
             "external_id": raw.get("external_id", ""),
             "title": title,
-            "company_name": raw.get("company_name") or detail.get("company", ""),
+            "company_name": detail.get("company", ""),
             "company_domain": None,
             "url": url,
             "location": location,

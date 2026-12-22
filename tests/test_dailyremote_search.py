@@ -241,3 +241,25 @@ def test_dailyremote_says_which_kind_of_answer_held_no_job(tmp_path, monkeypatch
         ("'Scrum Master'", f"error: {base.NO_JOB_LIST}"),
         ("'Jira Administrator'", f"error: HTTP 403 on page 1, {base.REFUSAL_PAGE}")]
     assert f"'zqxwvjkp': no job, {base.SITE_NO_RESULTS}" in capsys.readouterr().out
+
+
+def test_a_job_type_in_the_byline_is_not_the_company(tmp_path, monkeypatch):
+    """P638 (R13): the card's byline holds the job type and the date only (live: `<span>Full Time</span>`,
+    `lst-card__posted`); the company is the job page's `.dj-company-card__name`, empty when it says hidden;
+    a record saved by an earlier run with the job type as company gets the job page's company too."""
+    card = ('<article class="lst-card" data-id="1"><h2 class="lst-card__title"><a href="/remote-job/job-1">Job 1</a>'
+            '</h2><div class="lst-card__byline"><span>Full Time</span><span class="lst-card__dot">·</span>'
+            '<span class="lst-card__posted" data-posted="53 mins ago"></span></div></article>')
+    job_page = ['<aside><h2 class="dj-company-card__name">[Hidden Company]</h2></aside>']
+
+    def fake_get(url, params=None, **kwargs):
+        return Resp(status_code=302) if params["page"] > 1 else Resp(html=card)
+
+    monkeypatch.setattr(dr.requests, "get", fake_get)
+    monkeypatch.setattr(dr.DailyremoteSource, "_load_job_page", lambda self, url: Resp(html=job_page[0]))
+    source = make(tmp_path)
+    (raw,) = source.fetch({"keywords": ["Project Manager"]})
+    assert source.normalize(raw)["company_name"] == ""
+    job_page[0] = '<aside><h2 class="dj-company-card__name">Acme Corp</h2></aside>'
+    assert make(tmp_path).normalize(raw)["company_name"] == "Acme Corp"
+    assert make(tmp_path).normalize({**raw, "company_name": "Full Time"})["company_name"] == "Acme Corp"
