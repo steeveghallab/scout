@@ -41,7 +41,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
 |  | S72 | shared (`apify.py`): Only InfoJobs can go through Apify | Done | S62 |
 |  | P624 | linkedin: LinkedIn has no route that returns jobs | Done | S62, S72 |
-| S55.31 | P586 | linkedin: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Open |  |
 |  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
 |  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
