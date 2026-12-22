@@ -58,7 +58,8 @@ Every message that presents the item (step 3 below) starts with this section:
 4. **Worktree.** In the main folder, on `main`: the checks of `CLAUDE.md` rule 9 (`git pull`,
    `git status`). A new backlog line of step 3: write
    `docs/backlog/<ID>.md` and its index line, run `python scripts/make_backlog_html.py` and
-   `pytest tests/test_docs_consistency.py`, commit the files by name (`<ID>: new line`), `git push`.
+   `pytest tests/test_docs_consistency.py`, stage with `python scripts/stage_backlog.py <ID>`,
+   commit (`<ID>: new line`), `git push`.
    Then, from `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
    `config/secrets.yaml` into `.claude/worktrees/<ID>/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/<ID>`, with its `cd` in brackets. Every run of
@@ -115,6 +116,7 @@ Every message that presents the item (step 3 below) starts with this section:
     in `docs/backlog/<ID>.md`, set its
     **Unit test** cell to the test's name and **Status** to `Done`; in its index line, **Status** to
     `Done`; write each backlog line added while adding the site, under its own ID; run
-    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; commit the
-    files by name with step 11's message, `git push`.
+    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; stage with
+    `python scripts/stage_backlog.py <ID> <each ID added>`, commit with step 11's message,
+    `git push`.
 14. End the report, and each message after it, with: next: `/clear`.

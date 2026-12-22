@@ -108,18 +108,20 @@ the report when the item is not proven (step 8) follow this:
     changed) and **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in
     its release (`/finish-release` moves it to `## Done`); write each backlog line added while
     fixing, under its own ID; run `python scripts/make_backlog_html.py` and
-    `pytest tests/test_docs_consistency.py`; commit the files by name with step 9's message,
+    `pytest tests/test_docs_consistency.py`; stage with
+    `python scripts/stage_backlog.py $ARGUMENTS <each ID added>`, commit with step 9's message,
     `git push`.
 12. End the report, and each message after it, with: next: `/clear`.
 
 ## Backlog-only item
 
-Its change touches only `docs/backlog/` and `docs/backlog*.html`; its Test live and Unit test are
+Its change touches only `docs/backlog/`; its Test live and Unit test are
 `—`. After step 3's yes, in the main folder on `main`, with no worktree and no branch:
 1. The checks of `CLAUDE.md` rule 9 (`git pull`, `git status`), the edit,
    `python scripts/make_backlog_html.py`,
    `pytest tests/test_docs_consistency.py`, then the changed text shown.
 2. The user's OK = `Done`: the edit of step 11 in the same go.
 3. The report of step 9 with one commit message. The user's OK on it: the checks of
-   `CLAUDE.md` rule 9 (`git diff`), commit the files by name, `git push`.
+   `CLAUDE.md` rule 9 (`python scripts/stage_backlog.py $ARGUMENTS <each ID added>`,
+   `git diff --cached`), commit, `git push`.
 4. Step 12.

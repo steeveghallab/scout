@@ -108,6 +108,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     **Unit test** to the test's name (`—` when no code changed) and **Status** to `Done`; in its
     index line, **Status** to `Done`, the line staying in its release (`/finish-release` moves it to
     `## Done`); write each backlog line added while building, under its own ID; run
-    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; commit the
-    files by name with step 10's message, `git push`.
+    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; stage with
+    `python scripts/stage_backlog.py $ARGUMENTS <each ID added>`, commit with step 10's message,
+    `git push`.
 13. End the report, and each message after it, with: next: `/clear`.

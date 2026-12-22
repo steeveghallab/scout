@@ -21,14 +21,18 @@ Personal Python tool for the user's job search, run once a day.
    Everything Claude writes (docs, backlog lines, commit messages, messages to the user) holds facts
    only: what is true now, no dates of changes, no history, no list of steps taken.
 9. Each ticket is fixed on a branch named after its ID (`D30`) and merged into `main` when Done.
-   Every change to `docs/backlog/` and `docs/backlog*.html` (a new line, a status, a move) is made on
-   `main`, never on a ticket's branch: a ticket whose change touches only them is fixed on `main`,
-   with no branch; a ticket's `Done`, and each backlog line added while fixing it, are written on
-   `main` after its branch's merge, in a commit of their own (`D30: Done.`).
+   Every change to `docs/backlog/` (a new line, a status, a move) is made on `main`, never on a
+   ticket's branch: a ticket whose change touches only it is fixed on `main`, with no branch; a
+   ticket's `Done`, and each backlog line added while fixing it, are written on `main` after its
+   branch's merge, in a commit of their own (`D30: Done.`). `docs/backlog.html` is built by
+   `scripts/make_backlog_html.py` on each laptop and never committed.
    Before any change in the main folder on `main` (a backlog edit, a merge): `git pull`, then
-   `git status`; a file the change touches that already holds changes not made by this ticket stops
-   the step, and the user is asked. Before each commit on `main`: `git diff` of each file to commit;
-   a line not changed by this ticket stops the commit, and the user is asked.
+   `git status`. A backlog commit is staged with `python scripts/stage_backlog.py <ID>…` (the
+   ticket's ID and each ID it added): another ticket's uncommitted lines of `docs/backlog/` stay out
+   of it. A file outside `docs/backlog/` that the change touches and that already holds changes not
+   made by this ticket stops the step, and the user is asked; so does a line of this ticket that
+   already holds another ticket's change. Before each commit on `main`: `git diff --cached`; a line
+   not changed by this ticket stops the commit, and the user is asked.
    A commit may hold several tickets; its message starts with a ticket's ID (`D30: …`) and names
    the ID of each other one. For a change with no ticket, Claude says so before starting.
 10. An issue seen while working is proven before it is reported or gets a backlog line: it happens

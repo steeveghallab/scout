@@ -26,3 +26,6 @@ node_modules/
 next-env.d.ts
 .vercel
 .env*
+
+# The backlog page, built by scripts/make_backlog_html.py on each laptop
+docs/backlog.html
