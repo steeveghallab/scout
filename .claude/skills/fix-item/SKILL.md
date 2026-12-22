@@ -62,10 +62,10 @@ the report when the item is not proven (step 8) follow this:
      wait for the user's yes before running it.
 3. Wait for the user's yes on the plan above. A backlog-only item: follow "Backlog-only item" below
    instead of steps 4 to 11.
-4. **Worktree.** In the main folder, on `main`: `git pull`, then
-   `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy `config/secrets.yaml`
-   into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit and test happens
-   inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
+4. **Worktree.** In the main folder, on `main`: the checks of `CLAUDE.md` rule 9 (`git pull`,
+   `git status`), then `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`, then copy
+   `config/secrets.yaml` into `.claude/worktrees/$ARGUMENTS/config/`. From here on, every read, edit
+   and test happens inside `.claude/worktrees/$ARGUMENTS`, with its `cd` in brackets
    (`(cd .claude/worktrees/$ARGUMENTS && …)`): the session's own folder stays the main folder, or
    Windows refuses to delete the worktree folder in step 10. Every run of Scout in it sets:
    - `SCOUT_PLACES_DB` to the main folder's `cache/places/places.sqlite` (absolute path), so the
@@ -93,15 +93,17 @@ the report when the item is not proven (step 8) follow this:
    `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its
    changed files can affect. A refused push stops here: show the failure; nothing is merged; the
    user chooses what follows.
-10. **Merge and clean up.** In the main folder: `git merge --ff-only $ARGUMENTS`, `git push`,
-    `git push origin --delete $ARGUMENTS`, `git worktree remove .claude/worktrees/$ARGUMENTS`,
+10. **Merge and clean up.** In the main folder, after the checks of `CLAUDE.md` rule 9:
+    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
+    `git worktree remove .claude/worktrees/$ARGUMENTS`,
     `git worktree prune`, then `git branch -d $ARGUMENTS` (only this item's branch, never a sweep of
     every branch merged into `main`: another item's branch is not this item's to delete). If the
     worktree folder is still there after `git worktree remove`, run `rmdir` on it from the main
     folder and say so in the report. A branch another worktree uses stays: never `-D`.
     If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
     rebase and the branch's push of step 9 again.
-11. **Done on `main`.** In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set its
+11. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
+    in `docs/backlog/$ARGUMENTS.md`, set its
     **Unit test** cell to the test's name (`—` only when no `.py` file of `src/` or `scripts/`
     changed) and **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in
     its release (`/finish-release` moves it to `## Done`); write each backlog line added while
@@ -114,9 +116,10 @@ the report when the item is not proven (step 8) follow this:
 
 Its change touches only `docs/backlog/` and `docs/backlog*.html`; its Test live and Unit test are
 `—`. After step 3's yes, in the main folder on `main`, with no worktree and no branch:
-1. `git pull`, the edit, `python scripts/make_backlog_html.py`,
+1. The checks of `CLAUDE.md` rule 9 (`git pull`, `git status`), the edit,
+   `python scripts/make_backlog_html.py`,
    `pytest tests/test_docs_consistency.py`, then the changed text shown.
 2. The user's OK = `Done`: the edit of step 11 in the same go.
-3. The report of step 9 with one commit message. The user's OK on it: commit the files by name,
-   `git push`.
+3. The report of step 9 with one commit message. The user's OK on it: the checks of
+   `CLAUDE.md` rule 9 (`git diff`), commit the files by name, `git push`.
 4. Step 12.

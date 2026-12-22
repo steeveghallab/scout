@@ -44,7 +44,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 1. If a line in **Depends on** is not `Done`, stop and tell the user.
 2. If **Status**, or a cell needed to work (**Files**, **Proposed fix**, **Test live**, **Unit test**),
    says `To define`: stop, name the cells and propose their content. After the user's yes, write it
-   in `docs/backlog/$ARGUMENTS.md` and its index line, then continue.
+   in `docs/backlog/$ARGUMENTS.md` and its index line, in the main folder on `main` with the checks
+   of `CLAUDE.md` rule 9, then continue.
 3. Present in plain words, then wait for the user's yes:
    - **Already done:** what Scout already does for this item, and which finished item did it, in
      plain words, with its ID (e.g. "done by P624"). The proposed build covers only what is left. Any departure from how a sibling
@@ -61,10 +62,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      limits page.
 4. If the line turns out too big or wrong: stop, say why, and propose its split as new `V<n>.<m>`
    lines. Never grow the item.
-5. **Worktree.** In the main folder, on `main`: `git pull`, then
-   `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`; copy `config/secrets.yaml` into
-   it; run `npm ci` in its `site/`. From here on, every read, edit and test happens inside
-   `.claude/worktrees/$ARGUMENTS`.
+5. **Worktree.** In the main folder, on `main`: the checks of `CLAUDE.md` rule 9 (`git pull`,
+   `git status`), then `git worktree add .claude/worktrees/$ARGUMENTS -b $ARGUMENTS`; copy
+   `config/secrets.yaml` into it; run `npm ci` in its `site/`. From here on, every read, edit and
+   test happens inside `.claude/worktrees/$ARGUMENTS`.
    If **Files** is `— (done by the user)`: no code. Read the official docs now (current year), then
    give the user numbered steps, one action each; wait for each step; then check **Expected
    behavior** with the user. Never create an account, add a payment method, or use a key or quota
@@ -93,15 +94,17 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     `(cd .claude/worktrees/$ARGUMENTS && git push origin $ARGUMENTS)`: its hook runs the tests its
     changed files can affect. A refused push stops here: show the failure; nothing is merged; the
     user chooses what follows.
-11. **Merge and clean up.** In the main folder: `git merge --ff-only $ARGUMENTS`, `git push`,
-    `git push origin --delete $ARGUMENTS`, `git worktree remove .claude/worktrees/$ARGUMENTS`,
+11. **Merge and clean up.** In the main folder, after the checks of `CLAUDE.md` rule 9:
+    `git merge --ff-only $ARGUMENTS`, `git push`, `git push origin --delete $ARGUMENTS`,
+    `git worktree remove .claude/worktrees/$ARGUMENTS`,
     `git worktree prune`, then `git branch -d $ARGUMENTS` (only this item's branch, never a sweep of
     every branch merged into `main`: another item's branch is not this item's to delete). If the
     worktree folder is still there after `git worktree remove`, run `rmdir` on it from the main
     folder and say so in the report. A branch another worktree uses stays: never `-D`.
     If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
     rebase and the branch's push of step 10 again.
-12. **Done on `main`.** In the main folder, on `main`: in `docs/backlog/$ARGUMENTS.md`, set
+12. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
+    in `docs/backlog/$ARGUMENTS.md`, set
     **Unit test** to the test's name (`—` when no code changed) and **Status** to `Done`; in its
     index line, **Status** to `Done`, the line staying in its release (`/finish-release` moves it to
     `## Done`); write each backlog line added while building, under its own ID; run

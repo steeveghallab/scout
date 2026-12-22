@@ -25,6 +25,10 @@ Personal Python tool for the user's job search, run once a day.
    `main`, never on a ticket's branch: a ticket whose change touches only them is fixed on `main`,
    with no branch; a ticket's `Done`, and each backlog line added while fixing it, are written on
    `main` after its branch's merge, in a commit of their own (`D30: Done.`).
+   Before any change in the main folder on `main` (a backlog edit, a merge): `git pull`, then
+   `git status`; a file the change touches that already holds changes not made by this ticket stops
+   the step, and the user is asked. Before each commit on `main`: `git diff` of each file to commit;
+   a line not changed by this ticket stops the commit, and the user is asked.
    A commit may hold several tickets; its message starts with a ticket's ID (`D30: …`) and names
    the ID of each other one. For a change with no ticket, Claude says so before starting.
 10. An issue seen while working is proven before it is reported or gets a backlog line: it happens

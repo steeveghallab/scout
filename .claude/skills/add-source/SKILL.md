@@ -55,7 +55,8 @@ Every message that presents the item (step 3 below) starts with this section:
      section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
      `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, on
      `main`, before the worktree.
-4. **Worktree.** In the main folder, on `main`: `git pull`. A new backlog line of step 3: write
+4. **Worktree.** In the main folder, on `main`: the checks of `CLAUDE.md` rule 9 (`git pull`,
+   `git status`). A new backlog line of step 3: write
    `docs/backlog/<ID>.md` and its index line, run `python scripts/make_backlog_html.py` and
    `pytest tests/test_docs_consistency.py`, commit the files by name (`<ID>: new line`), `git push`.
    Then, from `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
@@ -101,15 +102,17 @@ Every message that presents the item (step 3 below) starts with this section:
     `(cd .claude/worktrees/<ID> && git push origin <ID>)`: its hook runs the tests its changed files
     can affect. A refused push stops here: show the failure; nothing is merged; the user chooses
     what follows.
-12. **Merge and clean up.** In the main folder: `git merge --ff-only <ID>`, `git push`,
-    `git push origin --delete <ID>`, `git worktree remove .claude/worktrees/<ID>`,
+12. **Merge and clean up.** In the main folder, after the checks of `CLAUDE.md` rule 9:
+    `git merge --ff-only <ID>`, `git push`, `git push origin --delete <ID>`,
+    `git worktree remove .claude/worktrees/<ID>`,
     `git worktree prune`, then `git branch -d <ID>` (only this item's branch, never a sweep of every
     branch merged into `main`: another item's branch is not this item's to delete). If the worktree
     folder is still there after `git worktree remove`, run `rmdir` on it from the main folder and
     say so in the report. A branch another worktree uses stays: never `-D`. If `--ff-only` refuses
     because `main` moved: `git push origin --delete <ID>`, then the rebase and the branch's push of
     step 11 again.
-13. **Done on `main`.** In the main folder, on `main`: in `docs/backlog/<ID>.md`, set its
+13. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
+    in `docs/backlog/<ID>.md`, set its
     **Unit test** cell to the test's name and **Status** to `Done`; in its index line, **Status** to
     `Done`; write each backlog line added while adding the site, under its own ID; run
     `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; commit the
