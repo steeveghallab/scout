@@ -37,7 +37,7 @@ Every message that presents the item (step 3 below) starts with this section:
 - Written for someone who doesn't know the code.
 - Says what things are in everyday words ("job website", not "source" or "plugin").
 - Short bullets, one idea each.
-- No IDs, file names, code words or project terms.
+- No IDs (except the finished items of **Already done**), file names, code words or project terms.
 - Says what job website is being added, why, and what it adds to the search.
 
 ## Steps
@@ -47,7 +47,7 @@ Every message that presents the item (step 3 below) starts with this section:
 2. If a line in **Depends on** is not `Done`, stop and tell the user.
 3. Present in plain words, then wait for the user's yes:
    - **Already done:** what Scout already does for this site, and which finished item did it, in
-     plain words. The proposed work covers only what is left. `—` when there is nothing.
+     plain words, with its ID (e.g. "done by P624"). The proposed work covers only what is left. `—` when there is nothing.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the item's cells, explained.
    - **Side effects:** anything else that changes or can break.

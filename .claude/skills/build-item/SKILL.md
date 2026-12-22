@@ -36,7 +36,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 - Written for someone who doesn't know the code.
 - Says what things are in everyday words ("job websites", not "sources").
 - Short bullets, one idea each.
-- No IDs, file names, code words or project terms.
+- No IDs (except the finished items of **Already done**), file names, code words or project terms.
 - Says what goes wrong today, why it matters, and what is different after.
 
 ## Steps
@@ -47,7 +47,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    in `docs/backlog/$ARGUMENTS.md` and its index line, then continue.
 3. Present in plain words, then wait for the user's yes:
    - **Already done:** what Scout already does for this item, and which finished item did it, in
-     plain words. The proposed build covers only what is left. Any departure from how a sibling
+     plain words, with its ID (e.g. "done by P624"). The proposed build covers only what is left. Any departure from how a sibling
      solved the same thing is named and explained.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
