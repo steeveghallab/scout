@@ -49,6 +49,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, the profile's locations do not include `Remote` | Dropped |
 | On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities; offered in several places: one of them | Kept |
 | On-site or hybrid farther away; offered in several places: every one of them | Dropped |
+| On-site or hybrid, found only by a search with no place (a whole country, made for remote jobs) | Dropped |
 | Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
 | Remote, location naming countries, title naming a region or country ("Sales Engineer (EMEA)" in "Ireland; United Kingdom") | The location's countries decide |
@@ -156,7 +157,8 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
   (`LOOSE_REMOTE` of `src/discovery/work_mode.py`). A site's flag is checked on the site before the
   plugin is enabled.
 - Country restrictions on remote jobs are read from the job (section 3).
-- An override of `_matches_profile` does not drop a job the profile accepts.
+- An override of `_matches_profile` does not drop a job the profile accepts, except a job section 3
+  drops as found only by a search with no place.
 
 ### R10 — No silent failure
 
