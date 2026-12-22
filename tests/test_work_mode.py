@@ -44,6 +44,21 @@ def test_work_mode(title, text, site_says_remote, expected):
     assert work_mode(title, text, site_says_remote) == expected
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("We offer the freedom to work from home two days a week, and the opportunity to work from anywhere for up "
+     "to three weeks a year.", "hybrid"),
+    ("2 días de teletrabajo a la semana, con opción de 100% remoto.", "hybrid"),
+    ("Télétravail deux jours par semaine. Full remote possible.", "hybrid"),
+    ("Zwei Tage pro Woche im Homeoffice, 100% remote möglich.", "hybrid"),
+    ("An zwei Tagen pro Woche Homeoffice. Fully remote möglich.", "hybrid"),
+    ("Fully remote, with 1 day per month in the office.", "remote"),
+    ("This is a fully remote position.", "remote"),
+])
+def test_days_from_home_a_week_beat_a_full_remote_phrase(text, expected):
+    """S17: a number of days from home a week is hybrid, even when the ad also names full remote."""
+    assert work_mode("x", text) == expected
+
+
 def test_fullremote_in_one_word_is_full_remote():
     """S32: "fullremote" written as one word is full remote, as "full remote" is."""
     assert work_mode("x", "You can be based anywhere in France (fullremote possible).") == "remote"

@@ -26,14 +26,20 @@ _HYBRID = (r"(?<!profil )(?<!profile )(?<!perfil )"
            r"|environment|system|it\b|de (?:business|product|tech|profil)|profile|skill))")
 HYBRID_RE = re.compile(r"\b" + _HYBRID + r"\b", re.I)
 # A split of office and home days (hybrid): a share of remote, or 1 to 4 days a week next to a home or
-# office word ("2 days from home", "onsite twice per week"; "25 days holiday" is no split). The home words
-# alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
-_AT = (r"(?:home[\s-]?office|homeoffice|(?:from|at) home|remot\w*|t[ée]l[ée]travail|teletrabajo|telearbeit"
-       r"|mobiles? arbeiten|on-?site|in[- ]office|(?:the|our) office|presencial\w*|(?:en|la) oficina|sur site"
+# office word ("2 days from home", "two days from home", "onsite twice per week"; "25 days holiday" is no
+# split). The home words alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
+_HOME = (r"(?:home[\s-]?office|homeoffice|(?:from|at) home|remot\w*|t[ée]l[ée]travail|teletrabajo|telearbeit"
+         r"|mobiles? arbeiten)")
+_AT = (rf"(?:{_HOME}|on-?site|in[- ]office|(?:the|our) office|presencial\w*|(?:en|la) oficina|sur site"
        r"|au bureau|pr[eé]sentiel|im b[üu]ro)")
-_DAYS = r"(?:\b[1-4]\s?(?:days?|d[ií]as?|jours?|j|tage?)\b|\b(?:once|twice|[1-4] times) (?:a|per) week)"
+_NUM = r"(?:[1-4]|one|two|three|four|uno?|dos|tres|cuatro|deux|trois|quatre|einen?|zwei|drei|vier)"
+_DAYS = (rf"(?:\b{_NUM}\s?(?:days?|d[ií]as?|jours?|j|tag(?:e|en)?)\b"
+         r"|\b(?:once|twice|[1-4] times) (?:a|per) week)")
 SPLIT_RE = re.compile(
     rf"(\b\d+\s?%\s?remote|{_DAYS}[^.;\n]{{0,30}}?{_AT}|{_AT}[^.;\n]{{0,30}}?{_DAYS})", re.I)
+# Days from home in a clause that names a week ("work from home two days a week") beat a full-remote phrase.
+HOME_DAYS_RE = re.compile(rf"({_DAYS}[^.;\n]{{0,30}}?{_HOME}|{_HOME}[^.;\n]{{0,30}}?{_DAYS})", re.I)
+WEEK_RE = re.compile(r"\b(?:weeks?\b|weekly|semanas?\b|semaines?\b|woche|w[öo]chentlich)", re.I)
 # A phrase right after a negation ("ni teletrabajo", "no contemplamos híbrido", "pas de télétravail")
 # says the opposite.
 _NEGATION_RE = re.compile(r"\b(no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^.;:\n]{0,20}$", re.I)
@@ -45,14 +51,25 @@ def _said(pattern: re.Pattern, text: str) -> bool:
                for m in pattern.finditer(text or ""))
 
 
+def _days_from_home_a_week(text: str) -> bool:
+    """True when days from home (HOME_DAYS_RE), not negated, are in a clause that names a week."""
+    text = text or ""
+    for m in HOME_DAYS_RE.finditer(text):
+        start = max(text.rfind(c, 0, m.start()) for c in ".;\n") + 1
+        end = m.end() + re.search(r"[.;\n]|$", text[m.end():]).start()
+        if WEEK_RE.search(text[start:end]) and not _NEGATION_RE.search(text[max(0, m.start() - 25):m.start()]):
+            return True
+    return False
+
+
 def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | None:
     """'remote', 'hybrid' or None. The ad's words win over the site's remote flag: a job the site
     flags remote whose ad names hybrid work or a split of office and home days is 'hybrid'. An ad that
-    names hybrid work is 'hybrid' even when it also names a remote week or a remote option. Vague home
-    words alone say nothing: the site's flag decides."""
+    names hybrid work, or days from home a week, is 'hybrid' even when it also names a remote week or a
+    remote option. Vague home words alone say nothing: the site's flag decides."""
     if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title):
         return "remote"
-    if _said(HYBRID_RE, text):
+    if _said(HYBRID_RE, text) or _days_from_home_a_week(text):
         return "hybrid"
     if _said(FULL_REMOTE_RE, text):
         return "remote"
