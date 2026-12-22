@@ -46,7 +46,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | Done | V37.17 |
 |  | S73 | shared (`consolidate_jobs.py`): A job found again keeps the fields of its first sighting | Done | V37.18 |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Done |  |
-|  | P640 | linkedin: A job older than the date asked is saved | Open |  |
+|  | P640 | linkedin: A job older than the date asked is saved | Done |  |
 
 ## Release 1.4: Remote correct
 
