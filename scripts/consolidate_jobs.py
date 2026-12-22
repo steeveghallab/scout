@@ -5,8 +5,10 @@ data/raw_jobs/<profile>/archived/<date>/. Each profile has its own folder and it
 this script only ever touches the folder of the profile it is given.
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in the
-  profile's folder. Deduplication key of a record: source + external_id (the earliest sighting is kept,
-  except its date_posted: the latest publication date seen for the job wins).
+  profile's folder. A record found again (sighting_of of src/discovery/offers.py: the same source +
+  external_id, in the same place) takes the new record's fields, except its date_found (the first
+  sighting's), its date_posted (the latest publication date seen) and its "republished" tag. The same
+  source + external_id in another place is a job of its own, with its own dedup_hash (_apart).
 - The records of the same offer found by several sources are one job (one_job_per_offer of
   src/discovery/offers.py), holding every source that found it.
 - Today's file stays in place — a later run today still adds to it — and is archived on the
@@ -22,6 +24,7 @@ Usage:
     python scripts/consolidate_jobs.py --profile SG --rebuild
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -33,7 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument  # noqa: E402
-from discovery.offers import one_job_per_offer, record_key, records_of  # noqa: E402
+from discovery.offers import norm, one_job_per_offer, record_key, records_of, sighting_of  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")
@@ -116,19 +119,52 @@ def _tag_republished(rec: dict) -> None:
         rec["tags"] = tags + [REPUBLISHED_TAG]
 
 
+# The place a record's dedup_hash was made apart with (_apart): the record's location the first time its job was found
+APART_PLACE = "apart_place"
+
+
+def _apart_hash(dedup_hash: str | None, place: str | None) -> str | None:
+    """dedup_hash made apart for the job in `place`: Turso stores it as a row of its own."""
+    return dedup_hash and hashlib.sha256(f"{dedup_hash}|place:{norm(place)}".encode()).hexdigest()
+
+
+def _apart(rec: dict) -> dict:
+    """rec as a job of its own: its source + external_id is already a job in another place."""
+    return {**rec, APART_PLACE: rec.get("location"), "dedup_hash": _apart_hash(rec.get("dedup_hash"), rec.get("location"))}
+
+
+def _found_again(old: dict, rec: dict) -> tuple[dict, bool]:
+    """old once rec, a later sighting of it, is merged in: rec's fields, with old's date_found, the latest date_posted
+    (the "republished" tag added when a date moved forward, kept when old has it) and old's dedup_hash made apart
+    (_apart) when old's is. Returns (the record, True when date_posted moved to a later one)."""
+    new = {**rec, "date_found": old.get("date_found") or rec.get("date_found")}
+    if old.get(APART_PLACE) is not None:
+        new[APART_PLACE] = old[APART_PLACE]
+        new["dedup_hash"] = _apart_hash(rec.get("dedup_hash"), old[APART_PLACE])
+    # The latest publication date wins: a site that re-publishes or refreshes an ad (still looking for someone)
+    # moves its date forward.
+    later = _later_date(rec.get("date_posted"), old.get("date_posted"))
+    if not later:
+        new["date_posted"] = old.get("date_posted") or rec.get("date_posted")
+    if (later and old.get("date_posted")) or (   # a date that moves forward = re-published (a first date is not)
+            isinstance(old.get("tags"), list) and REPUBLISHED_TAG in old["tags"]):
+        _tag_republished(new)
+    return new, later
+
+
 def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
     master_file = data_dir / "jobs_master.json"
     archive_dir = data_dir / "archived"
     baseline_saved = _ensure_baseline(master_file, data_dir, archive_dir)
 
-    seen: dict[tuple, dict] = {}
+    seen: dict[tuple, list[dict]] = {}   # record_key → its records, one per place
     if rebuild:
         baseline = archive_dir / BASELINE_NAME
         if baseline.exists():
             for rec in _records(baseline):
-                seen.setdefault(record_key(rec), rec)
+                seen.setdefault(record_key(rec), []).append(rec)
         sources = _archived_files(archive_dir) + _daily_files(data_dir)
-        # Oldest first so the earliest sighting wins, same as a normal merge.
+        # Oldest first so the latest sighting's fields win, same as a normal merge.
         sources.sort(key=lambda f: DATE_PATTERN.match(f.name).group(1))
     master_before = 0
     if not rebuild:
@@ -136,7 +172,7 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
             master = _load(master_file)
             master_before = len(master)
             for rec in (r for job in master for r in records_of(job)):
-                seen.setdefault(record_key(rec), rec)
+                seen.setdefault(record_key(rec), []).append(rec)
         sources = _daily_files(data_dir)
 
     total = 0
@@ -152,27 +188,24 @@ def consolidate(data_dir: Path, today: date, rebuild: bool = False) -> dict:
         merged_files.append(f)
         for rec in records:
             total += 1
-            k = record_key(rec)
-            if k in seen:
-                duplicates += 1
-                # The latest publication date wins: a site that re-publishes or refreshes an ad
-                # (still looking for someone) moves its date forward.
-                if _later_date(rec.get("date_posted"), seen[k].get("date_posted")):
-                    had_date = bool(seen[k].get("date_posted"))
-                    seen[k]["date_posted"] = rec["date_posted"]
-                    if had_date:   # a date that moves forward = re-published (a first date is not)
-                        _tag_republished(seen[k])
-                    dates_updated += 1
-            else:
-                seen[k] = rec
+            same_key = seen.setdefault(record_key(rec), [])
+            old = sighting_of(rec, same_key)
+            if old is None:
+                same_key.append(_apart(rec) if same_key else rec)
+                continue
+            duplicates += 1
+            new, later = _found_again(old, rec)
+            dates_updated += later
+            same_key[next(i for i, r in enumerate(same_key) if r is old)] = new
 
-    merged = sorted(one_job_per_offer(list(seen.values())), key=lambda r: r.get("date_found") or "", reverse=True)
+    records = [rec for same_key in seen.values() for rec in same_key]
+    merged = sorted(one_job_per_offer(records), key=lambda r: r.get("date_found") or "", reverse=True)
 
     if rebuild and master_file.exists():
         current = len(_records(master_file))
-        if len(seen) < current:
+        if len(records) < current:
             raise RebuildWouldLoseJobs(
-                f"Rebuild would produce {len(seen):,} records but the current master has "
+                f"Rebuild would produce {len(records):,} records but the current master has "
                 f"{current:,} — master left unchanged.")
 
     tmp = master_file.with_suffix(".json.tmp")

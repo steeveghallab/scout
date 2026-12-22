@@ -79,15 +79,15 @@ def test_the_latest_publication_date_wins(tmp_path, saved, seen_later, expected)
 
     master = read(tmp_path / "jobs_master.json")[0]
     assert master["date_posted"] == expected
-    assert master["date_found"] == "2026-09-10"   # everything else stays the first sighting
+    assert master["date_found"] == "2026-09-10"   # the first sighting's date_found stays
     # only a date that moved forward means re-published (filling a missing date does not)
     assert ("republished" in (master.get("tags") or [])) == bool(saved and expected != saved)
 
 
 def test_republished_tag_is_added_once(tmp_path):
     write(tmp_path / "jobs_master.json", [{**job("a", 1), "date_posted": "2026-09-01", "tags": ["hybrid"]}])
-    write(tmp_path / "jobs_2026-09-20.json", [{**job("a", 1), "date_posted": "2026-09-15"}])
-    write(tmp_path / "jobs_2026-09-21.json", [{**job("a", 1), "date_posted": "2026-09-19"}])
+    write(tmp_path / "jobs_2026-09-20.json", [{**job("a", 1), "date_posted": "2026-09-15", "tags": ["hybrid"]}])
+    write(tmp_path / "jobs_2026-09-21.json", [{**job("a", 1), "date_posted": "2026-09-19", "tags": ["hybrid"]}])
 
     cj.consolidate(tmp_path, TODAY)
 
@@ -148,3 +148,39 @@ def test_a_job_saved_before_profiles_existed_is_not_doubled_by_a_tagged_run(tmp_
 
     assert len(read(tmp_path / "jobs_master.json")) == 1
     assert r["duplicates"] == 1
+
+
+def test_a_job_found_again_takes_its_latest_fields(tmp_path):
+    """Its fields are the latest sighting's; its date_found the first one's, its date_posted the latest one, and the
+    "republished" tag stays."""
+    write(tmp_path / "jobs_master.json", [{
+        **job("a", 1, "2026-09-10"), "dedup_hash": "h1", "location": "Rubí", "tags": ["unknown", "republished"],
+        "date_posted": "2026-09-15", "description": "old"}])
+    again = {**job("a", 1, "2026-09-20"), "dedup_hash": "h1", "location": "Rubí, Barcelona", "tags": ["onsite"],
+             "date_posted": "2026-09-12", "description": "new", "title": "Administrativo/a"}
+    write(tmp_path / "jobs_2026-09-20.json", [again])
+
+    cj.consolidate(tmp_path, TODAY)
+
+    assert read(tmp_path / "jobs_master.json") == [{
+        **again, "date_found": "2026-09-10", "date_posted": "2026-09-15", "tags": ["onsite", "republished"]}]
+
+
+def test_a_job_found_again_in_another_place_is_a_second_job(tmp_path):
+    """The same source and id in a place that is not the job's (places_fit): a job of its own, with its own
+    dedup_hash, which stays the same each time it is found again there."""
+    madrid = {**job("a", 1, "2026-09-10"), "dedup_hash": "h1", "location": "Madrid"}
+    write(tmp_path / "jobs_master.json", [madrid])
+    write(tmp_path / "jobs_2026-09-20.json", [{**madrid, "date_found": "2026-09-20", "location": "Barcelona"}])
+    cj.consolidate(tmp_path, TODAY)
+    barcelona_hash = next(r["dedup_hash"] for r in read(tmp_path / "jobs_master.json") if r["location"] == "Barcelona")
+    write(tmp_path / "jobs_2026-09-21.json", [{**madrid, "date_found": "2026-09-21", "location": "Barcelona"},
+                                              {**madrid, "date_found": "2026-09-21", "description": "new"}])
+
+    cj.consolidate(tmp_path, TODAY)
+
+    master = {r["location"]: r for r in read(tmp_path / "jobs_master.json")}
+    assert set(master) == {"Madrid", "Barcelona"}
+    assert master["Madrid"]["dedup_hash"] == "h1" and master["Madrid"]["description"] == "new"
+    assert master["Barcelona"]["dedup_hash"] == barcelona_hash not in (None, "h1")
+    assert master["Barcelona"]["date_found"] == "2026-09-20"

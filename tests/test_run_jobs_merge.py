@@ -103,3 +103,13 @@ def test_a_job_both_profiles_find_is_stored_once_under_the_first_profile():
     same = {**pjob("jobfluent", 1, "colombiana")}
     merged, _ = rj.merge_with_today([both], [same])
     assert [j["profile"] for j in merged] == ["SG"]
+
+
+def test_a_job_found_in_another_place_today_is_kept_twice():
+    """The same dedup_hash in a place that is not the job's (places_fit): two jobs, in one fetch or two."""
+    madrid = {**job("infojobs_api", 1), "location": "Madrid"}
+    barcelona = {**job("infojobs_api", 1), "location": "Barcelona"}
+    merged, _ = rj.merge_with_today([madrid], [barcelona], replace=False)
+    assert [j["location"] for j in merged] == ["Madrid", "Barcelona"]
+    merged, _ = rj.merge_with_today([], [madrid, barcelona, {**madrid}])
+    assert [j["location"] for j in merged] == ["Madrid", "Barcelona"]

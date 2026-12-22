@@ -64,7 +64,7 @@ def test_a_saved_job_has_its_description_flag_and_work_modes(tmp_path):
     write(tmp_path / "jobs_master.json", [
         job("1", remote=True, location="Madrid (on-site)", description="Puesto HÍBRIDO de nóminas"),
         job("2", description="hybridization of teams"), job("3", description="")])
-    write(tmp_path / "jobs_2026-10-09.json", [job("1"), job("2"), job("3")])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1", location="Madrid (on-site)"), job("2"), job("3")])
     conn = turso(tmp_path)
     sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert conn.execute("SELECT external_id, has_description, work_modes FROM jobs ORDER BY external_id").fetchall() \
@@ -135,3 +135,14 @@ def test_the_database_printed_is_the_one_the_run_uses(tmp_path, monkeypatch, cap
     monkeypatch.setattr(sj, "add_profile_argument", lambda parser, help_text: parser.add_argument("--profile"))
     sj.main()
     assert "Turso database: prod" in capsys.readouterr().out
+
+
+def test_a_job_found_in_another_place_is_sent_as_its_own_row(tmp_path):
+    """The master holds the same source and id in two places, each a job of its own: today's sighting sends the one
+    of its place."""
+    write(tmp_path / "jobs_master.json", [job("1", location="Barcelona", dedup_hash="h1-barcelona"),
+                                          job("1", location="Madrid")])
+    write(tmp_path / "jobs_2026-10-09.json", [job("1", location="Barcelona")])
+    conn = turso(tmp_path)
+    sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
+    assert conn.execute("SELECT dedup_hash, location FROM jobs").fetchall() == [("h1-barcelona", "Barcelona")]

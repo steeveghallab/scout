@@ -41,7 +41,7 @@ def records_of(job: dict) -> list[dict]:
     return [own, *(job.get("also_found") or [])]
 
 
-def _places_fit(a: dict, b: dict) -> bool:
+def places_fit(a: dict, b: dict) -> bool:
     """True when the two records' locations are one place: never when both name countries (place_countries) and
     share none ("Remote, Canada" and "Remote, Germany"); else when one says remote (says_remote: "Remote" and
     "Barcelona"), when both name places and one of each is the same (same_place: "Barcelona" and "Catalonia", not
@@ -57,6 +57,14 @@ def _places_fit(a: dict, b: dict) -> bool:
     return same if same is not None else not (has_place(loc_a) or has_place(loc_b))
 
 
+def sighting_of(record: dict, records: list[dict]) -> dict | None:
+    """The record of `records` that `record` is a later sighting of: the same record_key and the same place (the same
+    location text first, else places_fit); None when there is none (the same key in another place is another job)."""
+    same_key = [r for r in records if record_key(r) == record_key(record)]
+    return next((r for r in same_key if r.get("location") == record.get("location")), None) or next(
+        (r for r in same_key if places_fit(r, record)), None)
+
+
 def _same_text(a: dict, b: dict) -> bool:
     """True when both records have an ad text and they are at least SAME_TEXT alike (norm's words, in order)."""
     words_a, words_b = norm(a.get("description")).split(), norm(b.get("description")).split()
@@ -69,7 +77,7 @@ def latest_date(dates) -> str | None:
 
 
 def _offers(group: list[dict]) -> list[list[dict]]:
-    """The records of one title and company, by offer: those whose places fit (_places_fit) and ad texts are the same
+    """The records of one title and company, by offer: those whose places fit (places_fit) and ad texts are the same
     (_same_text), whatever their source; then all of them when each source is in one offer only and every two places
     fit (the same offer seen by several sources whose texts differ or are missing)."""
     offer_of = list(range(len(group)))
@@ -81,7 +89,7 @@ def _offers(group: list[dict]) -> list[list[dict]]:
 
     for i in range(len(group)):
         for k in range(i + 1, len(group)):
-            if find(i) != find(k) and _places_fit(group[i], group[k]) and _same_text(group[i], group[k]):
+            if find(i) != find(k) and places_fit(group[i], group[k]) and _same_text(group[i], group[k]):
                 offer_of[find(k)] = find(i)
     offers = defaultdict(list)
     for i, record in enumerate(group):
@@ -89,7 +97,7 @@ def _offers(group: list[dict]) -> list[list[dict]]:
     offers = list(offers.values())
     sources = [s for offer in offers for s in {s for r in offer for s in str(r.get("source")).split(", ")}]
     if len(offers) > 1 and len(set(sources)) == len(sources) and all(
-            _places_fit(a, b) for i, a in enumerate(group) for b in group[i + 1:]):
+            places_fit(a, b) for i, a in enumerate(group) for b in group[i + 1:]):
         return [group]
     return offers
 

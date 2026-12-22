@@ -57,6 +57,7 @@ from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import (keywords_to_search, no_keyword_reason, page_limit as adzuna_page_limit,  # noqa: E402
                                               searches as adzuna_searches)
+from discovery.offers import places_fit  # noqa: E402
 from discovery.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
@@ -400,22 +401,25 @@ def merge_with_today(existing: list[dict], new: list[dict], replace: bool = True
     A source's earlier jobs are replaced only if that source returned jobs this run for the same
     profile; other profiles' jobs, sources that didn't run, failed, or returned nothing keep what
     they collected earlier today. A partial fetch (`replace` False) replaces none: its jobs are added,
-    a job it found again takes its new version. Duplicates (same dedup_hash, even across profiles) are
-    dropped, keeping the first. Returns (jobs, kept_count)."""
+    a job it found again takes its new version. Duplicates (same dedup_hash and places that fit, places_fit of
+    src/discovery/offers.py, even across profiles) are dropped, keeping the first: the same dedup_hash in another
+    place is another job. Returns (jobs, kept_count)."""
+    def same_job(job, others):
+        return bool(job.get("dedup_hash")) and any(
+            o.get("dedup_hash") == job["dedup_hash"] and places_fit(o, job) for o in others)
+
     if replace:
         refreshed = {(j.get("source"), j.get("profile")) for j in new}
         kept_jobs = [j for j in existing if (j.get("source"), j.get("profile")) not in refreshed]
     else:
-        found_again = {j.get("dedup_hash") for j in new if j.get("dedup_hash")}
-        kept_jobs = [j for j in existing if j.get("dedup_hash") not in found_again]
+        kept_jobs = [j for j in existing if not same_job(j, new)]
     combined: list[dict] = []
-    seen: set[str] = set()
+    seen: dict[str, list[dict]] = {}   # dedup_hash → its jobs, one per place
     for job in kept_jobs + new:
-        h = job.get("dedup_hash")
-        if h and h in seen:
+        if same_job(job, seen.get(job.get("dedup_hash"), [])):
             continue
-        if h:
-            seen.add(h)
+        if job.get("dedup_hash"):
+            seen.setdefault(job["dedup_hash"], []).append(job)
         combined.append(job)
     kept_ids = {id(j) for j in kept_jobs}
     kept = sum(1 for j in combined if id(j) in kept_ids)
