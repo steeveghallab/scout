@@ -45,6 +45,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
 |  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | Done | V37.17 |
 |  | S73 | shared (`consolidate_jobs.py`): A job found again keeps the fields of its first sighting | Done | V37.18 |
+|  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
+|  | P640 | linkedin: A job older than the date asked is saved | Open |  |
 
 ## Release 1.4: Remote correct
 
@@ -59,7 +61,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
-|  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | To be tested | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | To define |  |
