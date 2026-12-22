@@ -28,10 +28,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
 ## Release 1.4: Remote correct
-|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Open |  |
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
