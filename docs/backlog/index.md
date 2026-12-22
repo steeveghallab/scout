@@ -32,7 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
-|  | V53.1 | Vercel: The storage of the site's deployments is not measured | Open |  |
+|  | V53.1 | Vercel: The storage of the site's deployments is not measured | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | To define | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | To define |  |
 |  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
