@@ -36,7 +36,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | To be tested | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | To define |  |
 |  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
-|  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Open |  |
+|  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Done |  |
 |  | D133 | `requirements.md`: The requirements forbid the keep rule indeed_es applies to its search with no place | Done |  |
 |  | D134 | `.gitignore`, `CLAUDE.md`, item skills: Two tickets closed on `main` at the same time block each other, even with different IDs | Done |  |
 |  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | To define | V53.2 |
