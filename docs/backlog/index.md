@@ -47,6 +47,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
 |  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
 |  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
+|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
 
 ## Release 1.4: Remote correct
 
@@ -62,7 +63,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Open |  |
-|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
 
 S47 is `Done` when its plugin subtasks are `Done`.
 
