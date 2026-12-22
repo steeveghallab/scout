@@ -43,7 +43,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
 |  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
 |  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
-|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | To define | V37.17 |
+|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | Open | V37.17 |
 
 ## Release 1.4: Remote correct
 
