@@ -34,7 +34,7 @@ profiles:
     salary_min_employee: 50000      # EUR/year. Not used yet: no job is dropped or marked for salary
     salary_min_independent: 70000   # EUR/year (freelance/contract). Not used yet
     salary_currency: EUR
-    use_apify: true                 # InfoJobs through Apify, with the apify.api_key in secrets.yaml
+    use_apify: true                 # InfoJobs and LinkedIn through Apify, with the apify.api_key in secrets.yaml
     followup_reminder_days: 7
     outreach_targets:
       titles:
@@ -180,8 +180,9 @@ profiles:
 #   viewer_language: en    language of the site's jobs page texts — en or es
 #   sectors: [tech]        the kinds of jobs searched: a source whose `sectors` (sources.yaml) holds none of them is left
 #                          out. Absent = every source
-#   use_apify: false       true = InfoJobs may use Apify for this profile
-#   apify_jobs_per_search: 10  jobs at most per Apify search for this profile, over infojobs.apify_jobs_per_search
+#   use_apify: false       true = InfoJobs and LinkedIn may use Apify for this profile
+#   apify_jobs_per_search: 10  jobs at most per Apify search for this profile, over infojobs.apify_jobs_per_search and
+#                          linkedin.apify_jobs_per_search
 #   apify_daily_usd: 0.15  dollars a day this profile's Apify account may spend, every source together, over
 #                          apify.daily_usd (settings.yaml)
 #   adzuna_daily_calls: 80 Adzuna calls a day for this profile, out of adzuna.daily_calls (settings.yaml); its keywords

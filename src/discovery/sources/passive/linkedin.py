@@ -1,226 +1,145 @@
-"""linkedin — JobSpy-based fetcher for LinkedIn's guest job search. No login, no browser.
+"""linkedin — LinkedIn's job search, read through an Apify actor (no login, no cookies).
 
-One search per profile keyword and per profile city, with the smallest of LinkedIn's radius choices
-(0, 5, 10, 25, 50 miles) that covers the profile's `nearby_km`. When the profile's locations include
-`Remote`, one more search per keyword: "<keyword> remote" in the profile's country (the last part of
-its first city), then in each of the profile's `remote_countries` (places.py), because the guest search
-ignores `f_WT`, `sortBy`, quotes and AND, and the visitor page has no Remote filter. Every city search
-runs first, then the remote searches, country by country. The job pages of a remote search are loaded
-in `fetch()` and saved in `raw_data["detail"]`: the keep filter needs the ad to see that a job listed
-in another city is remote.
-The guest search matches loosely (200 jobs a day in Spain for one keyword, remote ones spread over
-every page), so a city search reads `linkedin.search_pages` pages (10 jobs each) only and a remote
-search, whose job pages are all loaded, `linkedin.remote_search_pages`, or fewer when LinkedIn has no more. A search that returns all its pages' jobs
-marks the page limit reached. Jobs of the last `linkedin.days_back` days (P334).
-Remote comes from `work_mode()` on the description, read from LinkedIn's light job address
-(`jobs-guest/jobs/api/jobPosting/<id>`, 1/5 the size of `/jobs/view/<id>/`, the job's saved url).
-Each search, each of JobSpy's search pages and each job page waits for LinkedIn as its `wait_seconds` says
-(site_request): JobSpy's own wait between search pages (its `time.sleep`) is the plugin's wait_for_site.
-Each search (one `scrape_jobs` call and, for the remote search, its job pages) runs under
-`limits.stop_search_after_seconds` (run_search): a search over it stops at its next search or job page,
-its jobs are dropped and the next search runs. The jobs of each search that ends are kept by run_search
-(jobs_of), so a fetch killed or crashed keeps them.
-JobSpy only logs an error (429, block) and returns what it has: the plugin catches the log line,
-prints it and stops (LinkedIn blocks after a few requests); the search that got it is listed not fetched
-with the error, each search after it as not run, and the fetch is neither cached nor marked complete.
+The route every source through Apify shares (key, use_apify, keywords of the day, runs, spend): discovery/apify.py.
+One search per keyword and per profile city; when the profile's locations include `Remote`, one more search per
+keyword: "<keyword> remote" in the profile's country (the last part of its first city), then in each of its
+`remote_countries` (places.py). The actor's own remote setting is ignored by LinkedIn (a "remote" search in Spain
+returned on-site jobs, checked live), so remote comes from `work_mode()` on the ad, which the actor returns whole.
+The actor offers no radius: LinkedIn's default one applies, and the keep filter drops a job beyond `nearby_km`.
+Each search asks for jobs published within the smallest of LinkedIn's windows (1, 7, 30 days) that reaches the last
+complete run (pick_window), else within the last 30 days: with no window LinkedIn returns jobs of any age (one of
+5 months on a first run, checked live). It returns at most `apify_jobs_per_search` jobs, in LinkedIn's order, not
+by date (checked live): a search returning that many marks the limit reached. The actor bills $0.001 per run and $0.0004
+per job returned (free plan). A search whose run does not succeed is listed not fetched with its status.
 """
 
-import logging
-import math
 from datetime import date
 
-from discovery.base import BaseSource
+from discovery import apify
 from discovery.dates import date_value
-from discovery.places import DEFAULT_NEARBY_KM, remote_countries
+from discovery.places import country_name, remote_countries
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "linkedin"
 SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
-_PAGE_SIZE = 10                      # jobs LinkedIn's guest search answers per page
-_RADIUS_MILES = (0, 5, 10, 25, 50)   # the radius choices of LinkedIn's search page
-_KM_PER_MILE = 1.609344
-_JOBSPY_LOGGER = "JobSpy:LinkedIn"
-_SEARCH_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"   # JobSpy's search
-_JOB_PAGE = "https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{}"   # the job's description only
-_DESCRIPTION = "div.show-more-less-html__markup"
+# LinkedIn's "Date posted" choices (days: the actor's `datePosted` value), else any date
+_WINDOWS = {1: "r86400", 7: "r604800", 30: "r2592000"}
+# The actor's pay period at the end of a salary ("$250,000.00/yr - $800,000.00/yr")
+_PERIODS = {"yr": "year", "mo": "month", "wk": "week", "hr": "hour"}
 
 
-class _Errors(logging.Handler):
-    """Keeps the error lines JobSpy logs instead of raising."""
-
-    def __init__(self):
-        super().__init__(logging.ERROR)
-        self.lines: list[str] = []
-
-    def emit(self, record):
-        self.lines.append(record.getMessage())
-
-
-class _SiteWait:
-    """Stands in for the `time` module of JobSpy's LinkedIn scraper, whose only use is the wait between
-    search pages, made once the last page is read: that page's request ended, and the wait is the source's
-    wait_for_site, so a search over its time limit stops there."""
-
-    def __init__(self, source: "LinkedInSource"):
-        self.source = source
-
-    def sleep(self, seconds: float) -> None:
-        self.source.request_ended(_SEARCH_URL)
-        self.source.wait_for_site(_SEARCH_URL)
+def _searches(profile: dict, config: dict, keyword: str) -> list[tuple[str, str]]:
+    """(search term, place) of each search one keyword gets: each city of the profile, then "<keyword> remote" in
+    its country and each of its remote_countries when it takes remote jobs."""
+    cities = [loc for loc in profile.get("locations") or [] if loc.strip().lower() != "remote"]
+    searches = [(keyword, city) for city in cities]
+    if wants_remote(profile):
+        country = [country_name(cities[0])] if cities else []
+        searches += [(f"{keyword} remote", place) for place in [*country, *remote_countries(profile, config)]]
+    return searches
 
 
-class LinkedInSource(BaseSource):
+class LinkedInSource(apify.ApifySource):
+    ACTOR_ID = "valig~linkedin-jobs-scraper"
+    RUN_PRICE = 0.001    # free plan, per run (apify.com/valig/linkedin-jobs-scraper)
+    JOB_PRICE = 0.0004   # free plan, per job returned
+    SETTINGS = "linkedin"
+    ACTOR_TIMEOUT = 90
+
+    @classmethod
+    def searches_per_keyword(cls, profile: dict, config: dict) -> int:
+        return len(_searches(profile, config, ""))
 
     def fetch(self, profile: dict) -> list[dict]:
         cached = self._load_cache()
         if cached is not None:
             return cached
-
-        import jobspy.linkedin as jobspy_linkedin
-        from jobspy import scrape_jobs
-
-        keywords = profile.get("keywords") or []
+        api_key = self.apify_key(profile)
+        if not api_key:
+            return []
+        keywords = self.keywords_of_run(profile)
         if not keywords:
             return self.not_run("keywords missing: the profile has no keywords")
-        cities = [loc for loc in profile.get("locations") or [] if loc.strip().lower() != "remote"]
-        if not cities:
-            return self.not_run("city missing: the profile has no city")
+        if not _searches(profile, self.config, ""):
+            return self.not_run("city missing: the profile has no city and takes no remote job")
 
-        radius = _radius(profile.get("nearby_km") or DEFAULT_NEARBY_KM)
-        country = cities[0].rsplit(",", 1)[-1].strip()
-        settings = self.config.get("linkedin") or {}
-        city_pages, remote_pages = settings["search_pages"], settings["remote_search_pages"]
-        # (search term, place, radius); no radius: a remote search in a country
-        searches = [(keyword, city, radius) for city in cities for keyword in keywords]
-        if wants_remote(profile):
-            searches += [(f"{keyword} remote", place, None)
-                         for place in [country, *remote_countries(profile, self.config)] for keyword in keywords]
-        hours = settings["days_back"] * 24
+        per_search = int(self.setting(profile, self.config, "apify_jobs_per_search"))
+        window = _WINDOWS[self.pick_window(_WINDOWS) or max(_WINDOWS)]   # R7: since the last complete run
+        runs: list[tuple[str, int]] = []   # (run id, jobs it returned) of each Apify run
+        seen: set = set()
+        records: list[dict] = []
+        for keyword in keywords:
+            for term, place in _searches(profile, self.config, keyword):
+                read: list[dict] = []
+                what = f"'{term}' in {place}"
+                found = self.run_search(
+                    what, lambda: self._search(what, keyword, term, place, window, per_search, api_key, seen, runs,
+                                               read),
+                    jobs_of=lambda f: f, read=read)
+                records += found or []
 
-        def search(keyword, place, distance):
-            """One search: (its new jobs, the error that stops the fetch, else None)."""
-            pages = remote_pages if distance is None else city_pages
-            try:
-                # JobSpy's last page request is the site's last request: the next search and the first job
-                # page wait from its end.
-                with self.site_request(_SEARCH_URL):
-                    df = scrape_jobs(
-                        site_name=["linkedin"],
-                        search_term=keyword,
-                        location=place,
-                        distance=distance,
-                        hours_old=hours,
-                        # JobSpy reads every page until LinkedIn has no more, up to this many jobs
-                        results_wanted=pages * _PAGE_SIZE,
-                        verbose=0,
-                    )
-            except Exception as e:
-                print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — JobSpy error {e}; "
-                      f"{len(raw_list)} jobs kept, fetch not complete")
-                return [], f"JobSpy error {e}"
-            if len(df) >= pages * _PAGE_SIZE and not self.page_limit_reached:
-                self.mark_page_limit_reached()   # JobSpy stopped at results_wanted: more jobs may exist
-            new = {}
-            for r in df.to_dict("records"):
-                rec = _sanitize(r)
-                if rec.get("id") not in seen:
-                    new.setdefault(rec.get("id"), rec)
-            if errors.lines:
-                print(f"  WARN [{SOURCE_NAME}]: stopped at '{keyword}' in {place} — {errors.lines[0]}; "
-                      f"{len(raw_list) + len(new)} jobs kept, fetch not complete")
-                return list(new.values()), errors.lines[0]
-            if distance is None:   # a remote search: its jobs can be listed anywhere in the country
-                for rec in new.values():
-                    rec["detail"] = {"description": self._fetch_description(_job_url(rec), _DESCRIPTION)}
-            return list(new.values()), None
+        self.record_apify_spend(api_key, runs)
+        self.mark_fetch_complete()   # every search answered: the last-run day may move forward
+        if self.fetch_completed:
+            self._save_cache(records)
+        return records
 
-        errors = _Errors()
-        logger = logging.getLogger(_JOBSPY_LOGGER)
-        logger.addHandler(errors)
-        jobspy_time, jobspy_linkedin.time = jobspy_linkedin.time, _SiteWait(self)
-        raw_list, seen = [], set()
-        try:
-            for i, (keyword, place, distance) in enumerate(searches):
-                what = f"'{keyword}' in {place}"
-                found = self.run_search(what, lambda: search(keyword, place, distance), jobs_of=lambda f: f[0])
-                if found is None:   # stopped at its time limit or by an error: its jobs are dropped
-                    continue
-                new, error = found
-                raw_list += new
-                seen.update(rec.get("id") for rec in new)
-                if error:
-                    self.search_not_fetched(what, f"error: {error}")
-                    for k, p, _ in searches[i + 1:]:
-                        self.search_not_fetched(f"'{k}' in {p}",
-                                                f"not run: LinkedIn stopped after the error at {what}")
-                    return raw_list
-        finally:
-            jobspy_linkedin.time = jobspy_time
-            logger.removeHandler(errors)
-
-        self._save_cache(raw_list)
-        self.mark_fetch_complete()
-        return raw_list
-
-    def _detail_page_url(self, url: str) -> str:
-        """The light job address of a /jobs/view/<id>/ url."""
-        return _JOB_PAGE.format(url.rstrip("/").rsplit("/", 1)[-1])
+    def _search(self, what: str, keyword: str, term: str, place: str, window: str, per_search: int, api_key: str,
+                seen: set, runs: list, read: list) -> list[dict]:
+        """One search: its jobs not in `seen`, each with its search (`search`: keyword, term, place), added to
+        `read`. A run that did not succeed raises with its jobs kept in `read`."""
+        payload = {"keywords": term, "location": place, "datePosted": window, "limit": per_search}
+        run, batch, _ = self.apify_run(what, payload, api_key, runs)
+        for record in batch:
+            if record.get("id") and record["id"] not in seen:
+                seen.add(record["id"])
+                record["search"] = {"keyword": keyword, "term": term, "place": place}
+                read.append(record)
+        if run.get("status") != "SUCCEEDED":
+            raise RuntimeError(f"run {run.get('status')}: {run.get('statusMessage') or ''}")
+        if not batch:
+            self.empty_answer(what, batch, data_list=())
+        elif len(batch) >= per_search:   # not by date: the cap may have cut off jobs of the period
+            self.mark_page_limit_reached(what, setting="apify_jobs_per_search", pages=per_search)
+        return read
 
     def normalize(self, raw: dict) -> dict:
-        job_id = str(raw.get("id") or "").removeprefix("li-")
+        job_id = str(raw.get("id") or "")
         title = raw.get("title") or ""
         location = raw.get("location") or ""
-        url = _job_url(raw)
-        description = (raw.get("detail") or {}).get("description") or self._fetch_description(url, _DESCRIPTION)
+        description = self._clean_description(raw.get("descriptionHtml") or raw.get("description") or "")
         mode = work_mode(title, description or "")
         if mode == "hybrid" and location:
             location += " (hybrid)"
+        # The actor's salary text: yearly pay in the salary fields, any other period as a tag
+        pay = raw.get("salary") or ""
+        low, high, currency = self._parse_salary_range(pay)
+        period = pay.rsplit("/", 1)[-1].strip().lower() if "/" in pay else ""
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {"min": low, "max": high, "currency": currency, "unit": _PERIODS.get(period, period)})
 
         return {
             "source": SOURCE_NAME,
             "external_id": job_id,
             "title": title,
-            "company_name": raw.get("company") or "",
+            "company_name": raw.get("companyName") or "",
             "company_domain": None,
-            "url": url,
+            "url": f"https://www.linkedin.com/jobs/view/{job_id}/" if job_id else raw.get("url") or "",
             "location": location,
             "remote": mode == "remote",
-            "salary_min": raw.get("min_amount"),
-            "salary_max": raw.get("max_amount"),
-            "salary_currency": raw.get("currency") or None,
+            "salary_min": salary_min,
+            "salary_max": salary_max,
+            "salary_currency": salary_currency,
             "posting_language": self._detect_language(title),
-            "date_posted": date_value(raw.get("date_posted")),
+            "date_posted": date_value(raw.get("postedDate")),
             "date_found": date.today().isoformat(),
-            "tags": [mode] if mode else [],
+            "tags": ([mode] if mode else []) + ([salary_tag] if salary_tag else []),
             "description": description,
-            "apply_url": raw.get("job_url_direct") or None,
+            "apply_url": raw.get("applyUrl") or None,
             "contact_email": None,
-            "contact_name": None,
+            "contact_name": raw.get("recruiterName") or None,
             "contact_phone": None,
             "raw_data": raw,
         }
-
-
-def _job_url(raw: dict) -> str:
-    job_id = str(raw.get("id") or "").removeprefix("li-")
-    return f"https://www.linkedin.com/jobs/view/{job_id}/" if job_id else ""
-
-
-def _radius(nearby_km: float) -> int:
-    """The smallest of LinkedIn's radius choices that covers nearby_km, else the largest."""
-    miles = nearby_km / _KM_PER_MILE
-    return next((r for r in _RADIUS_MILES if r >= miles), _RADIUS_MILES[-1])
-
-
-def _sanitize(record: dict) -> dict:
-    """Replace pandas NaN with None, and a date with its ISO text, in a DataFrame record dict."""
-    out = {}
-    for k, v in record.items():
-        if isinstance(v, float) and math.isnan(v):
-            v = None
-        elif hasattr(v, "isoformat"):
-            v = v.isoformat()
-        out[k] = v
-    return out

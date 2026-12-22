@@ -75,6 +75,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Adzuna | `config/sources.yaml` (`adzuna.limits.published`) | Counter in the database each run uses (`api_quota_usage`), added up over the test and prod databases (one Adzuna account): `quota_status.py`, `adzuna.daily_calls`; each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in its `adzuna_daily_calls` and in `adzuna.daily_calls` |
 | Apify | Each profile's own account: $5 credit/month, blocked once used | One daily budget per profile for every source through Apify (`apify_daily_usd`, else `apify.daily_usd`); each source spends at most its share (`apify.shares`) and what is left of the day; each run's own cost logged with its source (`spend_log`): `quota_status.py` |
 | InfoJobs through Apify | $0.001 per search and $0.0008 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what InfoJobs may still spend today, each search at most `apify_jobs_per_search` jobs |
+| LinkedIn through Apify | $0.001 per search and $0.0004 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what LinkedIn may still spend today, each search at most `apify_jobs_per_search` jobs |
 
 Their rules are backlog lines L1 and L2.
 

@@ -100,7 +100,8 @@ adzuna:
 apify:
   daily_usd: 0.15                     # Dollars a day each profile's Apify account may spend, every source together ($5 free a month, 0.15 x 31 = 4.65); a profile's apify_daily_usd wins
   shares:                             # Source -> the part of the profile's Apify day it may spend; together at most 1
-    infojobs_api: 1.0
+    infojobs_api: 0.5
+    linkedin: 0.5
 
 infojobs:
   apify_jobs_per_search: 10           # InfoJobs through Apify: jobs at most per search (one keyword = one search per province within reach, one fully remote); Apify bills $0.001 per search and $0.0008 per job returned
@@ -116,9 +117,7 @@ careerjet:
   remote_words: [remoto, remote]      # Each keyword is also searched followed by one of these words, over the whole country, for the remote jobs Careerjet has no place for
 
 linkedin:
-  days_back: 1                        # P334: jobs of this many days back on every run; LinkedIn blocks after a few requests
-  search_pages: 5                     # pages (10 jobs) per city search; matches loosely (~200 jobs/day/keyword)
-  remote_search_pages: 1              # pages (10 jobs) per remote search (profile's country and remote_countries); each job's page is loaded, LinkedIn answers 429 after about 100 requests
+  apify_jobs_per_search: 10           # LinkedIn through Apify: jobs at most per search (one keyword = one search per city, one per remote country); Apify bills $0.001 per search and $0.0004 per job returned
 
 teamtailor:
   companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)

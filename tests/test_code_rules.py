@@ -52,6 +52,7 @@ KNOWN_KEYWORD_CUTS = {
 KEYWORD_CUT_EXCEPTIONS = {
     "adzuna.py": "Adzuna",
     "infojobs_api.py": "InfoJobs through Apify",
+    "linkedin.py": "LinkedIn through Apify",
 }
 
 # R1: plugins with a job title written in their code today, each with the backlog item that fixes it.
@@ -73,6 +74,7 @@ KNOWN_RESULT_CAPS = {}
 RESULT_CAP_EXCEPTIONS = {
     "adzuna.py": "Adzuna",
     "infojobs_api.py": "InfoJobs through Apify",
+    "linkedin.py": "LinkedIn through Apify",
 }
 
 # architecture.md "No hardcoded values" exceptions: limits a site sets, kept in the code, per file, each with the page
@@ -136,7 +138,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 200": "S13"},
     "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "S13"},
     "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "S9"},
-    "src/discovery/sources/passive/linkedin.py": {"_PAGE_SIZE = 10": "P333"},
+    "src/discovery/sources/passive/linkedin.py": {"ACTOR_TIMEOUT = 90": "S9"},
     "src/discovery/sources/passive/pagepersonnel_fr.py": {
         "timeout=25000": "S9",
         "wait_for_timeout(2000)": "S9",
@@ -792,7 +794,6 @@ def test_a_plugin_own_wait_is_found():
 # Each wait_for_site call of a plugin not wrapped by site_request, as (file, function it is in): the request
 # after it is sent by a library, so its end is marked by request_ended.
 KNOWN_BARE_WAITS = {
-    ("linkedin.py", "sleep"): "JobSpy sends the search pages; its pause between them is the wait",
 }
 
 

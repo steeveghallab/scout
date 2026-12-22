@@ -968,7 +968,7 @@ sources:
             quote: "Crawl-delay: 1"
       seen_in_runs: unknown
   linkedin:
-    enabled: false
+    enabled: true
     countries:
       value: []
       proof:
@@ -996,17 +996,7 @@ sources:
           - https://about.linkedin.com/
           - https://www.linkedin.com/legal/user-agreement
           - https://www.linkedin.com/legal/crawling-terms
-      seen_in_runs:
-        value: "149 requests at 1 s: no 429; 429 at the 5th search, at the 11th of 21 searches, and at the first request"
-        proof:
-          - backlog: P340
-            quote: "1 s: 149 requests, no 429"
-          - backlog: P339
-            quote: "with 5, LinkedIn answered 429 at the 5th new search for SG_test"
-          - backlog: P430
-            quote: "the 11th of 21 searches"
-          - backlog: P435
-            quote: "the first search request (`'Product Ops'` in Barcelona, Spain) gets `LinkedIn response status code 429` from JobSpy"
+      seen_in_runs: unknown
     wait_seconds: 1
   manfred:
     enabled: true
