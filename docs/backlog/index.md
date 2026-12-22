@@ -27,27 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.3: LinkedIn through Apify
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | V53.1 | Vercel: The storage of the site's deployments is not measured | Done |  |
-|  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
-|  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Done |  |
-|  | D133 | `requirements.md`: The requirements forbid the keep rule indeed_es applies to its search with no place | Done |  |
-|  | D134 | `.gitignore`, `CLAUDE.md`, item skills: Two tickets closed on `main` at the same time block each other, even with different IDs | Done |  |
-|  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
-|  | S72 | shared (`apify.py`): Only InfoJobs can go through Apify | Done | S62 |
-|  | P624 | linkedin: LinkedIn has no route that returns jobs | Done | S62, S72 |
-|  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Done |  |
-|  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
-|  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
-|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
-|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | Done | V37.17 |
-|  | S73 | shared (`consolidate_jobs.py`): A job found again keeps the fields of its first sighting | Done | V37.18 |
-|  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Done |  |
-|  | P640 | linkedin: A job older than the date asked is saved | Done |  |
-
 ## Release 1.4: Remote correct
 
 | # | ID | Title | Status | Depends on |
@@ -656,6 +635,22 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | V53.1 | Vercel: The storage of the site's deployments is not measured | Done |  |
+|  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
+|  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Done |  |
+|  | D133 | `requirements.md`: The requirements forbid the keep rule indeed_es applies to its search with no place | Done |  |
+|  | D134 | `.gitignore`, `CLAUDE.md`, item skills: Two tickets closed on `main` at the same time block each other, even with different IDs | Done |  |
+|  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
+|  | S72 | shared (`apify.py`): Only InfoJobs can go through Apify | Done | S62 |
+|  | P624 | linkedin: LinkedIn has no route that returns jobs | Done | S62, S72 |
+|  | P638 | dailyremote: A job whose company is hidden is saved with its job type as company | Done |  |
+|  | S69 | shared (`places.py`): A region in the title keeps a remote job whose place is only in other countries | Done |  |
+|  | S70 | shared (`offers.py`): An offer whose company name differs by a legal form between two sources is saved twice | Done |  |
+|  | S71 | shared (`language.py`): A job whose title asks for a language the profile does not speak is kept | Done |  |
+|  | V37.18 | Work modes: InfoJobs's on-site setting is not used, an on-site job is shown as "Not clear" | Done | V37.17 |
+|  | S73 | shared (`consolidate_jobs.py`): A job found again keeps the fields of its first sighting | Done | V37.18 |
+|  | P623 | dailyremote: A job is saved with no date, and the search never stops at the date asked | Done |  |
+|  | P640 | linkedin: A job older than the date asked is saved | Done |  |
 |  | D130 | `docs/backlog/index.md`, items not Done, skills that write items: The user does not understand what a ticket's Expected behavior means | Done |  |
 |  | S60 | shared (no plugin), `scripts/run_jobs.py`, `config/sources.yaml`, `docs/requirements.md`: One open item keeps a source off for every profile | Done |  |
 |  | S67 | `config/sources.yaml`: Sources off for colombiana because of items about other profiles | Done | S60 |
