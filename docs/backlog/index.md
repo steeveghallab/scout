@@ -39,6 +39,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Open |  |
 |  | D133 | `requirements.md`: The requirements forbid the keep rule indeed_es applies to its search with no place | Done |  |
 |  | D134 | `.gitignore`, `CLAUDE.md`, item skills: Two tickets closed on `main` at the same time block each other, even with different IDs | Open |  |
+|  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | To define | V53.2 |
 |  | P639 | indeed_es: An on-site job whose location is only a region code is kept, however far it is | Done |  |
 |  | S72 | shared (`apify.py`): Only InfoJobs can go through Apify | Done | S62 |
 |  | P624 | linkedin: LinkedIn has no route that returns jobs | Done | S62, S72 |
