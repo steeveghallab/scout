@@ -6,9 +6,11 @@ keyword: "<keyword> remote" in the profile's country (the last part of its first
 `remote_countries` (places.py). The actor's own remote setting is ignored by LinkedIn (a "remote" search in Spain
 returned on-site jobs, checked live), so remote comes from `work_mode()` on the ad, which the actor returns whole.
 The actor offers no radius: LinkedIn's default one applies, and the keep filter drops a job beyond `nearby_km`.
-Each search asks for jobs published within the smallest of LinkedIn's windows (1, 7, 30 days) that reaches the last
-complete run (pick_window), else within the last 30 days: with no window LinkedIn returns jobs of any age (one of
-5 months on a first run, checked live). It returns at most `apify_jobs_per_search` jobs, in LinkedIn's order, not
+Each search asks for jobs published since the start of the last complete run's day (fetch_since), through LinkedIn's
+own filter `f_TPR` (seconds back from now; the actor's `datePosted` offers only 1, 7 or 30 days) passed as a `urlParam`:
+with no filter LinkedIn returns jobs of any age (one of 5 months on a first run, checked live). LinkedIn still sends
+older jobs (one of 3 weeks on a 7-day search, checked live): a job dated before fetch_since() is dropped
+(_older_than_asked). It returns at most `apify_jobs_per_search` jobs, in LinkedIn's order, not
 by date (checked live): a search returning that many marks the limit reached. The actor bills $0.001 per run and $0.0004
 per job returned (free plan). A search whose run does not succeed is listed not fetched with its status.
 """
@@ -24,8 +26,6 @@ SOURCE_NAME = "linkedin"
 SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
-# LinkedIn's "Date posted" choices (days: the actor's `datePosted` value), else any date
-_WINDOWS = {1: "r86400", 7: "r604800", 30: "r2592000"}
 # The actor's pay period at the end of a salary ("$250,000.00/yr - $800,000.00/yr")
 _PERIODS = {"yr": "year", "mo": "month", "wk": "week", "hr": "hour"}
 
@@ -48,11 +48,16 @@ class LinkedInSource(apify.ApifySource):
     SETTINGS = "linkedin"
     ACTOR_TIMEOUT = 90
 
+    _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _older_than_asked call
+                        # (no fetch()) through
+
     @classmethod
     def searches_per_keyword(cls, profile: dict, config: dict) -> int:
         return len(_searches(profile, config, ""))
 
     def fetch(self, profile: dict) -> list[dict]:
+        # Set before the cache check: _older_than_asked drops a job dated before it, cached or not.
+        self._since = self.fetch_since()
         cached = self._load_cache()
         if cached is not None:
             return cached
@@ -66,7 +71,7 @@ class LinkedInSource(apify.ApifySource):
             return self.not_run("city missing: the profile has no city and takes no remote job")
 
         per_search = int(self.setting(profile, self.config, "apify_jobs_per_search"))
-        window = _WINDOWS[self.pick_window(_WINDOWS) or max(_WINDOWS)]   # R7: since the last complete run
+        window = f"r{self.seconds_since()}"   # R7: since the start of the last complete run's day
         runs: list[tuple[str, int]] = []   # (run id, jobs it returned) of each Apify run
         seen: set = set()
         records: list[dict] = []
@@ -90,7 +95,8 @@ class LinkedInSource(apify.ApifySource):
                 seen: set, runs: list, read: list) -> list[dict]:
         """One search: its jobs not in `seen`, each with its search (`search`: keyword, term, place), added to
         `read`. A run that did not succeed raises with its jobs kept in `read`."""
-        payload = {"keywords": term, "location": place, "datePosted": window, "limit": per_search}
+        payload = {"keywords": term, "location": place, "urlParam": [{"key": "f_TPR", "value": window}],
+                   "limit": per_search}
         run, batch, _ = self.apify_run(what, payload, api_key, runs)
         for record in batch:
             if record.get("id") and record["id"] not in seen:
@@ -104,6 +110,12 @@ class LinkedInSource(apify.ApifySource):
         elif len(batch) >= per_search:   # not by date: the cap may have cut off jobs of the period
             self.mark_page_limit_reached(what, setting="apify_jobs_per_search", pages=per_search)
         return read
+
+    def _older_than_asked(self, normalized: dict) -> bool:
+        """R7: LinkedIn sends jobs older than f_TPR asks (checked live), so a job dated before fetch_since()'s date is
+        dropped."""
+        posted = normalized.get("date_posted")
+        return bool(posted) and date.fromisoformat(posted) < self._since
 
     def normalize(self, raw: dict) -> dict:
         job_id = str(raw.get("id") or "")

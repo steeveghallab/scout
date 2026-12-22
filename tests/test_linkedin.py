@@ -99,14 +99,30 @@ def test_a_profile_refusing_remote_jobs_gets_city_searches_only(tmp_path, monkey
                                                                   ("Agile Coach", "Barcelona, Spain")]
 
 
-@pytest.mark.parametrize("days_ago, window", [(0, "r86400"), (3, "r604800"), (20, "r2592000"), (45, "r2592000"),
-                                              (None, "r2592000")])
-def test_jobs_are_asked_since_the_last_complete_run(tmp_path, monkeypatch, days_ago, window):
-    """P624: before, every run asked for the last day only, whatever the last run (P334). With no window reaching the
-    last run (a first run: 31 days), the last 30 days: with no window LinkedIn returns jobs of any age."""
+@pytest.mark.parametrize("days_ago, days", [(0, 1), (3, 4), (45, 46), (None, 31)])
+def test_jobs_are_asked_since_the_last_complete_run(tmp_path, monkeypatch, days_ago, days):
+    """P640: before, the smallest of LinkedIn's windows (1, 7, 30 days) reaching the last run, so a run 3 days after
+    the last one asked for 7 days. Now LinkedIn's own filter (f_TPR, seconds) reaches the start of the last run's day,
+    no further (a first run: 30 days back)."""
     payloads = fake_apify(monkeypatch)
     make(tmp_path, since_days=days_ago).fetch(CITY_ONLY)
-    assert {p["datePosted"] for p in payloads} == {window}
+    for p in payloads:
+        assert "datePosted" not in p
+        [(key, value)] = [(u["key"], u["value"]) for u in p["urlParam"]]
+        assert key == "f_TPR" and (days - 1) * 86400 < int(value.removeprefix("r")) <= days * 86400
+
+
+def test_a_job_older_than_the_date_asked_is_dropped(tmp_path, monkeypatch):
+    """P640: before, a job LinkedIn sent posted 3 weeks ago, on a search since a run 7 days back, was saved."""
+    since = date.today() - timedelta(days=3)
+    fake_apify(monkeypatch, lambda payload: [
+        {**JOB, "id": f"old {payload['keywords']}", "postedDate": f"{since - timedelta(days=7)}T00:00:00.000Z"},
+        {**JOB, "id": f"new {payload['keywords']}", "postedDate": f"{since + timedelta(days=2)}T00:00:00.000Z"}])
+    for _ in ("fetched", "cached"):
+        source = make(tmp_path, since_days=3)
+        jobs = source.run(CITY_ONLY)
+        assert [job["external_id"] for job in jobs] == ["new Product Ops", "new Agile Coach"]
+        assert source.dropped == {base.OLDER_THAN_ASKED: 2}
 
 
 def test_only_the_keywords_of_the_day_are_searched(tmp_path, monkeypatch):

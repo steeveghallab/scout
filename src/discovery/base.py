@@ -325,6 +325,10 @@ class BaseSource(ABC):
         day (of the search `what` when given): 1 on a same-day rerun."""
         return (date.today() - self.fetch_since(what, last_searched)).days + 1
 
+    def seconds_since(self) -> int:
+        """Seconds to ask a site for, counted back from now, that reach the start of fetch_since()'s day."""
+        return int((datetime.now() - datetime.combine(self.fetch_since(), datetime.min.time())).total_seconds()) + 1
+
     def pick_window(self, choices) -> int | None:
         """Smallest of a site's fixed "last N days" choices that reaches fetch_since()'s day; None
         when the day is older than the largest choice (send no date filter)."""
