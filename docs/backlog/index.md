@@ -42,7 +42,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
-|  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
+|  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
 |  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
