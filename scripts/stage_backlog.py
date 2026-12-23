@@ -3,7 +3,8 @@ only the lines whose ID cell is one of the IDs (changed, added, moved or removed
 HEAD. Another ticket's uncommitted change stays in the folder, out of the commit.
 
 A line keeps its place from the folder's index.md: it goes under the nearest line above it that the
-staged file holds too (an item's line, found by its ID, or a line found once by its text).
+staged file holds too (an item's line, found by its ID, or a line found once by its text). A table's header,
+the same in every table, is found by the nearest title above it.
 An ID with no line in index.md, in HEAD or in the folder, and no item file, stops the script: nothing is staged.
 
 Usage:
@@ -28,13 +29,30 @@ def _id(line):
 
 
 def _key(line, lines):
-    """How a line is found in `lines`: by its ID, or by its text when that text is there once."""
+    """Where a line is in `lines`: found by its ID, or by its text when that text is there once."""
     issue = _id(line)
-    if issue and issue not in ("#", "---"):
+    if issue:
         found = [n for n, other in enumerate(lines) if _id(other) == issue]
     else:
         found = [n for n, other in enumerate(lines) if other == line] if line.strip() else []
     return found[0] if len(found) == 1 else None
+
+
+def _place(n, lines, result):
+    """Where line `n` of `lines` is in `result`, or None. A table's separator row (`|---|`) is the first one
+    under the table's title: the nearest line above it that starts with `#`."""
+    if _id(lines[n]) != "---":
+        return _key(lines[n], result)
+    title = next((line for line in reversed(lines[:n]) if line.startswith("#")), "")
+    at = _key(title, result)
+    if at is None:
+        return None
+    for m in range(at + 1, len(result)):
+        if result[m].startswith("#"):
+            return None
+        if _id(result[m]) == "---":
+            return m
+    return None
 
 
 def staged_index(head, folder, ids):
@@ -43,7 +61,7 @@ def staged_index(head, folder, ids):
     for n, line in enumerate(folder):
         if _id(line) not in ids:
             continue
-        above = next((at for at in (_key(prev, result) for prev in reversed(folder[:n])) if at is not None), -1)
+        above = next((at for at in (_place(m, folder, result) for m in reversed(range(n))) if at is not None), -1)
         result.insert(above + 1, line)
     return result
 

@@ -88,3 +88,49 @@ def test_unknown_id_stages_nothing(tmp_path):
 
     assert run.returncode != 0 and "Z9" in run.stderr
     assert _git(repo, "diff", "--cached", "--name-only") == ""
+
+
+HEADER = "| # | ID | Title | Status | Depends on |\n|---|---|---|---|---|\n"
+TABLES = f"""## Release 1
+
+{HEADER}|  | A1 | a: one | Open |  |
+
+## Release 2
+
+### site_b
+
+{HEADER}|  | B1 | b: one | Open |  |
+
+### site_c
+
+{HEADER}|  | C1 | c: one | Open |  |
+"""
+
+
+def _staged_first_in_table(tmp_path, title):
+    """Stage A2 put first in the table under `title`, above another ticket's unsaved line;
+    return the staged index.md and the expected one."""
+    repo = _repo(tmp_path)
+    index = repo / "docs/backlog/index.md"
+    index.write_text(TABLES, encoding="utf-8")
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-a", "-m", "tables")
+    top, new = f"{title}\n\n{HEADER}", "|  | A2 | a: two | Open |  |\n"
+    index.write_text(TABLES.replace(top, f"{top}{new}|  | Z1 | z: one | Open |  |\n"), encoding="utf-8")
+    (repo / "docs/backlog/A2.md").write_text("|  | A2 | Open |\n", encoding="utf-8")
+
+    run = _stage(repo, "A2")
+
+    assert run.returncode == 0, run.stderr
+    return _git(repo, "show", ":docs/backlog/index.md"), TABLES.replace(top, top + new)
+
+
+def test_a_line_first_in_its_release_stays_under_the_table_header(tmp_path):
+    """Several tables with the same header: a line first in a release is staged as the first of its table."""
+    staged, expected = _staged_first_in_table(tmp_path, "## Release 1")
+    assert staged == expected
+
+
+def test_a_line_first_in_its_source_table_stays_under_the_table_header(tmp_path):
+    """The same for a line first in a source's table (`### <source>`) of a release."""
+    staged, expected = _staged_first_in_table(tmp_path, "### site_c")
+    assert staged == expected
