@@ -46,8 +46,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P661 | indeed_es: Jobs whose text Indeed sends with broken accents are saved broken | Done |  |
 |  | P662 | shared: An ad that lists Catalan with a level is not read as asking for Catalan | Done |  |
 |  | P663 | shared: A Spanish ad whose requirements are written in Catalan is read as Catalan and dropped | Done | P662 |
-|  | S75 | shared: A saved job keeps its old remote label when the work mode rules change | Open | P660, P661 |
+|  | S75 | shared: A saved job keeps its old remote label when the work mode rules change | Done | P660, P661 |
 |  | S76 | shared: A remote job that requires living in a place far from the profile's cities is kept | Done |  |
+|  | S77 | shared (`work_mode.py`): An ad's bold marks hide its work mode | Done |  |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
