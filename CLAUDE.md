@@ -12,8 +12,9 @@ Personal Python tool for the user's job search, run once a day.
    A fix too big for one item is split into subtasks, each with its own backlog line.
 5. No assumptions. Anything unclear is asked, not guessed.
 6. Errors are shown and discussed, never auto-fixed. Exception: on a ticket's branch, Claude fixes a
-   failing test without asking when the fix stays within the agreed plan and changes no expected
-   result, then shows the failure and the fix.
+   failing test without asking when the fix stays within the agreed plan, then shows the failure and
+   the fix. A test that fails because the agreed change makes its expected result wrong is updated to
+   the new behavior, or removed when a test of the ticket already covers its case.
 7. Stage files by name. Never stage `data/raw_jobs/` (its files are over GitHub's 100 MB limit).
 8. Documentation is written only when the code is not enough. Each piece of information is written
    once, in the doc for its kind (see "Where things are"). Change a doc when it is wrong, inefficient
