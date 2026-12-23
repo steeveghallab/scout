@@ -44,7 +44,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S59.2 | P642 | adzuna, ashby, greenhouse, indeed_es, infojobs_api, jobfluent, kairosds, lever, linkedin, recruitee, smartrecruiters, tecnoempleo, workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Done | P641 |
 |  | P660 | indeed_es: An ad's on-site and remote wording is read wrongly | Done | P642 |
 |  | P661 | indeed_es: Jobs whose text Indeed sends with broken accents are saved broken | Done |  |
-|  | P662 | shared: An ad that lists Catalan with a level is not read as asking for Catalan | Open |  |
+|  | P662 | shared: An ad that lists Catalan with a level is not read as asking for Catalan | Done |  |
 |  | P663 | shared: A Spanish ad whose requirements are written in Catalan is read as Catalan and dropped | Open | P662 |
 |  | S75 | shared: A saved job keeps its old remote label when the work mode rules change | Open | P660, P661 |
 |  | S76 | shared: A remote job that requires living in a place far from the profile's cities is kept | Open |  |
