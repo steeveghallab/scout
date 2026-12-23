@@ -54,7 +54,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Open | D99 |
 
-F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
+D107 is `Done` when D107.1–D107.11 are `Done`.
 
 ## Release 1.6: Remote boards A
 
@@ -74,10 +74,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 |  | P436 | remotive: Not checked live that a category with more than 100 jobs returns all of them | To be tested |  |
 
 ### remoteok
-|  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
 |  | P210 | remoteok (3 fixes): Does not use the profile's keywords | Open |  |
 |  | P211 | remoteok (3 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
@@ -87,10 +87,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.41 | P596 | remoteok: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### nodesk
-|  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
 |  | P174 | nodesk (4 fixes): Does not use the profile's keywords | Open |  |
 |  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
@@ -128,10 +128,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### lennys_jobs
-|  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
 |  | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords | Open |  |
 |  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
@@ -160,10 +160,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### working_nomads
-|  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 | S47.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 |  | P442 | working_nomads: The salary is read rounded from the search result | Open |  |
@@ -200,10 +200,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.22 | P577 | jobgether: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### remotefr
-|  | F8.10 | remotefr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.10 | remotefr: no countries, market, languages or limits | Open | F7.1 |
 |  | D107.5 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/remotefr.py`: `test_raw_data_not_trimmed` reads code only for remotefr | Open | D107 |
 |  | P206 | remotefr (3 fixes): Does not use the profile's keywords | Open |  |
 |  | P207 | remotefr (3 fixes): Does not read every page of the profile's searches | Open |  |
@@ -247,10 +247,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.9 | P564 | findwork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### themuse
-|  | F8.11 | themuse: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.11 | themuse: no countries, market, languages or limits | Open | F7.1 |
 |  | P248 | themuse (5 fixes): Does not use the profile's keywords | Open |  |
 |  | P249 | themuse (5 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
@@ -330,10 +330,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 
 ### personio
-|  | F8.12 | personio: no countries, market, languages, sectors or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.12 | personio: no countries, market, languages, sectors or limits | Open | F7.1 |
 |  | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P188 | personio (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P190 | personio: Does not respect the site's rate limit | Open | S8 |
@@ -346,10 +346,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 |  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 
 ### teamtailor
-|  | F8.13 | teamtailor: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.13 | teamtailor: no countries, market, languages or limits | Open | F7.1 |
 |  | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P239 | teamtailor: Does not respect the site's rate limit | Open | S8 |
@@ -405,10 +405,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.11: Country boards A
 
 ### reed
-|  | F8.14 | reed: no countries, market, languages, sectors or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.14 | reed: no countries, market, languages, sectors or limits | Open | F7.1 |
 |  | D107.8 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/reed.py`: `test_raw_data_not_trimmed` reads code only for reed | Open | D107 |
 |  | P194 | reed (5 fixes): Does not use the profile's keywords | Open |  |
 |  | P195 | reed (5 fixes): Does not read every page of the profile's searches | Open |  |
@@ -422,10 +422,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.38 | P593 | reed: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### usajobs
-|  | F8.15 | usajobs: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.15 | usajobs: no countries, market, languages or limits | Open | F7.1 |
 |  | P254 | usajobs (5 fixes): Does not use the profile's keywords | Open |  |
 |  | P255 | usajobs (5 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P259 | usajobs (5 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
@@ -487,10 +487,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S59.15 | P655 | indeed_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ### pagepersonnel_fr
-|  | F8.16 | pagepersonnel_fr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.16 | pagepersonnel_fr: no countries, market, languages or limits | Open | F7.1 |
 |  | D107.4 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/pagepersonnel_fr.py`: `test_raw_data_not_trimmed` reads code only for pagepersonnel_fr | Open | D107 |
 |  | P178 | pagepersonnel_fr (6 fixes): Does not use the profile's keywords | Open |  |
 |  | P179 | pagepersonnel_fr (6 fixes): Does not use the profile's places | Open |  |
@@ -507,10 +507,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.13: Country boards C
 
 ### talent_com_fr
-|  | F8.17 | talent_com_fr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.17 | talent_com_fr: no countries, market, languages or limits | Open | F7.1 |
 |  | D107.6 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/talent_com_fr.py`: `test_raw_data_not_trimmed` reads code only for talent_com_fr | Open | D107 |
 |  | P319 | talent_com_fr (6 fixes): Does not use the profile's keywords | Open | D82 |
 |  | P230 | talent_com_fr (6 fixes): Does not use the profile's places | Open |  |
@@ -556,10 +556,10 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.14: Country boards D
 
 ### swissdevjobs_ch
-|  | F8.18 | swissdevjobs_ch: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | F8.18 | swissdevjobs_ch: no countries, market, languages or limits | Open | F7.1 |
 |  | D107.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D107 |
 |  | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P228 | swissdevjobs_ch: Does not respect the site's rate limit | Open | S8 |
