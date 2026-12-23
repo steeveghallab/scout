@@ -24,9 +24,10 @@ REMOTE_TITLE_RE = re.compile(r"\bremot(?:e|[oa]s?)\b", re.I)   # "Remote", "Remo
 TELEWORK_TITLE_RE = re.compile(r"(?<!posibilidad de )(?<!opci[oó]n de )(?<!%)(?<!% )\bteletrabajo\b"
                                r"(?!\s*(?:parcial|opcional|ocasional|\(?\d))", re.I)
 REMOTE_JOB_RE = re.compile(r"\bempleo remoto\b", re.I)   # Indeed Spain's "Ubicación del trabajo: Empleo remoto"
-# A split of office and home days (hybrid): a share of remote below 100 %, or 1 to 4 days a week next to a home or
-# office word ("2 days from home", "two days from home", "onsite twice per week"; "25 days holiday" is no
-# split). The home words alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
+# A split of office and home days (hybrid): a share of remote or teletrabajo below 100 % ("50% remote", "teletrabajo
+# en un 50%"), or 1 to 4 days a week next to a home or office word ("2 days from home", "two days from home",
+# "onsite twice per week"; "25 days holiday" is no split). The home words alone ("home office", "remote-friendly",
+# "télétravail") are vague: no work mode.
 _HOME = (r"(?:home[\s-]?office|homeoffice|(?:from|at) home|remot\w*|t[ée]l[ée]travail|teletrabajo|telearbeit"
          r"|mobiles? arbeiten)")
 _AT = (rf"(?:{_HOME}|on-?site|in[- ]office|(?:the|our) office|presencial\w*|(?:en|la) oficina|sur site"
@@ -34,8 +35,11 @@ _AT = (rf"(?:{_HOME}|on-?site|in[- ]office|(?:the|our) office|presencial\w*|(?:e
 _NUM = r"(?:[1-4]|one|two|three|four|uno?|dos|tres|cuatro|deux|trois|quatre|einen?|zwei|drei|vier)"
 _DAYS = (rf"(?:\b{_NUM}\s?(?:days?|d[ií]as?|jours?|j|tag(?:e|en)?)\b"
          r"|\b(?:once|twice|[1-4] times) (?:a|per) week)")
+_SHARE = r"\b(?!(?:100|0+)\s?%)\d+\s?%"
 SPLIT_RE = re.compile(
-    rf"(\b(?!100\s?%)\d+\s?%\s?remote|{_DAYS}[^.;\n]{{0,30}}?{_AT}|{_AT}[^.;\n]{{0,30}}?{_DAYS})", re.I)
+    rf"({_SHARE}\s?remote|{_SHARE}\s?(?:de |en )?teletrabajo\b"
+    rf"|\bteletrabajo\s*\(?(?:(?:de|en|al|del|hasta|un|el)\s+){{0,3}}{_SHARE}"
+    rf"|{_DAYS}[^.;\n]{{0,30}}?{_AT}|{_AT}[^.;\n]{{0,30}}?{_DAYS})", re.I)
 # Days from home in a clause that names a week ("work from home two days a week") beat a full-remote phrase.
 HOME_DAYS_RE = re.compile(rf"({_DAYS}[^.;\n]{{0,30}}?{_HOME}|{_HOME}[^.;\n]{{0,30}}?{_DAYS})", re.I)
 WEEK_RE = re.compile(r"\b(?:weeks?\b|weekly|semanas?\b|semaines?\b|woche|w[öo]chentlich)", re.I)

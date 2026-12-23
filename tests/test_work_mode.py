@@ -346,3 +346,23 @@ def test_bold_marks_in_an_ad_do_not_hide_its_work_mode():
     assert work_mode("Técnico", "Ubicación del trabajo: **Empleo** presencial") == "onsite"
     assert work_mode("Técnico", "**Remote Position:** No\nRegion: Europe") is None
     assert shown_work_mode("Técnico", "Barcelona", "This is an **on-site** role", False, []) == "onsite"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Posibilidad de teletrabajo en un 50%", "hybrid"),
+    ("50% de teletrabajo", "hybrid"),
+    ("40-60 % teletrabajo", "hybrid"),
+    ("Teletrabajo al 50%", "hybrid"),
+    ("Teletrabajo (50%)", "hybrid"),
+    ("Teletrabajo de hasta el 40 %", "hybrid"),
+    ("Modalidad 100% teletrabajo", "remote"),
+    ("Teletrabajo al 100%", "remote"),
+    ("Teletrabajo en un 100%", None),
+    ("0% teletrabajo", None),
+    ("Teletrabajo y 50% de descuento en el gimnasio", None),
+    ("Sin teletrabajo. 50% de descuento", None),
+    ("No hay 50% de teletrabajo", None),
+])
+def test_a_share_of_teletrabajo_under_100_is_hybrid(text, expected):
+    """S79: a share under 100% next to "teletrabajo", before or after it, is hybrid."""
+    assert work_mode("x", text) == expected
