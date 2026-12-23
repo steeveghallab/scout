@@ -55,6 +55,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
 
 ## Release 1.5: Settings out of the code
+|  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Open | S75 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
