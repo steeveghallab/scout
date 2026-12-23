@@ -13,7 +13,7 @@ import requests
 from urllib3.exceptions import NewConnectionError
 
 from discovery.dates import page_description, page_job_data, page_posted_date
-from discovery.language import asked_languages, detect_language, profile_languages, spoken_languages
+from discovery.language import ad_language, asked_languages, detect_language, profile_languages, spoken_languages
 from discovery.offers import norm, records_of
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
                               remote_open_to, within_reach)
@@ -394,7 +394,7 @@ class BaseSource(ABC):
             normalized["tags"] = list(normalized.get("tags") or []) + ["republished"]
         # Language from the ad's own words (title + full description); the plugin's value only
         # when there is too little text to tell. A language detected and not in the profile's: dropped.
-        lang = self._ad_language(normalized)
+        lang = self._ad_language(normalized, profile)
         if lang:
             if lang not in profile_languages(profile):
                 self._why_dropped = OTHER_LANGUAGE
@@ -437,7 +437,7 @@ class BaseSource(ABC):
         if not self._matches_profile(normalized, profile):
             self._why_dropped = OUTSIDE_PLACES
             return None
-        lang = self._ad_language(normalized)
+        lang = self._ad_language(normalized, profile)
         if lang and lang not in profile_languages(profile):
             self._why_dropped = OTHER_LANGUAGE
             return None
@@ -458,9 +458,10 @@ class BaseSource(ABC):
         asked = asked_languages(normalized.get("title"), normalized.get("description"))
         return bool(asked) and bool(asked - set(spoken_languages(profile)))
 
-    def _ad_language(self, normalized: dict) -> str | None:
-        """The ad's language from its title + description, None when too little text to tell."""
-        return self._detect_language(f"{normalized.get('title') or ''}\n{normalized.get('description') or ''}")
+    @staticmethod
+    def _ad_language(normalized: dict, profile: dict) -> str | None:
+        """The ad's language from its title + description (ad_language), None when too little text to tell."""
+        return ad_language(normalized.get("title"), normalized.get("description"), profile.get("languages") or [])
 
     # ── rate limit ────────────────────────────────────────────────────────────
 
@@ -916,8 +917,8 @@ class BaseSource(ABC):
     _norm = staticmethod(norm)
 
     def _detect_language(self, text: str) -> str | None:
-        """en / es / fr / de / ca / pt from the text's own words, None when too short to tell
-        (see discovery/language.py). _ad_language calls it on title + description."""
+        """en / es / fr / de / ca / pt / nl from the text's own words, None when too short to tell
+        (see discovery/language.py)."""
         return detect_language(text)
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:

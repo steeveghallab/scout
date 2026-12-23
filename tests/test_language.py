@@ -5,7 +5,7 @@ import pytest
 
 from conftest import with_settings
 from discovery.base import OTHER_LANGUAGE_ASKED, BaseSource
-from discovery.language import asked_languages, spoken_languages
+from discovery.language import asked_languages, detect_language, spoken_languages
 
 COLOMBIANA = {"_name": "colombiana_test", "languages": ["es"], "spoken_languages": ["es"]}
 SG = {"_name": "SG_test", "languages": ["en", "fr", "es"], "spoken_languages": ["en", "fr", "es"]}
@@ -104,3 +104,29 @@ def test_a_language_with_its_spoken_or_written_level_is_asked(line):
 def test_a_language_with_its_level_named_as_a_plus_in_catalan_is_not_asked(line):
     assert asked_languages("Administrativo/a", f"{OFFER}\n{line}") == set()
     assert kept(COLOMBIANA, "Administrativo/a", f"{OFFER}\n{line}")
+
+
+_CATALAN_LIST = ("* Experiència 4 anys amb els programes de gestió comptable i coneixements sòlids del Pla General "
+                 "Comptable.\n* Coneixements de fiscalitat i gestió dels impostos per a empreses del sector.\n"
+                 "* Capacitat de coordinació amb els diferents departaments i interlocutors.")
+
+
+def test_an_ad_with_its_requirements_in_another_language_is_read_in_its_own():
+    title, description = "Técnico/a contable", f"{OFFER}\n\n{_CATALAN_LIST}"
+    assert detect_language(f"{title}\n{description}") == "ca"
+    assert [job["posting_language"] for job in _Ad(title, description).run(COLOMBIANA)] == ["es"]
+    assert not kept(COLOMBIANA, title, f"{description}\n* català (parlat Superior, escrit Superior)")
+
+
+@pytest.mark.parametrize("profile, title, description", [
+    (COLOMBIANA, "Auxiliar administratiu/va", "Busquem una persona amb experiència per al nostre equip, que treballi "
+                                              f"amb els clients i els proveïdors.\n\n{_CATALAN_LIST}"),
+    (SG, "Digital Project Manager",            # an English company text, then the job in Dutch
+     "We are one of the top companies in the Benelux and our mission is to give waste a second life.\n"
+     "* Innovation\n"
+     "Krijg je energie van nieuwe technologieën? Dan is deze uitdaging bij ons misschien iets voor jou. "
+     "Om onze activiteiten te verbeteren zetten we in op het werk van onze mensen, en wij zijn op zoek naar een "
+     "collega met ervaring die niet bang is voor een uitdaging."),
+])
+def test_an_ad_whose_job_is_described_in_another_language_is_dropped(profile, title, description):
+    assert not kept(profile, title, description)

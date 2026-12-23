@@ -63,6 +63,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, restriction unknown | Kept |
 | Posting language in the profile's languages | Kept |
 | Posting language not in the profile's languages (German for SG) | Dropped |
+| Title and job description in one of the profile's languages, its lists (requirements, conditions) in another | Kept |
 | Language cannot be detected | Kept |
 | Title naming a language not in the profile's spoken languages ("Recepcionista con inglés") | Dropped |
 | Description saying a language not in the profile's spoken languages is required ("Inglés imprescindible", "Fluent German required") | Dropped |

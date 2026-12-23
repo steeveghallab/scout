@@ -89,6 +89,25 @@ def detect_language(text: str | None) -> str | None:
     return best
 
 
+# A line that is an item of a list: "* Jornada completa", "- Office", "•Excel"; not "**Requisitos**"
+_LIST_ITEM_RE = re.compile(r"^[ \t]*(?:[*\-–][ \t]+|[•·▪●◦‣✓✔➢►][ \t]*)\S.*$", re.M)
+
+
+def ad_language(title: str | None, description: str | None, read: list[str]) -> str | None:
+    """The ad's language (detect_language of its title and description), None when too little text to tell. When it is
+    not in `read` (the languages the profile reads), the one of `read` that both the title with the text before the
+    first list, and the title with the text outside the lists, are in: a Spanish ad with a long list of requirements
+    in Catalan is Spanish; a Dutch ad after an English company text stays Dutch."""
+    title, description = title or "", description or ""
+    language = detect_language(f"{title}\n{description}")
+    first_item = _LIST_ITEM_RE.search(description)
+    if language is None or language in read or not first_item:
+        return language
+    before = detect_language(f"{title}\n{description[:first_item.start()]}")
+    outside = detect_language(f"{title}\n{_LIST_ITEM_RE.sub('', description)}")
+    return before if before == outside and before in read else language
+
+
 def profile_languages(profile: dict) -> list[str]:
     """The profile's `languages` (en, fr, es…): the posting languages it reads. Raises ValueError when
     it lists none, so the run stops."""

@@ -30,7 +30,7 @@ class ListSource(BaseSource):
     def _matches_profile(self, normalized, profile):
         return normalized.get("where") == "in"
 
-    def _ad_language(self, normalized):
+    def _ad_language(self, normalized, profile):
         return normalized.get("lang")
 
 
