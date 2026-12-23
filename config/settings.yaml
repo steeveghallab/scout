@@ -96,7 +96,7 @@ turso:
 vercel:
   team: steevegh                      # Vercel team of project scout-5zgm, whose storage each push prints (scripts/pre_push_check.py)
   storage_limit_gb: 10                # Hobby plan's Functions Storage and Deployment Storage, each (Vercel dashboard, Usage)
-  storage_skip_gb: 8                  # A push says when Functions Storage or Deployment Storage is at or above it
+  storage_skip_gb: 8                  # At or above it, for Functions Storage or Deployment Storage: a push says so, and Vercel skips the build (site/scripts/ignore-build.mts)
   request_timeout_seconds: 10         # Wait for Vercel's answer to each storage request
 
 # ── SOURCES ─────────────────────────────────────────────────────────────────

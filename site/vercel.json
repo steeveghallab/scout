@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
+  "ignoreCommand": "node scripts/ignore-build.mts",
   "schedules": {
     "daily-fetch": {
       "schedule": "0 13 * * *",
