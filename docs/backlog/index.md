@@ -41,19 +41,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Done |  |
 | S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
-| S59.2 | P642 | adzuna: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.3 | P643 | ashby: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.4 | P644 | greenhouse: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.5 | P645 | indeed_es: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.6 | P646 | infojobs_api: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.7 | P647 | jobfluent: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.8 | P648 | kairosds: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.9 | P649 | lever: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.10 | P650 | linkedin: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.11 | P651 | recruitee: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.12 | P652 | smartrecruiters: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.13 | P653 | tecnoempleo: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
-| S59.14 | P654 | workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.2 | P642 | adzuna, ashby, greenhouse, indeed_es, infojobs_api, jobfluent, kairosds, lever, linkedin, recruitee, smartrecruiters, tecnoempleo, workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
@@ -655,6 +643,18 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | V53.1 | Vercel: The storage of the site's deployments is not measured | Done |  |
+| S59.3 | P643 | ashby: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.4 | P644 | greenhouse: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.5 | P645 | indeed_es: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.6 | P646 | infojobs_api: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.7 | P647 | jobfluent: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.8 | P648 | kairosds: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.9 | P649 | lever: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.10 | P650 | linkedin: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.11 | P651 | recruitee: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.12 | P652 | smartrecruiters: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.13 | P653 | tecnoempleo: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
+| S59.14 | P654 | workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Replaced by P642 | P641 |
 |  | D131 | `CLAUDE.md`, item skills: Two tickets worked at the same time conflict in the backlog, even when their code is unrelated | Done |  |
 |  | D132 | `CLAUDE.md`, item skills: A ticket's backlog commit on `main` takes in another ticket's uncommitted change | Done |  |
 |  | D133 | `requirements.md`: The requirements forbid the keep rule indeed_es applies to its search with no place | Done |  |
