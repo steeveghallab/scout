@@ -202,3 +202,23 @@ def test_hybrid_counts_only_as_a_way_of_working(text, expected):
     """S34: "hybrid" makes a job hybrid only about how the job is done, not about a technology, a profile or a
     product; a hybrid place next to a remote place, or hybrid and remote both offered, is no hybrid job."""
     assert work_mode("x", text, site_says_remote=True) == expected
+
+
+@pytest.mark.parametrize("title, text, expected", [
+    ("Growth-Focused AI Solutions Product Owner (Remote)",
+     "This is a hybrid role, requiring a mix of remote work and in-office presence.", "hybrid"),
+    ("Remote Product Owner", "Hybrid working model (2-3 days working from home per week).", "hybrid"),
+    ("Product Owner - Remote or Hybrid", "", "hybrid"),
+    ("Remote Product Owner", "2 days in the office, 3 from home.", "hybrid"),
+    ("100% Remote Product Owner", "2 days in the office, 3 from home.", "hybrid"),
+    ("Remote Product Owner", "Fully remote, with 1 day per month in the office.", "remote"),
+    ("Remote Product Owner", "Join our product team.", "remote"),
+    ("Senior Cisco Network Engineer | 100% Remote", "Join our network team.", "remote"),
+    ("Project Lead | 50% Remote", "Join our team.", "hybrid"),
+])
+def test_hybrid_in_the_description_wins_over_remote_in_the_title(title, text, expected):
+    """V41: hybrid work or a split of office and home days in the ad wins over "remote" in the title; a full-remote
+    phrase in the ad wins over a split."""
+    assert work_mode(title, text) == expected
+    shown = db.listing_values({"title": title, "remote": expected == "remote", "description": text})[1]
+    assert shown == f'["{expected}"]'

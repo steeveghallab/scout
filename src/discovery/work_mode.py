@@ -19,7 +19,7 @@ FULL_REMOTE_RE = re.compile(
     r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remoto|remoto al 100"
     r"|teletrabajo (?:al )?100\s?%|100\s?%\s?(?:en )?teletrabajo|full[\s-]remoto)(?!\w)", re.I)
 REMOTE_TITLE_RE = re.compile(r"\bremot(?:e|[oa]s?)\b", re.I)   # "Remote", "Remoto", "Remota"
-# A split of office and home days (hybrid): a share of remote, or 1 to 4 days a week next to a home or
+# A split of office and home days (hybrid): a share of remote below 100 %, or 1 to 4 days a week next to a home or
 # office word ("2 days from home", "two days from home", "onsite twice per week"; "25 days holiday" is no
 # split). The home words alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
 _HOME = (r"(?:home[\s-]?office|homeoffice|(?:from|at) home|remot\w*|t[ée]l[ée]travail|teletrabajo|telearbeit"
@@ -30,7 +30,7 @@ _NUM = r"(?:[1-4]|one|two|three|four|uno?|dos|tres|cuatro|deux|trois|quatre|eine
 _DAYS = (rf"(?:\b{_NUM}\s?(?:days?|d[ií]as?|jours?|j|tag(?:e|en)?)\b"
          r"|\b(?:once|twice|[1-4] times) (?:a|per) week)")
 SPLIT_RE = re.compile(
-    rf"(\b\d+\s?%\s?remote|{_DAYS}[^.;\n]{{0,30}}?{_AT}|{_AT}[^.;\n]{{0,30}}?{_DAYS})", re.I)
+    rf"(\b(?!100\s?%)\d+\s?%\s?remote|{_DAYS}[^.;\n]{{0,30}}?{_AT}|{_AT}[^.;\n]{{0,30}}?{_DAYS})", re.I)
 # Days from home in a clause that names a week ("work from home two days a week") beat a full-remote phrase.
 HOME_DAYS_RE = re.compile(rf"({_DAYS}[^.;\n]{{0,30}}?{_HOME}|{_HOME}[^.;\n]{{0,30}}?{_DAYS})", re.I)
 WEEK_RE = re.compile(r"\b(?:weeks?\b|weekly|semanas?\b|semaines?\b|woche|w[öo]chentlich)", re.I)
@@ -108,18 +108,19 @@ def _hybrid_work(text: str) -> bool:
 
 
 def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | None:
-    """'remote', 'hybrid' or None. The ad's words win over the site's remote flag: a job the site
-    flags remote whose ad names hybrid work or a split of office and home days is 'hybrid'. An ad that
-    names hybrid work, or days from home a week, is 'hybrid' even when it also names a remote week or a
-    remote option. Vague home words alone say nothing: the site's flag decides."""
-    if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title):
-        return "remote"
-    if _hybrid_work(text) or _days_from_home_a_week(text):
+    """'remote', 'hybrid' or None, from the title and the ad read together. The ad's words win over the site's
+    remote flag. Hybrid work, or days from home a week, is 'hybrid' even when the title or the ad also names
+    remote. A split of office and home days is 'hybrid' even when the title names remote; a full-remote phrase
+    in the ad wins over a split. Vague home words alone say nothing: the site's flag decides."""
+    whole = f"{title or ''}\n{text or ''}"
+    if _hybrid_work(whole) or _days_from_home_a_week(whole):
         return "hybrid"
     if _said(FULL_REMOTE_RE, text):
         return "remote"
-    if _said(SPLIT_RE, text):
+    if _said(SPLIT_RE, whole):
         return "hybrid"
+    if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title):
+        return "remote"
     return "remote" if site_says_remote else None
 
 
@@ -144,7 +145,7 @@ def shown_work_mode(title: str, location: str, description: str, site_says_remot
     (ONSITE_JOB_RE), not negated, else 'unknown'."""
     if "hybrid" in tags:
         return "hybrid"
-    text = f"{title or ''}\n{location or ''}\n{description or ''}"
+    text = f"{location or ''}\n{description or ''}"
     site_says_remote = site_says_remote and LOOSE_REMOTE not in tags
     on_site = (ONSITE in tags or _said(ONSITE_RE, f"{title or ''}\n{location or ''}")
                or _said(ONSITE_JOB_RE, description))
