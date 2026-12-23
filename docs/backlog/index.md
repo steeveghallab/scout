@@ -36,7 +36,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Done | V34.4 |
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Done |  |
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Done |  |
-|  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 | S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Done | S47, S41 |
 |  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
@@ -627,6 +626,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | V9 | Sign-up form: a new person is added only by the admin in `config/` | To define | V5 |
 |  | V38 | Site: Excel export only on the laptop, from a local file | To define | V5 |
 |  | S46 | MVP Version 2.0 plugins: The MVP Version 2.0 plugins do not ask for jobs since the last run | Open |  |
+|  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
