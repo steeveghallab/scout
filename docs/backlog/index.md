@@ -45,7 +45,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
 |  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
-|  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | To define | V53.2 |
 
 ## Release 1.5: Settings out of the code
 
@@ -632,6 +631,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their plugin subtasks are `Done`.
 
 ## Done
+|  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | Not needed: the storage is 2.37 GB of 10 GB (V53) and Vercel skips a build at 8 GB (V53.4); each ticket's push backs it up online and runs its tests | V53.2 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
