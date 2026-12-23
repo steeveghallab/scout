@@ -35,7 +35,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Done | V34.4 |
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Done |  |
-|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
+|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Done |  |
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
