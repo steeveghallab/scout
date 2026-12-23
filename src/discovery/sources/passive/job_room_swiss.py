@@ -29,7 +29,6 @@ SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search"
-_PAGE_SIZE = 50
 _HEADERS = {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -48,6 +47,7 @@ class JobRoomSwissSource(BaseSource):
             return cached
 
         keywords = (profile.get("keywords") or [])[:5] or ["product manager"]
+        page_size = self.config["job_room_swiss"]["page_size"]
         by_id: dict[str, dict] = {}
 
         enough = False
@@ -70,7 +70,7 @@ class JobRoomSwissSource(BaseSource):
                 try:
                     resp = requests.post(
                         _SEARCH_URL,
-                        params={"page": page, "size": _PAGE_SIZE, "sort": "date_desc"},
+                        params={"page": page, "size": page_size, "sort": "date_desc"},
                         json=payload,
                         headers={"User-Agent": self.identify_as, **_HEADERS},
                         timeout=self.timeout_api,
@@ -88,7 +88,7 @@ class JobRoomSwissSource(BaseSource):
                     if job_id:
                         by_id[job_id] = item
                 enough = self.enough_jobs(list(by_id.values()))
-                if enough or len(items) < _PAGE_SIZE:
+                if enough or len(items) < page_size:
                     break
 
         records = list(by_id.values())

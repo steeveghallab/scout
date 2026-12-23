@@ -31,7 +31,7 @@ def test_jobicy_searches_each_profile_keyword(tmp_path, monkeypatch):
 
 
 def test_jobicy_reads_every_page_at_the_site_maximum(tmp_path, monkeypatch):
-    """Each request asks for the API's maximum count (200); the next page is asked with the answer's
+    """Each request asks for the API's maximum count (100); the next page is asked with the answer's
     nextCursor until an answer has none, and the jobs of every page are kept."""
     calls = []
     pages = {None: ([{"id": 1}, {"id": 2}], "abc"), "abc": ([{"id": 3}], None)}
@@ -45,5 +45,5 @@ def test_jobicy_reads_every_page_at_the_site_maximum(tmp_path, monkeypatch):
 
     monkeypatch.setattr(requests, "get", fake_get)
     recs = JobicySource(with_settings({"cache_dir": str(tmp_path)})).fetch({"keywords": ["Product Ops"]})
-    assert calls == [{"count": 200, "tag": "Product Ops"}, {"count": 200, "tag": "Product Ops", "cursor": "abc"}]
+    assert calls == [{"count": 100, "tag": "Product Ops"}, {"count": 100, "tag": "Product Ops", "cursor": "abc"}]
     assert [r["id"] for r in recs] == [1, 2, 3]

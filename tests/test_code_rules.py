@@ -88,6 +88,8 @@ SITE_LIMITS = {
         "_MAX_HITS = 1000": "algolia.com/doc/api-reference/api-parameters/hitsPerPage",
         "_MIN_DESCRIPTION = 20": "dynamitejobs.com/remote-jobs",
     },
+    "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 100": "github.com/Jobicy/remote-jobs-api"},
+    "src/discovery/sources/passive/reed.py": {"_PAGE_SIZE = 25": "reed.co.uk/jobs"},
     "src/discovery/apify.py": {
         "_WAIT_PER_CALL = 60": "docs.apify.com/api/v2/act-runs-post",
         "_COST_SETTLE_SECONDS = 10": "docs.apify.com/api/v2/actor-run-get",
@@ -108,19 +110,15 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/active/frenchtech120.py": {
         "_MAX_PAGES = 20": "S14.3",
     },
-    "src/discovery/sources/passive/adzuna.py": {"'results_per_page': 50": "S13"},
     "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S49.2"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S49.5"},
-    "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13"},
-    "src/discovery/sources/passive/job_room_swiss.py": {"_PAGE_SIZE = 50": "S13"},
-    "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 200": "S13"},
-    "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "S13"},
+    "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "P087"},
+    "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "P148"},
     "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "S49.1"},
     "src/discovery/sources/passive/pagepersonnel_fr.py": {
         "timeout=25000": "S49.3",
         "wait_for_timeout(2000)": "S49.3",
     },
-    "src/discovery/sources/passive/reed.py": {"_PAGE_SIZE = 25": "S13"},
     "src/discovery/sources/passive/smartrecruiters.py": {
         "_PAGE_SIZE = 100": "P221",
     },
@@ -128,9 +126,6 @@ KNOWN_HARDCODED = {
         "_REPUBLISHED_AFTER_DAYS = 7": "S14.2",
         "timeout=25000": "S49.4",
     },
-    "src/discovery/sources/passive/themuse.py": {"_PAGE_SIZE = 20": "S13"},
-    "src/discovery/sources/passive/usajobs.py": {"_PAGE_SIZE = 25": "S13"},
-    "src/discovery/sources/passive/working_nomads.py": {"_PAGE_SIZE = 50": "S13"},
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14.4"},
 }
 

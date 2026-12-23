@@ -32,7 +32,7 @@ NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.reed.co.uk"
 _JOBS_PATH = "/jobs/{slug}"
-_PAGE_SIZE = 25
+_PAGE_SIZE = 25  # the site's limit, reed.co.uk/jobs: a results page holds 25 jobs; no request sends it
 _SALARY_PERIOD = {5: "year", 2: "day", 1: "hour"}  # checked against the job pages
 _HIDDEN_SALARY = {16: "Salary negotiable", 64: "Competitive salary"}  # amounts not shown on the site
 

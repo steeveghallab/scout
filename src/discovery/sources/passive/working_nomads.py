@@ -17,7 +17,6 @@ NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.workingnomads.com/jobsapi/_search"
 _JOB_URL = "https://www.workingnomads.com/job/go/{}/"
-_PAGE_SIZE = 50  # the site's own page size
 
 
 def _phrase(keyword: str) -> str:
@@ -38,6 +37,7 @@ class WorkingNomadsSource(BaseSource):
 
         # The site's date filter reads a bare day as its start in UTC: jobs from the start of fetch_since()'s day
         since = {"range": {"pub_date": {"gte": self.fetch_since().isoformat()}}}
+        page_size = self.config["working_nomads"]["page_size"]
         records, seen = [], set()
         enough = False
 
@@ -49,8 +49,8 @@ class WorkingNomadsSource(BaseSource):
             for page in range(self.max_pages):
                 body = {
                     "track_total_hits": True,
-                    "from": page * _PAGE_SIZE,
-                    "size": _PAGE_SIZE,
+                    "from": page * page_size,
+                    "size": page_size,
                     "sort": [{"premium": {"order": "desc"}}, {"pub_date": {"order": "desc"}}],
                     "query": {"bool": {"must": {"query_string": {
                         "query": _phrase(keyword), "fields": ["title^2", "description", "company"]}},
@@ -69,7 +69,7 @@ class WorkingNomadsSource(BaseSource):
                         new.append(rec)
                 total = (hits.get("total") or {}).get("value", 0)
                 enough = self.enough_jobs(records + new)
-                if enough or not hits.get("hits") or (page + 1) * _PAGE_SIZE >= total:
+                if enough or not hits.get("hits") or (page + 1) * page_size >= total:
                     return new
             if not self.page_limit_reached:
                 self.mark_page_limit_reached()

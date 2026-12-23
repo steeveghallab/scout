@@ -1,4 +1,4 @@
-"""Jobicy — E1 free JSON API, no auth. Up to 200 results per page, next page by `nextCursor`."""
+"""Jobicy — E1 free JSON API, no auth. Up to 100 results per page, next page by `nextCursor`."""
 
 import requests
 from datetime import date
@@ -10,7 +10,7 @@ SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://jobicy.com/api/v2/remote-jobs"
-_PAGE_SIZE = 200  # the API's maximum `count`
+_PAGE_SIZE = 100  # the site's limit, github.com/Jobicy/remote-jobs-api: `count` "1–100"; 200 answers 100
 
 
 class JobicySource(BaseSource):

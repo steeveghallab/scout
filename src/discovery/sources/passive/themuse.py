@@ -19,8 +19,6 @@ _BASE = "https://www.themuse.com/api/public/jobs"
 # "Operations" and "Engineering" return 0 results — omitted.
 _CATEGORIES = ["Product Management", "Project Management", "Business Operations", "Management"]
 
-# The Muse returns 20 results per page; pages are 1-indexed
-_PAGE_SIZE = 20
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

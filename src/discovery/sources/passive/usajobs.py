@@ -18,7 +18,6 @@ SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.usajobs.gov/Search/ExecuteSearch"
-_PAGE_SIZE = 25
 
 _HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

@@ -109,7 +109,8 @@ vercel:
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:
-  max_pages: 2                        # Pages of 50 jobs read per search (each page one call against Adzuna's limits, config/sources.yaml); a search stopped by it is printed
+  max_pages: 2                        # Pages (page_size jobs each) read per search (each page one call against Adzuna's limits, config/sources.yaml); a search stopped by it is printed
+  page_size: 50                       # Jobs asked for per page; above what Adzuna gives, a search stops after its first page
   daily_calls: 80                     # Calls a day for every profile together: 2,500 a month / 31. Each profile's share: its adzuna_daily_calls (config/profiles.yaml)
 
 apify:
@@ -133,6 +134,12 @@ careerjet:
 
 linkedin:
   apify_jobs_per_search: 10           # LinkedIn through Apify: jobs at most per search (one keyword = one search per city, one per remote country); Apify bills $0.001 per search and $0.0004 per job returned
+
+job_room_swiss:
+  page_size: 50                       # Jobs asked for per page; above what the site gives, a search stops after its first page
+
+working_nomads:
+  page_size: 50                       # Jobs asked for per page; the site's own search page asks for 50
 
 teamtailor:
   companies:                          # TeamTailor company slugs (<slug>.teamtailor.com)

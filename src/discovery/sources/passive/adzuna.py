@@ -4,7 +4,7 @@ Register at https://developer.adzuna.com to get app_id + app_key.
 Set adzuna.app_id and adzuna.app_key in config/secrets.yaml.
 
 Each keyword is searched in each of the profile's cities, on its country's Adzuna edition, within
-`nearby_km`, and nowhere else: a profile's remote jobs come from those searches. Each search reads its pages up to `page_limit` (settings.yaml `adzuna.max_pages`); each page costs one
+`nearby_km`, and nowhere else: a profile's remote jobs come from those searches. Each search reads its pages up to `page_limit` (settings.yaml `adzuna.max_pages`); each page (`adzuna.page_size` jobs) costs one
 call. Adzuna's default limits (developer.adzuna.com/docs/terms_of_service): 25/minute, 250/day, 1,000/week,
 2,500/month. A run searches the keywords that fit in the day's calls (`keywords_to_search`), chosen by
 scripts/run_jobs.py, which records an estimate of each run's calls; scripts/quota_status.py shows usage against
@@ -143,6 +143,7 @@ class AdzunaSource(BaseSource):
         full marks the page limit reached. Each call waits through site_request (sources.yaml `wait_seconds`,
         Adzuna's 25/minute) and ends within the search's time left (search_timeout). An error is raised with
         the app_id and app_key taken out of its text (the request's URL holds them)."""
+        page_size = self.config["adzuna"]["page_size"]
         for page in range(1, pages[0] + 1):
             url = f"{_BASE}/{country}/search/{page}"
             try:
@@ -152,7 +153,7 @@ class AdzunaSource(BaseSource):
                         params={
                             "app_id": app_id,
                             "app_key": app_key,
-                            "results_per_page": 50,
+                            "results_per_page": page_size,
                             **search,
                             "sort_by": "date",
                         },
@@ -174,7 +175,7 @@ class AdzunaSource(BaseSource):
             for r in new:
                 r["_country"] = country
             read.extend(new)
-            if len(batch) < 50:
+            if len(batch) < page_size:
                 return read
         self.mark_page_limit_reached(what, *reversed(pages))
         return read
