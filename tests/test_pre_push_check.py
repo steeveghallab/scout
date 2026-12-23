@@ -4,10 +4,12 @@ a pushed commit changes a .py file of src/ or scripts/ and nothing in tests/, or
 open backlog item; otherwise it goes through. Neither a commit nor a push dumps or checks a database."""
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
+import requests
 import yaml
 
 spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts/pre_push_check.py")
@@ -350,3 +352,64 @@ def test_changed_files_are_those_the_remote_lacks(repo):
     sha = git(repo, "rev-parse", "HEAD")
     commits = ppc.pushed_commits("origin", None, sha)
     assert ppc.changed_paths(None, commits, sha) == ["src/a.py", "src/b.py", "src/c.py", "tests/test_b.py"]
+
+
+class Answer:
+    """A recorded answer of Vercel's usage query."""
+    def __init__(self, status, body):
+        self.status_code, self.text, self._body = status, json.dumps(body), body
+
+    def json(self):
+        return self._body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}", response=self)
+
+
+def storage(values):
+    return Answer(200, {"metric": {"slug": "deployment_lambda_storage_size", "unit": {"kind": "digitalStorage",
+                                                                                     "name": "byte"}},
+                        "results": {"format": "timeseries", "times": ["2026-12-22T00:00:00Z", "2026-12-23T00:00:00Z"],
+                                    "views": {"total": {"groupBy": [], "results": [{"dimensionValues": {},
+                                                                                    "values": values}]}}}})
+
+
+REFUSED = Answer(403, {"error": {"code": "forbidden", "message": "Not authorized"}})
+
+# Each case: Vercel's answer for Functions Storage and for Deployment Storage, and the lines printed.
+STORAGE_CASES = {
+    "under the setting": ((storage([9667416138, 2784581593]), storage([0, 327351288])),
+                          ["Functions Storage: 2.78 GB of 10 GB", "Deployment Storage: 0.33 GB of 10 GB"]),
+    "at or above the setting": ((storage([2784581593, 8000000000]), storage([0, 0])),
+                                ["Functions Storage: 8.00 GB of 10 GB, at or above vercel.storage_skip_gb (8 GB)",
+                                 "Deployment Storage: 0.00 GB of 10 GB"]),
+    "refused": ((REFUSED, storage([0, 0])),
+                ['Functions Storage: not read, Vercel answered 403 {"error": {"code": "forbidden", '
+                 '"message": "Not authorized"}}', "Deployment Storage: 0.00 GB of 10 GB"]),
+}
+
+
+@pytest.mark.parametrize("case", STORAGE_CASES)
+def test_each_push_prints_the_vercel_storage(repo, monkeypatch, capsys, case):
+    """V53.3: each push prints Vercel's Functions Storage and Deployment Storage on their last day, against
+    vercel.storage_limit_gb, and says when one is at or above vercel.storage_skip_gb; a refused request prints
+    Vercel's answer; the push goes on."""
+    answers, lines = STORAGE_CASES[case]
+    (repo / "config").mkdir()
+    (repo / "config/settings.yaml").write_text(
+        "vercel:\n  team: t\n  storage_limit_gb: 10\n  storage_skip_gb: 8\n  request_timeout_seconds: 5\n",
+        encoding="utf-8")
+    (repo / "config/secrets.yaml").write_text("vercel:\n  api_token: k\n", encoding="utf-8")
+    asked = []
+    monkeypatch.setattr(ppc.requests, "post", lambda url, **kw: asked.append(kw["json"]["metric"])
+                        or answers[len(asked) - 1])
+    clean(repo, monkeypatch)
+    for name, value in {"PRE_COMMIT_REMOTE_NAME": "origin", "PRE_COMMIT_REMOTE_BRANCH": "refs/heads/main",
+                        "PRE_COMMIT_TO_REF": git(repo, "rev-parse", "HEAD")}.items():
+        monkeypatch.setenv(name, value)
+    assert ppc.main() == 0
+    out = capsys.readouterr().out.splitlines()
+    assert asked == ["deployment_lambda_storage_size", "deployment_storage_size"]
+    assert out[:2] == lines
+    assert any(line.startswith("Pushing 1 commit(s)") for line in out)

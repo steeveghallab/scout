@@ -91,6 +91,14 @@ turso:
   jobs_per_request: 100               # jobs saved per request by send_jobs_to_turso.py
   resend_after_seconds: 2             # Wait before a write that lost its connection to Turso is sent once more (turso_db.send_retrying)
 
+# ── VERCEL ──────────────────────────────────────────────────────────────────
+
+vercel:
+  team: steevegh                      # Vercel team of project scout-5zgm, whose storage each push prints (scripts/pre_push_check.py)
+  storage_limit_gb: 10                # Hobby plan's Functions Storage and Deployment Storage, each (Vercel dashboard, Usage)
+  storage_skip_gb: 8                  # A push says when Functions Storage or Deployment Storage is at or above it
+  request_timeout_seconds: 10         # Wait for Vercel's answer to each storage request
+
 # ── SOURCES ─────────────────────────────────────────────────────────────────
 
 adzuna:

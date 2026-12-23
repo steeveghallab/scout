@@ -11,6 +11,9 @@ every branch. It refuses the push, with the reason, when:
   failure whose message names no open item of docs/backlog/index.md; a test file that already passed on the
   same files (the commit's tree) on this laptop does not run again, and none run after every test passed on them
 Otherwise it lists the commits being pushed and the tests run.
+Each push, refused or not, first prints Vercel's Functions Storage and Deployment Storage of vercel.team on their
+last day (config/settings.yaml), against vercel.storage_limit_gb, and says when one is at or above
+vercel.storage_skip_gb; a refused or failed request prints Vercel's answer.
 
 The changed files are those that differ between the branch on the remote and the pushed commit; for a branch
 the push creates, those of the pushed commits, deleted files included. They run:
@@ -35,10 +38,15 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+import requests
+import yaml
+
 SECRETS = "config/secrets.yaml"
+SETTINGS = "config/settings.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
 CODE = re.compile(r"(src|scripts)/.+\.py")
 TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
@@ -46,6 +54,8 @@ CODE_FOLDERS = ("src/", "scripts/", "tests/")
 INDEX = "docs/backlog/index.md"
 RELEASE = "refs/heads/release"
 ID = re.compile(r"[A-Z]+\d+(\.[A-Z]*\d+)*")
+VERCEL_USAGE = "https://api.vercel.com/v1/usage-metrics/query"  # the query `vercel usage` sends (not in the REST API docs)
+STORAGE = {"Functions Storage": "deployment_lambda_storage_size", "Deployment Storage": "deployment_storage_size"}
 TESTED = "scout_tested_trees"  # in git's common folder (shared by the worktrees): the tests that passed on each tree
 
 
@@ -331,11 +341,47 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
     return None, commits, tests_run_line(run)
 
 
+def storage_lines() -> list[str]:
+    """One line per STORAGE metric: its bytes on the last day, in GB, against vercel.storage_limit_gb, and whether
+    it is at or above vercel.storage_skip_gb; Vercel's answer when the request is refused or fails."""
+    vercel = yaml.safe_load(Path(SETTINGS).read_text(encoding="utf-8"))["vercel"]
+    secrets = yaml.safe_load(Path(SECRETS).read_text(encoding="utf-8")) if Path(SECRETS).exists() else {}
+    token = ((secrets or {}).get("vercel") or {}).get("api_token")
+    if not token:
+        return [f"Vercel storage not read: {SECRETS} has no vercel.api_token."]
+    limit, skip = vercel["storage_limit_gb"], vercel["storage_skip_gb"]
+    now = datetime.now(timezone.utc)
+    lines = []
+    for name, metric in STORAGE.items():
+        answer = None
+        try:
+            answer = requests.post(VERCEL_USAGE, params={"slug": vercel["team"]},
+                                   headers={"Authorization": f"Bearer {token}"},
+                                   json={"metric": metric, "from": (now - timedelta(days=1)).isoformat(),
+                                         "to": now.isoformat(), "format": "timeseries",
+                                         "granularity": {"unit": "day", "step": 1},
+                                         "views": {"total": {"groupBy": []}}},
+                                   timeout=vercel["request_timeout_seconds"])
+            answer.raise_for_status()
+            results = answer.json()["results"]["views"]["total"]["results"]
+            # A metric with no usage in the range has no result.
+            used = results[0]["values"][-1] / 1e9 if results else 0.0
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as error:
+            said = f"{answer.status_code} {answer.text}" if answer is not None else str(error)
+            lines.append(f"{name}: not read, Vercel answered {said}")
+            continue
+        lines.append(f"{name}: {used:.2f} GB of {limit} GB"
+                     + (f", at or above vercel.storage_skip_gb ({skip} GB)" if used >= skip else ""))
+    return lines
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # pre-commit reads the hook's output as UTF-8
     remote = os.environ["PRE_COMMIT_REMOTE_NAME"]
     branch = os.environ["PRE_COMMIT_REMOTE_BRANCH"]
     local_sha = os.environ.get("PRE_COMMIT_TO_REF") or git("rev-parse", os.environ["PRE_COMMIT_LOCAL_BRANCH"])
+    for line in storage_lines():
+        print(line)
     reason, commits, tests_run = check(remote, branch, local_sha)
     if tests_run:
         print(tests_run)
