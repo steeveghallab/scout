@@ -208,6 +208,20 @@ def test_remote_and_hybrid_come_from_the_ads_own_words(tmp_path, monkeypatch):
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [True, False, False, False]
 
 
+def test_a_remote_job_listed_only_in_a_town_of_another_country_is_dropped(tmp_path, monkeypatch):
+    """P508 (R9, S41): a smartrecruiters remote job's location is where the applicant must live (DeliveryHero
+    "Athens, , Greece": "Fluency in Greek"; "Vienna, Vienna, Austria": Foodora Austria GmbH); a town only
+    in other countries drops it, one in the profile's country keeps it."""
+    monkeypatch.setattr(sr.requests, "get", lambda *a, **k: type("DetailResp", (Resp,), {
+        "json": lambda self: {"jobAd": {"sections": {"jobDescription": {"text": "Join our growing team."}}}}})())
+    source = SmartRecruitersSource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [source.normalize(_raw("Software Engineer", "Berlin", remote=True)),               # no country given
+            source.normalize(_raw("Software Engineer", "Athens", "gr", "Greece", remote=True)),
+            source.normalize(_raw("Backend Engineer", "Madrid", remote=True))]                 # no country given
+
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, False, True]
+
+
 def test_the_sites_hybrid_flag_is_hybrid(tmp_path, monkeypatch):
     """V37.7: each job has one location type on the site; a job flagged hybrid whose ad says nothing is
     hybrid, one flagged remote whose ad says nothing is remote."""

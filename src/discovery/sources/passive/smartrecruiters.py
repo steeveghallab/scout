@@ -21,7 +21,8 @@ job restricted to a country the site's location never names, is read from the ad
 built from the site's own `fullLocation` (its country spelled out, "Barcelona, , Spain"), not its
 bare lowercase code (`country`): the shared place code reads a two-letter code next to an
 unresolved city as a US state, not a country, so the code alone never actually restricts a remote
-job to its country.
+job to its country. A remote job's applicant must live in that location (a DeliveryHero "Athens, , Greece"
+posting: "Fluency in Greek"; "Vienna, Vienna, Austria": Foodora Austria GmbH): REMOTE_PLACE_IS_RESIDENCE.
 """
 
 import requests
@@ -45,6 +46,7 @@ DEFAULT_TOKENS: dict[str, str] = {
 
 
 class SmartRecruitersSource(BaseSource):
+    REMOTE_PLACE_IS_RESIDENCE = True   # the location is where the applicant must live, not just an office
 
     def __init__(self, config: dict):
         super().__init__(config)
