@@ -39,7 +39,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 | S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 |  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
-|  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Open |  |
+|  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Open |  |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
