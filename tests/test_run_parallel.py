@@ -11,6 +11,7 @@ _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
+WAITS = {"check_sources_seconds": 0.05, "stopped_source_seconds": 15}
 
 
 def task(tmp_path, name, code, needs_browser=False, group=None, position=1):
@@ -39,7 +40,7 @@ def alive(pid: int, wait_seconds: float = 10) -> bool:
 def run(tasks, max_concurrent=3):
     finished = {}
     rj.run_parallel(tasks, max_concurrent, lambda t: None,
-                    lambda t, s: finished.__setitem__(t.name, t.proc.returncode))
+                    lambda t, s: finished.__setitem__(t.name, t.proc.returncode), WAITS)
     return finished
 
 
@@ -77,7 +78,7 @@ def test_limits_on_what_runs_at_the_same_time(tmp_path):
     tasks = [task(tmp_path, f"b{i}", code, needs_browser=True) for i in range(3)]
     tasks += [task(tmp_path, f"indeed_{c}", code, group="indeed") for c in "ab"]
     tasks += [task(tmp_path, f"plain{i}", code) for i in range(4)]
-    rj.run_parallel(tasks, 3, on_start, on_finish, poll_seconds=0.05)
+    rj.run_parallel(tasks, 3, on_start, on_finish, WAITS)
     assert len(seen) == 9
     assert max(n for n, _, _ in seen) == 3          # 3 at once, never more
     assert all(b <= 1 for _, b, _ in seen)          # one browser source at a time
@@ -92,7 +93,7 @@ def test_sequential_runs_one_at_a_time(tmp_path):
         most[0] = max(most[0], len(running))
 
     tasks = [task(tmp_path, f"s{i}", "import time; time.sleep(0.2)") for i in range(3)]
-    rj.run_parallel(tasks, 1, on_start, lambda t, s: running.remove(t), poll_seconds=0.05)
+    rj.run_parallel(tasks, 1, on_start, lambda t, s: running.remove(t), WAITS)
     assert most[0] == 1
 
 
@@ -104,7 +105,7 @@ def test_stopping_the_run_kills_what_is_still_running(tmp_path):
         raise KeyboardInterrupt   # the user presses Ctrl+C while "long" is still running
 
     try:
-        rj.run_parallel(tasks, 3, lambda t: None, on_finish, poll_seconds=0.05)
+        rj.run_parallel(tasks, 3, lambda t: None, on_finish, WAITS)
         assert False, "should have stopped"
     except KeyboardInterrupt:
         pass

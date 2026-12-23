@@ -81,7 +81,7 @@ def test_jobs_of_ended_searches_are_kept_when_the_source_is_killed(tmp_path, mon
     today.write_text(json.dumps([{"source": "fake", "profile": "SG_test", "title": "Earlier",
                                   "dedup_hash": "earlier"}]), encoding="utf-8")
     jobs = [{**j, "source": "fake", "profile": "SG_test"} for j in outcome["jobs"]]
-    rj.write_today(today, jobs, replace=outcome["status"] != "PARTIAL")
+    rj.write_today(today, jobs, {"save_retry_seconds": 0}, replace=outcome["status"] != "PARTIAL")
     saved = json.loads(today.read_text(encoding="utf-8"))
     assert sorted(j["title"] for j in saved) == ["Earlier", "Jira 1", "Ops 1"]
 

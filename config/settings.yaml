@@ -9,8 +9,14 @@ waits:
   api_seconds: 10                     # Wait for a site's API to answer
   website_seconds: 15                 # Wait for a website page to answer
   browser_render_seconds: 25          # Wait for a page to load in a source's own browser (NEEDS_BROWSER)
+  browser_consent_seconds: 5          # Wait for a cookie banner to appear on a page opened in the browser
+  browser_settle_seconds: 8           # Wait for the page to finish loading once its cookie banner is accepted
+  apify_run_seconds: 90               # Apify stops a search (InfoJobs, LinkedIn) still running after this long
   pause_between_requests_seconds: 2   # Pause between two requests to a host, for a source with no wait_seconds (config/sources.yaml)
   after_429_seconds: 10               # Wait after a 429 that gives no Retry-After
+  check_sources_seconds: 0.2          # run_jobs.py: wait between two checks of the running sources
+  stopped_source_seconds: 15          # run_jobs.py: wait for a stopped source's process to end
+  save_retry_seconds: 0.2             # run_jobs.py: wait before today's file, read by a source, is saved again
 
 # ── LIMITS ──────────────────────────────────────────────────────────────────
 

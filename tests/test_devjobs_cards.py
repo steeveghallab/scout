@@ -32,7 +32,7 @@ def _page(base, job_path, **card):
 
 
 def _job(module, cls, page, tmp_path, monkeypatch):
-    monkeypatch.setattr(module, "fetch_rendered", lambda url, timeout=None: page)
+    monkeypatch.setattr(module, "fetch_rendered", lambda url, **kwargs: page)
     source = cls(with_settings({"cache_dir": str(tmp_path), "limits": {"max_pages_per_source": 1}}))
     monkeypatch.setattr(source, "_fetch_description", lambda url: None)
     records = source.fetch({})

@@ -437,9 +437,10 @@ def _read_today(path: Path) -> list[dict]:
         raise ValueError(f"today's file {path.name} is unreadable ({e}) — not overwriting it.")
 
 
-def write_today(path: Path, new_jobs: list[dict], replace: bool = True) -> tuple[int, int]:
+def write_today(path: Path, new_jobs: list[dict], waits: dict, replace: bool = True) -> tuple[int, int]:
     """Merge one source's jobs into today's file and save it (temp file, then swap, so a crash
-    never leaves it half-written); `replace` as merge_with_today. Returns (jobs in the file, kept)."""
+    never leaves it half-written); `replace` as merge_with_today, `waits` of config/settings.yaml.
+    Returns (jobs in the file, kept)."""
     merged, kept = merge_with_today(_read_today(path), new_jobs, replace)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
@@ -451,7 +452,7 @@ def write_today(path: Path, new_jobs: list[dict], replace: bool = True) -> tuple
         except PermissionError:
             if attempt == 24:
                 raise
-            time.sleep(0.2)
+            time.sleep(waits["save_retry_seconds"])
     return len(merged), kept
 
 
@@ -489,8 +490,9 @@ def _start_process(task: SourceTask) -> None:
     task.started_at = f"{datetime.now():%H:%M:%S}"
 
 
-def kill_process_tree(proc: subprocess.Popen) -> None:
-    """Kill a source's process and every process it started (Chromium included)."""
+def kill_process_tree(proc: subprocess.Popen, wait_seconds: float) -> None:
+    """Kill a source's process and every process it started (Chromium included), and wait `wait_seconds` at most
+    for it to end."""
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -500,17 +502,18 @@ def kill_process_tree(proc: subprocess.Popen) -> None:
         except (ProcessLookupError, PermissionError):
             pass
     try:
-        proc.wait(timeout=15)
+        proc.wait(timeout=wait_seconds)
     except subprocess.TimeoutExpired:
         proc.kill()
 
 
 def run_parallel(tasks: list[SourceTask], max_concurrent: int,
-                 on_start, on_finish, poll_seconds: float = 0.2) -> None:
+                 on_start, on_finish, waits: dict) -> None:
     """Run each task in its own process, at most `max_concurrent` at once, in list order: at most
     one browser source at a time, and never two tasks of the same `group`. A task runs until it
     ends. `on_start(task)` is called when a task starts; `on_finish(task, seconds)` when it ends,
-    one task at a time, in this process. Stopping this function (Ctrl+C, an error) kills every task still running."""
+    one task at a time, in this process. `waits`: those of config/settings.yaml.
+    Stopping this function (Ctrl+C, an error) kills every task still running."""
     max_concurrent = max(1, int(max_concurrent))
     pending = list(tasks)
     running: list[SourceTask] = []
@@ -532,10 +535,10 @@ def run_parallel(tasks: list[SourceTask], max_concurrent: int,
                     running.remove(task)
                     on_finish(task, time.monotonic() - task.started)
             if running:
-                time.sleep(poll_seconds)
+                time.sleep(waits["check_sources_seconds"])
     finally:
         for task in running:
-            kill_process_tree(task.proc)
+            kill_process_tree(task.proc, waits["stopped_source_seconds"])
 
 
 def _load_plugin(source_name: str) -> tuple | None:
@@ -1041,12 +1044,12 @@ def main() -> None:
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial
         # fetch adds its jobs to the source's earlier ones.
-        final_count, _ = write_today(out_path, new_jobs, replace=status != "PARTIAL")
+        final_count, _ = write_today(out_path, new_jobs, config["waits"], replace=status != "PARTIAL")
         record(task.name, status, count, seconds, note, searches, outcome["received"], outcome["dropped"])
         print(f"  saved: {final_count:,} jobs in today's file")
 
     try:
-        run_parallel(tasks, max_concurrent, on_start, on_finish)
+        run_parallel(tasks, max_concurrent, on_start, on_finish, config["waits"])
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 

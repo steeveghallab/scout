@@ -19,22 +19,21 @@ _CONSENT_SELECTORS = [
     "button[class*='acceptAll']",
 ]
 
-_CONSENT_WAIT_MS = 5000  # max wait for any consent button to appear
-
 
 class BrowserNotAvailableError(Exception):
     pass
 
 
-def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
+def fetch_rendered(url: str, waits: dict, wait_for: str = None, timeout: float = None,
                    dismiss_consent: bool = True,
                    wait_until: str = "networkidle") -> str:
     """Return fully rendered HTML for url.
 
     Args:
         url: page to fetch
+        waits: the `waits` of config/settings.yaml
         wait_for: CSS selector to wait for before returning (optional)
-        timeout: milliseconds to wait for navigation / selector (default 15000)
+        timeout: milliseconds to wait for navigation / selector (default: waits.browser_render_seconds)
         dismiss_consent: try to click common GDPR consent buttons (default True)
         wait_until: Playwright navigation event to wait for — "networkidle" (default),
             "domcontentloaded", "load", or "commit". Use "domcontentloaded" for SPAs
@@ -49,6 +48,9 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
         raise BrowserNotAvailableError(
             "Playwright is not installed. Run: pip install playwright && playwright install chromium"
         )
+
+    if timeout is None:
+        timeout = waits["browser_render_seconds"] * 1000
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -65,10 +67,11 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
             page.goto(url, wait_until=wait_until, timeout=timeout)
 
             if dismiss_consent:
-                # One wait for any known consent button (they load async after the page) — at most
-                # _CONSENT_WAIT_MS in total, not per selector, so a site without a banner costs 5 s.
+                # One wait for any known consent button (they load async after the page), in
+                # total, not per selector.
                 try:
-                    page.wait_for_selector(", ".join(_CONSENT_SELECTORS), timeout=_CONSENT_WAIT_MS)
+                    page.wait_for_selector(", ".join(_CONSENT_SELECTORS),
+                                           timeout=waits["browser_consent_seconds"] * 1000)
                     # JavaScript click on the first selector present, to bypass viewport constraints
                     page.evaluate(
                         "sels => { for (const s of sels) { const el = document.querySelector(s);"
@@ -76,7 +79,7 @@ def fetch_rendered(url: str, wait_for: str = None, timeout: int = 15000,
                         _CONSENT_SELECTORS,
                     )
                     try:
-                        page.wait_for_load_state("networkidle", timeout=8000)
+                        page.wait_for_load_state("networkidle", timeout=waits["browser_settle_seconds"] * 1000)
                     except PWTimeout:
                         pass
                 except PWTimeout:

@@ -152,7 +152,7 @@ class SwissDevJobsSource(BaseSource):
         seen = set()
 
         try:
-            html = fetch_rendered(_LISTING_URL, timeout=25000)
+            html = fetch_rendered(_LISTING_URL, waits=self.config["waits"], timeout=25000)
             soup = BeautifulSoup(html, "lxml")
 
             # Primary: LD+JSON ItemList

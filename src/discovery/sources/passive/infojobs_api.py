@@ -89,7 +89,6 @@ class InfoJobsApiSource(apify.ApifySource):
     RUN_PRICE = 0.001    # free plan, per run of up to 1 GB (apify.com/memo23/infojobs-scraper)
     JOB_PRICE = 0.0008   # free plan, per job returned, without its paid options
     SETTINGS = "infojobs"
-    ACTOR_TIMEOUT = 90
 
     @classmethod
     def searches_per_keyword(cls, profile: dict, config: dict) -> int:

@@ -133,8 +133,8 @@ class WellfoundSource(BaseSource):
                 url = (_PLACE_URL.format(role=role, place=place, page=page_num) if place
                        else _REMOTE_URL.format(role=role, page=page_num))
                 with self.site_request(url):
-                    html = fetch_rendered(url, wait_for=_WAIT_SEL, timeout=self.timeout_browser * 1000,
-                                          wait_until="domcontentloaded")
+                    html = fetch_rendered(url, waits=self.config["waits"], wait_for=_WAIT_SEL,
+                                          timeout=self.timeout_browser * 1000, wait_until="domcontentloaded")
                 jobs = _jobs_from_page(html, role, place)
                 if page_num == 1 and not jobs:
                     kind = self.empty_answer(what, html, no_results=_OTHER_LIST, job_list=_JOB_LIST)

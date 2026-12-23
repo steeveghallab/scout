@@ -19,9 +19,11 @@ from discovery.places import (city_name, outside_country, profile_cities, remote
 from discovery.work_mode import names_place, wants_remote
 
 
-# The config/settings.yaml settings every plugin reads (BaseSource), as "section.key"; all numbers but identify_as.
+# The config/settings.yaml settings the shared plugin code and run_jobs.py read, as "section.key"; all numbers but identify_as.
 BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "waits.browser_render_seconds",
-                 "waits.pause_between_requests_seconds", "waits.after_429_seconds",
+                 "waits.browser_consent_seconds", "waits.browser_settle_seconds", "waits.apify_run_seconds",
+                 "waits.pause_between_requests_seconds", "waits.after_429_seconds", "waits.check_sources_seconds",
+                 "waits.stopped_source_seconds", "waits.save_retry_seconds",
                  "limits.stop_search_after_seconds", "limits.max_pages_per_source",
                  "limits.detail_429s_in_a_row", "first_run.days_back", "reuse_saved.job_results_hours")
 

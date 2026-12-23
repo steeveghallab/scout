@@ -72,7 +72,7 @@ class GermanTechJobsSource(BaseSource):
         try:
             for page in range(1, self.max_pages + 1):
                 url = f"{_LISTING_URL}?page={page}" if page > 1 else _LISTING_URL
-                html = fetch_rendered(url, timeout=25000)
+                html = fetch_rendered(url, waits=self.config["waits"], timeout=25000)
                 soup = BeautifulSoup(html, "lxml")
 
                 # Primary: LD+JSON ItemList

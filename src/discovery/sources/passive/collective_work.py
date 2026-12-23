@@ -62,7 +62,7 @@ class CollectiveWorkSource(BaseSource):
         seen = set()
 
         try:
-            html = fetch_rendered(_JOBS_URL, wait_for=_CARD_SEL, timeout=25000)
+            html = fetch_rendered(_JOBS_URL, wait_for=_CARD_SEL, waits=self.config["waits"], timeout=25000)
             soup = BeautifulSoup(html, "lxml")
 
             for card in soup.select(_CARD_SEL):

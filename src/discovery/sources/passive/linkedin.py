@@ -46,7 +46,6 @@ class LinkedInSource(apify.ApifySource):
     RUN_PRICE = 0.001    # free plan, per run (apify.com/valig/linkedin-jobs-scraper)
     JOB_PRICE = 0.0004   # free plan, per job returned
     SETTINGS = "linkedin"
-    ACTOR_TIMEOUT = 90
 
     _since = date.min   # set by fetch() to fetch_since()'s date; date.min lets a direct _older_than_asked call
                         # (no fetch()) through

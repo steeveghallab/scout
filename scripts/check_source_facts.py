@@ -76,7 +76,7 @@ class _Pages:
             print(f"  {url}: {e}; trying the browser")
         self._wait(url, wait)
         try:
-            return _has(quote, fetch_rendered(url))
+            return _has(quote, fetch_rendered(url, waits=self.waits))
         except Exception as e:
             print(f"  {url}: browser failed: {e}")
             return False

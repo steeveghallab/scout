@@ -104,12 +104,6 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
-    "src/discovery/apify.py": {"timeout=15": "S9"},
-    "src/discovery/browser.py": {
-        "_CONSENT_WAIT_MS = 5000": "S9",
-        "fetch_rendered(timeout=15000)": "S9",
-        "timeout=8000": "S9",
-    },
     "src/discovery/language.py": {"_MIN_HITS = 3": "S14"},
     "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14"},
     "src/discovery/sources/active/frenchtech120.py": {
@@ -130,18 +124,16 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/arbeitnow.py": {
         "fallback waits.pause_between_requests_seconds = 2": "S12",
     },
-    "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S9"},
-    "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S9"},
+    "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S49.2"},
+    "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S49.5"},
     "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13"},
-    "src/discovery/sources/passive/infojobs_api.py": {"ACTOR_TIMEOUT = 90": "S9"},
     "src/discovery/sources/passive/job_room_swiss.py": {"_PAGE_SIZE = 50": "S13"},
     "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 200": "S13"},
     "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "S13"},
-    "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "S9"},
-    "src/discovery/sources/passive/linkedin.py": {"ACTOR_TIMEOUT = 90": "S9"},
+    "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "S49.1"},
     "src/discovery/sources/passive/pagepersonnel_fr.py": {
-        "timeout=25000": "S9",
-        "wait_for_timeout(2000)": "S9",
+        "timeout=25000": "S49.3",
+        "wait_for_timeout(2000)": "S49.3",
     },
     "src/discovery/sources/passive/reed.py": {"_PAGE_SIZE = 25": "S13"},
     "src/discovery/sources/passive/smartrecruiters.py": {
@@ -149,7 +141,7 @@ KNOWN_HARDCODED = {
     },
     "src/discovery/sources/passive/swissdevjobs_ch.py": {
         "_REPUBLISHED_AFTER_DAYS = 7": "S14",
-        "timeout=25000": "S9",
+        "timeout=25000": "S49.4",
     },
     "src/discovery/sources/passive/themuse.py": {"_PAGE_SIZE = 20": "S13"},
     "src/discovery/sources/passive/usajobs.py": {"_PAGE_SIZE = 25": "S13"},
@@ -157,9 +149,6 @@ KNOWN_HARDCODED = {
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14"},
     "scripts/run_jobs.py": {
         "fallback limits.sources_at_once = 3": "S12",
-        "run_parallel(poll_seconds=0.2)": "S9",
-        "sleep(0.2)": "S9",
-        "timeout=15": "S9",
     },
 }
 

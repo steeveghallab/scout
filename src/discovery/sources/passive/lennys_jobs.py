@@ -52,7 +52,7 @@ class LennysJobsSource(BaseSource):
             return cached
 
         try:
-            html = fetch_rendered(_JOBS_URL, wait_for="div.p-4", timeout=25000)
+            html = fetch_rendered(_JOBS_URL, wait_for="div.p-4", waits=self.config["waits"], timeout=25000)
         except BrowserNotAvailableError:
             return self.not_run("browser missing: Playwright is not installed")
         except Exception as e:

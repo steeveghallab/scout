@@ -55,13 +55,12 @@ def keywords_to_search(profile: dict, searched: dict[str, str], left: float, cos
 
 class ApifySource(BaseSource):
     """A source read through an Apify actor. A subclass sets the actor, its prices on the free plan, its config
-    section, its actor's timeout, and `searches_per_keyword`."""
+    section, and `searches_per_keyword`."""
 
     ACTOR_ID: str
     RUN_PRICE: float   # per run started
     JOB_PRICE: float   # per job returned
     SETTINGS: str      # its config section: `use_apify` and `apify_jobs_per_search` when the profile has none
-    ACTOR_TIMEOUT: int
 
     # The keywords this run searches (keywords_to_search), set by scripts/run_jobs.py; None: every keyword of the
     # profile.
@@ -117,8 +116,8 @@ class ApifySource(BaseSource):
         try:
             # Started once only: a start whose connection broke once sent may have started a billed run
             resp = self.send_retrying(runs_url, lambda: requests.post(
-                runs_url, params={"timeout": self.ACTOR_TIMEOUT, "waitForFinish": _WAIT_PER_CALL}, json=payload,
-                headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10)), resend=False)
+                runs_url, params={"timeout": self.config["waits"]["apify_run_seconds"], "waitForFinish": _WAIT_PER_CALL},
+                json=payload, headers=headers, timeout=self.search_timeout(_WAIT_PER_CALL + 10)), resend=False)
             resp.raise_for_status()
             run = resp.json()["data"]
             while run.get("status") in _RUN_UNFINISHED:
@@ -150,7 +149,8 @@ class ApifySource(BaseSource):
         """Read-only call, free: the account's spend this cycle. None when it cannot be read."""
         try:
             with self.site_request(_LIMITS_URL):
-                resp = requests.get(_LIMITS_URL, headers={"Authorization": f"Bearer {api_key}"}, timeout=15)
+                resp = requests.get(_LIMITS_URL, headers={"Authorization": f"Bearer {api_key}"},
+                                    timeout=self.timeout_api)
             resp.raise_for_status()
             data = resp.json().get("data", {})
             return {
@@ -166,7 +166,7 @@ class ApifySource(BaseSource):
         try:
             with self.site_request(_RUN_URL):
                 resp = requests.get(_RUN_URL.format(id=run_id), headers={"Authorization": f"Bearer {api_key}"},
-                                    timeout=15)
+                                    timeout=self.timeout_api)
             resp.raise_for_status()
             return float(resp.json()["data"]["usageTotalUsd"])
         except (requests.RequestException, KeyError, TypeError, ValueError):

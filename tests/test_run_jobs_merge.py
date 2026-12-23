@@ -5,6 +5,7 @@ _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
 rj = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(rj)
+WAITS = {"save_retry_seconds": 0}
 
 
 def job(source, n):
@@ -49,23 +50,23 @@ def test_duplicates_across_sources_are_dropped():
 
 def test_write_today_saves_each_source_as_it_finishes(tmp_path):
     path = tmp_path / "jobs.json"
-    assert rj.write_today(path, [job("reed", 1)]) == (1, 0)
-    assert rj.write_today(path, [job("ashby", 2)]) == (2, 1)
+    assert rj.write_today(path, [job("reed", 1)], WAITS) == (1, 0)
+    assert rj.write_today(path, [job("ashby", 2)], WAITS) == (2, 1)
     assert ids(rj._read_today(path)) == [("reed", "1"), ("ashby", "2")]
     assert not (tmp_path / "jobs.json.tmp").exists()
 
 
 def test_write_today_with_no_jobs_keeps_the_file(tmp_path):
     path = tmp_path / "jobs.json"
-    rj.write_today(path, [job("reed", 1)])
-    assert rj.write_today(path, [])[0] == 1
+    rj.write_today(path, [job("reed", 1)], WAITS)
+    assert rj.write_today(path, [], WAITS)[0] == 1
 
 
 def test_unreadable_today_file_is_never_overwritten(tmp_path):
     path = tmp_path / "jobs.json"
     path.write_text("{not json", encoding="utf-8")
     try:
-        rj.write_today(path, [job("reed", 1)])
+        rj.write_today(path, [job("reed", 1)], WAITS)
         assert False, "should have raised"
     except ValueError:
         pass
