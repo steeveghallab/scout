@@ -104,10 +104,9 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
-    "src/discovery/language.py": {"_MIN_HITS = 3": "S14"},
-    "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14"},
+    "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14.3"},
     "src/discovery/sources/active/frenchtech120.py": {
-        "_MAX_PAGES = 20": "S14",
+        "_MAX_PAGES = 20": "S14.3",
         "fallback cache_active_dir = 'cache/active'": "S12",
         "fallback reuse_saved.company_lists_days = 7": "S12",
         "fallback waits.website_seconds = 15": "S12",
@@ -140,13 +139,13 @@ KNOWN_HARDCODED = {
         "_PAGE_SIZE = 100": "P221",
     },
     "src/discovery/sources/passive/swissdevjobs_ch.py": {
-        "_REPUBLISHED_AFTER_DAYS = 7": "S14",
+        "_REPUBLISHED_AFTER_DAYS = 7": "S14.2",
         "timeout=25000": "S49.4",
     },
     "src/discovery/sources/passive/themuse.py": {"_PAGE_SIZE = 20": "S13"},
     "src/discovery/sources/passive/usajobs.py": {"_PAGE_SIZE = 25": "S13"},
     "src/discovery/sources/passive/working_nomads.py": {"_PAGE_SIZE = 50": "S13"},
-    "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14"},
+    "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14.4"},
     "scripts/run_jobs.py": {
         "fallback limits.sources_at_once = 3": "S12",
     },

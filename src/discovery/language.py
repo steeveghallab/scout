@@ -5,7 +5,7 @@ Counts very common short words and letters. A word or letter used by several of 
 counts for each of them ("de" for Spanish, French and Catalan; "ó" for Spanish and Catalan), so only
 what one language has alone decides between them ("y", "con", "ñ" → Spanish; "amb", "i", "els", "ò"
 → Catalan; "et", "avec", "ê" → French; "het", "een", "ij" → Dutch). The language with the most hits
-wins when it has at least `_MIN_HITS` and more than any other.
+wins when it has at least `min_words` (`limits.language_min_words`) and more than any other.
 
 The languages a job asks for (`asked_languages`) come from the languages its title names and those a line of
 its description names as required, read against the ones the person works in (`spoken_languages`).
@@ -63,7 +63,6 @@ _LETTERS = [
 ]
 _LANGS = ("en", "es", "fr", "de", "ca", "pt", "nl")
 _TOKEN_RE = re.compile(r"[a-zà-öø-ÿœß·]+")
-_MIN_HITS = 3
 
 
 def language_hits(text: str | None) -> dict[str, int]:
@@ -80,11 +79,12 @@ def language_hits(text: str | None) -> dict[str, int]:
     return counts
 
 
-def detect_language(text: str | None) -> str | None:
-    """'en', 'es', 'fr', 'de', 'ca', 'pt' or 'nl', or None when the text is too short or mixed to tell."""
+def detect_language(text: str | None, min_words: int) -> str | None:
+    """'en', 'es', 'fr', 'de', 'ca', 'pt' or 'nl', or None when the text is too short (fewer than `min_words` words of
+    the language) or mixed to tell."""
     ranked = sorted(language_hits(text).items(), key=lambda kv: kv[1], reverse=True)
     (best, hits), (_, second) = ranked[0], ranked[1]
-    if hits < _MIN_HITS or hits == second:
+    if hits < min_words or hits == second:
         return None
     return best
 
@@ -93,18 +93,18 @@ def detect_language(text: str | None) -> str | None:
 _LIST_ITEM_RE = re.compile(r"^[ \t]*(?:[*\-–][ \t]+|[•·▪●◦‣✓✔➢►][ \t]*)\S.*$", re.M)
 
 
-def ad_language(title: str | None, description: str | None, read: list[str]) -> str | None:
+def ad_language(title: str | None, description: str | None, read: list[str], min_words: int) -> str | None:
     """The ad's language (detect_language of its title and description), None when too little text to tell. When it is
     not in `read` (the languages the profile reads), the one of `read` that both the title with the text before the
     first list, and the title with the text outside the lists, are in: a Spanish ad with a long list of requirements
     in Catalan is Spanish; a Dutch ad after an English company text stays Dutch."""
     title, description = title or "", description or ""
-    language = detect_language(f"{title}\n{description}")
+    language = detect_language(f"{title}\n{description}", min_words)
     first_item = _LIST_ITEM_RE.search(description)
     if language is None or language in read or not first_item:
         return language
-    before = detect_language(f"{title}\n{description[:first_item.start()]}")
-    outside = detect_language(f"{title}\n{_LIST_ITEM_RE.sub('', description)}")
+    before = detect_language(f"{title}\n{description[:first_item.start()]}", min_words)
+    outside = detect_language(f"{title}\n{_LIST_ITEM_RE.sub('', description)}", min_words)
     return before if before == outside and before in read else language
 
 

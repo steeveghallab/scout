@@ -3,7 +3,7 @@ dropped: its title names it, or a part of its description says it is required; a
 asked. Fake source, no network."""
 import pytest
 
-from conftest import with_settings
+from conftest import DummySource, with_settings
 from discovery.base import OTHER_LANGUAGE_ASKED, BaseSource
 from discovery.language import asked_languages, detect_language, spoken_languages
 
@@ -113,7 +113,7 @@ _CATALAN_LIST = ("* Experiència 4 anys amb els programes de gestió comptable i
 
 def test_an_ad_with_its_requirements_in_another_language_is_read_in_its_own():
     title, description = "Técnico/a contable", f"{OFFER}\n\n{_CATALAN_LIST}"
-    assert detect_language(f"{title}\n{description}") == "ca"
+    assert detect_language(f"{title}\n{description}", 3) == "ca"
     assert [job["posting_language"] for job in _Ad(title, description).run(COLOMBIANA)] == ["es"]
     assert not kept(COLOMBIANA, title, f"{description}\n* català (parlat Superior, escrit Superior)")
 
@@ -130,3 +130,14 @@ def test_an_ad_with_its_requirements_in_another_language_is_read_in_its_own():
 ])
 def test_an_ad_whose_job_is_described_in_another_language_is_dropped(profile, title, description):
     assert not kept(profile, title, description)
+
+
+THREE_WORDS = "Buscamos con experiencia"
+
+
+@pytest.mark.parametrize("min_words, language", [(3, "es"), (4, None)])
+def test_an_ad_s_language_needs_the_configured_number_of_words(min_words, language, tmp_path):
+    """S14: limits.language_min_words, for a plugin's own text and for an ad's title and description."""
+    source = DummySource(with_settings({"cache_dir": str(tmp_path), "limits": {"language_min_words": min_words}}))
+    assert source._detect_language(THREE_WORDS) == language
+    assert source._ad_language({"title": THREE_WORDS, "description": ""}, COLOMBIANA) == language

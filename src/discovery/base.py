@@ -25,7 +25,8 @@ BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "w
                  "waits.pause_between_requests_seconds", "waits.after_429_seconds", "waits.check_sources_seconds",
                  "waits.stopped_source_seconds", "waits.save_retry_seconds",
                  "limits.stop_search_after_seconds", "limits.max_pages_per_source",
-                 "limits.detail_429s_in_a_row", "first_run.days_back", "reuse_saved.job_results_hours")
+                 "limits.detail_429s_in_a_row", "limits.language_min_words", "first_run.days_back",
+                 "reuse_saved.job_results_hours")
 
 
 def check_settings(config: dict) -> None:
@@ -459,10 +460,10 @@ class BaseSource(ABC):
         asked = asked_languages(normalized.get("title"), normalized.get("description"))
         return bool(asked) and bool(asked - set(spoken_languages(profile)))
 
-    @staticmethod
-    def _ad_language(normalized: dict, profile: dict) -> str | None:
+    def _ad_language(self, normalized: dict, profile: dict) -> str | None:
         """The ad's language from its title + description (ad_language), None when too little text to tell."""
-        return ad_language(normalized.get("title"), normalized.get("description"), profile.get("languages") or [])
+        return ad_language(normalized.get("title"), normalized.get("description"), profile.get("languages") or [],
+                           self.config["limits"]["language_min_words"])
 
     # ── rate limit ────────────────────────────────────────────────────────────
 
@@ -917,7 +918,7 @@ class BaseSource(ABC):
     def _detect_language(self, text: str) -> str | None:
         """en / es / fr / de / ca / pt / nl from the text's own words, None when too short to tell
         (see discovery/language.py)."""
-        return detect_language(text)
+        return detect_language(text, self.config["limits"]["language_min_words"])
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:
         """Keep filter: keep if remote=True or the location says only "Remote", the profile's `locations` include "Remote" and the job is
