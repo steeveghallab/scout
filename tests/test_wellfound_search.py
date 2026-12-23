@@ -430,3 +430,13 @@ def test_a_remote_job_whose_list_names_a_us_city_and_whose_job_page_names_the_un
     assert [us["location"], europe["location"], listed["location"]] == [
         "Remote: United States", "Remote: Portugal, Poland, Spain", "Remote: United States"]
     assert [source._matches_profile(job, profile) for job in (us, europe, abroad, listed)] == [False, True, False, False]
+
+
+def test_a_job_at_a_clients_site_all_week_is_not_remote(tmp_path):
+    """P641: the site's remote flag does not make remote a job whose ad says it is at a client's site five days a
+    week; its location is its office."""
+    source = WellfoundSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize({"id": "5169896", "slug": "technical-project-manager", "title": "Technical Project Manager",
+                            "remote": True, "locationNames": ["Pittsburgh, Pennsylvania"],
+                            "description": "This position is located at our client site five days a week in Pittsburgh."})
+    assert (job["remote"], job["location"]) == (False, "Pittsburgh, Pennsylvania")

@@ -222,3 +222,59 @@ def test_hybrid_in_the_description_wins_over_remote_in_the_title(title, text, ex
     assert work_mode(title, text) == expected
     shown = db.listing_values({"title": title, "remote": expected == "remote", "description": text})[1]
     assert shown == f'["{expected}"]'
+
+
+CLIENT_SITE_AD = "This position is located at our client site five days a week in Pittsburgh."
+
+
+@pytest.mark.parametrize("title, text", [
+    ("Technical Project Manager", CLIENT_SITE_AD),
+    ("Remote Project Manager", CLIENT_SITE_AD),
+    # English
+    ("x", "You will be in our Barcelona office Monday to Friday."),
+    ("x", "Location: Charlotte, on site at the Customer location, 5 days a week."),
+    ("x", "This is a fully on-site role."),
+    ("x", "Full-time office-based position."),
+    ("x", "The job is 100% onsite."),
+    # Spanish
+    ("x", "Trabajo de lunes a viernes en nuestras oficinas."),
+    ("x", "Cinco días a la semana en las instalaciones del cliente."),
+    ("x", "Modalidad 100 % presencial."),
+    # French
+    ("x", "Présence au bureau cinq jours par semaine."),
+    ("x", "Du lundi au vendredi chez le client."),
+    ("x", "Poste 100 % en présentiel."),
+    # German
+    ("x", "Du arbeitest an fünf Tagen pro Woche im Büro."),
+    ("x", "Montag bis Freitag beim Kunden."),
+    ("x", "Die Stelle ist 100 % vor Ort."),
+    # full remote said of the company, not of the job
+    ("x", "On site at the Customer location, 5 days a week. You work effectively in a fully remote organization."),
+    ("x", "In the office five days a week. We operate in a fully remote and largely asynchronous environment."),
+])
+def test_a_job_at_a_set_place_all_week_is_on_site(title, text):
+    """P641: a job done at a set place every working day is on-site, whatever the site's remote flag, a title saying
+    remote, or a company said to be fully remote."""
+    assert work_mode(title, text) == "onsite"
+    assert work_mode(title, text, site_says_remote=True) == "onsite"
+    assert db.listing_values({"title": title, "remote": True, "description": text})[1] == '["onsite"]'
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Hybrid model. In the office five days a week when a project starts.", "hybrid"),
+    ("Fully on-site, with 1 day from home.", "hybrid"),
+    ("This is a fully remote position. Our support team is in the office Monday to Friday.", "remote"),
+    ("Come to the office five days a week, or work fully remote.", "remote"),
+    ("In the office five days a week or from home, as you prefer.", "remote"),
+    ("Remote or fully on-site, as you prefer.", "remote"),
+    ("In the office five days a week for the first three months.", "remote"),
+    ("Fully on-site during onboarding.", "remote"),
+    ("Los primeros tres meses, 100% presencial.", "remote"),
+    ("Not fully on-site.", "remote"),
+    ("Horario de lunes a viernes. Manejo del paquete Office.", "remote"),
+    ("We are a fully remote company.", "remote"),
+])
+def test_a_set_place_all_week_does_not_count(text, expected):
+    """P641: it does not count when the ad says hybrid or full remote, as a choice, for a limited time, negated, or
+    when the week is only a schedule: here the site's remote flag, or the ad's other words, decide."""
+    assert work_mode("x", text, site_says_remote=True) == expected
