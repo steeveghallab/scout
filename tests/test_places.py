@@ -568,6 +568,49 @@ def test_a_work_permit_limit_in_the_description_is_open_to_the_profiles_work_per
     assert places.remote_open_to(job, {**SG, "work_permits": permits}) is expected
 
 
+@pytest.mark.parametrize("description, kept", [
+    ("Imprescindible residir en la Comunidad de Madrid.", False),
+    ("Se requiere residencia en Madrid.", False),
+    ("Vivir en Madrid es un requisito imprescindible.", False),
+    ("Residencia en Madrid, España.", False),                         # the country says where Madrid is
+    ("Vous devez résider en Centre Val de Loire.", False),            # GeoNames: "Centre-Val de Loire"
+    ("You must live in Madrid.", False),
+    ("Vous devez résider à Madrid.", False),
+    ("- Estar empadronado y residir en Madrid.", False),
+    ("Requisitos: \n· Residir en Madrid para la organización de eventos.", False),
+    ("En caso de residir en Madrid, 1 día presencial.", True),
+    ("Must be located in the Western Region.", True),                 # no place's name
+    ("Residencia en Barcelona o Madrid", True),                       # one of the places fits
+    ("Imprescindible residir en Cataluña.", True),                    # a region holding Barcelona
+    ("Imprescindible residir en Madrid o en España.", True),
+    ("Residencia en Madrid o alrededores. (no imprescindible)", True),   # a wish
+    ("Valorable residencia en Madrid.", True),
+    ("Se valorará:\n- Inglés\n- Residencia en Madrid", True),
+    ("Residencia en Madrid deseable.", True),
+    ("No es necesario residir en Madrid.", True),
+    ("Imprescindible residir en Atlantis.", True),                    # a place not found
+    ("Imprescindible residir en Madrid o Atlantis.", True),
+    ("You must be based in Central or Pacific time zones.", True),
+    ("Administrativo para residencia en Madrid.", True),              # a care home
+    ("Residencia en Madrid para personas mayores busca administrativo.", True),
+    ("Híbrida 2 días en oficina para residentes en Madrid.", True),   # an option
+    ("Join a team of 20 people based in Madrid.", True),
+])
+@pytest.mark.parametrize("location", ["Remote", "Spain", "Madrid, Spain"])
+def test_a_remote_job_that_requires_living_far_from_the_profiles_cities_is_dropped(source, location, description, kept):
+    """S76 (§3): a remote job whose ad says "Imprescindible residir en la Comunidad de Madrid" was kept for a person in
+    Barcelona; the place where the person must live now decides, whatever the job's location says."""
+    job = {"remote": True, "title": "Administrativo", "location": location, "description": description}
+    assert source._matches_profile(job, SG) is kept
+
+
+def test_a_job_near_the_profiles_cities_is_kept_whatever_place_its_ad_requires(source):
+    """S76 (§3): a job within reach of Barcelona is kept as an on-site one is."""
+    job = {"remote": True, "title": "Administrativo", "location": "Barcelona, Spain",
+           "description": "Imprescindible residir en Madrid."}
+    assert source._matches_profile(job, SG) is True
+
+
 def test_every_language_scout_reads_has_its_words():
     """S43: each language Scout reads has its remote, filler, world and region words."""
     assert set(places._WORDS) == set(places._LANGS)

@@ -57,6 +57,8 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, on a source whose town is its own, whatever the job's limit (checked on the site): its town is not read; its country, then its description's limits ("must live in the US"), decide | As the rows above and below |
 | Remote, location and title naming no country, description limiting where the person lives to other countries ("must live in the US", "US residents only") | Dropped |
 | Remote, location and title naming no country, description asking for a permit to work in other countries than the profile's, its regions and its work permits ("authorized to work in the UK") | Dropped |
+| Remote, location not within `nearby_km` of the profile's cities, description requiring to live in towns, provinces or regions that are all farther than `nearby_km` from them ("Imprescindible residir en la Comunidad de Madrid") | Dropped |
+| Remote, that place a wish ("valorable", "no imprescindible"), one of several places that fits, or not found | Kept |
 | Remote, a country named in the description outside these limits ("our office in New York") | Kept |
 | Remote, restriction unknown | Kept |
 | Posting language in the profile's languages | Kept |

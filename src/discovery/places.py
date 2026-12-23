@@ -25,7 +25,8 @@ nothing, says nothing, except on a source whose remote job's place is where the 
 words ("only", "must live in", "worldwide", "Europe") are read in every language Scout reads (`_WORDS`). When
 its location and title name no country, its description's limits decide (`_LIMITS`): where the person must live
 ("must live in the US"), and where they may work ("authorized to work in the US", also open to the profile's
-`work_permits`).
+`work_permits`). Whatever its location names, a description that requires living in a town, province or region far
+from the profile's cities closes it (`must_live_near`).
 """
 
 import io
@@ -154,25 +155,29 @@ _WORDS = {
                        "LATAM": ["latijns-amerika", "zuid-amerika", "midden-amerika"],
                        "APAC": ["azie", "azie-pacific", "oceanie"]}},
 }
+# Phrases (folded) after which an ad's description names where the person must live.
+_MUST_LIVE = [
+    r"(?:must|should|need to|needs to|required to)(?: currently)?(?: be)? (?:live|living|reside|residing"
+    r"|based|located|resident|a resident)(?: in| of| within)",
+    r"(?:debe|deben|debes|es necesario|imprescindible)(?: [a-z]+){0,2} (?:residir|vivir|estar (?:basado|basada"
+    r"|ubicado|ubicada)) en",
+    r"(?:solo|solamente|unicamente|exclusivamente) (?:para )?(?:candidatos |candidatas |personas )?"
+    r"(?:residentes|que residan|ubicad[oa]s|basad[oa]s) en",
+    r"(?:doit|devez|devra|devrez)(?: [a-z]+){0,2} (?:resider|habiter|vivre|etre (?:base|basee|situe|situee"
+    r"|domicilie|domiciliee)) (?:en|au|aux|a)",
+    r"(?:uniquement|seulement|exclusivement) (?:ouvert )?(?:aux |pour les )?(?:candidats |personnes )?"
+    r"(?:residant|residents|bases|basees|situes) (?:en|au|aux|a)",
+]
 # Phrases of an ad's description (folded) that limit a remote job: to where the person lives (`lives`) or to where
 # they may work (`permit`). `before` is followed by the countries or regions it names ("must live in the US",
 # "authorized to work in the UK"); `after` follows them ("US residents only", "UK work permit"). English, Spanish and
 # French: the languages every profile reads.
 _LIMITS = {
     "lives": {
-        "before": [r"(?:must|should|need to|needs to|required to)(?: currently)?(?: be)? (?:live|living|reside|residing"
-                   r"|based|located|resident|a resident)(?: in| of| within)",
+        "before": [*_MUST_LIVE,
                    r"(?:candidates|applicants|residents|people)(?: who are| currently)? (?:based|located|living|residing) in",
                    r"(?:open|available) (?:only )?to (?:candidates |applicants |residents |people )?in",
-                   r"residents of",
-                   r"(?:debe|deben|debes|es necesario|imprescindible)(?: [a-z]+){0,2} (?:residir|vivir|estar (?:basado|basada"
-                   r"|ubicado|ubicada)) en",
-                   r"(?:solo|solamente|unicamente|exclusivamente) (?:para )?(?:candidatos |candidatas |personas )?"
-                   r"(?:residentes|que residan|ubicad[oa]s|basad[oa]s) en",
-                   r"(?:doit|devez|devra|devrez)(?: [a-z]+){0,2} (?:resider|habiter|vivre|etre (?:base|basee|situe|situee"
-                   r"|domicilie|domiciliee)) (?:en|au|aux|a)",
-                   r"(?:uniquement|seulement|exclusivement) (?:ouvert )?(?:aux |pour les )?(?:candidats |personnes )?"
-                   r"(?:residant|residents|bases|basees|situes) (?:en|au|aux|a)"],
+                   r"residents of"],
         "after": [r"(?:residents?|based)? ?only(?=\s*(?:[.;:!?)\],\n]|$))"],
     },
     "permit": {
@@ -193,6 +198,33 @@ _LIMIT_BEFORE = {kind: re.compile(r"(?<!\w)(?:" + "|".join(phrases["before"]) + 
                  for kind, phrases in _LIMITS.items()}
 _LIMIT_AFTER = {kind: re.compile(r"(?<!\w)(?:" + "|".join(phrases["after"]) + r")(?!\w)")
                 for kind, phrases in _LIMITS.items()}
+# Where the person must live, as a town, province or region (_must_live_near): `_MUST_LIVE` and these phrases.
+_LIVE_IN = re.compile(r"(?<!\w)(?:" + "|".join([
+    *_MUST_LIVE,
+    r"(?:necesit\w+|requier\w+|imprescindible|necesario|obligatorio) que (?:residas?|vivas?|residan|vivan) en",
+    r"que no residan en",
+    r"(?:abiert[oa]s?|disponibles?|dirigid[oa]s?) (?:solo |unicamente )?(?:a|para) (?:[a-z]+ ){0,3}residentes en",
+    r"empadronad[oa]s?(?:/[oa]s?)? y residir en",
+    r"(?P<bare>residencia(?: habitual| actual| fija)? en)",
+    r"(?P<weak>(?:residir|vivir) en)",
+]).replace(" ", r"\s+") + r")(?!\w)", re.I)
+# "residencia en" after one of these words, or in an ad that says one of `_CARE_HOME`, is a care home.
+_A_HOME = re.compile(r"(?<!\w)(?:la|las|una|nuestra|su|en|para|de|a|otra|cada|importante|nueva|gran)\s+$", re.I)
+_CARE_HOME = re.compile(r"\b(?:mayores|tercera edad|geriatric\w*|ancianos|gerontolog\w*|residencias|residencia de)\b", re.I)
+# "vivir en Madrid" is a requirement when one of these words follows ("es un requisito"); "residir en" also when it
+# starts its sentence or list item.
+_REQUIRED = re.compile(r"\b(?:requisito|imprescindible|obligatori[oa]|necesari[oa]|indispensable)\b", re.I)
+# A place that is a wish, not a requirement.
+_WISH = re.compile(r"\b(?:valora\w*|preferi\w*|preferent\w*|deseable\w*|ideal\w*|plus|prefer(?:red|ably|ence)|nice to have"
+                   r"|souhait\w*|no\s+(?:es\s+|sera\s+)?(?:imprescindible|necesari[oa]|obligatori[oa]|indispensable|requisito)"
+                   r"|(?:not|don't|doesn't)\s+(?:need|have|required|necessary|mandatory)|no\s+(?:need|debe\w*)|pas)\b", re.I)
+_LIST_SPLIT = re.compile(r"\s*[,/]\s*|\s+[-–]\s+|\s+(?:y|e|o|u|or|and|ou|et)(?=\s|$)", re.I)
+_TIME_ZONE = re.compile(r"time\s?-?zone|huso|zona horaria|fuseau", re.I)
+# Words before a place's name ("la provincia de Barcelona", "or near Madrid"), and words a name can be followed by.
+_BEFORE_PLACE = set("la el los las the le les l' a en in de del d' of or near cerca cercanias alrededores proximidades "
+                    "provincia comunidad ciudad region zona area province city ville metropolitana greater".split())
+_COMPASS = set("north south east west northern southern eastern western central norte sur este oeste".split())
+_AFTER_PLACE = set("capital ciudad city area region provincia bay metropolitan metropolitana centro".split())
 # Regions a remote job can be open to: name shown → countries; the folded names that mean it, in every language.
 _REGIONS = {name: (countries, list(dict.fromkeys(n for words in _WORDS.values() for n in words["regions"].get(name, []))))
             for name, countries in _REGION_COUNTRIES.items()}
@@ -638,7 +670,8 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
     A location naming countries decides alone; the title counts when the location names none
     ("Sales Engineer (EMEA)" in "Ireland; United Kingdom": False);
     when it names no country (a city, nothing), its description's limits decide (description_open_to); None when
-    the profile has no city. `place_is_residence` (the job's
+    the profile has no city. False, whatever its location names out of reach, when its description requires living in a town,
+    province or region far from the profile's cities (must_live_near). `place_is_residence` (the job's
     place is where the person must live): a location that names no country but places with people or a seat, or
     only places without them, decides before the title: True when one of them is in those countries ("Remote ·
     Valencia"), False when none is ("Remote · Manchester": England and New Hampshire; "Remote · Llay, Wrexham": a
@@ -648,6 +681,8 @@ def remote_open_to(job: dict, profile: dict | None, also: list[str] = (), place_
         return None
     if within_reach(job.get("location"), profile):
         return True
+    if must_live_near(job.get("description"), profile) is False:
+        return False
     named = _countries_named(job.get("location") or "")
     if named is None:
         return True
@@ -715,6 +750,97 @@ def description_open_to(description: str | None, profile: dict | None, also: lis
         elif named:
             verdicts.append(bool(named & open_to))
     return all(verdicts) if verdicts else None
+
+
+def _hyphenated(name: str) -> str:
+    """A region's name written with the hyphens it has ("Castilla la Mancha" → "castilla-la mancha"); else unchanged."""
+    row = _db().execute("SELECT name FROM region WHERE name LIKE '%-%' AND replace(name, '-', ' ') = ?",
+                        (_fold(name),)).fetchone()
+    return row[0] if row else name
+
+
+def _named_places(text: str) -> tuple[list[tuple[float, float]], bool, str]:
+    """The places with people or a seat that a list right after "must live in" names ("Barcelona o Madrid, España"), each
+    a capitalised name read whole; True when it also names a country, a region of the world or a place not found, which
+    keeps the job; the text after the list."""
+    points, unclear, start, after_comma = [], False, 0, False
+    while start <= len(text):
+        cut = _LIST_SPLIT.search(text, start)
+        part = text[start:cut.start() if cut else len(text)]
+        words = part.split()
+        lead = 0
+        while lead < len(words) and _fold(words[lead]) in _BEFORE_PLACE and not (
+                words[lead][0].isupper() and _places(_fold(" ".join(words[lead:])))):
+            lead += 1
+        run = lead   # the end of the name: its last capitalised word
+        for i in range(lead, len(words)):
+            if words[i][0].isupper():
+                run = i + 1
+            elif _fold(words[i]) not in _BEFORE_PLACE | {"i"}:
+                break
+        if run > lead and words[lead][0].isupper():
+            name = words[lead:run]
+            while len(name) > 1 and _fold(name[-1]) in _AFTER_PLACE:
+                name.pop()
+            full = " ".join(name).strip(".:'\"")
+            countries = _countries_named(full)
+            if countries is None or countries or len(full) <= 3 or _fold(full) in _COMPASS:
+                unclear = unclear or not (after_comma and points)   # "Madrid, España": where Madrid is
+            else:
+                found = [p[:2] for p in _places(full) or _places(_hyphenated(full)) if p[3]]
+                points += found
+                unclear = unclear or not found
+            if run < len(words):
+                return points, unclear, " ".join(words[run:]) + text[cut.start() if cut else len(text):]
+        elif words[lead:]:
+            return points, unclear, text[start:]
+        if not cut:
+            break
+        start, after_comma = cut.end(), "," in cut[0]
+    return points, unclear, ""
+
+
+def must_live_near(description: str | None, profile: dict | None) -> bool | None:
+    """For a remote job: False when its description requires living in towns, provinces or regions ("Imprescindible
+    residir en la Comunidad de Madrid", "must live in Boston") all farther than the profile's `nearby_km` from its
+    cities, True when one is within it or holds one of them, None when it requires none, or the profile has no city.
+    A wish ("valorable", "no imprescindible"), a care home ("residencia en Madrid para mayores"), a list that
+    also names a country or a place not found, and a time zone are no requirement."""
+    cities = profile_cities(profile)
+    if not cities or not description:
+        return None
+    text = unicodedata.normalize("NFKD", description.replace("’", "'"))
+    text = re.sub(r"[*_\\]", "", "".join(c for c in text if not unicodedata.combining(c)))
+    radius = (profile or {}).get("nearby_km", DEFAULT_NEARBY_KM)
+    care_home = bool(_CARE_HOME.search(text))
+    verdict = None
+    for match in _LIVE_IN.finditer(text):
+        before = re.split(r"[.;!?\n(,]", text[:match.start()])[-1]
+        if match["bare"] and (care_home or _A_HOME.search(before)):
+            continue
+        rest = text[match.end():]
+        end = _LIMIT_END.search(rest)
+        sentence = rest[:end.start()] if end else rest
+        if _TIME_ZONE.search(sentence):
+            continue
+        points, unclear, after = _named_places(sentence.strip())
+        if not points:
+            continue
+        starts = match[0].lower().startswith("residir") and not re.search(r"\w", before)
+        if match["weak"] and not starts and not _REQUIRED.search(after):
+            continue
+        # The words around the places, the bracket after them and the heading of their list say when they are a wish.
+        bracket = re.match(r"[\s.]*\(([^)]*)\)", rest[len(sentence):])
+        heading = re.findall(r"^(.*):[ \t]*$", text[:match.start()][-600:], re.M)
+        around = [" ".join(before.split()[-6:]) + " " + match[0], " ".join(_LIST_SPLIT.split(after)[0].split()[:5]),
+                  bracket[1] if bracket else "", heading[-1] if heading else ""]
+        if any(_WISH.search(words) for words in around):
+            continue
+        if any(_km(p, c) <= radius for p in points for c in cities):
+            return True
+        if not unclear:
+            verdict = False
+    return verdict
 
 
 def _place_countries(location: str | None) -> set[str]:
