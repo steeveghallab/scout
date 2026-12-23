@@ -19,12 +19,6 @@ FULL_REMOTE_RE = re.compile(
     r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remoto|remoto al 100"
     r"|teletrabajo (?:al )?100\s?%|100\s?%\s?(?:en )?teletrabajo|full[\s-]remoto)(?!\w)", re.I)
 REMOTE_TITLE_RE = re.compile(r"\bremot(?:e|[oa]s?)\b", re.I)   # "Remote", "Remoto", "Remota"
-# "hybrid" as a work mode, not a mixed profile or technology ("profil hybride", "hybrid cloud").
-_HYBRID = (r"(?<!profil )(?<!profile )(?<!perfil )"
-           r"(?:hybrid(?:e[nrs]?)?|h[ií]brid[oa]s?)"
-           r"(?!\s*(?:cloud|app|mobile|multi|vehicle|car|engine|energy|infra|architect|solution|integration"
-           r"|environment|system|it\b|de (?:business|product|tech|profil)|profile|skill))")
-HYBRID_RE = re.compile(r"\b" + _HYBRID + r"\b", re.I)
 # A split of office and home days (hybrid): a share of remote, or 1 to 4 days a week next to a home or
 # office word ("2 days from home", "two days from home", "onsite twice per week"; "25 days holiday" is no
 # split). The home words alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
@@ -40,6 +34,36 @@ SPLIT_RE = re.compile(
 # Days from home in a clause that names a week ("work from home two days a week") beat a full-remote phrase.
 HOME_DAYS_RE = re.compile(rf"({_DAYS}[^.;\n]{{0,30}}?{_HOME}|{_HOME}[^.;\n]{{0,30}}?{_DAYS})", re.I)
 WEEK_RE = re.compile(r"\b(?:weeks?\b|weekly|semanas?\b|semaines?\b|woche|w[öo]chentlich)", re.I)
+# "hybrid" as a way of working, not a mixed profile, technology, method or product ("profil hybride", "hybrid
+# cloud", "hybrid delivery", "hypercasual, hybrid"): a work word next to it ("hybrid model", "modalidad híbrida",
+# "hybrid or remote"), days ("Hybrid, 2 days per week"), a field of its own ("London | Hybrid", "(Hybrid)",
+# "#LI-Hybrid"), or a role placed ("a hybrid role based in London").
+_HY = r"(?:hybrid(?:e[nrs]?)?|h[ií]brid[oa]s?)"
+_HYBRID = (rf"(?<!profil )(?<!profile )(?<!perfil )({_HY})(?!\w)"
+           r"(?!\s*(?:cloud|app|mobile|multi|vehicle|car|engine|energy|infra|architect|solution|integration"
+           r"|environment|system|it\b|de (?:business|product|tech|profil)|profile|skill))")
+_OR = r"\s*(?:/|\bor\b|\bo\b|\boder\b|\bou\b)\s*"
+_WORK_AFTER = (r"(?:\s*(?:and|&|y|et|und)\s+flexib\w+)?[\s-]?(?:work\w*|model\w*|mode\b|set-?up|schedule|polic\w*"
+               rf"|arrangement\w*|pattern|basis|format\w*|option\w*|opportunit\w*|arbeit\w*|{_AT}"
+               r"|de (?:trabajo|teletrabajo)|(?:en|in) (?-i:[A-Z]))"
+               rf"|{_OR}(?:full[\s-]?remote|{_AT}|office)")
+_WORK_BEFORE = (r"(?<!\w)(?:work\w*|arbeit\w*|remot\w*|on-?site|office(?:[\s-]based)?|oficina|presencial\w*|teletrabajo"
+                r"|t[ée]l[ée]travail|travail|modelo|modalidad|modalitat|modality|formato?|jornada|trabajo|forma"
+                r"|posici[oó]n|puesto|vacante|mode|location|setup|set-up|pattern|arrangement|model|basis|#li"
+                r"|(?:role|position|job|setup|set-up|model|modalidad|modelo|posici[oó]n|puesto|stelle|poste)"
+                r"\s+(?:is|es|ist|est))"
+                rf"(?:[\s:(/,-]|{_OR})*(?:(?:in|on|en) )?(?:an? |un |una )?")
+_PLACED = rf"\s+(?:role|position|job|opportunity)\b(?=[^.;:\n]*(?:\bbased\b|\blocated\b|\bin (?-i:[A-Z])|{_AT}|{_DAYS}))"
+HYBRID_RES = (
+    re.compile(rf"(?<!\w){_HYBRID}(?=(?:{_WORK_AFTER})|[^.;\n]{{0,20}}?{_DAYS}|{_PLACED}|\s*(?:$|[-–|)(:]))", re.I | re.M),
+    re.compile(_WORK_BEFORE + _HYBRID, re.I),
+    re.compile(r"(?:^|\s[-–|/•]\s*|\(|/\s?)" + _HYBRID, re.I | re.M))
+# Hybrid named with remote as both offered ("hybrid and remote work policies"), or hybrid in one place while the
+# ad names remote for another ("London (Hybrid) or Spain (Remote)"): the job can be done remotely, no hybrid job.
+BOTH_RE = re.compile(rf"\b(?:{_HY}\s*(?:and|&|y|et|und)\s*(?:fully\s+)?remot\w*|remot\w*\s*(?:and|&|y|et|und)\s*{_HY})\b",
+                     re.I)
+PLACE_HYBRID_RE = re.compile(rf"(?-i:[A-Z])[\w.-]*\s*\(\s*{_HY}\s*\)", re.I)
+REMOTE_PLACE_RE = re.compile(r"(?-i:[A-Z])[\w.-]*(?:\s*\(\s*remote\s*\)|,\s*remote\b)", re.I)
 # A phrase right after a negation ("ni teletrabajo", "no contemplamos híbrido", "pas de télétravail")
 # says the opposite.
 _NEGATION_RE = re.compile(r"\b(no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^.;:\n]{0,20}$", re.I)
@@ -62,6 +86,18 @@ def _days_from_home_a_week(text: str) -> bool:
     return False
 
 
+def _hybrid_work(text: str) -> bool:
+    """True when "hybrid" names a way of working (HYBRID_RES), not negated, outside BOTH_RE and, when the ad
+    names a remote place (REMOTE_PLACE_RE), outside a hybrid place (PLACE_HYBRID_RE)."""
+    text = text or ""
+    skip = [m.span() for m in BOTH_RE.finditer(text)]
+    if REMOTE_PLACE_RE.search(text):
+        skip += [m.span() for m in PLACE_HYBRID_RE.finditer(text)]
+    return any(not any(a <= m.start(1) < b for a, b in skip)
+               and not _NEGATION_RE.search(text[max(0, m.start(1) - 25):m.start(1)])
+               for pattern in HYBRID_RES for m in pattern.finditer(text))
+
+
 def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | None:
     """'remote', 'hybrid' or None. The ad's words win over the site's remote flag: a job the site
     flags remote whose ad names hybrid work or a split of office and home days is 'hybrid'. An ad that
@@ -69,7 +105,7 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     remote option. Vague home words alone say nothing: the site's flag decides."""
     if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title):
         return "remote"
-    if _said(HYBRID_RE, text) or _days_from_home_a_week(text):
+    if _hybrid_work(text) or _days_from_home_a_week(text):
         return "hybrid"
     if _said(FULL_REMOTE_RE, text):
         return "remote"

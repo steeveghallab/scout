@@ -141,3 +141,39 @@ def test_on_site_counts_only_about_the_jobs_own_work(description, expected):
     """V37.5: "on-site", "onsite" and "in-office" are an on-site job only about the job's own work, not about a
     customer visit or an event."""
     assert db.listing_values({"title": "x", "description": description})[1] == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    # "hybrid" about something else than how the job is done: the site's remote flag decides
+    ("Experience designing hybrid bot architectures.", "remote"),
+    ("This is a hybrid role that combines mostly data engineering skills.", "remote"),
+    ("This is a hybrid role: part architect and builder, part advisor.", "remote"),
+    ("Mobile games of every type (hypercasual, hybrid, 100% IAP).", "remote"),
+    ("Understanding of Agile, Waterfall and hybrid delivery approaches.", "remote"),
+    ("Experiencia en arquitecturas híbridas o multi-cloud.", "remote"),
+    # a hybrid place next to a remote place, hybrid and remote both offered
+    ("Location: London (Hybrid) or Spain (Remote)", "remote"),
+    ("London (Hybrid)\nUK, Remote", "remote"),
+    ("- Work flexibility: hybrid and remote work policies", "remote"),
+    # hybrid as a way of working
+    ("Hybrid model: 3 days per week onsite", "hybrid"),
+    ("This is a hybrid role, requiring a mix of remote work and in-office presence.", "hybrid"),
+    ("This will be a hybrid role based in London.", "hybrid"),
+    ("We offer a hybrid and flexible work environment.", "hybrid"),
+    ("Barnsley - Hybrid up to 45,000", "hybrid"),
+    ("Location: Barcelona (Hybrid)", "hybrid"),
+    ("Permanent contract with the choice of hybrid or full remote within Germany.", "hybrid"),
+    ("Hybrid / remote working options.", "hybrid"),
+    ("Hybrid, 2 days per week in the office.", "hybrid"),
+    ("#LI-Hybrid", "hybrid"),
+    ("#Valencia #TrabajoHíbrido #TechJobs", "hybrid"),
+    ("Modalidad: Híbrida", "hybrid"),
+    ("Modalidad de trabajo flexible híbrido o remoto.", "hybrid"),
+    ("Trabajo híbrido en Barcelona.", "hybrid"),
+    ("Nous travaillons en mode hybride.", "hybrid"),
+    ("Du arbeitest hybrid mit einem festen Team.", "hybrid"),
+])
+def test_hybrid_counts_only_as_a_way_of_working(text, expected):
+    """S34: "hybrid" makes a job hybrid only about how the job is done, not about a technology, a profile or a
+    product; a hybrid place next to a remote place, or hybrid and remote both offered, is no hybrid job."""
+    assert work_mode("x", text, site_says_remote=True) == expected
