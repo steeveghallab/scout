@@ -10,6 +10,12 @@ describe("checkPlace", () => {
     expect(checkPlace(towns, "Paris, Texas, United States", "en")).toEqual({ found: true });
   });
 
+  it("reads ß as ss, as the run does", () => {
+    for (const town of ["Großbeeren", "Grossbeeren", "GROẞBEEREN", "Gießen"]) {
+      expect(checkPlace(towns, `${town}, Germany`, "en")).toEqual({ found: true });
+    }
+  });
+
   it("offers the nearest spellings in the country typed", () => {
     const check = checkPlace(towns, "Barcelonaa, Spain", "en");
     expect(check.found).toBe(false);

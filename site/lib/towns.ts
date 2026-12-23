@@ -47,10 +47,10 @@ export function readTowns(path = TOWNS): Towns {
   return towns;
 }
 
-/** As places.py _fold: lowercase, accents removed, curly apostrophe made straight, a flag emoji removed. */
+/** As places.py _fold: lowercase, "ß" read as "ss", accents removed, curly apostrophe made straight, a flag emoji removed. */
 export function fold(text: string): string {
   return text.replace(/’/g, "'").normalize("NFKD").replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, "")
-    .replace(/\p{M}/gu, "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+    .replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss").split(/\s+/).filter(Boolean).join(" ");
 }
 
 function km(a: Town, b: Town): number {

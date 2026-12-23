@@ -269,9 +269,9 @@ def saved_work_mode(source: str, title: str, location: str, description: str, re
 
 
 def _fold(text: str | None) -> str:
-    """Lowercase, accents removed ("Cornellà" → "cornella")."""
+    """Lowercase, "ß" read as "ss", accents removed ("Cornellà" → "cornella")."""
     decomposed = unicodedata.normalize("NFKD", text or "")
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower().replace("ß", "ss")
 
 
 def wants_remote(profile: dict | None) -> bool:

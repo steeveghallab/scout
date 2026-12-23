@@ -47,7 +47,7 @@ PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
 DEFAULT_NEARBY_KM = 30
 _DUMP_URL = "https://download.geonames.org/export/dump/"
 # Raised when the place database is built differently: update_places then rebuilds an older one.
-_DATA_VERSION = 5
+_DATA_VERSION = 6
 # Feature codes of a place that is an administrative seat (capital, region seat…): never a hamlet.
 _SEATS = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG"}
 # Places of one name this close to each other are one place (London and the City of London).
@@ -118,7 +118,7 @@ _WORDS = {
                        "Americas": ["ameriques", "les ameriques"],
                        "APAC": ["asie", "asie-pacifique", "asie pacifique", "oceanie"]}},
     "de": {"remote": ["fernarbeit", "telearbeit", "homeoffice", "mobiles arbeiten"],
-           "filler": ["nur", "ausschließlich", "ausschliesslich", "von", "mit", "standort", "bewerber", "bewerberinnen",
+           "filler": ["nur", "ausschliesslich", "von", "mit", "standort", "bewerber", "bewerberinnen",
                       "wohnsitz", "wohnhaft", "ansassig", "wohnen", "leben", "muss"],
            "world": ["weltweit", "uberall"],
            "regions": {"EU": ["europaische union"], "Europe": ["europa", "europaisch", "europaweit"],
@@ -262,11 +262,11 @@ _FLAG = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
 
 
 def _fold(text: str | None) -> str:
-    """Lowercase, accents removed, curly apostrophe made straight ("Fiorenzuola d’Arda" →
+    """Lowercase, "ß" read as "ss" ("Gießen" → "giessen"), accents removed, curly apostrophe made straight ("Fiorenzuola d’Arda" →
     "fiorenzuola d'arda"), a flag emoji removed ("Lyon 🇫🇷" → "lyon")."""
     decomposed = unicodedata.normalize("NFKD", (text or "").replace("’", "'"))
     stripped = _FLAG.sub("", decomposed)
-    return " ".join("".join(c for c in stripped if not unicodedata.combining(c)).lower().split())
+    return " ".join("".join(c for c in stripped if not unicodedata.combining(c)).lower().replace("ß", "ss").split())
 
 
 # ── building the data ─────────────────────────────────────────────────────────

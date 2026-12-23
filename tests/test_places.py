@@ -13,6 +13,7 @@ from discovery.sources.passive.indeed_fr import IndeedFrSource
 from discovery.sources.passive.jobup_ch import JobupChSource
 from discovery.sources.passive.talent_com_fr import TalentComFrSource
 from discovery.sources.passive.tecnoempleo import TecnoempleoSource
+from discovery.work_mode import names_place
 
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 PARIS = {"locations": ["Paris, France"], "nearby_km": 30}
@@ -651,3 +652,39 @@ SITE_PROVINCES = {"9": ["Barcelona"], "51": ["Vizcaya", "Bizkaia"], "33": ["Madr
 ])
 def test_the_provinces_within_reach_of_the_profile_cities(locations, km, expected):
     assert provinces_within_reach({"locations": locations, "nearby_km": km}, SITE_PROVINCES, "ES") == expected
+
+
+@pytest.mark.parametrize("location", ["Großbeeren", "Grossbeeren", "GROẞBEEREN"])
+def test_a_town_written_with_eszett_is_found_like_the_one_written_with_ss(source, location):
+    """S22: an on-site job in "Großbeeren" (20 km from Berlin) is dropped for Barcelona and kept for Berlin."""
+    job = {"remote": False, "location": location}
+    assert places.within_reach(location, SG) is False
+    assert source._matches_profile(job, SG) is False
+    assert source._matches_profile(job, {"locations": ["Berlin, Germany"], "nearby_km": 30}) is True
+
+
+@pytest.mark.parametrize("location", ["Großbritannien und Nordirland", "Grossbritannien und Nordirland"])
+def test_a_country_written_with_eszett_is_found_like_the_one_written_with_ss(location):
+    """S22: the place data's own names are read the same way as a job's."""
+    assert places.with_country(location, "Germany") == location
+
+
+def test_place_data_that_keeps_eszett_is_built_again(tmp_path, monkeypatch):
+    """S22: data of version 5 holds names with "ß": it is downloaded again."""
+    import requests
+    calls = []
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError("offline")))
+    db = tmp_path / "places.sqlite"
+    shutil.copy(places.PLACES_DB, db)
+    monkeypatch.setattr(places, "PLACES_DB", db)
+    con = places.sqlite3.connect(db)
+    con.execute("PRAGMA user_version = 5")
+    con.commit()
+    con.close()
+    places.update_places(refresh_days=30, timeout=5)
+    assert len(calls) == 1 and db.exists()
+
+
+def test_a_city_of_the_profile_written_with_eszett_is_named_with_ss():
+    """S22: a remote job "Grossbeeren or Remote" names the profile's city "Großbeeren"."""
+    assert names_place("Grossbeeren or Remote", ["Großbeeren"]) is True
