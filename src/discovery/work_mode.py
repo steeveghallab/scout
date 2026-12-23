@@ -67,12 +67,21 @@ REMOTE_PLACE_RE = re.compile(r"(?-i:[A-Z])[\w.-]*(?:\s*\(\s*remote\s*\)|,\s*remo
 # A phrase right after a negation ("ni teletrabajo", "no contemplamos híbrido", "pas de télétravail")
 # says the opposite.
 _NEGATION_RE = re.compile(r"\b(no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^.;:\n]{0,20}$", re.I)
+# A phrase answered by a colon and a no-answer that ends its field ("Remote Position: No"; "Remote Position: No
+# Region: Europe", the next field written on the same line) says the opposite.
+_NO_ANSWER_RE = re.compile(r"\s*:\s*(?:no|none|false|n/a|ninguno|non|nein)\s*(?:$|[.,;|)]|(?-i:[A-Z]))", re.I | re.M)
+
+
+def _negated(text: str, start: int) -> bool:
+    """True when a negation comes right before `start`."""
+    return bool(_NEGATION_RE.search(text[max(0, start - 25):start]))
 
 
 def _said(pattern: re.Pattern, text: str) -> bool:
-    """True when the pattern matches somewhere not negated."""
-    return any(not _NEGATION_RE.search(text[max(0, m.start() - 25):m.start()])
-               for m in pattern.finditer(text or ""))
+    """True when the pattern matches somewhere not negated and not answered by a no-answer."""
+    text = text or ""
+    return any(not _negated(text, m.start()) and not _NO_ANSWER_RE.match(text, m.end())
+               for m in pattern.finditer(text))
 
 
 def _days_from_home_a_week(text: str) -> bool:
@@ -81,7 +90,7 @@ def _days_from_home_a_week(text: str) -> bool:
     for m in HOME_DAYS_RE.finditer(text):
         start = max(text.rfind(c, 0, m.start()) for c in ".;\n") + 1
         end = m.end() + re.search(r"[.;\n]|$", text[m.end():]).start()
-        if WEEK_RE.search(text[start:end]) and not _NEGATION_RE.search(text[max(0, m.start() - 25):m.start()]):
+        if WEEK_RE.search(text[start:end]) and not _negated(text, m.start()):
             return True
     return False
 
@@ -94,7 +103,7 @@ def _hybrid_work(text: str) -> bool:
     if REMOTE_PLACE_RE.search(text):
         skip += [m.span() for m in PLACE_HYBRID_RE.finditer(text)]
     return any(not any(a <= m.start(1) < b for a, b in skip)
-               and not _NEGATION_RE.search(text[max(0, m.start(1) - 25):m.start(1)])
+               and not _negated(text, m.start(1))
                for pattern in HYBRID_RES for m in pattern.finditer(text))
 
 

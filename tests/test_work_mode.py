@@ -64,6 +64,31 @@ def test_fullremote_in_one_word_is_full_remote():
     assert work_mode("x", "You can be based anywhere in France (fullremote possible).") == "remote"
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("Remote Position: No", None),
+    ("Remote Position: No\nLocation: Lisbon", None),
+    ("Req ID: Remote Position: No Region: Europe Country: Spain", None),
+    ("Remote role: None.", None),
+    ("Fully remote: False", None),
+    ("100% remote: N/A", None),
+    ("100% remoto: Ninguno", None),
+    ("Télétravail 100% : Non", None),
+    ("Full remote: Nein", None),
+    ("2 days from home: No", None),
+    ("Remote Position: Yes", "remote"),
+    ("Remote position: No relocation needed.", "remote"),
+    ("Remote position: Non-negotiable", "remote"),
+])
+def test_a_phrase_followed_by_no_is_negated(text, expected):
+    """V40: a phrase followed by a colon and a no-answer that ends its field ("Remote Position: No") is not said."""
+    assert work_mode("x", text) == expected
+
+
+def test_on_site_followed_by_no_is_negated():
+    """V40: "On-site: No" in the location is not on-site."""
+    assert db.listing_values({"title": "x", "location": "On-site: No", "description": ""})[1] == '["unknown"]'
+
+
 def test_remoto_in_the_title_is_remote():
     """S35: "Remoto" or "Remota" in the title is remote, as "Remote" is."""
     assert work_mode("Administrador Sistemas | Linux | GCP | Remoto", "") == "remote"
