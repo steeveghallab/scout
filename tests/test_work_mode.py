@@ -366,3 +366,26 @@ def test_bold_marks_in_an_ad_do_not_hide_its_work_mode():
 def test_a_share_of_teletrabajo_under_100_is_hybrid(text, expected):
     """S79: a share under 100% next to "teletrabajo", before or after it, is hybrid."""
     assert work_mode("x", text) == expected
+
+
+@pytest.mark.parametrize("job, expected", [
+    ({"source": "manfred", "remote": 1}, "remote"),
+    ({"source": "manfred, indeed_es", "remote": 1}, "remote"),
+    ({"source": "weworkremotely", "remote": 1}, "remote"),
+    # not set remote by the site, or loosely: the ad's words
+    ({"source": "manfred", "remote": 0}, "hybrid"),
+    ({"source": "manfred", "remote": 1, "tags": ["loose_remote"]}, "hybrid"),
+    # the site's own hybrid
+    ({"source": "tecnoempleo", "remote": 0, "tags": ["hybrid"]}, "hybrid"),
+    # the ad's words come first, and ashby's Remote is also on hybrid jobs (P531)
+    ({"source": "indeed_es", "remote": 1}, "hybrid"),
+    ({"source": "ashby", "remote": 1}, "hybrid"),
+    # hellowork saves "Télétravail partiel" as remote
+    ({"source": "hellowork", "remote": 1}, "hybrid"),
+    # a set place all week wins over the site's setting
+    ({"source": "manfred", "remote": 1, "description": "You work at our client site five days a week."}, "onsite"),
+])
+def test_the_jobs_page_shows_the_work_mode_the_site_sets(job, expected):
+    """S80: a site's remote setting that comes before the ad's words is the work mode shown."""
+    ad = "¡Trabaja desde cualquier parte de España! ¿Quieres un modelo híbrido?"
+    assert db.listing_values({"title": "Big Data Architect", "description": ad, **job})[1] == f'["{expected}"]'

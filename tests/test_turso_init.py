@@ -31,7 +31,7 @@ def test_user_has_role_and_required_profile(tmp_path):
 def test_an_older_jobs_table_gets_the_new_columns_filled(tmp_path):
     conn = sqlite3.connect(tmp_path / "turso.db")
     conn.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY, dedup_hash TEXT, profile TEXT, title TEXT, "
-                 "location TEXT, remote INTEGER, description TEXT, last_seen_at TEXT)")
+                 "location TEXT, remote INTEGER, description TEXT, source TEXT, last_seen_at TEXT)")
     conn.executemany("INSERT INTO jobs (id, title, remote, description) VALUES (?, ?, ?, ?)",
                      [(1, "Hybrid PM", 0, "x"), (2, "PM", 1, None), (3, "PM", 0, "presencial")])
     turso_init.create_tables(conn, per_request=2)
@@ -43,7 +43,7 @@ def test_a_stale_work_mode_is_rewritten_and_an_unchanged_job_is_not(tmp_path):
     """V37: every job's work mode is worked out again; only the jobs whose value changes are written."""
     conn = sqlite3.connect(tmp_path / "turso.db")
     conn.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY, title TEXT, location TEXT, remote INTEGER, "
-                 "description TEXT, tags TEXT, has_description INTEGER, work_modes TEXT)")
+                 "description TEXT, tags TEXT, source TEXT, has_description INTEGER, work_modes TEXT)")
     conn.executemany("INSERT INTO jobs (id, title, remote, description, tags, has_description, work_modes) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?)",
                      [(1, "PM", 0, "home office 2 days, 3 days on-site", "[]", 1, '["hybrid", "onsite"]'),

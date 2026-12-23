@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from discovery.broken_text import repair_texts
 from discovery.offers import company, hash_made_again, latest_date, norm, records_of, same_offers
-from discovery.work_mode import HYBRID_PLACE, ONSITE, saved_work_mode, shown_work_mode
+from discovery.work_mode import HYBRID_PLACE, ONSITE, saved_label, saved_work_mode, shown_work_mode
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -198,18 +198,19 @@ def _tags(tags) -> list:
 def listing_values(job: dict) -> list:
     """The LISTING_FIELDS of job: has_description as 0/1, work_modes as JSON text."""
     mode = shown_work_mode(job.get("title"), job.get("location"), job.get("description"),
-                           bool(job.get("remote")), _tags(job.get("tags")))
+                           bool(job.get("remote")), _tags(job.get("tags")), _first_source(job.get("source")))
     return [1 if job.get("description") else 0, json.dumps([mode])]
 
 
 def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
     """Work out the LISTING_FIELDS of every job and write those of each job whose values change,
     per_request jobs per request; return their number."""
-    rows = conn.execute("SELECT id, title, location, remote, description, tags, has_description, work_modes "
-                        "FROM jobs").fetchall()
+    rows = conn.execute("SELECT id, title, location, remote, description, tags, source, has_description, "
+                        "work_modes FROM jobs").fetchall()
     changed = [[r[0]] + values for r in rows
-               if (values := listing_values(dict(zip(("title", "location", "remote", "description", "tags"), r[1:6]))))
-               != list(r[6:])]
+               if (values := listing_values(dict(zip(("title", "location", "remote", "description", "tags",
+                                                         "source"), r[1:7]))))
+               != list(r[7:])]
     for start in range(0, len(changed), per_request):
         pack = changed[start:start + per_request]
         conn.execute(
@@ -233,15 +234,15 @@ def _relabeled(row: dict) -> dict:
         if repaired != (row[k] or ""):
             new[k] = repaired
     tags = _tags(row["tags"])
-    saved = "hybrid" if "hybrid" in tags else "remote" if row["remote"] else None
-    mode = saved_work_mode(_sources(row["source"])[0] if row["source"] else "", new["title"], row["location"],
+    saved = saved_label(bool(row["remote"]), tags)
+    mode = saved_work_mode(_first_source(row["source"]), new["title"], row["location"],
                            new["description"], bool(row["remote"]), tags)
     if mode != saved and (mode, saved) != ("onsite", None):
         tags = [t for t in tags if t not in ("remote", "hybrid", ONSITE)] + [mode] * (mode in ("hybrid", ONSITE))
         place = (row["location"] or "").removesuffix(HYBRID_PLACE)
         new["location"] = place + HYBRID_PLACE if place and mode == "hybrid" else place
         new["remote"], new["tags"] = int(mode == "remote"), json.dumps(tags, ensure_ascii=False)
-    new.update(zip(LISTING_FIELDS, listing_values(new)))
+    new.update(zip(LISTING_FIELDS, listing_values({**new, "source": row["source"]})))
     return new
 
 
@@ -282,6 +283,11 @@ def relabel_jobs(conn: sqlite3.Connection, per_request: int, apply: bool = True)
 def _sources(text: str | None) -> list[str]:
     """The sources a stored source names ("arbeitnow, ashby")."""
     return [s for s in (text or "").split(", ") if s]
+
+
+def _first_source(text: str | None) -> str:
+    """The first source a stored source names; empty when it names none."""
+    return next(iter(_sources(text)), "")
 
 
 def _links(text: str | None) -> list[dict]:

@@ -225,11 +225,23 @@ WORDS_ONLY = {"adzuna", "careerjet", "linkedin"}
 WORDS_FIRST = {"greenhouse", "indeed_es", "indeed_fr", "infojobs_api", "jobfluent", "jobup_ch", "kairosds", "lever",
                "recruitee", "smartrecruiters", "talent_com_fr", "wellfound", "workable"}
 
+# Sources whose remote setting, or whose remote-only board, is shown whatever hybrid words the ad holds. Not ashby: its
+# Remote is also on hybrid jobs.
+SHOWN_SITE_FIRST = {"dailyremote", "dynamite_jobs", "manfred", "paradigma_digital", "remote_es_list", "tecnoempleo",
+                    "weworkremotely"}
 
-def shown_work_mode(title: str, location: str, description: str, site_says_remote: bool, tags: list) -> str:
-    """The one work mode the jobs page shows: 'hybrid' when the fetch tagged it, else `work_mode` on the
-    title, location and description (the site's remote flag not counted when tagged LOOSE_REMOTE), else 'onsite'
-    when tagged ONSITE, or when the title or location says on-site (ONSITE_RE) or the description says the job is
+
+def saved_label(remote: bool, tags: list) -> str | None:
+    """The work mode a job is saved with: 'hybrid' (its tag), 'remote' or None."""
+    return "hybrid" if "hybrid" in tags else "remote" if remote else None
+
+
+def shown_work_mode(title: str, location: str, description: str, site_says_remote: bool, tags: list,
+                    source: str = "") -> str:
+    """The one work mode the jobs page shows: 'hybrid' when the fetch tagged it, else 'remote' when the site of `source`
+    says so and is in SHOWN_SITE_FIRST (not tagged LOOSE_REMOTE), unless `work_mode` reads 'onsite' in the ad, else
+    `work_mode` on the title, location and description (the site's remote flag not counted when tagged LOOSE_REMOTE),
+    else 'onsite' when tagged ONSITE, or when the title or location says on-site (ONSITE_RE) or the description says the job is
     (ONSITE_JOB_RE), not negated, else 'unknown'. An ad that says both on-site and remote (_says_both) is 'unknown'
     when `work_mode` reads nothing else in it."""
     if "hybrid" in tags:
@@ -237,6 +249,8 @@ def shown_work_mode(title: str, location: str, description: str, site_says_remot
     description = _no_bold(description)
     text = f"{location or ''}\n{description}"
     site_says_remote = site_says_remote and LOOSE_REMOTE not in tags
+    if site_says_remote and source in SHOWN_SITE_FIRST:
+        return "onsite" if work_mode(title, text) == "onsite" else "remote"
     if _says_both(text):
         return work_mode(title, text) or "unknown"
     on_site = (ONSITE in tags or _said(ONSITE_RE, f"{title or ''}\n{location or ''}")
@@ -247,7 +261,7 @@ def shown_work_mode(title: str, location: str, description: str, site_says_remot
 def saved_work_mode(source: str, title: str, location: str, description: str, remote: bool, tags: list) -> str | None:
     """The work mode of a saved job read again: its ad's words when they win for `source` (WORDS_FIRST, WORDS_ONLY). Words
     that say nothing keep the saved one, which may be the site's own setting; for a WORDS_ONLY source they give None."""
-    saved = "hybrid" if "hybrid" in tags else "remote" if remote else None
+    saved = saved_label(remote, tags)
     if source not in WORDS_FIRST | WORDS_ONLY:
         return saved
     words = work_mode(title, f"{(location or '').removesuffix(HYBRID_PLACE)}\n{description or ''}")

@@ -24,11 +24,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 import db  # noqa: E402
 import turso_db  # noqa: E402
 from config import load_config  # noqa: E402
+from discovery.work_mode import saved_label  # noqa: E402
 
 
 def _saved_mode(row: dict) -> str:
     """The work mode saved in a row's tags and remote."""
-    return "hybrid" if "hybrid" in json.loads(row["tags"] or "[]") else "remote" if row["remote"] else "not remote"
+    return saved_label(bool(row["remote"]), json.loads(row["tags"] or "[]")) or "not remote"
 
 
 def print_changes(changes: list[dict]) -> None:
