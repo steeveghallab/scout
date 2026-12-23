@@ -51,6 +51,12 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
 |  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Open |  |
+|  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
+|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
+|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
+|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
+|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 
 F8 is `Done` when F8.1–F8.5 are `Done`.
 
@@ -604,12 +610,6 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
-|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
-|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
-|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
-|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
 |  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Open | D99 |
 |  | V42 | V42.1–V42.7: A loose remote sign of the MVP Version 2.0 sources (Personio, Lenny's Jobs, Teamtailor, The Muse, Findwork, Glassdoor, Job-Room) is not checked on the site | Open | V37.4 |
