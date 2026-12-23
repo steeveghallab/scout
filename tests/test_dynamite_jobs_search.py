@@ -10,27 +10,28 @@ def _hit(id_, text="A real job description, long enough to pass the minimum leng
     return {"objectID": id_, "status": "published", "description": text, "locationSlugs": []}
 
 
-def _response(hits, nb_pages=1):
+def _response(hits, nb_pages=1, nb_hits=None):
     class FakeResponse:
         def raise_for_status(self):
             pass
 
         def json(self):
-            return {"results": [{"hits": hits, "nbHits": len(hits), "nbPages": nb_pages}]}
+            return {"results": [{"hits": hits, "nbHits": len(hits) if nb_hits is None else nb_hits,
+                                 "nbPages": nb_pages}]}
     return FakeResponse()
 
 
 def test_dynamite_jobs_error_keeps_pages_read_and_is_not_cached(tmp_path, monkeypatch, capsys):
-    """P039 (R10): a request that fails is an error of its split's search only: it is printed and
-    listed as not fetched, the jobs of the pages read before it are kept, the other split's search
+    """P039 (R10): a request that fails is an error of its keyword's search only: it is printed and
+    listed as not fetched, the jobs of the pages read before it are kept, the other keyword's search
     still runs, and nothing is cached."""
     monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     calls = []
 
     def fake_post(url, headers, json, timeout):
-        split = json["requests"][0]["facetFilters"][-1]
-        calls.append(split)
-        if split == "locationSlugs:US":
+        keyword = json["requests"][0]["query"]
+        calls.append(keyword)
+        if keyword == "Product Ops":
             if json["requests"][0]["page"] == 0:
                 return _response([_hit("1"), _hit("2")], nb_pages=2)
             raise RuntimeError("503 Service Unavailable")
@@ -40,17 +41,17 @@ def test_dynamite_jobs_error_keeps_pages_read_and_is_not_cached(tmp_path, monkey
     source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
                                                "waits": {"pause_between_requests_seconds": 0},
                                                "limits": {"max_pages_per_source": 20}}))
-    recs = source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    recs = source.fetch({"keywords": ["Product Ops", "Agile Coach"], "locations": ["Remote"]})
     assert [r["objectID"] for r in recs] == ["1", "2", "3"]
-    assert [s["search"] for s in source.searches_not_fetched] == ["locationSlugs:US"]
-    assert "search locationSlugs:US failed" in capsys.readouterr().out
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops'"]
+    assert "search 'Product Ops' failed" in capsys.readouterr().out
     assert not list(tmp_path.glob("dynamite_jobs*.json"))
 
 
 def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp_path, monkeypatch, capsys):
-    """P284 (R7): each split's search asks the index for jobs since the profile's last complete run
+    """P284 (R7): each keyword's search asks the index for jobs since the profile's last complete run
     (first run: one month back) with a `publishedAt` numeric filter, and the fetch is marked complete
-    once both splits are read."""
+    once every keyword is read."""
     monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     filters_asked = []
 
@@ -58,7 +59,7 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
         req = json["requests"][0]
         filters_asked.append(req["numericFilters"])
         assert headers["Referer"] == "https://dynamitejobs.com/"
-        return _response([_hit(req["facetFilters"][-1])])
+        return _response([_hit(req["query"])])
 
     monkeypatch.setattr(dj.requests, "post", fake_post)
     source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
@@ -66,7 +67,7 @@ def test_dynamite_jobs_asks_only_since_the_last_run_and_marks_fetch_complete(tmp
                                                "limits": {"max_pages_per_source": 20}}))
     since_date = date.today() - timedelta(days=7)
     source.since_date = since_date
-    source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    source.fetch({"keywords": ["Product Ops", "Agile Coach"], "locations": ["Remote"]})
 
     since_ms = int(datetime.combine(since_date, datetime.min.time(), tzinfo=timezone.utc).timestamp() * 1000)
     assert filters_asked == [[f"publishedAt>={since_ms}"]] * 2
@@ -96,10 +97,10 @@ def test_dynamite_jobs_searches_with_the_key_the_site_gives(tmp_path, monkeypatc
                 def json(self):
                     return {"success": True, "key": "SECURED", "indexName": "prod_jobs", "expiresAt": 1}
             return KeyAnswer()
-        return _response([_hit(json["requests"][0]["facetFilters"][-1])])
+        return _response([_hit(json["requests"][0]["query"])])
 
     monkeypatch.setattr(dj.requests, "post", fake_post)
-    recs = _source(tmp_path).fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+    recs = _source(tmp_path).fetch({"keywords": ["Product Ops", "Agile Coach"], "locations": ["Remote"]})
     assert calls[0][:2] == ("https://dynamitejobs.com/api/jobs-search-key", {})
     for url, body, headers in calls[1:]:
         assert url == "https://49hkl9g3sb-dsn.algolia.net/1/indexes/*/queries"
@@ -136,7 +137,7 @@ def test_dynamite_jobs_search_key_not_given_ends_the_source_err(tmp_path, monkey
 
 
 def test_dynamite_jobs_search_stopped_at_the_page_limit_is_reported(tmp_path, monkeypatch, capsys):
-    """P542 (R5): a split search with more pages than limits.max_pages_per_source stops there and says
+    """P542 (R5): a keyword's search with more pages than limits.max_pages_per_source stops there and says
     so (page limit reached), now that the site answers 40 jobs per page."""
     monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     pages = iter(range(100))
@@ -145,7 +146,7 @@ def test_dynamite_jobs_search_stopped_at_the_page_limit_is_reported(tmp_path, mo
     source = _source(tmp_path, max_pages=2)
     source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
     assert source.page_limit_reached
-    assert "locationSlugs:US: stopped at the page limit" in capsys.readouterr().out
+    assert "'Product Ops': stopped at the page limit" in capsys.readouterr().out
 
 
 def test_dynamite_jobs_normalize_detects_language_from_title_and_description(tmp_path):
@@ -186,10 +187,10 @@ def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
     assert job["date_posted"] is None
 
 
-def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other_split(
+def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other_keyword(
         tmp_path, monkeypatch, capsys):
-    """P385 (R12, S18): a split search still paging after limits.stop_search_after_seconds stops at
-    its next page request; the jobs of the pages already read are kept, and the other split still
+    """P385 (R12, S18): a keyword's search still paging after limits.stop_search_after_seconds stops at
+    its next page request; the jobs of the pages already read are kept, and the other keyword still
     runs."""
     monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     clock = iter([0, 50, 50, 50, 1000] + [1100] * 20)
@@ -198,9 +199,8 @@ def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other
 
     def fake_post(url, headers, json, timeout):
         req = json["requests"][0]
-        split = req["facetFilters"][-1]
-        calls.append((split, req["page"]))
-        if split == "locationSlugs:US":
+        calls.append((req["query"], req["page"]))
+        if req["query"] == "Product Ops":
             return _response([_hit("1"), _hit("2")], nb_pages=2)
         return _response([_hit("3")], nb_pages=1)
 
@@ -208,24 +208,24 @@ def test_dynamite_jobs_stopped_by_time_limit_keeps_pages_read_and_runs_the_other
     source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path),
                                                "waits": {"pause_between_requests_seconds": 0},
                                                "limits": {"max_pages_per_source": 20, "stop_search_after_seconds": 300}}))
-    recs = source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
-    assert calls == [("locationSlugs:US", 0), ("locationSlugs:-US", 0)]   # US page 1 never asked
+    recs = source.fetch({"keywords": ["Product Ops", "Agile Coach"], "locations": ["Remote"]})
+    assert calls == [("Product Ops", 0), ("Agile Coach", 0)]   # Product Ops page 1 never asked
     assert [r["objectID"] for r in recs] == ["1", "2", "3"]
-    assert [s["search"] for s in source.searches_not_fetched] == ["locationSlugs:US"]
-    assert "search locationSlugs:US stopped after 300s" in capsys.readouterr().out
+    assert [s["search"] for s in source.searches_not_fetched] == ["'Product Ops'"]
+    assert "search 'Product Ops' stopped after 300s" in capsys.readouterr().out
     assert source.fetch_completed is False
 
 
 def test_dynamite_jobs_answer_with_no_job_says_which_kind_it_was(tmp_path, monkeypatch, capsys):
-    """P563 (R10, S54): a split's answer with an empty hit list (the site's live answer to a search with no
+    """P563 (R10, S54): a keyword's answer with an empty hit list (the site's live answer to a search with no
     job: `{"hits": [], "nbHits": 0, "nbPages": 0}`) is named an empty data list; an answer with no hit list is
-    named so and its split listed as not fetched; a split with jobs is named nothing."""
+    named so and its search listed as not fetched; a search with jobs is named nothing."""
     monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
     no_job_list = {"results": [{"nbHits": 0, "page": 0}]}
 
     def fetch(answers, folder):
         def fake_post(url, headers, json, timeout):
-            answer = answers[json["requests"][0]["facetFilters"][-1]]
+            answer = answers[json["requests"][0]["query"]]
 
             class Answer:
                 def raise_for_status(self):
@@ -236,18 +236,47 @@ def test_dynamite_jobs_answer_with_no_job_says_which_kind_it_was(tmp_path, monke
             return Answer()
         monkeypatch.setattr(dj.requests, "post", fake_post)
         source = _source(tmp_path / folder)
-        return source, source.fetch({"keywords": ["Product Ops"], "locations": ["Remote"]})
+        return source, source.fetch({"keywords": ["Product Ops", "Agile Coach"], "locations": ["Remote"]})
 
-    source, recs = fetch({"locationSlugs:US": {"results": [{"hits": [_hit("1")], "nbHits": 1, "nbPages": 1}]},
-                          "locationSlugs:-US": {"results": [{"hits": [], "nbHits": 0, "page": 0, "nbPages": 0}]}}, "a")
+    source, recs = fetch({"Product Ops": {"results": [{"hits": [_hit("1")], "nbHits": 1, "nbPages": 1}]},
+                          "Agile Coach": {"results": [{"hits": [], "nbHits": 0, "page": 0, "nbPages": 0}]}}, "a")
     assert [r["objectID"] for r in recs] == ["1"]
-    assert source.empty_answers == [{"search": "locationSlugs:-US", "kind": base.EMPTY_DATA_LIST}]
+    assert source.empty_answers == [{"search": "'Agile Coach'", "kind": base.EMPTY_DATA_LIST}]
     assert not source.searches_not_fetched
-    assert "locationSlugs:-US: no job, empty data list" in capsys.readouterr().out
+    assert "'Agile Coach': no job, empty data list" in capsys.readouterr().out
 
-    source, recs = fetch({"locationSlugs:US": no_job_list,
-                          "locationSlugs:-US": {"results": [{"hits": [_hit("2")], "nbHits": 1, "nbPages": 1}]}}, "b")
+    source, recs = fetch({"Product Ops": no_job_list,
+                          "Agile Coach": {"results": [{"hits": [_hit("2")], "nbHits": 1, "nbPages": 1}]}}, "b")
     assert [r["objectID"] for r in recs] == ["2"]
-    assert source.empty_answers == [{"search": "locationSlugs:US", "kind": base.NO_JOB_LIST}]
+    assert source.empty_answers == [{"search": "'Product Ops'", "kind": base.NO_JOB_LIST}]
     assert [(s["search"], s["reason"]) for s in source.searches_not_fetched] == [
-        ("locationSlugs:US", f"error: {base.NO_JOB_LIST}")]
+        ("'Product Ops'", f"error: {base.NO_JOB_LIST}")]
+
+
+def test_dynamite_jobs_searches_each_keyword_of_the_profile(tmp_path, monkeypatch):
+    """P628 (R1): one search per keyword of the profile, the keyword sent as the site's search box sends its
+    text (chunk.MyJobsFilterButtons.*.js: `query`, `disableExactOnAttributes`, `removeWordsIfNoResults`,
+    `flags.isCompanyHidden:-true`); a keyword finding more than 1,000 jobs is searched again in the two
+    splits (jobs open to the US, all others), as the site answers at most 1,000."""
+    monkeypatch.setattr(DynamiteJobsSource, "_search_key", lambda self: ("KEY", "prod_jobs"))
+    asked = []
+
+    def fake_post(url, headers, json, timeout):
+        req = json["requests"][0]
+        split = [f for f in req["facetFilters"] if f.startswith("locationSlugs:")]
+        asked.append((req["query"], split))
+        assert req["disableExactOnAttributes"] == ["description"]
+        assert req["removeWordsIfNoResults"] == "lastWords"
+        assert "flags.isCompanyHidden:-true" in req["facetFilters"]
+        if req["query"] == "Engineer" and not split:
+            return _response([_hit("unsplit")], nb_pages=25, nb_hits=1500)
+        return _response([_hit(f"{req['query']}{split}")])
+
+    monkeypatch.setattr(dj.requests, "post", fake_post)
+    source = _source(tmp_path)
+    recs = source.fetch({"keywords": ["Jira Administrator", "Product Ops", "Engineer"], "locations": ["Remote"]})
+    assert asked == [("Jira Administrator", []), ("Product Ops", []), ("Engineer", []),
+                     ("Engineer", ["locationSlugs:US"]), ("Engineer", ["locationSlugs:-US"])]
+    assert [r["objectID"] for r in recs] == ["Jira Administrator[]", "Product Ops[]",
+                                             "Engineer['locationSlugs:US']", "Engineer['locationSlugs:-US']"]
+    assert source.fetch_completed

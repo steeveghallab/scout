@@ -7,17 +7,21 @@ Algolia queries, to the application its search script names. The plugin does the
 `publishedAt`, `salary` (`type` hourly / monthly / yearly), `locationSlugs` (regions and country
 codes applicants may live in), `status` ("published" or "finished") and `flags`.
 
-Filter: `flags.isVisible:true` and `flags.isBlocked:false` (what the site shows), then
-`status == "published"` in code — `status` is not filterable in the index, and the listing page
-also mixes in finished jobs whose pages the site no longer serves. Hits with less than
+One search per keyword of the profile, sent as the site's search box sends its text
+(`/remote-jobs?text=…`, chunk.MyJobsFilterButtons.*.js): `query` is the keyword, with
+`disableExactOnAttributes: ["description"]` and `removeWordsIfNoResults: "lastWords"` (a keyword with
+no job is searched again without its last words, by the index).
+Filter: `flags.isCompanyHidden:-true`, `flags.isVisible:true` and `flags.isBlocked:false` (what the
+site shows), then `status == "published"` in code — `status` is not filterable in the index, and the
+listing page also mixes in finished jobs whose pages the site no longer serves. Hits with less than
 `_MIN_DESCRIPTION` characters of description are skipped: they are the site's internal test
 entries ("Pentest Probe Job", "ZZ Integration Test Job Host …").
-A search returns at most 1,000 hits, 40 per page whatever `hitsPerPage` asks, so two searches cover
-the index: jobs open to the US (`locationSlugs:US`) and all others (`locationSlugs:-US`). All
-listings are remote.
+A search returns at most 1,000 hits, 40 per page whatever `hitsPerPage` asks, so a keyword finding more
+is searched again in two splits: jobs open to the US (`locationSlugs:US`) and all others
+(`locationSlugs:-US`). All listings are remote.
 
 Each search asks only for jobs since `fetch_since()` (first run: one month back) with a
-`numericFilters` on `publishedAt`, so the fetch is complete once both splits are read. Both the key
+`numericFilters` on `publishedAt`, so the fetch is complete once every keyword is read. Both the key
 and the queries need a `Referer: https://dynamitejobs.com/` header.
 """
 
@@ -35,7 +39,7 @@ _BASE_URL = "https://dynamitejobs.com"
 _KEY_URL = f"{_BASE_URL}/api/jobs-search-key"
 _APP_ID = "49HKL9G3SB"  # the site's Algolia application, named in its search script (cdn.dynamitejobs.com/djassets/2026/chunk.JobsSearch.*.js)
 _MAX_HITS = 1000  # the site's limit, algolia.com/doc/api-reference/api-parameters/hitsPerPage: max 1000
-_VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
+_VISIBLE = ["flags.isCompanyHidden:-true", "flags.isVisible:true", "flags.isBlocked:false"]
 _SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
 _MIN_DESCRIPTION = 20  # the site's own test entries, dynamitejobs.com/remote-jobs: under 20 characters of description
 _SALARY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}  # salary.type
@@ -83,24 +87,31 @@ class DynamiteJobsSource(BaseSource):
         since_ms = int(datetime.combine(self.fetch_since(), datetime.min.time(), tzinfo=timezone.utc).timestamp() * 1000)
         records, seen = [], set()
 
-        def search(split: list, read: list) -> list:
-            """Every page of `split` ("locationSlugs:US" or "locationSlugs:-US"), its new kept jobs
-            added to `read` and `records`; a request that fails or answers with no hit list is an
+        def search(keyword: str, split: list, read: list) -> list:
+            """Every page of `keyword` in `split` (none, "locationSlugs:US" or "locationSlugs:-US"), its new
+            kept jobs added to `read` and `records`; a keyword finding more than `_MAX_HITS` with no split is
+            added to `too_many`, its hits not read; a request that fails or answers with no hit list is an
             error of this search; an empty hit list is named an empty data list."""
+            name = " ".join([f"'{keyword}'"] + split)
             for page in range(self.max_pages):
-                body = {"requests": [{"indexName": index, "query": "", "hitsPerPage": _MAX_HITS,
+                body = {"requests": [{"indexName": index, "query": keyword, "hitsPerPage": _MAX_HITS,
                                       "page": page, "facetFilters": _VISIBLE + split,
-                                      "numericFilters": [f"publishedAt>={since_ms}"]}]}
+                                      "numericFilters": [f"publishedAt>={since_ms}"],
+                                      "disableExactOnAttributes": ["description"],
+                                      "removeWordsIfNoResults": "lastWords"}]}
                 with self.site_request(url):
                     resp = requests.post(url, headers=headers, json=body, timeout=self.timeout_api)
                 resp.raise_for_status()
                 results = resp.json().get("results")
                 result = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else {}
-                # A split with no job: its answer's kind is said; one with no hit list is not fetched.
-                if page == 0 and self.empty_answer(split[0], result, data_list=("hits",)) == NO_JOB_LIST:
+                # A search with no job: its answer's kind is said; one with no hit list is not fetched.
+                if page == 0 and self.empty_answer(name, result, data_list=("hits",)) == NO_JOB_LIST:
                     raise ValueError(NO_JOB_LIST)
                 if page == 0 and result.get("nbHits", 0) > _MAX_HITS:
-                    print(f"  WARN [{SOURCE_NAME} {split[0]}]: {result['nbHits']} jobs, only the first "
+                    if not split:
+                        too_many.append(keyword)
+                        return read
+                    print(f"  WARN [{SOURCE_NAME} {name}]: {result['nbHits']} jobs, only the first "
                           f"{_MAX_HITS} can be read — split this search further")
                 hits = [h for h in result.get("hits", []) if h.get("objectID") not in seen]
                 for h in hits:
@@ -112,14 +123,22 @@ class DynamiteJobsSource(BaseSource):
                 if self.enough_jobs(records) or not hits or page + 1 >= result.get("nbPages", 0):
                     break
             else:
-                self.mark_page_limit_reached(split[0])
+                self.mark_page_limit_reached(name)
             return read
 
-        for split in _SPLITS:
+        # A keyword finding more than the site answers is searched again in each split.
+        too_many: list = []
+        searches = [(keyword, []) for keyword in profile.get("keywords", [])]
+        while searches:
+            keyword, split = searches.pop(0)
             if self.enough_jobs(records):
                 break
             read: list = []
-            self.run_search(split[0], lambda s=split, r=read: search(s, r), jobs_of=lambda f: f, read=read)
+            self.run_search(" ".join([f"'{keyword}'"] + split),
+                            lambda k=keyword, s=split, r=read: search(k, s, r), jobs_of=lambda f: f, read=read)
+            if too_many:
+                keyword = too_many.pop()
+                searches = [(keyword, s) for s in _SPLITS] + searches
 
         self.mark_fetch_complete()
         self._save_cache(records)

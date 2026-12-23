@@ -265,9 +265,8 @@ SOURCES = {
     "ageelink": (ageelink, ageelink.AgeelinkSource, None, None, _ageelink_page),
     "arbeitnow": (arbeitnow, arbeitnow.ArbeitnowSource, None, None, _arbeitnow_page),
     "dailyremote": (dailyremote, dailyremote.DailyremoteSource, None, None, _dailyremote_page),
-    # 1 search of 3 pages; the browser step that reads the search key is faked
-    "dynamite_jobs": (dynamite_jobs, dynamite_jobs.DynamiteJobsSource, "_SPLITS", [["locationSlugs:US"]],
-                      _dynamite_jobs_page),
+    # 1 keyword of 3 pages; the request that reads the search key is faked
+    "dynamite_jobs": (dynamite_jobs, dynamite_jobs.DynamiteJobsSource, None, None, _dynamite_jobs_page),
     "findwork": (findwork, findwork.FindworkSource, None, None, _findwork_page),
     # 1 request per keyword: 3 keywords (KEYWORDS)
     "france_travail": (france_travail, france_travail.FranceTravailSource, None, None, _france_travail_page),
