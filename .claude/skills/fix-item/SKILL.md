@@ -51,6 +51,13 @@ the report when the item is not proven (step 8) follow this:
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained. When the change touches a `.py` file
      of `src/` or `scripts/` and **Unit test** is `—`: the unit test to write.
+     **Test live** reads the Turso database when the jobs already in it show the case (a change to how
+     a saved job's data is read: work mode, place, date, language): read only, the old rules against
+     the new on each job, listing each job that changes; no site called, no API key or quota used. A
+     fetch from a site is proposed only when the database cannot show the case (a change to how a
+     site is called or read). A line whose **Test live** names a fetch the database makes useless gets
+     its new cell proposed here; after the user's yes it is written in `docs/backlog/$ARGUMENTS.md`
+     and its index line, in the main folder on `main` with the checks of `CLAUDE.md` rule 9.
    - **Side effects:** anything else that changes or can break, in words the user would notice
      without reading code (e.g. "you'll see fewer jobs from this website for this search, because …").
      `—` when there is none.
@@ -73,7 +80,7 @@ the report when the item is not proven (step 8) follow this:
    - `SCOUT_TURSO_DATABASE=test` (`testing.md` rule 7).
 5. **Unit test first.** When the change touches a `.py` file of `src/` or `scripts/`, write its unit
    test as `testing.md` 1 says: the one the line names, or the one of step 2.
-6. If the line names a live test, run it as `testing.md` says and keep the result: this is "before".
+6. A database check (step 2) runs once, in step 8. If the line names a fetch from a site, run it as `testing.md` says and keep the result: this is "before".
 7. Make the change, then the cleanup of step 2. Both go in the item's commit.
 8. Test. `Done` = the unit test of step 5 passes, and the live test the line names, run again, has
    its "after" matching the After of Expected behavior.

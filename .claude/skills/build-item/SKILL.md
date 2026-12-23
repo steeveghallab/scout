@@ -52,6 +52,12 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      solved the same thing is named and explained.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the line's cells, explained.
+     **Test live** reads the Turso database when the jobs already in it show the case (a change to how
+     a saved job's data is read: work mode, place, date, language): read only, the old rules against
+     the new on each job, listing each job that changes; no site called, no API key or quota used. A
+     fetch from a site is proposed only when the database cannot show the case (a change to how a
+     site is called or read). A line whose **Test live** names a fetch the database makes useless gets
+     its new cell proposed, then written as step 2 says.
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
@@ -75,7 +81,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - A TypeScript file (site): the test the line names. When `testing.md` has no rule for
      it: stop, ask the user how to test it, and propose that rule as a new backlog line (not in this
      item).
-7. If the line names a live test, run it, only on the test profile `testing.md` rule 5 names, with `SCOUT_TURSO_DATABASE=test`
+7. A database check (step 3) runs once, in step 9. If the line names a fetch from a site, run it, only on the test profile `testing.md` rule 5 names, with `SCOUT_TURSO_DATABASE=test`
    (`testing.md` rule 7), and keep the result: this is "before".
 8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
    `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel
