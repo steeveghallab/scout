@@ -23,6 +23,7 @@ body {
   font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
   background: var(--bg); color: var(--text); margin: 0; padding: 20px;
 }
+a { color: var(--accent); }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; font-size: 13px; }
 .run-status { color: var(--muted); }
@@ -96,7 +97,6 @@ tr.desc-row:hover td { background: none; }
 .desc-full :is(p, ul, ol) { margin: 0 0 .7em; }
 .desc-full :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; margin: 1em 0 .4em; }
 .desc-full > :first-child { margin-top: 0; }
-.desc-full a { color: var(--accent); }
 .no-results { text-align: center; padding: 40px; color: var(--muted); }
 .clear-btn {
   padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;

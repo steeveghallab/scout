@@ -1,5 +1,5 @@
 /* The people page, on the colors, fields and table of app/jobs/jobs.css. */
-.people-back { color: var(--accent); font-size: 13px; }
+.people-back { font-size: 13px; }
 .people-add { align-items: flex-end; }
 .people-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .people-actions form { display: flex; gap: 6px; }

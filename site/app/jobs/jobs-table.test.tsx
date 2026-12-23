@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Run } from "../../lib/github";
@@ -217,6 +218,27 @@ describe("jobs table", () => {
     expect(cell.textContent).toBe("arbeitnow, ashby");
     expect([...cell.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
       [["arbeitnow", "https://arbeitnow/a1"], ["ashby", "https://ashby/b7"]]);
+  });
+
+  it("a source link has the page's link color", () => {
+    const style = document.createElement("style");
+    style.textContent = readFileSync("app/jobs/jobs.css", "utf8");
+    document.head.append(style);
+    try {
+      render(<JobsTable jobs={[job({ id: 9, title: "Senior Revenue Ops", source: "ashby", has_description: true,
+        links: [{ source: "ashby", url: "https://ashby/b7" }] })]}
+        profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} />);
+      // jsdom ranks its default color of a link with an href above the page's `a` rule; a browser does not.
+      const color = (element: Element) => {
+        element.removeAttribute("href");
+        return getComputedStyle(element).color;
+      };
+      const link = color(screen.getByRole("link", { name: "ashby" }));
+      expect(link).toBe(color(screen.getByText("show description")));
+      expect(link).not.toBe(color(screen.getByRole("link", { name: "Senior Revenue Ops" })));
+    } finally {
+      style.remove();
+    }
   });
 
   it("filters by keyword in title, description and company, the description searched on the server", async () => {
