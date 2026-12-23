@@ -42,7 +42,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Open |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
-|  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | To define |  |
+|  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Open |  |
+|  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Open |  |
 |  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | To define | V53.2 |
 
 S47 is `Done` when its plugin subtasks are `Done`.
