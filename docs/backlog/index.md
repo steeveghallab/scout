@@ -33,6 +33,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Open |  |
 |  | S79 | shared (`work_mode.py`): A share of days from home written after "teletrabajo" is not read as hybrid | Open |  |
+|  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Open |  |
 |  | D136 | `requirements.txt`, `scripts/run_jobs.py`: Searches fail on the laptop when another project rewrites the certificate file Scout reads | Open |  |
 |  | V54 | `site/app/jobs/jobs.css`: The source links of the jobs page are not readable on the dark background | Open |  |
 |  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Open | S75 |
@@ -602,6 +603,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Open |  |
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Needs answer |  |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
