@@ -41,12 +41,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
 |  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
 |  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
-| F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Open | F7.1 |
-|  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.3 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.5 | `working_nomads`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.4 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Open | F7.1 |
-|  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Open | F7.1 |
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
 |  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
@@ -80,6 +74,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 |  | P436 | remotive: Not checked live that a category with more than 100 jobs returns all of them | To be tested |  |
 
 ### remoteok
+|  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -92,6 +87,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.41 | P596 | remoteok: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### nodesk
+|  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -132,6 +128,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### lennys_jobs
+|  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -163,6 +160,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### working_nomads
+|  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -202,6 +200,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.22 | P577 | jobgether: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### remotefr
+|  | F8.10 | remotefr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -248,6 +247,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.9 | P564 | findwork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### themuse
+|  | F8.11 | themuse: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -330,6 +330,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 
 ### personio
+|  | F8.12 | personio: no countries, market, languages, sectors or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -345,6 +346,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 |  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 
 ### teamtailor
+|  | F8.13 | teamtailor: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -403,6 +405,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.11: Country boards A
 
 ### reed
+|  | F8.14 | reed: no countries, market, languages, sectors or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -419,6 +422,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S55.38 | P593 | reed: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### usajobs
+|  | F8.15 | usajobs: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -483,6 +487,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 | S59.15 | P655 | indeed_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ### pagepersonnel_fr
+|  | F8.16 | pagepersonnel_fr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -502,6 +507,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.13: Country boards C
 
 ### talent_com_fr
+|  | F8.17 | talent_com_fr: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -550,6 +556,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`; D107 when D107.1–D107.11 are `Done`.
 ## Release 1.14: Country boards D
 
 ### swissdevjobs_ch
+|  | F8.18 | swissdevjobs_ch: no countries, market, languages or limits | Open | F7.1 |
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
@@ -1317,6 +1324,12 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only | Not needed: the daily run is on GitHub Actions (V14) |  |
 | F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits | Not needed: closed by the user |  |
+| F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Replaced by F8.6, F8.7, F8.8, F8.9, F8.10, F8.11, F8.12, F8.13, F8.14, F8.15, F8.16, F8.17, F8.18 | F7.1 |
+|  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Replaced by F8.7, F8.8, F8.16 | F7.1 |
+|  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Replaced by F8.12, F8.14 | F7.1 |
+|  | F8.3 | `remotefr`, `remoteok`, `swissdevjobs_ch`: no countries, market, languages or limits | Replaced by F8.6, F8.10, F8.18 | F7.1 |
+|  | F8.4 | `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`: no countries, market, languages or limits | Replaced by F8.11, F8.13, F8.15, F8.17 | F7.1 |
+|  | F8.5 | `working_nomads`: no countries, market, languages or limits | Replaced by F8.9 | F7.1 |
 | F6 | F6 | run_jobs.py, every plugin, `docs/requirements.md`: Every source runs for every profile (or the profile's `sources` list) | Not needed: closed by the user | F7 |
 |  | P431 | apec_fr: APEC answers every search with a captcha | Replaced by P053, P054 |  |
 |  | P012 | apec_fr (3 fixes): Does not read every page of the profile's searches | Not needed: apec_fr deleted (P431) |  |
