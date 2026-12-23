@@ -47,8 +47,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
 |  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | To define | V53.2 |
 
-S47 is `Done` when its plugin subtasks are `Done`.
-
 ## Release 1.5: Settings out of the code
 
 | # | ID | Title | Status | Depends on |
@@ -631,7 +629,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
 
-D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S48 and S55 when their plugin subtasks are `Done`.
+D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their plugin subtasks are `Done`.
 
 ## Done
 
