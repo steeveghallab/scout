@@ -39,7 +39,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Done | S75 |
 |  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Done | S10 |
-|  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
+|  | S14 | shared (`language.py`): The limit that decides an ad's language is written in the code | Done |  |
 |  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
@@ -571,6 +571,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 | S55.44 | P599 | swissdevjobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P637 | swissdevjobs_ch: Not checked whether the site has a keyword search | Open |  |
 |  | S49.4 | swissdevjobs_ch: A wait is written in the code | Open | S9 |
+|  | S14.2 | swissdevjobs_ch, germantechjobs_de: A limit is written in the code | Open |  |
 
 ### job_room_swiss
 
@@ -630,6 +631,8 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
 |  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
+|  | S14.3 | frenchtech120, `active/_base.py` (company lists): Limits are written in the code | Open |  |
+|  | S14.4 | `scripts/export_jobs_xlsx.py`: A limit is written in the code | Open |  |
 
 V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their plugin subtasks are `Done`.
 
