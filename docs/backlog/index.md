@@ -40,7 +40,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Done |  |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Done | S10 |
 |  | S14 | shared (`language.py`): The limit that decides an ad's language is written in the code | Done |  |
-|  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
+|  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Done | S12.0 |
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
 |  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Done |  |
