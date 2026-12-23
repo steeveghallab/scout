@@ -38,11 +38,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | V54 | `site/app/jobs/jobs.css`: The source links of the jobs page are not readable on the dark background | Done |  |
 |  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Done | S75 |
 |  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Done |  |
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Done | S10 |
 |  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
 |  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Open | S12.0 |
 |  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Open |  |
-|  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Open | S10 |
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Open |  |
 |  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Open |  |
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
@@ -142,6 +141,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.2 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | S49.1 | lennys_jobs: A wait is written in the code | Open | S9 |
 
 ### himalayas
 
@@ -227,6 +227,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 | S48.8 | P383 | collective_work: Its searches have no time limit | Open | S48 |
 |  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.6 | P561 | collective_work: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | S49.2 | collective_work: A wait is written in the code | Open | S9 |
 
 ## Release 1.9: International boards A
 
@@ -503,6 +504,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 | S48.35 | P410 | pagepersonnel_fr: Its searches have no time limit | Open | S48 |
 |  | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.34 | P589 | pagepersonnel_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | S49.3 | pagepersonnel_fr: A wait is written in the code | Open | S9 |
 
 ## Release 1.13: Country boards C
 
@@ -569,6 +571,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.44 | P599 | swissdevjobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P637 | swissdevjobs_ch: Not checked whether the site has a keyword search | Open |  |
+|  | S49.4 | swissdevjobs_ch: A wait is written in the code | Open | S9 |
 
 ### job_room_swiss
 
@@ -604,6 +607,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are | Open |  |
 |  | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.12 | P567 | germantechjobs_de: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+|  | S49.5 | germantechjobs_de: A wait is written in the code | Open | S9 |
 
 ## Release 2.0: Careerjet on GitHub Actions
 
@@ -1324,6 +1328,7 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 | F2 | F2 | consolidate_jobs, db, viewer: No first/last-seen dates; `last_seen_at` in the database is the build time | Replaced by V13, V5 |  |
 | F4 | F4 | daily.py, GitHub Actions: Manual runs only | Not needed: the daily run is on GitHub Actions (V14) |  |
 | F7 | F7 | `config/sources.yaml`, `scripts/`: No list of sources, their market or their limits | Not needed: closed by the user |  |
+|  | S49 | `collective_work`, `lennys_jobs`, `germantechjobs_de`, `pagepersonnel_fr`, `swissdevjobs_ch`: Some waits are written in the code, so `config/settings.yaml` never changes them: 25 s in the `fetch` of `collective_work.py`, `lennys_jobs.py`, `germantechjobs_de.py`, `pagepersonnel_fr.py` (+ 2 s pause) and `swissdevjobs_ch.py`. Listed in `KNOWN_HARDCODED` (`tests/test_code_rules.py`) | Replaced by S49.1, S49.2, S49.3, S49.4, S49.5 | S10 |
 | F8 | F8 | `config/sources.yaml`: `lennys_jobs`, `nodesk`, `pagepersonnel_fr`, `personio`, `reed`, `remotefr`, `remoteok`, `swissdevjobs_ch`, `talent_com_fr`, `teamtailor`, `themuse`, `usajobs`, `working_nomads`: every fact `unknown` in `config/sources.yaml` | Replaced by F8.6, F8.7, F8.8, F8.9, F8.10, F8.11, F8.12, F8.13, F8.14, F8.15, F8.16, F8.17, F8.18 | F7.1 |
 |  | F8.1 | `lennys_jobs`, `nodesk`, `pagepersonnel_fr`: no countries, market, languages or limits | Replaced by F8.7, F8.8, F8.16 | F7.1 |
 |  | F8.2 | `personio`, `reed`: no countries, market, languages or limits | Replaced by F8.12, F8.14 | F7.1 |
