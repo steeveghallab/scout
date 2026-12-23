@@ -481,3 +481,28 @@ def test_the_search_with_no_place_keeps_only_remote_jobs(tmp_path, monkeypatch):
     kept = source.run({"keywords": ["administrativo"], "locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30,
                        "languages": ["es"]})
     assert sorted(j["url"].rsplit("=", 1)[1] for j in kept) == ["near", "remote"]
+
+
+def test_a_text_sent_with_broken_accents_is_repaired(tmp_path):
+    """P661: a title, company name or ad Indeed sends broken (UTF-8 read as cp1252) is saved with its accents, a
+    letter whose second character is lost being the one that makes a word; raw_data keeps what Indeed sent; a
+    correct job is not changed."""
+    source = IndeedEsSource(with_settings(config(tmp_path)))
+
+    def saved(title, company, ad):
+        raw = {"title": title, "company": company, "description": ad, "location": "Barcelona, CT, Spain",
+               "job_url": "https://es.indeed.com/viewjob?jk=1"}
+        job = source.normalize(raw)
+        assert (job["raw_data"]["title"], job["raw_data"]["description"]) == (title, ad)
+        return job["title"], job["company_name"], job["description"]
+
+    assert saved("TÃ‰CNICO/A DE LOGÃ\ufffdSTICA BÃ\ufffdSICA â€“ RUBÃ\ufffd", "FundaciÃ³n AsesorÃa",
+                 "GestiÃ³n de tesorerÃa. Â¿Te gustarÃa? TÃ\ufffdTOL. FormaciÃ³ mecÃ nica i metÃ lÂ·lica, Ã rea "
+                 "hidrÃ ulica, catalÃ (parlat MitjÃ ), castellÃ i anglÃ¨s. AsÃ como matÃ (20h) en RubÃ (Barcelona), "
+                 "Sant MartÃ. CatalÃ\n\ndecisi&Atilde;&sup3;n") == (
+        "TÉCNICO/A DE LOGÍSTICA BÁSICA – RUBÍ", "Fundación Asesoría",
+        "Gestión de tesorería. ¿Te gustaría? TÍTOL. Formació mecànica i metàl·lica, àrea "
+        "hidràulica, català (parlat Mitjà), castellà i anglès. Así como matí (20h) en Rubí (Barcelona), "
+        "Sant Martí. Català\n\ndecisión")
+    correct = ("Técnico/a en SÃO PAULO", "IRMÃOS Âgées", "“CAFÉ” à Barcelona, así como català i anglès · 20 €")
+    assert saved(*correct) == correct

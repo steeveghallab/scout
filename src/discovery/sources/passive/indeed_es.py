@@ -32,6 +32,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from discovery.base import BaseSource
+from discovery.broken_text import repair_texts
 from discovery.dates import date_value
 from discovery.places import city_name, remote_country_codes, remote_only
 from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
@@ -178,8 +179,8 @@ class IndeedEsSource(BaseSource):
     def normalize(self, raw: dict) -> dict:
         from jobspy.model import Location
 
-        title = raw.get("title") or ""
-        company = raw.get("company") or ""
+        # Indeed sends some jobs with broken accents
+        title, company, desc_raw = repair_texts(*(raw.get(k) or "" for k in ("title", "company", "description")))
         url = raw.get("job_url") or ""
         site = _indeed_site_of(url)
         # A job Indeed gives no place: the country of the Indeed site it was found on, as JobSpy writes it.
@@ -194,7 +195,6 @@ class IndeedEsSource(BaseSource):
 
         date_posted = date_value(raw.get("date_posted"))
 
-        desc_raw = raw.get("description") or ""
         description = self._clean_description(desc_raw) if desc_raw else self._fetch_description(url)
 
         contact_email = _first_email(raw.get("emails"))
