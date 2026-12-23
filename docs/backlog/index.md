@@ -32,7 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
-|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Open |  |
+|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Open | V34.4 |
 |  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Open |  |
 |  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Open |  |
