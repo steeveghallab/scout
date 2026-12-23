@@ -64,6 +64,19 @@ def test_the_sites_work_type_decides_the_work_mode(tmp_path):
         False, False, True, False, True, False, False, False]
 
 
+def test_an_ashby_job_set_remote_whose_ad_names_a_set_place_all_week_is_on_site(tmp_path):
+    """P642 (R9): the ad's set place all week wins over the site's remote work type and remote flag; the ad's hybrid
+    words do not (P531)."""
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    week = "This position is located at our client site five days a week in Madrid."
+    jobs = [source.normalize(_live("Project Manager", "Madrid, Spain", [], True, workplace, ad))
+            for workplace, ad in (("Remote", week), (None, week), ("Remote", "#LI-Hybrid"), (None, "A great team."))]
+
+    assert [(job["remote"], "loose_remote" in job["tags"]) for job in jobs] == [
+        (False, False), (False, False), (True, False), (True, True)]
+    assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, False, True, True]
+
+
 def test_every_place_of_a_job_is_in_its_location(tmp_path):
     source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
     job = source.normalize(_live("Staff Product Designer", "London", ["Kyiv", "Barcelona"], True, "Hybrid"))  # Preply

@@ -4,7 +4,8 @@ Add tokens to config/settings.yaml under ashby.tokens or extend DEFAULT_TOKENS.
 
 The job's work type (workplaceType: Remote, Hybrid, OnSite) decides remote, hybrid or on-site; its remote flag
 (isRemote, set on hybrid jobs too: tag LOOSE_REMOTE) only when the work type is empty; the ad's words (`work_mode`)
-only when both are empty. Its location is every place of the job (location, secondaryLocations), joined by ";", each written
+only when both are empty, except that a job the site sets remote is on-site when its ad puts it at a set place all
+week. Its location is every place of the job (location, secondaryLocations), joined by ";", each written
 with the country the site gives it (address.postalAddress.addressCountry) unless it names one. A remote job's
 applicants must live in the countries of its places (the job page's applicantLocationRequirements: Preply "Kyiv",
 Ukraine): REMOTE_PLACE_IS_RESIDENCE.
@@ -97,6 +98,8 @@ class AshbySource(BaseSource):
             loose_remote = mode == "remote"
         else:
             mode = work_mode(raw.get("title", ""), description)
+        if mode == "remote" and work_mode("", description or "") == "onsite":
+            mode, loose_remote = "onsite", False
         places = [with_country(p.get("location"), ((p.get("address") or {}).get("postalAddress") or {}).get(
             "addressCountry")) for p in [raw] + (raw.get("secondaryLocations") or [])]
         location = "; ".join(dict.fromkeys(p for p in places if p))

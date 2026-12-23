@@ -4,7 +4,7 @@ Server-rendered. Jobs in <section id="jobs-*">. Each card: div.kt-widget4__info 
 then each field after its icon (category la-tag, place la-map-marker, date la-clock-o); a field may be
 missing. The place is "Remoto", "Madrid (Híbrido)" or "Madrid".
 Job URLs: /<slug>-<base64id>/. Remote / hybrid: `work_mode()` on the place and the job page, the place
-"Remoto" being the site's remote flag. A hybrid job listed "Remoto" is where its ad says ("Residencia en
+"Remoto" being the site's remote flag. A hybrid or on-site job listed "Remoto" is where its ad says ("Residencia en
 Mallorca con disponibilidad para modelo híbrido"); the job page's JobPosting gives the company's Madrid
 address for every job. Date: the job page's JobPosting datePosted, else the card's "hace N días".
 posting_language = "es".
@@ -122,7 +122,7 @@ class KairosDsSource(BaseSource):
         place = raw.get("location") or ""
         description = self._fetch_description(url)
         mode = work_mode(title, f"{place}\n{description or ''}", site_says_remote=place.lower() == "remoto")
-        if mode == "hybrid" and place.lower() in ("", "remoto"):
+        if mode in ("hybrid", "onsite") and place.lower() in ("", "remoto"):
             place = _ad_place(description) or place
         location = _SITE_MODE_RE.sub("", place).strip() or "Spain"
         if mode == "hybrid":

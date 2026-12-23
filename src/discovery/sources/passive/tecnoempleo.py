@@ -13,7 +13,9 @@ The card's place and modality ("(Híbrido)", "(Presencial)"; a fully remote card
 and the title are read by `work_mode`: hybrid → tag "hybrid", "(hybrid)" after the place; remote → "(remote)" after
 the place, or after the city of the job page loaded for the description (page_work_place, kept in
 raw_data["detail"]) when the card names none, "Madrid (remote)"; then the countries the job page says applicants
-must live in (applicantLocationRequirements), "Madrid (remote), Spain", read by the keep filter. Salary "48.000€ - 60.000€ b/a"
+must live in (applicantLocationRequirements), "Madrid (remote), Spain", read by the keep filter. The ad's text
+decides one thing only: a remote job it puts at a set place all week is on-site, in that city, else "España"
+(the text has its "%" and punctuation removed, so its other words are not read). Salary "48.000€ - 60.000€ b/a"
 (yearly gross) → salary fields.
 The job page is loaded on every run (DATE_FROM_DETAIL): its JSON-LD gives the description, the work place and its
 datePosted; date_posted is the later of the card's date and the page's.
@@ -184,17 +186,21 @@ class TecnoempleoSource(BaseSource):
         listed_elsewhere = bool(_OTHERS_RE.search(raw.get("location") or ""))
         card = _OTHERS_RE.sub("", raw.get("location") or "")
         place = card.split("(")[0].strip()   # "Barcelona (Híbrido)" → "Barcelona"
-        mode = work_mode(title, card)
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
         description = self._fetch_description(url, _DESCRIPTION_SELECTOR)
+        mode = work_mode(title, card)
+        if mode == "remote" and work_mode("", description or "") == "onsite":
+            mode = "onsite"
         # Read after the job page: kept from it now, else saved by an earlier run. Not while the keep filter
         # decides from the list (no job page then), so the decision is the same on every run.
         detail = None
         if not self._defer_details:
             detail = self._places[url] if url in self._places else (self._known_job(url) or {}).get("detail")
+        city = (detail or {}).get("city") if work_mode(place, "") == "remote" else place   # "100% remoto": no city
         if mode == "remote":
-            city = (detail or {}).get("city") if work_mode(place, "") == "remote" else place   # "100% remoto": no city
             location = f"{city} (remote)" if city else card
+        elif mode == "onsite":
+            location = city or "España"
         else:
             location = f"{place} (hybrid)" if mode == "hybrid" else card
         if (detail or {}).get("other_places"):   # every place read by the keep filter

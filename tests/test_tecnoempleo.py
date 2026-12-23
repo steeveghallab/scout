@@ -208,6 +208,28 @@ def test_the_work_mode_is_read_by_the_shared_reader(monkeypatch, tmp_path):
     assert {key for key, job in jobs.items() if source._matches_profile(job, profile)} == {"bcn", "remote"}
 
 
+def test_a_job_listed_as_remote_whose_ad_names_a_set_place_all_week_is_on_site(monkeypatch, tmp_path):
+    """P642 (R9): a "100% remoto" card whose ad says the job is at a set place all week is on-site, in its job page's
+    town ("España" without one), so it is dropped when far. Nothing else of the ad changes a remote card (P244)."""
+    def page(ad, town="Madrid"):
+        return _Response('<html><script type="application/ld+json">' + json.dumps({
+            "@type": "JobPosting", "description": ad,
+            "jobLocation": {"@type": "Place", "address": {"addressLocality": town}}}) + "</script></html>")
+    week = "El trabajo es en las instalaciones del cliente cinco días a la semana."
+    pages = {"madrid": page(week), "no_town": page(week, ""), "remote": page("Buscamos un perfil para el equipo."),
+             "hybrid_word": page("Trabajo con modelo híbrido de datos.")}
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: pages[url.rsplit("rf-", 1)[1]])
+    source = _source(tmp_path)
+    jobs = {key: source.normalize({"title": "job", "location": "100% remoto", "url": f"https://www.tecnoempleo.com/job/rf-{key}"})
+            for key in pages}
+
+    assert {key: (job["remote"], job["tags"], job["location"]) for key, job in jobs.items()} == {
+        "madrid": (False, [], "Madrid"), "no_town": (False, [], "España"),
+        "remote": (True, ["remote"], "Madrid (remote)"), "hybrid_word": (True, ["remote"], "Madrid (remote)")}
+    profile = {"locations": ["Barcelona, Spain", "Remote"], "languages": ["es"]}
+    assert not source._matches_profile(jobs["madrid"], profile)
+
+
 def test_a_remote_job_is_kept_or_dropped_by_the_countries_its_job_page_requires(monkeypatch, tmp_path):
     """P244 (R9, §3): the job page names the countries applicants must live in (applicantLocationRequirements); they
     follow the remote job's place, so the shared keep filter keeps a job open to Spain and drops one for Portugal only."""
