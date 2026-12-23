@@ -33,7 +33,6 @@ Usage:
 """
 
 import argparse
-import hashlib
 import importlib
 import json
 import os
@@ -57,7 +56,7 @@ from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import (keywords_to_search, no_keyword_reason, page_limit as adzuna_page_limit,  # noqa: E402
                                               searches as adzuna_searches)
-from discovery.offers import places_fit  # noqa: E402
+from discovery.offers import places_fit, profile_hash  # noqa: E402
 from discovery.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
 from discovery.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
@@ -166,7 +165,7 @@ def scope_hash(dedup_hash: str, profile_name: str, default_profile: str | None) 
     profile gets a hash that also depends on its name."""
     if not dedup_hash or profile_name == default_profile:
         return dedup_hash
-    return hashlib.sha256(f"{dedup_hash}|profile:{profile_name}".encode()).hexdigest()
+    return profile_hash(dedup_hash, profile_name)
 
 
 def _valid_enabled(enabled) -> bool:

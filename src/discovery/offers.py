@@ -5,10 +5,12 @@ an offer (its key: record_key); the records of the same offer are one job (one_j
 """
 
 import difflib
+import hashlib
 import re
 from collections import defaultdict
 
 from discovery.places import has_place, place_countries, same_place, says_remote
+from discovery.work_mode import HYBRID_PLACE
 
 # A legal form at the end of a company name, after a space, a dot or a comma ("pubGENIUS.inc", "Acme S.L.")
 LEGAL_FORM = re.compile(r"(?<=\w)[\s.,]+(?:inc|llc|ltd|gmbh|s\.?\s?a\.?\s?s|s\.?\s?l|s\.?\s?a|b\.?\s?v)\.?$")
@@ -28,6 +30,42 @@ def norm(text: str) -> str:
 def company(name: str) -> str:
     """A company name as offers compare it: norm of it without its legal form (LEGAL_FORM)."""
     return norm(LEGAL_FORM.sub("", (name or "").strip().lower()))
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def dedup_hash(title: str, key: str, source: str, external_id: str = "") -> str:
+    """A job's dedup_hash from its title, its company (key: domain, else name) and the source's own id of it."""
+    return _sha(f"{norm(title)}|{norm(key)}" + (f"|{source}:{external_id}" if external_id else ""))
+
+
+def profile_hash(job_hash: str, profile: str) -> str:
+    """job_hash made the profile's own: two people track the same posting apart."""
+    return _sha(f"{job_hash}|profile:{profile}")
+
+
+def place_hash(job_hash: str | None, place: str | None) -> str | None:
+    """job_hash made apart for the job in `place`: Turso stores it as a row of its own."""
+    return job_hash and _sha(f"{job_hash}|place:{norm(place)}")
+
+
+def hash_made_again(old: dict, new: dict) -> str | None:
+    """The dedup_hash of a saved job whose title or company name changed from old's to new's, made the way old's was
+    (of any of its sources, its profile's own or not, apart for its place or not); None when old's is not found so."""
+    places = {old.get("location"), (old.get("location") or "").removesuffix(HYBRID_PLACE)}
+    of_profile = [lambda h: h, lambda h: profile_hash(h, old.get("profile"))]
+    of_place = [lambda h: h, *(lambda h, p=p: place_hash(h, p) for p in places)]
+    for source in (old.get("source") or "").split(", "):
+        def first(job):
+            return dedup_hash(job["title"], old.get("company_domain") or job["company_name"], source,
+                              old.get("external_id") or "")
+        for profiled in of_profile:
+            for placed in of_place:
+                if placed(profiled(first(old))) == old["dedup_hash"]:
+                    return placed(profiled(first(new)))
+    return None
 
 
 def record_key(record: dict) -> tuple:

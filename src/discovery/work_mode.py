@@ -105,6 +105,11 @@ _NEGATION_RE = re.compile(r"\b(?:(?:no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^
 _NO_ANSWER_RE = re.compile(r"\s*:\s*(?:no|none|false|n/a|ninguno|non|nein)\s*(?:$|[.,;|)]|(?-i:[A-Z]))", re.I | re.M)
 
 
+def _no_bold(text: str | None) -> str:
+    """The text without its Markdown bold marks ("Modelo de trabajo **híbrido.**")."""
+    return (text or "").replace("**", "")
+
+
 def _negated(text: str, start: int) -> bool:
     """True when a negation comes right before `start`."""
     return bool(_NEGATION_RE.search(text[max(0, start - 50):start]))
@@ -176,7 +181,8 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     the company is fully remote; hybrid work, a split or a full-remote job in the ad wins over it. "Empleo remoto" is
     'remote', and "Empleo presencial" (ONSITE_ES_RE) 'onsite', when none of these nor the title says otherwise. An ad
     that says both (_says_both), or vague home words alone, say nothing: the site's flag decides."""
-    whole = f"{title or ''}\n{text or ''}"
+    title, text = _no_bold(title), _no_bold(text)
+    whole = f"{title}\n{text}"
     if _hybrid_work(whole) or _days_from_home_a_week(whole):
         return "hybrid"
     all_week = _set_place_all_week(whole)
@@ -186,7 +192,7 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
         return "hybrid"
     if all_week:
         return "onsite"
-    if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title) or _said(TELEWORK_TITLE_RE, title):
+    if REMOTE_TITLE_RE.search(title) or _said(FULL_REMOTE_RE, title) or _said(TELEWORK_TITLE_RE, title):
         return "remote"
     if _said(REMOTE_JOB_RE, whole):
         return "remote"
@@ -207,6 +213,13 @@ ONSITE_JOB_RE = re.compile(
 LOOSE_REMOTE = "loose_remote"
 # Tag of a job whose site sets it on-site: the jobs page shows it on-site when its words say neither remote nor hybrid.
 ONSITE = "onsite"
+# Written after the location of a hybrid job
+HYBRID_PLACE = " (hybrid)"
+# Sources whose plugin reads the work mode from the ad's words only, and those whose ad's words win over the site's own
+# setting. Any other source's setting, or its board, comes before the words.
+WORDS_ONLY = {"adzuna", "careerjet", "linkedin"}
+WORDS_FIRST = {"greenhouse", "indeed_es", "indeed_fr", "infojobs_api", "jobfluent", "jobup_ch", "kairosds", "lever",
+               "recruitee", "smartrecruiters", "talent_com_fr", "wellfound", "workable"}
 
 
 def shown_work_mode(title: str, location: str, description: str, site_says_remote: bool, tags: list) -> str:
@@ -217,13 +230,24 @@ def shown_work_mode(title: str, location: str, description: str, site_says_remot
     when `work_mode` reads nothing else in it."""
     if "hybrid" in tags:
         return "hybrid"
-    text = f"{location or ''}\n{description or ''}"
+    description = _no_bold(description)
+    text = f"{location or ''}\n{description}"
     site_says_remote = site_says_remote and LOOSE_REMOTE not in tags
     if _says_both(text):
         return work_mode(title, text) or "unknown"
     on_site = (ONSITE in tags or _said(ONSITE_RE, f"{title or ''}\n{location or ''}")
                or _said(ONSITE_JOB_RE, description))
     return work_mode(title, text, site_says_remote) or ("onsite" if on_site else "unknown")
+
+
+def saved_work_mode(source: str, title: str, location: str, description: str, remote: bool, tags: list) -> str | None:
+    """The work mode of a saved job read again: its ad's words when they win for `source` (WORDS_FIRST, WORDS_ONLY). Words
+    that say nothing keep the saved one, which may be the site's own setting; for a WORDS_ONLY source they give None."""
+    saved = "hybrid" if "hybrid" in tags else "remote" if remote else None
+    if source not in WORDS_FIRST | WORDS_ONLY:
+        return saved
+    words = work_mode(title, f"{(location or '').removesuffix(HYBRID_PLACE)}\n{description or ''}")
+    return words or (None if source in WORDS_ONLY else saved)
 
 
 def _fold(text: str | None) -> str:

@@ -1,4 +1,3 @@
-import hashlib
 import json
 import re
 import sys
@@ -14,7 +13,7 @@ from urllib3.exceptions import NewConnectionError
 
 from discovery.dates import page_description, page_job_data, page_posted_date
 from discovery.language import ad_language, asked_languages, detect_language, profile_languages, spoken_languages
-from discovery.offers import norm, records_of
+from discovery.offers import dedup_hash, norm, records_of
 from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
                               remote_open_to, within_reach)
 from discovery.work_mode import names_place, wants_remote
@@ -562,10 +561,7 @@ class BaseSource(ABC):
     # ── dedup hash ────────────────────────────────────────────────────────────
 
     def compute_dedup_hash(self, title: str, key: str, external_id: str = "") -> str:
-        payload = f"{self._norm(title)}|{self._norm(key)}"
-        if external_id:
-            payload += f"|{self._src_name()}:{external_id}"
-        return hashlib.sha256(payload.encode()).hexdigest()
+        return dedup_hash(title, key, self._src_name(), external_id)
 
     # ── cache ─────────────────────────────────────────────────────────────────
 

@@ -7,8 +7,9 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from discovery.offers import company, latest_date, norm, records_of, same_offers
-from discovery.work_mode import shown_work_mode
+from discovery.broken_text import repair_texts
+from discovery.offers import company, hash_made_again, latest_date, norm, records_of, same_offers
+from discovery.work_mode import HYBRID_PLACE, ONSITE, saved_work_mode, shown_work_mode
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -219,6 +220,65 @@ def fill_listing_fields(conn: sqlite3.Connection, per_request: int) -> int:
     return len(changed)
 
 
+# The columns relabel_jobs may write
+_RELABELED = ["dedup_hash", "title", "company_name", "description", "location", "remote", "tags", *LISTING_FIELDS]
+
+
+def _relabeled(row: dict) -> dict:
+    """The _RELABELED values of a saved row read again: its text repaired (repair_texts), its work mode
+    (saved_work_mode) in remote, tags and location, its LISTING_FIELDS."""
+    new = {k: row[k] for k in _RELABELED}
+    texts = ("title", "company_name", "description")
+    for k, repaired in zip(texts, repair_texts(*(row[k] or "" for k in texts))):
+        if repaired != (row[k] or ""):
+            new[k] = repaired
+    tags = _tags(row["tags"])
+    saved = "hybrid" if "hybrid" in tags else "remote" if row["remote"] else None
+    mode = saved_work_mode(_sources(row["source"])[0] if row["source"] else "", new["title"], row["location"],
+                           new["description"], bool(row["remote"]), tags)
+    if mode != saved and (mode, saved) != ("onsite", None):
+        tags = [t for t in tags if t not in ("remote", "hybrid", ONSITE)] + [mode] * (mode in ("hybrid", ONSITE))
+        place = (row["location"] or "").removesuffix(HYBRID_PLACE)
+        new["location"] = place + HYBRID_PLACE if place and mode == "hybrid" else place
+        new["remote"], new["tags"] = int(mode == "remote"), json.dumps(tags, ensure_ascii=False)
+    new.update(zip(LISTING_FIELDS, listing_values(new)))
+    return new
+
+
+def relabel_jobs(conn: sqlite3.Connection, per_request: int, apply: bool = True) -> list[dict]:
+    """Every saved job read again with the current rules (_relabeled); those that change are written, per_request jobs
+    per request; its stage, notes and dates stay. A job whose title or company name is repaired gets the dedup_hash a
+    new fetch gives it, unless another row has it or the old one is not made as expected (hash_kept says why).
+    `apply` False: nothing is written. Returns each change as {"row": row as read, "values": its new values,
+    "hash_kept": reason or None}. The caller commits."""
+    columns = ["id", "profile", "source", "external_id", "company_domain", "url", "stage", *_RELABELED]
+    rows = [dict(zip(columns, r)) for r in conn.execute(f"SELECT {', '.join(columns)} FROM jobs ORDER BY id").fetchall()]
+    hashes = {r["dedup_hash"] for r in rows}
+    changes = []
+    for row in rows:
+        new, kept = _relabeled(row), None
+        if (new["title"], new["company_name"]) != (row["title"], row["company_name"]):
+            again = hash_made_again(row, new)
+            if again is None:
+                kept = "not made as expected"
+            elif again != row["dedup_hash"] and again in hashes:
+                kept = "the repaired job is saved in another row"
+            else:
+                new["dedup_hash"] = again
+                hashes.add(again)
+        if any(new[k] != row[k] for k in _RELABELED):
+            changes.append({"row": row, "values": new, "hash_kept": kept})
+    if apply:
+        marks = f"({', '.join('?' * (len(_RELABELED) + 1))})"
+        sets = ", ".join(f"{k} = v.column{i}" for i, k in enumerate(_RELABELED, 2))
+        for start in range(0, len(changes), per_request):
+            pack = changes[start:start + per_request]
+            conn.execute(f"UPDATE jobs SET {sets} FROM (VALUES {', '.join([marks] * len(pack))}) AS v "
+                         "WHERE jobs.id = v.column1",
+                         [v for c in pack for v in (c["row"]["id"], *c["values"].values())])
+    return changes
+
+
 def _sources(text: str | None) -> list[str]:
     """The sources a stored source names ("arbeitnow, ashby")."""
     return [s for s in (text or "").split(", ") if s]
@@ -248,10 +308,8 @@ def _job_values(job: dict) -> list:
     if job.get("sources"):
         values["source"] = ", ".join(job["sources"])
     values["remote"] = 1 if job.get("remote") else 0
-    for json_field in ("tags",):
-        v = values.get(json_field)
-        if v is not None and not isinstance(v, str):
-            values[json_field] = json.dumps(v, ensure_ascii=False, default=str)
+    if values["tags"] is not None and not isinstance(values["tags"], str):
+        values["tags"] = json.dumps(values["tags"], ensure_ascii=False, default=str)
     links = _joined_links([{"source": r.get("source"), "url": r["url"]} for r in records_of(job) if r.get("url")])
     return [values[k] for k in JOB_FIELDS] + [json.dumps(links)] + listing_values(job)
 

@@ -24,7 +24,6 @@ Usage:
     python scripts/consolidate_jobs.py --profile SG --rebuild
 """
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -36,7 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument  # noqa: E402
-from discovery.offers import norm, one_job_per_offer, record_key, records_of, sighting_of  # noqa: E402
+from discovery.offers import one_job_per_offer, place_hash, record_key, records_of, sighting_of  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")
@@ -123,14 +122,9 @@ def _tag_republished(rec: dict) -> None:
 APART_PLACE = "apart_place"
 
 
-def _apart_hash(dedup_hash: str | None, place: str | None) -> str | None:
-    """dedup_hash made apart for the job in `place`: Turso stores it as a row of its own."""
-    return dedup_hash and hashlib.sha256(f"{dedup_hash}|place:{norm(place)}".encode()).hexdigest()
-
-
 def _apart(rec: dict) -> dict:
     """rec as a job of its own: its source + external_id is already a job in another place."""
-    return {**rec, APART_PLACE: rec.get("location"), "dedup_hash": _apart_hash(rec.get("dedup_hash"), rec.get("location"))}
+    return {**rec, APART_PLACE: rec.get("location"), "dedup_hash": place_hash(rec.get("dedup_hash"), rec.get("location"))}
 
 
 def _found_again(old: dict, rec: dict) -> tuple[dict, bool]:
@@ -140,7 +134,7 @@ def _found_again(old: dict, rec: dict) -> tuple[dict, bool]:
     new = {**rec, "date_found": old.get("date_found") or rec.get("date_found")}
     if old.get(APART_PLACE) is not None:
         new[APART_PLACE] = old[APART_PLACE]
-        new["dedup_hash"] = _apart_hash(rec.get("dedup_hash"), old[APART_PLACE])
+        new["dedup_hash"] = place_hash(rec.get("dedup_hash"), old[APART_PLACE])
     # The latest publication date wins: a site that re-publishes or refreshes an ad (still looking for someone)
     # moves its date forward.
     later = _later_date(rec.get("date_posted"), old.get("date_posted"))

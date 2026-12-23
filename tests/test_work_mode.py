@@ -1,7 +1,7 @@
 import pytest
 
 import db
-from discovery.work_mode import work_mode
+from discovery.work_mode import shown_work_mode, work_mode
 
 
 @pytest.mark.parametrize("title, text, site_says_remote, expected", [
@@ -338,3 +338,11 @@ def test_an_ad_that_says_both_remote_and_on_site_is_not_clear(offer):
 
 def test_remote_work_an_ad_refuses_leaves_the_job_on_site():
     assert work_mode("x", "Sin trabajo en remoto.\nEmpleo presencial", site_says_remote=True) == "onsite"
+
+
+def test_bold_marks_in_an_ad_do_not_hide_its_work_mode():
+    """S77: an ad's Markdown bold ("**") is not part of its words."""
+    assert work_mode("Técnico", "* Modelo de trabajo **híbrido.**\n\nEn Grupo Veolia") == "hybrid"
+    assert work_mode("Técnico", "Ubicación del trabajo: **Empleo** presencial") == "onsite"
+    assert work_mode("Técnico", "**Remote Position:** No\nRegion: Europe") is None
+    assert shown_work_mode("Técnico", "Barcelona", "This is an **on-site** role", False, []) == "onsite"
