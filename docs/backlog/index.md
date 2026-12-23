@@ -36,7 +36,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Done |  |
 |  | D136 | `requirements.txt`, `scripts/run_jobs.py`: Searches fail on the laptop when another project rewrites the certificate file Scout reads | Done |  |
 |  | V54 | `site/app/jobs/jobs.css`: The source links of the jobs page are not readable on the dark background | Done |  |
-|  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Open | S75 |
+|  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Done | S75 |
 |  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Open |  |
 |  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Open | S10 |
 |  | S14 | shared + plugins + scripts: Other limits written in the code | Open |  |
