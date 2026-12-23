@@ -143,10 +143,12 @@ _REQUIRED = set("imprescindible obligatorio obligatoria requerido requerida requ
                 "fluido fluida fluidez dominio profesional hablar hables habla hablado hablada idioma idiomas "
                 "b1 b2 c1 c2 fluent fluently fluency native required requirement mandatory essential proficient "
                 "proficiency level advanced bilingual speak speaks speaking speaker courant obligatoire exige "
-                "indispensable maitrise niveau".split())
+                "indispensable maitrise niveau "
+                "escrito escritos escrita escritas parlat parlada parlats parlades escrit escrits escrites "
+                "nivell nivells".split())
 _PLUS = set("valorable valorables valora valorara valoraran valoramos valorado deseable deseado plus ventaja apreciable "
             "opcional preferible preferred preferably bonus advantage advantageous nice optional atout souhaite "
-            "apprecie".split())
+            "apprecie desitjable desitjables avantatge preferiblement".split())
 _NEAR = 5                                  # words between a language and the word that makes it required
 _NOT = {"no", "not", "sin"}                # "Inglés no imprescindible": not required
 _PART_RE = re.compile(r"[\n.;!?•,]+")
@@ -168,8 +170,8 @@ def _asked_in(text: str, names: dict[str, str], named_is_asked: bool) -> set[str
 
 def asked_languages(title: str | None, description: str | None) -> set[str]:
     """The languages a job asks for: each one its title names ("Recepcionista con inglés"), and each one a line of
-    its description names as required ("Inglés imprescindible", "Fluent German required"); one named as a plus
-    ("inglés valorable", "German is a plus") is not asked (_asked_in)."""
+    its description names as required ("Inglés imprescindible", "Fluent German required", "català (parlat Superior,
+    escrit Superior)"); one named as a plus ("inglés valorable", "German is a plus") is not asked (_asked_in)."""
     asked = set()
     for part in _PART_RE.split(title or ""):
         asked |= _asked_in(part, _TITLE_NAME, True)

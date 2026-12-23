@@ -79,3 +79,28 @@ def test_spoken_languages_absent_are_the_profile_languages():
 def test_asked_languages_reads_names_in_any_case_and_accent():
     assert asked_languages("RECEPCIONISTA CON INGLÉS", None) == {"en"}
     assert asked_languages("Administrativo", "Nivel de francés: C1.\nAlemán valorable.") == {"fr"}
+
+
+@pytest.mark.parametrize("line", [
+    "* català (parlat Superior, escrit Superior)",
+    "* català (parlat Mitjà, escrit Mitjà)",
+    "Català i castellà parlat i escrit.",
+    "Nivell alt de català.",
+    "Catalán hablado y escrito.",
+])
+def test_a_language_with_its_spoken_or_written_level_is_asked(line):
+    description = f"{OFFER}\nRequisitos:\n{line}"
+    assert "ca" in asked_languages("Administrativo/a", description)
+    assert not kept(COLOMBIANA, "Administrativo/a", description)
+    assert kept({**COLOMBIANA, "spoken_languages": ["es", "ca"]}, "Administrativo/a", description)
+
+
+@pytest.mark.parametrize("line", [
+    "Es valorarà català parlat i escrit.",
+    "Desitjable nivell alt de català.",
+    "Nivell mitjà de català preferiblement.",
+    "Català escrit: es considerarà un avantatge.",
+])
+def test_a_language_with_its_level_named_as_a_plus_in_catalan_is_not_asked(line):
+    assert asked_languages("Administrativo/a", f"{OFFER}\n{line}") == set()
+    assert kept(COLOMBIANA, "Administrativo/a", f"{OFFER}\n{line}")
