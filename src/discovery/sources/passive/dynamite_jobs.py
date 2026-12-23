@@ -39,11 +39,13 @@ _VISIBLE = ["flags.isVisible:true", "flags.isBlocked:false"]
 _SPLITS = [["locationSlugs:US"], ["locationSlugs:-US"]]
 _MIN_DESCRIPTION = 20  # the site's own test entries, dynamitejobs.com/remote-jobs: under 20 characters of description
 _SALARY_PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week", "daily": "day", "hourly": "hour"}  # salary.type
+# Region codes of `locationSlugs` whose name is not the code's own words, named as the site's location filter
+# names them (cdn.dynamitejobs.com/djassets/2026/chunk.job-locations.*.js); any other region code is read as its
+# words ("eastern-europe" → "Eastern Europe"), a country code as it is.
 _REGIONS = {
-    "europe": "Europe", "latinamerica": "Latin America", "southamerica": "South America",
-    "northamerica": "North America", "asia": "Asia", "africa": "Africa", "oceania": "Oceania",
-    "australia": "Australia", "middleeast": "Middle East", "worldwide": "Worldwide",
-    "anywhere": "Anywhere",
+    "latinamerica": "Latin America", "southamerica": "South America", "northamerica": "North America",
+    "apac": "APAC", "western-asia": "Middle East", "australia": "Australia/New Zealand",
+    "south-eastern-asia": "South-eastern Asia",
 }
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
@@ -129,7 +131,8 @@ class DynamiteJobsSource(BaseSource):
         username = company.get("username") or ""
         url = f"{_BASE_URL}/company/{username}/remote-job/{slug}" if username else f"{_BASE_URL}/{raw.get('path', '')}"
 
-        places = [_REGIONS.get(s, s) for s in (raw.get("locationSlugs") or [])]
+        places = [s if len(s) == 2 else _REGIONS.get(s) or s.replace("-", " ").title()
+                  for s in (raw.get("locationSlugs") or [])]
         location = ("Remote: " + ", ".join(places)) if places else "Remote"
 
         tags = []

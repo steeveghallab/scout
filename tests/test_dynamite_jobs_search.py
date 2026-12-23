@@ -167,6 +167,16 @@ def test_dynamite_jobs_normalize_with_no_description_text(tmp_path):
     assert job["posting_language"] is None
 
 
+def test_dynamite_jobs_location_names_every_region_code(tmp_path):
+    """P545 (R13): each region code of `locationSlugs` is saved by the name the site's location filter gives
+    it ("western-asia" → "Middle East", "apac" → "APAC"), any other one by its words ("north-africa" →
+    "North Africa"); a country code stays as it is."""
+    source = DynamiteJobsSource(with_settings({"cache_dir": str(tmp_path)}))
+    job = source.normalize(_hit("1") | {"locationSlugs": ["eastern-europe", "apac", "western-asia",
+                                                          "european-union", "north-africa", "US"]})
+    assert job["location"] == "Remote: Eastern Europe, APAC, Middle East, European Union, North Africa, US"
+
+
 def test_dynamite_jobs_normalize_drops_an_unusable_published_value(tmp_path):
     """P321: `normalize` reads the publish date with the shared date helper (`dates.date_value`)
     instead of its own copy, so a value that is not an actual date (e.g. 0, Unix-epoch) is left
