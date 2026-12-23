@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
+from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, load_config  # noqa: E402
 from paths import raw_companies_dir  # noqa: E402
 
@@ -76,6 +77,7 @@ def main() -> None:
     parser.add_argument("--source", metavar="NAME", help="Run only this one source")
     parser.add_argument("--refresh", action="store_true", help="Bypass cache — force re-fetch")
     args = parser.parse_args()
+    use_own_certificates()
 
     DATA_DIR = raw_companies_dir(args.profile)
     MASTER_FILE = DATA_DIR / "companies_master.json"

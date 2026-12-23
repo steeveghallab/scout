@@ -45,6 +45,10 @@ from typing import NamedTuple
 import requests
 import yaml
 
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from certificates import use_own_certificates  # noqa: E402
+
 SECRETS = "config/secrets.yaml"
 SETTINGS = "config/settings.yaml"
 TEST_PROFILE_FILES = re.compile(r"data/raw_(jobs|companies)/[^/]+_test/")
@@ -380,6 +384,7 @@ def main() -> int:
     remote = os.environ["PRE_COMMIT_REMOTE_NAME"]
     branch = os.environ["PRE_COMMIT_REMOTE_BRANCH"]
     local_sha = os.environ.get("PRE_COMMIT_TO_REF") or git("rev-parse", os.environ["PRE_COMMIT_LOCAL_BRANCH"])
+    use_own_certificates()
     for line in storage_lines():
         print(line)
     reason, commits, tests_run = check(remote, branch, local_sha)

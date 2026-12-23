@@ -50,6 +50,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, load_config, get_profile  # noqa: E402
 from discovery import apify  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
@@ -776,6 +777,8 @@ def main() -> None:
         sys.stdout.reconfigure(line_buffering=True, errors="replace")
     except Exception:
         pass
+
+    use_own_certificates()
 
     # Config + profile
     try:

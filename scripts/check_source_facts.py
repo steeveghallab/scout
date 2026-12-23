@@ -25,6 +25,7 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from certificates import use_own_certificates  # noqa: E402
 from config import load_config, source_facts  # noqa: E402
 from discovery.browser import fetch_rendered  # noqa: E402
 
@@ -101,6 +102,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Check each fact of config/sources.yaml against its proof.")
     parser.add_argument("--source", help="Check this source only")
     args = parser.parse_args(argv)
+    use_own_certificates()
     config = load_config()
     sources = config["sources"]
     if args.source:
