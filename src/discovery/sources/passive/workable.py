@@ -195,9 +195,10 @@ class WorkableSource(BaseSource):
         body = "\n".join(s for s in (raw.get("description"), raw.get("requirementsSection"),
                                      raw.get("benefitsSection")) if s)
         title = raw.get("title", "")
-        # The ad's own words win over the site's workplace dropdown (base.py: "Hybrid model" in the
+        description = self._clean_description(body)
+        # The ad's own words win over the site's workplace dropdown (work_mode.py: "Hybrid model" in the
         # ad of a job the site flags remote).
-        mode = work_mode(title, body, site_remote)
+        mode = work_mode(title, description or "", site_remote)
         remote = mode == "remote"
         if mode == "hybrid" and location:
             location += " (hybrid)"
@@ -218,7 +219,7 @@ class WorkableSource(BaseSource):
             "date_posted": (raw.get("created") or "")[:10] or None,
             "date_found": date.today().isoformat(),
             "tags": [t for t in (raw.get("department"), raw.get("employmentType")) if t],
-            "description": self._clean_description(body),
+            "description": description,
             "apply_url": None,
             "contact_email": None,
             "contact_name": None,
@@ -232,7 +233,7 @@ class WorkableSource(BaseSource):
         url = raw.get("url", "") or raw.get("shortlink", "")
         title = raw.get("title", "")
         description = self._fetch_description(url)
-        # The ad's own words win over the board's remote flags (base.py: "Hybrid model" in the ad of
+        # The ad's own words win over the board's remote flags (work_mode.py: "Hybrid model" in the ad of
         # a job the board flags remote); no description yet (keep filter's first pass): the board's
         # own flags decide, same as before.
         mode = work_mode(title, description or "", site_remote)

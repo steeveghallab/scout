@@ -167,6 +167,18 @@ def test_a_search_job_is_read_remote_only_when_the_ad_itself_says_so(tmp_path, m
     assert normalized["location"] == "Milan, Italy (hybrid)"
 
 
+def test_a_workable_ad_with_bold_marks_between_its_words_is_hybrid(tmp_path):
+    """P664 (R9): "<strong>Format</strong>: Hybrid" in an ad the site flags remote is read as hybrid: the work mode
+    is read from the clean description, the one saved in the job."""
+    raw = {"id": "s1", "title": "Senior Project Manager (Influencer Marketing)", "workplace": "remote",
+           "location": {"city": "", "subregion": None, "countryName": "Spain"},
+           "description": "<p><strong>Format</strong>: Hybrid</p><p><strong>Duration</strong>: 6 months</p>"}
+    normalized = make(tmp_path)._normalize_search(raw)
+    assert normalized["remote"] is False
+    assert normalized["location"] == "Spain (hybrid)"
+    assert normalized["description"] == "Format: Hybrid\n\nDuration: 6 months"
+
+
 def test_a_search_over_its_time_limit_is_not_asked_for(tmp_path, monkeypatch, capsys):
     """P428 (R12, S18): each keyword+place search is one search; past limits.stop_search_after_seconds
     before its request, no request is sent, the search is printed and listed as not fetched, and the
