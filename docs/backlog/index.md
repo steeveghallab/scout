@@ -40,7 +40,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Done |  |
-| S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
+| S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Done |  |
 | S59.2 | P642 | adzuna, ashby, greenhouse, indeed_es, infojobs_api, jobfluent, kairosds, lever, linkedin, recruitee, smartrecruiters, tecnoempleo, workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
