@@ -27,33 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.4: Remote correct
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
-|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
-|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Done | V34.4 |
-|  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Done |  |
-|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Done |  |
-| S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Done | S47, S41 |
-|  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
-|  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
-|  | P628 | dynamite_jobs: Does not use the profile's keywords | Done |  |
-| S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Done |  |
-| S59.2 | P642 | adzuna, ashby, greenhouse, indeed_es, infojobs_api, jobfluent, kairosds, lever, linkedin, recruitee, smartrecruiters, tecnoempleo, workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Done | P641 |
-|  | P660 | indeed_es: An ad's on-site and remote wording is read wrongly | Done | P642 |
-|  | P661 | indeed_es: Jobs whose text Indeed sends with broken accents are saved broken | Done |  |
-|  | P662 | shared: An ad that lists Catalan with a level is not read as asking for Catalan | Done |  |
-|  | P663 | shared: A Spanish ad whose requirements are written in Catalan is read as Catalan and dropped | Done | P662 |
-|  | S75 | shared: A saved job keeps its old remote label when the work mode rules change | Done | P660, P661 |
-|  | S76 | shared: A remote job that requires living in a place far from the profile's cities is kept | Done |  |
-|  | S77 | shared (`work_mode.py`): An ad's bold marks hide its work mode | Done |  |
-|  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
-|  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
-|  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
-|  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
-
 ## Release 1.5: Settings out of the code
 
 | # | ID | Title | Status | Depends on |
@@ -651,6 +624,28 @@ D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Don
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
+|  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
+|  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Done | V34.4 |
+|  | V40 | Work modes: a full-remote phrase followed by ": No" is read as Remote | Done |  |
+|  | V41 | Work modes: "remote" in the title wins over hybrid work in the description | Done |  |
+| S47.37 | P508 | smartrecruiters: Not checked whether the location of a remote job means where the person must live | Done | S47, S41 |
+|  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
+|  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
+|  | P628 | dynamite_jobs: Does not use the profile's keywords | Done |  |
+| S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Done |  |
+| S59.2 | P642 | adzuna, ashby, greenhouse, indeed_es, infojobs_api, jobfluent, kairosds, lever, linkedin, recruitee, smartrecruiters, tecnoempleo, workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Done | P641 |
+|  | P660 | indeed_es: An ad's on-site and remote wording is read wrongly | Done | P642 |
+|  | P661 | indeed_es: Jobs whose text Indeed sends with broken accents are saved broken | Done |  |
+|  | P662 | shared: An ad that lists Catalan with a level is not read as asking for Catalan | Done |  |
+|  | P663 | shared: A Spanish ad whose requirements are written in Catalan is read as Catalan and dropped | Done | P662 |
+|  | S75 | shared: A saved job keeps its old remote label when the work mode rules change | Done | P660, P661 |
+|  | S76 | shared: A remote job that requires living in a place far from the profile's cities is kept | Done |  |
+|  | S77 | shared (`work_mode.py`): An ad's bold marks hide its work mode | Done |  |
+|  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
+|  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
+|  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
+|  | V53.4 | Vercel: Every pushed commit is built, whatever the storage used | Done |  |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | Done |  |
 |  | D135 | item skills: Every finished ticket is pushed at once, and every push makes a Vercel deployment | Not needed: the storage is 2.37 GB of 10 GB (V53) and Vercel skips a build at 8 GB (V53.4); each ticket's push backs it up online and runs its tests | V53.2 |
 |  | V53.1 | Vercel: The storage of the site's deployments is not measured | Done |  |
