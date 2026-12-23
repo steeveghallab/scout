@@ -189,7 +189,7 @@ class TecnoempleoSource(BaseSource):
         salary_min, salary_max, salary_currency = self._parse_salary_range(raw.get("salary_text") or "")
         description = self._fetch_description(url, _DESCRIPTION_SELECTOR)
         mode = work_mode(title, card)
-        if mode == "remote" and work_mode("", description or "") == "onsite":
+        if mode == "remote" and work_mode(title, description or "") == "onsite":
             mode = "onsite"
         # Read after the job page: kept from it now, else saved by an earlier run. Not while the keep filter
         # decides from the list (no job page then), so the decision is the same on every run.

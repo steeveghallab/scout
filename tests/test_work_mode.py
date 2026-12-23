@@ -278,3 +278,63 @@ def test_a_set_place_all_week_does_not_count(text, expected):
     """P641: it does not count when the ad says hybrid or full remote, as a choice, for a limited time, negated, or
     when the week is only a schedule: here the site's remote flag, or the ad's other words, decide."""
     assert work_mode("x", text, site_says_remote=True) == expected
+
+
+@pytest.mark.parametrize("title, text, expected", [
+    # on-site, over the site's remote flag
+    ("Administrativo/a", "Ubicación del trabajo: Empleo presencial", "onsite"),
+    ("x", "Modalidad: PRESENCIAL", "onsite"),
+    ("x", "**Modalidad de trabajo:** presencial", "onsite"),
+    ("x", "Puesto presencial en Lleida.", "onsite"),
+    ("x", "Trabajo presencial en Palma, sin posibilidad de teletrabajo.", "onsite"),
+    ("x", "Jornada completa, sin modalidad de teletrabajo.", "onsite"),
+    # the title or the ad says the job is remote
+    ("Gestor/a de Solicitudes – Remoto", "Empleo presencial", "remote"),
+    ("Auxiliar – Teletrabajo", "Empleo presencial", "remote"),
+    ("x", "Modalidad completamente remota.\nEmpleo presencial", "remote"),
+    ("x", "Se trabaja íntegramente en régimen de teletrabajo.\nEmpleo presencial", "remote"),
+    ("x", "Ubicación del trabajo: Empleo remoto", "remote"),
+    # hybrid wins over both
+    ("x", "Modelo híbrido.\nEmpleo remoto", "hybrid"),
+    ("x", "2 días de teletrabajo a la semana.\nEmpleo remoto", "hybrid"),
+    ("x", "Modelo híbrido.\nEmpleo presencial", "hybrid"),
+    # telework the title offers only in part, or refuses, is no remote job
+    ("Auxiliar (teletrabajo parcial)", "Empleo presencial", "onsite"),
+    ("Auxiliar, posibilidad de teletrabajo", "Empleo presencial", "onsite"),
+    ("Auxiliar, sin teletrabajo", "Empleo presencial", "onsite"),
+])
+def test_the_spanish_words_for_on_site_and_remote_work_are_read(title, text, expected):
+    """P660: they win over the site's remote flag, and the jobs page shows the same work mode."""
+    assert work_mode(title, text, site_says_remote=True) == expected
+    assert db.listing_values({"title": title, "remote": True, "description": text})[1] == f'["{expected}"]'
+
+
+@pytest.mark.parametrize("text", [
+    "Combinamos trabajo presencial y remoto.",
+    "Trabajo presencial o teletrabajo, a elegir.",
+    "Trabajo presencial durante los primeros meses.",
+    "No se requiere asistencia presencial habitual.",
+])
+def test_on_site_words_that_do_not_set_the_job_on_site(text):
+    """P660: offered with remote work, for a limited time or not required: the site's flag decides."""
+    assert work_mode("x", text, site_says_remote=True) == "remote"
+    assert work_mode("x", text) is None
+
+
+def test_an_attendance_not_required_is_not_shown_on_site():
+    text = "No se requiere asistencia presencial habitual."
+    assert db.listing_values({"title": "x", "remote": False, "description": text})[1] == '["unknown"]'
+
+
+@pytest.mark.parametrize("offer", ["Modalidad de trabajo remoto.", "Residencia en Valencia trabajo en remoto"])
+def test_an_ad_that_says_both_remote_and_on_site_is_not_clear(offer):
+    """P660: the site's remote flag decides the fetch; the jobs page shows no work mode, whatever the flag."""
+    text = f"Ofrecemos:\n* {offer}\n\nUbicación del trabajo: Empleo presencial"
+    assert work_mode("x", text, site_says_remote=True) == "remote"
+    assert work_mode("x", text) is None
+    for flag in (True, False):
+        assert db.listing_values({"title": "x", "remote": flag, "description": text})[1] == '["unknown"]'
+
+
+def test_remote_work_an_ad_refuses_leaves_the_job_on_site():
+    assert work_mode("x", "Sin trabajo en remoto.\nEmpleo presencial", site_says_remote=True) == "onsite"

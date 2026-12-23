@@ -230,6 +230,19 @@ def test_a_job_listed_as_remote_whose_ad_names_a_set_place_all_week_is_on_site(m
     assert not source._matches_profile(jobs["madrid"], profile)
 
 
+def test_a_tecnoempleo_job_titled_remote_stays_remote_when_its_ad_says_trabajo_presencial(monkeypatch, tmp_path):
+    """P660 (R9): the ad's "trabajo presencial" wins over a "100% remoto" card, not over a title saying remote."""
+    page = _Response('<html><script type="application/ld+json">' + json.dumps({
+        "@type": "JobPosting", "description": "Trabajo presencial en las oficinas de Madrid.",
+        "jobLocation": {"@type": "Place", "address": {"addressLocality": "Madrid"}}}) + "</script></html>")
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: page)
+    source = _source(tmp_path)
+    jobs = [source.normalize({"title": title, "location": "100% remoto", "url": f"https://www.tecnoempleo.com/job/rf-{i}"})
+            for i, title in enumerate(("Gestor", "Gestor (Remoto)"))]
+
+    assert [(job["remote"], job["location"]) for job in jobs] == [(False, "Madrid"), (True, "Madrid (remote)")]
+
+
 def test_a_remote_job_is_kept_or_dropped_by_the_countries_its_job_page_requires(monkeypatch, tmp_path):
     """P244 (R9, §3): the job page names the countries applicants must live in (applicantLocationRequirements); they
     follow the remote job's place, so the shared keep filter keeps a job open to Spain and drops one for Portugal only."""

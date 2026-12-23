@@ -16,9 +16,14 @@ FULL_REMOTE_RE = re.compile(
     r"|remote (?:position|role|job)|work(?:ing)?(?: remotely)? from anywhere|location\s*:\s*remote"
     r"|t[ée]l[ée]travail (?:à )?100\s?%|t[ée]l[ée]travail (?:complet|total|int[ée]gral)"
     r"|100\s?%\s?(?:en )?t[ée]l[ée]travail|full[\s-]t[ée]l[ée]travail"
-    r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remoto|remoto al 100"
+    r"|100\s?%\s?(?:en )?remoto|(?:totalmente|completamente) (?:en )?remot[oa]|remoto al 100"
+    r"|[íi]ntegramente en (?:r[ée]gimen de )?teletrabajo"
     r"|teletrabajo (?:al )?100\s?%|100\s?%\s?(?:en )?teletrabajo|full[\s-]remoto)(?!\w)", re.I)
 REMOTE_TITLE_RE = re.compile(r"\bremot(?:e|[oa]s?)\b", re.I)   # "Remote", "Remoto", "Remota"
+# "Teletrabajo" in the title, not a part of the time or a possibility ("teletrabajo parcial", "50% teletrabajo").
+TELEWORK_TITLE_RE = re.compile(r"(?<!posibilidad de )(?<!opci[oó]n de )(?<!%)(?<!% )\bteletrabajo\b"
+                               r"(?!\s*(?:parcial|opcional|ocasional|\(?\d))", re.I)
+REMOTE_JOB_RE = re.compile(r"\bempleo remoto\b", re.I)   # Indeed Spain's "Ubicación del trabajo: Empleo remoto"
 # A split of office and home days (hybrid): a share of remote below 100 %, or 1 to 4 days a week next to a home or
 # office word ("2 days from home", "two days from home", "onsite twice per week"; "25 days holiday" is no
 # split). The home words alone ("home office", "remote-friendly", "télétravail") are vague: no work mode.
@@ -82,12 +87,19 @@ ALL_WEEK_RE = re.compile(rf"(?<!\w)(?:{_ALL_WEEK}[^.;\n]{{0,40}}?{_SET_PLACE}|{_
 # In the same clause, a limited time ("for the first three months") or a choice with remote ("or from home").
 _LIMITED_RE = re.compile(r"\b(?:first|initial\w*|onboarding|probation|primer\w*|premi[eè]r\w*|ersten?)\b", re.I)
 _CHOICE_RE = re.compile(rf"(?:/|\b(?:or|o|ou|oder)\b)[^.;\n]*?{_HOME}|{_HOME}\s*(?:/|\b(?:or|o|ou|oder)\b)", re.I)
+# The job said to be on-site in Spanish ("Empleo presencial", "Modalidad: PRESENCIAL"), with no word on the whole week.
+ONSITE_ES_RE = re.compile(r"\b(?:(?:empleo|puesto(?: de trabajo)?|trabajo) presencial"
+                          r"|modalidad(?: de trabajo)?[\s:*]+presencial|sin modalidad de teletrabajo)\b", re.I)
+# Remote work the same ad offers ("Modalidad de trabajo remoto", "trabajo en remoto"): with ONSITE_ES_RE, not clear.
+REMOTE_OFFER_RE = re.compile(r"\b(?:modalidad(?: de trabajo)?[\s:*]+(?:en )?|trabajo (?:en )?)remot[oa]\b", re.I)
+_HOME_RE = re.compile(rf"\b{_HOME}", re.I)
 # Full remote said of the company ("a fully remote organization"), not of the job.
 _COMPANY_RE = re.compile(r"\s+(?:and [\w\s-]{1,30}? |first )?(?:organi[sz]ation|company|team|environment|culture|workforce)\b",
                          re.I)
 # A phrase right after a negation ("ni teletrabajo", "no contemplamos híbrido", "pas de télétravail")
-# says the opposite.
-_NEGATION_RE = re.compile(r"\b(no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^.;:\n]{0,20}$", re.I)
+# says the opposite; so does one a little further after "no se requiere" ("No se requiere asistencia presencial").
+_NEGATION_RE = re.compile(r"\b(?:(?:no|ni|sin|not|pas de|sans|kein\w*|nicht)\b[^.;:\n]{0,20}"
+                          r"|no (?:se )?(?:requiere|exige|precisa|necesita)\b[^.,;:\n]{0,25})\Z", re.I)
 # A phrase answered by a colon and a no-answer that ends its field ("Remote Position: No"; "Remote Position: No
 # Region: Europe", the next field written on the same line) says the opposite.
 _NO_ANSWER_RE = re.compile(r"\s*:\s*(?:no|none|false|n/a|ninguno|non|nein)\s*(?:$|[.,;|)]|(?-i:[A-Z]))", re.I | re.M)
@@ -95,7 +107,7 @@ _NO_ANSWER_RE = re.compile(r"\s*:\s*(?:no|none|false|n/a|ninguno|non|nein)\s*(?:
 
 def _negated(text: str, start: int) -> bool:
     """True when a negation comes right before `start`."""
-    return bool(_NEGATION_RE.search(text[max(0, start - 25):start]))
+    return bool(_NEGATION_RE.search(text[max(0, start - 50):start]))
 
 
 def _said(pattern: re.Pattern, text: str, not_before: re.Pattern | None = None) -> bool:
@@ -128,6 +140,22 @@ def _set_place_all_week(text: str) -> bool:
                for m in ALL_WEEK_RE.finditer(text))
 
 
+def _on_site_in_spanish(text: str) -> bool:
+    """True when the ad says the job is on-site (ONSITE_ES_RE), not negated, in a clause that names neither a
+    limited time nor remote work outside a negation ("trabajo presencial y remoto")."""
+    for m in ONSITE_ES_RE.finditer(text):
+        clause = _clause(text, m)
+        others = clause.replace(m.group(), " ", 1)
+        if not _negated(text, m.start()) and not _LIMITED_RE.search(clause) and not _said(_HOME_RE, others):
+            return True
+    return False
+
+
+def _says_both(text: str) -> bool:
+    """True when the ad says the job is on-site and also offers remote work (REMOTE_OFFER_RE): not clear."""
+    return _on_site_in_spanish(text) and _said(REMOTE_OFFER_RE, text)
+
+
 def _hybrid_work(text: str) -> bool:
     """True when "hybrid" names a way of working (HYBRID_RES), not negated, outside BOTH_RE and, when the ad
     names a remote place (REMOTE_PLACE_RE), outside a hybrid place (PLACE_HYBRID_RE)."""
@@ -145,7 +173,9 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     remote flag. Hybrid work, or days from home a week, is 'hybrid' even when the title or the ad also names
     remote. A split of office and home days is 'hybrid' even when the title names remote; a full-remote phrase
     in the ad wins over a split. A set place all week is 'onsite' even when the title names remote or the ad says
-    the company is fully remote; hybrid work, a split or a full-remote job in the ad wins over it. Vague home words alone say nothing: the site's flag decides."""
+    the company is fully remote; hybrid work, a split or a full-remote job in the ad wins over it. "Empleo remoto" is
+    'remote', and "Empleo presencial" (ONSITE_ES_RE) 'onsite', when none of these nor the title says otherwise. An ad
+    that says both (_says_both), or vague home words alone, say nothing: the site's flag decides."""
     whole = f"{title or ''}\n{text or ''}"
     if _hybrid_work(whole) or _days_from_home_a_week(whole):
         return "hybrid"
@@ -156,8 +186,12 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
         return "hybrid"
     if all_week:
         return "onsite"
-    if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title):
+    if REMOTE_TITLE_RE.search(title or "") or _said(FULL_REMOTE_RE, title) or _said(TELEWORK_TITLE_RE, title):
         return "remote"
+    if _said(REMOTE_JOB_RE, whole):
+        return "remote"
+    if _on_site_in_spanish(whole) and not _says_both(whole):
+        return "onsite"
     return "remote" if site_says_remote else None
 
 
@@ -179,11 +213,14 @@ def shown_work_mode(title: str, location: str, description: str, site_says_remot
     """The one work mode the jobs page shows: 'hybrid' when the fetch tagged it, else `work_mode` on the
     title, location and description (the site's remote flag not counted when tagged LOOSE_REMOTE), else 'onsite'
     when tagged ONSITE, or when the title or location says on-site (ONSITE_RE) or the description says the job is
-    (ONSITE_JOB_RE), not negated, else 'unknown'."""
+    (ONSITE_JOB_RE), not negated, else 'unknown'. An ad that says both on-site and remote (_says_both) is 'unknown'
+    when `work_mode` reads nothing else in it."""
     if "hybrid" in tags:
         return "hybrid"
     text = f"{location or ''}\n{description or ''}"
     site_says_remote = site_says_remote and LOOSE_REMOTE not in tags
+    if _says_both(text):
+        return work_mode(title, text) or "unknown"
     on_site = (ONSITE in tags or _said(ONSITE_RE, f"{title or ''}\n{location or ''}")
                or _said(ONSITE_JOB_RE, description))
     return work_mode(title, text, site_says_remote) or ("onsite" if on_site else "unknown")

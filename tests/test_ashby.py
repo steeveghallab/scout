@@ -77,6 +77,15 @@ def test_an_ashby_job_set_remote_whose_ad_names_a_set_place_all_week_is_on_site(
     assert [source._matches_profile(job, PROFILE) for job in jobs] == [False, False, True, True]
 
 
+def test_an_ashby_job_titled_remote_stays_remote_when_its_ad_says_trabajo_presencial(tmp_path):
+    """P660 (R9): the ad's "trabajo presencial" wins over the site's remote work type, not over a title saying remote."""
+    source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
+    jobs = [source.normalize(_live(title, "Madrid, Spain", [], True, "Remote", "Trabajo presencial en Madrid."))
+            for title in ("Gestor", "Gestor (Remoto)")]
+
+    assert [job["remote"] for job in jobs] == [False, True]
+
+
 def test_every_place_of_a_job_is_in_its_location(tmp_path):
     source = ashby.AshbySource(with_settings({"cache_dir": str(tmp_path)}))
     job = source.normalize(_live("Staff Product Designer", "London", ["Kyiv", "Barcelona"], True, "Hybrid"))  # Preply

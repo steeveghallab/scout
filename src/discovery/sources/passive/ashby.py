@@ -98,7 +98,7 @@ class AshbySource(BaseSource):
             loose_remote = mode == "remote"
         else:
             mode = work_mode(raw.get("title", ""), description)
-        if mode == "remote" and work_mode("", description or "") == "onsite":
+        if mode == "remote" and work_mode(raw.get("title", ""), description or "") == "onsite":
             mode, loose_remote = "onsite", False
         places = [with_country(p.get("location"), ((p.get("address") or {}).get("postalAddress") or {}).get(
             "addressCountry")) for p in [raw] + (raw.get("secondaryLocations") or [])]
