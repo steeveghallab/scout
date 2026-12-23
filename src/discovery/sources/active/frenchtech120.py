@@ -30,13 +30,12 @@ _MAX_PAGES = 20  # safety cap; the directory has 8 pages as of 2026-09-13
 
 
 def fetch(config: dict) -> list[dict]:
-    cache_dir = config.get("cache_active_dir", "cache/active")
-    cached = load_cache(cache_dir, SOURCE_NAME,
-                        config.get("reuse_saved", {}).get("company_lists_days", 7))
+    cache_dir = config["cache_active_dir"]   # set by run_companies.py
+    cached = load_cache(cache_dir, SOURCE_NAME, config["reuse_saved"]["company_lists_days"])
     if cached is not None:
         return cached
 
-    timeout = config.get("waits", {}).get("website_seconds", 15)
+    timeout = config["waits"]["website_seconds"]
     headers = {"User-Agent": f"Mozilla/5.0 ({config['identify_as']})"}
     records = []
     seen_ids = set()

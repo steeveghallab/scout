@@ -46,7 +46,7 @@ class AgeelinkSource(BaseSource):
         # The listing is paginated, 6 jobs per page; an empty `keywords` returns every job. A list
         # page's job pages are read before the next list page: the title is only on the job page.
         # Stop on a page with no new job, so a site that repeats a page cannot loop forever.
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
+        delay = self.config["waits"]["pause_between_requests_seconds"]
         urls: list[str] = []
         records = []
         for page in range(1, self.max_pages + 1):

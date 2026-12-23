@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from certificates import use_own_certificates  # noqa: E402
 from config import load_config, source_facts  # noqa: E402
+from discovery.base import check_settings  # noqa: E402
 from discovery.browser import fetch_rendered  # noqa: E402
 
 
@@ -68,7 +69,7 @@ class _Pages:
         self._wait(url, wait)
         try:
             resp = requests.get(url, headers={"User-Agent": self.identify_as},
-                                timeout=self.waits.get("website_seconds", 15))
+                                timeout=self.waits["website_seconds"])
             resp.raise_for_status()
             if _has(quote, resp.text):
                 return True
@@ -104,6 +105,10 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     use_own_certificates()
     config = load_config()
+    try:
+        check_settings(config)
+    except ValueError as e:
+        sys.exit(f"ERROR: {e}")
     sources = config["sources"]
     if args.source:
         if args.source not in sources:

@@ -19,19 +19,21 @@ from discovery.places import (city_name, outside_country, profile_cities, remote
 from discovery.work_mode import names_place, wants_remote
 
 
-# The config/settings.yaml settings the shared plugin code and run_jobs.py read, as "section.key"; all numbers but identify_as.
+# The config/settings.yaml settings the plugins, run_jobs.py and run_companies.py read, as "section.key"; all
+# numbers but identify_as.
 BASE_SETTINGS = ("identify_as", "waits.api_seconds", "waits.website_seconds", "waits.browser_render_seconds",
                  "waits.browser_consent_seconds", "waits.browser_settle_seconds", "waits.apify_run_seconds",
                  "waits.pause_between_requests_seconds", "waits.after_429_seconds", "waits.check_sources_seconds",
                  "waits.stopped_source_seconds", "waits.save_retry_seconds",
-                 "limits.stop_search_after_seconds", "limits.max_pages_per_source",
+                 "limits.stop_search_after_seconds", "limits.max_pages_per_source", "limits.sources_at_once",
                  "limits.detail_429s_in_a_row", "limits.language_min_words", "first_run.days_back",
-                 "reuse_saved.job_results_hours")
+                 "reuse_saved.job_results_hours", "reuse_saved.company_lists_days")
 
 
 def check_settings(config: dict) -> None:
     """Raises a ValueError naming the first of BASE_SETTINGS missing from the config, or not a number (YAML
-    reads `1e-07` as text): run_jobs.py calls it before any source starts, so the run stops."""
+    reads `1e-07` as text): run_jobs.py, run_companies.py and check_source_facts.py call it before any
+    source is asked, so the run stops."""
     for name in BASE_SETTINGS:
         *sections, key = name.split(".")
         where = config

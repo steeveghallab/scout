@@ -23,7 +23,7 @@ class ArbeitnowSource(BaseSource):
         records = []
         seen_slugs: set[str] = set()
         headers = {"User-Agent": self.identify_as}
-        delay = self.config.get("waits", {}).get("pause_between_requests_seconds", 2)
+        delay = self.config["waits"]["pause_between_requests_seconds"]
         complete = True
 
         for page in range(1, self.max_pages + 1):

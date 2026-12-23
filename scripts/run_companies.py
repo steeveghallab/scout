@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from discovery.base import check_settings  # noqa: E402
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, load_config  # noqa: E402
@@ -84,6 +85,11 @@ def main() -> None:
     print(f"Profile: {args.profile}   companies file: {MASTER_FILE}")
 
     config = {**load_config(), "cache_active_dir": str(CACHE_DIR)}
+    try:
+        check_settings(config)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
 
     if args.refresh:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)

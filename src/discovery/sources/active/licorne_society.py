@@ -23,9 +23,8 @@ _SECTION_ANCHOR_ID = "liste-des-licornes-en-france"
 
 
 def fetch(config: dict) -> list[dict]:
-    cache_dir = config.get("cache_active_dir", "cache/active")
-    cached = load_cache(cache_dir, SOURCE_NAME,
-                        config.get("reuse_saved", {}).get("company_lists_days", 7))
+    cache_dir = config["cache_active_dir"]   # set by run_companies.py
+    cached = load_cache(cache_dir, SOURCE_NAME, config["reuse_saved"]["company_lists_days"])
     if cached is not None:
         return cached
 
@@ -33,7 +32,7 @@ def fetch(config: dict) -> list[dict]:
         resp = requests.get(
             _LIST_URL,
             headers={"User-Agent": f"Mozilla/5.0 ({config['identify_as']})"},
-            timeout=config.get("waits", {}).get("website_seconds", 15),
+            timeout=config["waits"]["website_seconds"],
         )
         resp.raise_for_status()
     except Exception as exc:

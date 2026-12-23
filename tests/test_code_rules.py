@@ -107,22 +107,8 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14.3"},
     "src/discovery/sources/active/frenchtech120.py": {
         "_MAX_PAGES = 20": "S14.3",
-        "fallback cache_active_dir = 'cache/active'": "S12",
-        "fallback reuse_saved.company_lists_days = 7": "S12",
-        "fallback waits.website_seconds = 15": "S12",
-    },
-    "src/discovery/sources/active/licorne_society.py": {
-        "fallback cache_active_dir = 'cache/active'": "S12",
-        "fallback reuse_saved.company_lists_days = 7": "S12",
-        "fallback waits.website_seconds = 15": "S12",
     },
     "src/discovery/sources/passive/adzuna.py": {"'results_per_page': 50": "S13"},
-    "src/discovery/sources/passive/ageelink.py": {
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
-    },
-    "src/discovery/sources/passive/arbeitnow.py": {
-        "fallback waits.pause_between_requests_seconds = 2": "S12",
-    },
     "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S49.2"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S49.5"},
     "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "S13"},
@@ -146,9 +132,6 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/usajobs.py": {"_PAGE_SIZE = 25": "S13"},
     "src/discovery/sources/passive/working_nomads.py": {"_PAGE_SIZE = 50": "S13"},
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14.4"},
-    "scripts/run_jobs.py": {
-        "fallback limits.sources_at_once = 3": "S12",
-    },
 }
 
 # Shared code (architecture.md): plugins with their own copy of a shared helper today, per need, each with

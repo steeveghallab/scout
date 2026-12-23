@@ -5,9 +5,11 @@ import re
 import warnings
 from pathlib import Path
 
+import pytest
 import yaml
 
 from config import source_facts
+from conftest import with_settings
 
 ROOT = Path(__file__).parent.parent
 
@@ -123,6 +125,19 @@ def test_the_checker_reports_a_quote_missing_from_its_page(monkeypatch):
     assert checker.check(_sources("We list jobs in Spain only."), WAITS, "test") == [
         ("demo", "countries", "https://demo.com/about", False)]
     assert rendered == ["https://demo.com/about"]   # the browser was tried before NOT FOUND
-    monkeypatch.setattr(checker, "load_config", lambda: {"sources": _sources("We list jobs in Spain only."),
-                                                        "waits": WAITS, "identify_as": "test"})
+    monkeypatch.setattr(checker, "load_config", lambda: with_settings({
+        "sources": _sources("We list jobs in Spain only."), "waits": WAITS, "identify_as": "test"}))
     assert checker.main([]) == 1
+
+
+def test_the_checker_stops_on_a_missing_setting(monkeypatch):
+    config = with_settings({"sources": _sources("We list jobs in Spain only.")})
+    del config["waits"]["website_seconds"]
+    asked = []
+    monkeypatch.setattr(checker, "load_config", lambda: config)
+    monkeypatch.setattr(checker, "use_own_certificates", lambda: None)
+    monkeypatch.setattr(checker.requests, "get", lambda url, **k: asked.append(url) or Answer(""))
+    monkeypatch.setattr(checker, "fetch_rendered", lambda url, **k: "")
+    with pytest.raises(SystemExit, match="config/settings.yaml has no waits.website_seconds"):
+        checker.main([])
+    assert asked == []

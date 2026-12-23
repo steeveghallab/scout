@@ -893,8 +893,7 @@ def main() -> None:
     except ValueError as e:
         print(f"ERROR: {e}")
         sys.exit(1)
-    limits = config.get("limits", {}) or {}
-    max_concurrent = 1 if args.sequential else max(1, int(limits.get("sources_at_once", 3)))
+    max_concurrent = 1 if args.sequential else max(1, int(config["limits"]["sources_at_once"]))
 
     sources_run = 0
     not_run: list[tuple[str, str]] = list(left_out)   # (source, why it did not run)
