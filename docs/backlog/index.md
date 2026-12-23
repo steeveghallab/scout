@@ -47,7 +47,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D27 | `scripts/make_backlog_html.py`: Copying fails where the browser blocks the clipboard (app preview, some `file://` pages), and the button says "Copied" anyway, never back to "Copy" | Open |  |
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Open |  |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | To be tested | D18 |
-|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Open | D73 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
@@ -638,6 +637,7 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Not needed: `/fix-item` reads the rule an item cites (D73) and the user approves each plan | D73 |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
 |  | V37 | Work modes: two sets of rules, `work_mode.py` (the fetch) and the site's copy in `src/db.py` (the jobs page) | Done | V34.4 |
