@@ -40,7 +40,20 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S74 | indeed_es, infojobs_api, jobfluent, kairosds, manfred, paradigma_digital, recruitee, tecnoempleo: Not checked whether the location of a remote job means where the person must live | Done | S3, S41 |
 |  | P545 | dynamite_jobs: A job's location shows the site's code `eastern-europe` | Done |  |
 |  | P628 | dynamite_jobs: Does not use the profile's keywords | Done |  |
-|  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
+| S59.1 | P641 | wellfound: An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
+| S59.2 | P642 | adzuna: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.3 | P643 | ashby: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.4 | P644 | greenhouse: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.5 | P645 | indeed_es: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.6 | P646 | infojobs_api: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.7 | P647 | jobfluent: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.8 | P648 | kairosds: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.9 | P649 | lever: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.10 | P650 | linkedin: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.11 | P651 | recruitee: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.12 | P652 | smartrecruiters: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.13 | P653 | tecnoempleo: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.14 | P654 | workable: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 |  | V53 | Vercel: Function Storage at 75% of the free 10 GB | Done |  |
 |  | V53.2 | Vercel: Function Storage at 75% of the free 10 GB, not reduced | Done | V53.1 |
 |  | V53.3 | Vercel: Scout gives no notice when the storage gets close to 10 GB | Done |  |
@@ -483,6 +496,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.20 | P395 | indeed_fr: Its searches have no time limit | Open | S48 |
 |  | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.18 | P573 | indeed_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S59.15 | P655 | indeed_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ### pagepersonnel_fr
 
@@ -518,6 +532,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.46 | P421 | talent_com_fr: Its searches have no time limit | Open | S48 |
 |  | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.45 | P600 | talent_com_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S59.16 | P656 | talent_com_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ### jobs_ch
 
@@ -531,6 +546,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.26 | P401 | jobs_ch: Its searches have no time limit | Open | S48 |
 |  | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.24 | P579 | jobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S59.17 | P657 | jobs_ch: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ### jobup_ch
 
@@ -545,6 +561,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 | S48.28 | P403 | jobup_ch: Its searches have no time limit | Open | S48 |
 |  | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.26 | P581 | jobup_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S59.18 | P658 | jobup_ch: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ## Release 1.14: Country boards D
 
@@ -605,6 +622,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open | P609 |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages | Open | P609 |
 | S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P609 |
+| S59.19 | P659 | careerjet: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
 
 ## Release Last: Blocked, to define, docs and tooling
 
@@ -626,6 +644,7 @@ F8 is `Done` when F8.1–F8.5 are `Done`.
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
+|  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | D123 | `.claude/skills/finish-release/SKILL.md`, `.claude/hooks/block_full_pytest.py`: `/finish-release` step 5 runs `pytest tests/`, which the hook refuses | To define |  |
 
 D107 is `Done` when D107.1–D107.11 are `Done`; V42 when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their plugin subtasks are `Done`.
