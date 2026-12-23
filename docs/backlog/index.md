@@ -31,7 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Open |  |
+|  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Done |  |
 |  | S79 | shared (`work_mode.py`): A share of days from home written after "teletrabajo" is not read as hybrid | Open |  |
 |  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Open |  |
 |  | D136 | `requirements.txt`, `scripts/run_jobs.py`: Searches fail on the laptop when another project rewrites the certificate file Scout reads | Open |  |
