@@ -53,8 +53,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P215 | remotive (5 fixes): Caps the results of the profile's searches | Done |  |
 |  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P213 | remotive: Reads the same list twice, for two categories written in the code | Open |  |
-| S48.43 | P418 | remotive: Its searches have no time limit | Open | S18 |
-| S55.42 | P597 | remotive: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S48.43 | P418 | remotive: Its searches have no time limit | Open | S18, P213 |
+| S55.42 | P597 | remotive: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P213 |
 
 ### remoteok
 
@@ -62,8 +62,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
-|  | P210 | remoteok: Does not use the profile's keywords | Open |  |
-| S48.42 | P417 | remoteok: Its searches have no time limit | Open | S18 |
+|  | P210 | remoteok: Does not use the profile's keywords | Open | F8.6 |
+| S48.42 | P417 | remoteok: Its searches have no time limit | Open | S18, P210 |
 | S55.41 | P596 | remoteok: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S46.E10 | P305 | remoteok: Never marks its fetch complete | Open | S5 |
 | S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
@@ -74,8 +74,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
-|  | P174 | nodesk: Does not use the profile's keywords, and reads the first jobs only | Open |  |
-| S48.34 | P409 | nodesk: Its searches have no time limit | Open | S18 |
+|  | P174 | nodesk: Does not use the profile's keywords, and reads the first jobs only | Open | F8.7 |
+| S48.34 | P409 | nodesk: Its searches have no time limit | Open | S18, P174 |
 | S55.33 | P588 | nodesk: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S46.E14 | P298 | nodesk: Never marks its fetch complete | Open | S5 |
 | S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
@@ -99,7 +99,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P086 | himalayas: Does not use the profile's keywords, and reads the first page only | Open |  |
-| S48.18 | P393 | himalayas: Its searches have no time limit | Open | S18 |
+| S48.18 | P393 | himalayas: Its searches have no time limit | Open | S18, P086 |
 | S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S46.D5 | P288 | himalayas: Does not use the profile's last-run date | Open | S5 |
 | S47.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live | Open | S3 |
@@ -111,7 +111,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P134 | jobspresso: Does not use the profile's keywords, and reads the first page only | Open |  |
-| S48.27 | P402 | jobspresso: Its searches have no time limit | Open | S18 |
+| S48.27 | P402 | jobspresso: Its searches have no time limit | Open | S18, P134 |
 | S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S46.E16 | P293 | jobspresso: Never marks its fetch complete | Open | S5 |
 | S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live | Open | S3 |
@@ -123,8 +123,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
-|  | P154 | lennys_jobs: Does not use the profile's keywords, and reads the first page only | Open |  |
-| S48.31 | P406 | lennys_jobs: Its searches have no time limit | Open | S18 |
+|  | P154 | lennys_jobs: Does not use the profile's keywords, and reads the first page only | Open | F8.8 |
+| S48.31 | P406 | lennys_jobs: Its searches have no time limit | Open | S18, P154 |
 | S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date | Open | S5 |
 | S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live | Open | S3 |
@@ -144,8 +144,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P050 | fourday_week (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P052 | fourday_week: Does not respect the site's rate limit | Open | S8 |
 | S46.D3 | P285 | fourday_week: Does not use the profile's last-run date | Open | S5 |
-| S47.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.12 | P387 | fourday_week: Its searches have no time limit | Open | S48 |
+| S47.8 | P348 | fourday_week: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.12 | P387 | fourday_week: Its searches have no time limit | Open | S18, P052 |
 |  | P322 | fourday_week (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.10 | P565 | fourday_week: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
@@ -153,12 +153,12 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-| S47.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 |  | P318 | jobgether (1 fixes): Does not read every page of the profile's searches | Open |  |
+| S47.7 | P347 | jobgether: Not checked whether the location of a remote job means where the person must live | Open | S3 |
 | S46.E17 | P291 | jobgether: Never marks its fetch complete | Open | S5 |
 |  | P123 | jobgether (2 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-| S48.24 | P399 | jobgether: Its searches have no time limit | Open | S48 |
 |  | P124 | jobgether: Does not respect the site's rate limit | Open | S8 |
+| S48.24 | P399 | jobgether: Its searches have no time limit | Open | S18, P124 |
 | S55.22 | P577 | jobgether: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### remotefr
@@ -170,10 +170,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P206 | remotefr (3 fixes): Does not use the profile's keywords | Open |  |
 |  | P207 | remotefr (3 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P208 | remotefr (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P209 | remotefr: Does not respect the site's rate limit | Open | S8 |
+|  | P209 | remotefr: Does not respect the site's rate limit | Open | S8, F8.10 |
 | S46.E15 | P304 | remotefr: Never marks its fetch complete | Open | S5 |
-| S47.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.41 | P416 | remotefr: Its searches have no time limit | Open | S48 |
+| S47.12 | P352 | remotefr: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+| S48.41 | P416 | remotefr: Its searches have no time limit | Open | S18, P209 |
 | S55.40 | P595 | remotefr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### collective_work
@@ -186,7 +186,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P029 | collective_work (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P030 | collective_work: Does not respect the site's rate limit | Open | S8 |
 | S46.E18 | P282 | collective_work: Never marks its fetch complete | Open | S5 |
-| S48.8 | P383 | collective_work: Its searches have no time limit | Open | S48 |
+| S48.8 | P383 | collective_work: Its searches have no time limit | Open | S18, P030 |
 |  | P031 | collective_work (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.6 | P561 | collective_work: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | S49.2 | collective_work: A wait is written in the code | Open | S9 |
@@ -203,8 +203,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P044 | findwork (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P046 | findwork: Does not respect the site's rate limit | Open | S8 |
 | S46.C3 | P043 | findwork: Does not use the profile's last-run date | Open | S5 |
-| S47.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.11 | P386 | findwork: Its searches have no time limit | Open | S48 |
+| S47.18 | P358 | findwork: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.11 | P386 | findwork: Its searches have no time limit | Open | S18, P046 |
 |  | P047 | findwork (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.5 | Work modes: Findwork's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.9 | P564 | findwork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
@@ -218,10 +218,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P249 | themuse (5 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P251 | themuse (5 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P250 | themuse (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P252 | themuse: Does not respect the site's rate limit | Open | S8 |
+|  | P252 | themuse: Does not respect the site's rate limit | Open | S8, F8.11 |
 | S46.D4 | P309 | themuse: Does not use the profile's last-run date | Open | S5 |
-| S47.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.49 | P424 | themuse: Its searches have no time limit | Open | S48 |
+| S47.29 | P369 | themuse: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.49 | P424 | themuse: Its searches have no time limit | Open | S18, P252 |
 |  | P253 | themuse (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.4 | Work modes: The Muse's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.48 | P603 | themuse: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
@@ -236,8 +236,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P150 | landing_jobs (5 fixes): The site ignores what the plugin asks for the profile | Open |  |
 |  | P152 | landing_jobs: Does not respect the site's rate limit | Open | S8 |
 | S46.C4 | P149 | landing_jobs: Does not use the profile's last-run date | Open | S5 |
-| S47.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.30 | P405 | landing_jobs: Its searches have no time limit | Open | S48 |
+| S47.34 | P374 | landing_jobs: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+| S48.30 | P405 | landing_jobs: Its searches have no time limit | Open | S18, P152 |
 |  | P153 | landing_jobs (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.28 | P583 | landing_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
@@ -246,14 +246,14 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | D107.1 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/ageelink.py`: `test_raw_data_not_trimmed` reads code only for ageelink | Open | D107 |
+|  | P627 | ageelink: Does not use the profile's keywords | Open |  |
 |  | P008 | ageelink (3 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P009 | ageelink (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P010 | ageelink: Does not respect the site's rate limit | Open | S8 |
 | S46.D13 | P278 | ageelink: Does not use the profile's last-run date | Open | S5 |
-| S48.3 | P378 | ageelink: Its searches have no time limit | Open | S48 |
+| S48.3 | P378 | ageelink: Its searches have no time limit | Open | S18, P010 |
 |  | P011 | ageelink (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.2 | P557 | ageelink: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P627 | ageelink: Does not use the profile's keywords | Open |  |
 
 ## Release 1.10: International boards B
 
@@ -267,8 +267,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P019 | arbeitnow (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P336 | arbeitnow: Does not respect the site's rate limit | Open | S8 |
 | S46.D1 | P279 | arbeitnow: Does not use the profile's last-run date | Open | S5 |
-| S47.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.5 | P380 | arbeitnow: Its searches have no time limit | Open | S48 |
+| S47.16 | P356 | arbeitnow: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.5 | P380 | arbeitnow: Its searches have no time limit | Open | S18, P336 |
 |  | P320 | arbeitnow (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.3 | P558 | arbeitnow: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
@@ -276,6 +276,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 |  | P067 | glassdoor (7 fixes): Does not use the profile's places | Open |  |
 |  | P068 | glassdoor (7 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P072 | glassdoor (7 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
@@ -283,46 +284,45 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P070 | glassdoor (7 fixes): The site ignores what the plugin asks for the profile | Open |  |
 |  | P073 | glassdoor: Does not respect the site's rate limit | Open | S8 |
 | S46.B7 | P069 | glassdoor: Does not use the profile's last-run date | Open | S5 |
-| S47.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.15 | P390 | glassdoor: Its searches have no time limit | Open | S48 |
+| S47.32 | P372 | glassdoor: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.15 | P390 | glassdoor: Its searches have no time limit | Open | S18, P073 |
 |  | P432 | glassdoor: An hourly salary is saved with no unit | Open |  |
 |  | P433 | glassdoor: The salary is read rounded from the list card | Open |  |
 |  | P074 | glassdoor (7 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.6 | Work modes: Glassdoor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.13 | P568 | glassdoor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-| F1 | F1 | glassdoor, google_jobs + other JobSpy boards: No Google Jobs source; `glassdoor.py` is a plain scraper (LinkedIn out of scope: P333) | Open | S3 |
 
 ### personio
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.12 | personio: no countries, market, languages, sectors or limits | Open | F7.1 |
+|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
+|  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 |  | P189 | personio (3 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P188 | personio (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P190 | personio: Does not respect the site's rate limit | Open | S8 |
+|  | P190 | personio: Does not respect the site's rate limit | Open | S8, F8.12 |
 | S46.E4 | P301 | personio: Never marks its fetch complete | Open | S5 |
-| S48.37 | P412 | personio: Its searches have no time limit | Open | S48 |
+| S48.37 | P412 | personio: Its searches have no time limit | Open | S18, P190 |
 |  | P191 | personio (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.1 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.36 | P591 | personio: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
 |  | D138 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for personio | Open | P487 |
-|  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 
 ### teamtailor
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.13 | teamtailor: no countries, market, languages or limits | Open | F7.1 |
+|  | P634 | teamtailor: Not checked whether the site has a keyword search | Open |  |
 |  | P238 | teamtailor (3 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P237 | teamtailor (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P239 | teamtailor: Does not respect the site's rate limit | Open | S8 |
+|  | P239 | teamtailor: Does not respect the site's rate limit | Open | S8, F8.13 |
 | S46.E6 | P308 | teamtailor: Never marks its fetch complete | Open | S5 |
-| S48.47 | P422 | teamtailor: Its searches have no time limit | Open | S48 |
+| S48.47 | P422 | teamtailor: Its searches have no time limit | Open | S18, P239 |
 |  | P240 | teamtailor (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.3 | Work modes: Teamtailor's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.46 | P601 | teamtailor: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P634 | teamtailor: Not checked whether the site has a keyword search | Open |  |
 
 ### smartrecruiters
 
@@ -378,10 +378,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P195 | reed (5 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P198 | reed (5 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P197 | reed (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P199 | reed: Does not respect the site's rate limit | Open | S8 |
+|  | P199 | reed: Does not respect the site's rate limit | Open | S8, F8.14 |
 | S46.C6 | P196 | reed: Does not use the profile's last-run date | Open | S5 |
-| S47.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.39 | P414 | reed: Its searches have no time limit | Open | S48 |
+| S47.22 | P362 | reed: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.39 | P414 | reed: Its searches have no time limit | Open | S18, P199 |
 |  | P200 | reed (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.38 | P593 | reed: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
@@ -395,10 +395,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P259 | usajobs (5 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P258 | usajobs (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P257 | usajobs (5 fixes): The site ignores what the plugin asks for the profile | Open |  |
-|  | P260 | usajobs: Does not respect the site's rate limit | Open | S8 |
+|  | P260 | usajobs: Does not respect the site's rate limit | Open | S8, F8.15 |
 | S46.B5 | P256 | usajobs: Does not use the profile's last-run date | Open | S5 |
-| S47.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.50 | P425 | usajobs: Its searches have no time limit | Open | S48 |
+| S47.11 | P351 | usajobs: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.50 | P425 | usajobs: Its searches have no time limit | Open | S18, P260 |
 | S55.49 | P604 | usajobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### france_travail
@@ -412,8 +412,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P056 | france_travail (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P058 | france_travail: Does not respect the site's rate limit | Open | S8 |
 | S46.C10 | P055 | france_travail: Does not use the profile's last-run date | Open | S5 |
-| S47.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.13 | P388 | france_travail: Its searches have no time limit | Open | S48 |
+| S47.33 | P373 | france_travail: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.13 | P388 | france_travail: Its searches have no time limit | Open | S18, P058 |
 |  | P059 | france_travail (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.11 | P566 | france_travail: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
@@ -427,8 +427,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P082 | hellowork (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P084 | hellowork: Does not respect the site's rate limit | Open | S8 |
 | S46.C2 | P081 | hellowork: Does not use the profile's last-run date | Open | S5 |
-| S47.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.17 | P392 | hellowork: Its searches have no time limit | Open | S48 |
+| S47.30 | P370 | hellowork: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.17 | P392 | hellowork: Its searches have no time limit | Open | S18, P084 |
 |  | P085 | hellowork (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.15 | P570 | hellowork: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P619 | hellowork: Its jobs have no publication date and no job page data | Open |  |
@@ -444,8 +444,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P314 | indeed_fr: Not checked | Open |  |
 |  | P315 | indeed_fr: Not checked | Open |  |
 | S46.B4 | P102 | indeed_fr: Does not use the profile's last-run date | Open | S5 |
-| S47.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.20 | P395 | indeed_fr: Its searches have no time limit | Open | S48 |
+| S47.27 | P367 | indeed_fr: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+| S48.20 | P395 | indeed_fr: Its searches have no time limit | Open | S18, P104 |
 |  | P105 | indeed_fr (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.18 | P573 | indeed_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S59.15 | P655 | indeed_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
@@ -461,10 +461,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P180 | pagepersonnel_fr (6 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P182 | pagepersonnel_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P181 | pagepersonnel_fr (6 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P183 | pagepersonnel_fr: Does not respect the site's rate limit | Open | S8 |
+|  | P183 | pagepersonnel_fr: Does not respect the site's rate limit | Open | S8, F8.16 |
 | S46.D7 | P299 | pagepersonnel_fr: Does not use the profile's last-run date | Open | S5 |
-| S47.35 | P506 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.35 | P410 | pagepersonnel_fr: Its searches have no time limit | Open | S48 |
+| S47.35 | P506 | pagepersonnel_fr: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.35 | P410 | pagepersonnel_fr: Its searches have no time limit | Open | S18, P183 |
 |  | P184 | pagepersonnel_fr (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.34 | P589 | pagepersonnel_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | S49.3 | pagepersonnel_fr: A wait is written in the code | Open | S9 |
@@ -482,9 +482,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P231 | talent_com_fr (6 fixes): Does not read every page of the profile's searches | Open |  |
 |  | P234 | talent_com_fr (6 fixes): Hides errors: the profile gets fewer jobs without being told | Open |  |
 |  | P233 | talent_com_fr (6 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P235 | talent_com_fr: Does not respect the site's rate limit | Open | S8 |
+|  | P235 | talent_com_fr: Does not respect the site's rate limit | Open | S8, F8.17 |
 | S46.C8 | P232 | talent_com_fr: Does not use the profile's last-run date | Open | S5 |
-| S48.46 | P421 | talent_com_fr: Its searches have no time limit | Open | S48 |
+| S48.46 | P421 | talent_com_fr: Its searches have no time limit | Open | S18, P235 |
 |  | P236 | talent_com_fr (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.45 | P600 | talent_com_fr: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S59.16 | P656 | talent_com_fr: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
@@ -497,8 +497,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P130 | jobs_ch (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P132 | jobs_ch: Does not respect the site's rate limit | Open | S8 |
 | S46.C12 | P129 | jobs_ch: Does not use the profile's last-run date | Open | S5 |
-| S47.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.26 | P401 | jobs_ch: Its searches have no time limit | Open | S48 |
+| S47.26 | P366 | jobs_ch: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.26 | P401 | jobs_ch: Its searches have no time limit | Open | S18, P132 |
 |  | P133 | jobs_ch (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.24 | P579 | jobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S59.17 | P657 | jobs_ch: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
@@ -512,8 +512,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P140 | jobup_ch (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
 |  | P142 | jobup_ch: Does not respect the site's rate limit | Open | S8 |
 | S46.C13 | P139 | jobup_ch: Does not use the profile's last-run date | Open | S5 |
-| S47.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.28 | P403 | jobup_ch: Its searches have no time limit | Open | S48 |
+| S47.25 | P365 | jobup_ch: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+| S48.28 | P403 | jobup_ch: Its searches have no time limit | Open | S18, P142 |
 |  | P143 | jobup_ch (3 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.26 | P581 | jobup_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 | S59.18 | P658 | jobup_ch: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
@@ -525,15 +525,15 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.18 | swissdevjobs_ch: no countries, market, languages or limits | Open | F7.1 |
+|  | P637 | swissdevjobs_ch: Not checked whether the site has a keyword search | Open |  |
 |  | D107.11 | `tests/test_raw_data_complete.py`, `src/discovery/sources/passive/swissdevjobs_ch.py`: `test_raw_data_not_trimmed` reads code only for swissdevjobs_ch | Open | D107 |
 |  | P227 | swissdevjobs_ch (2 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
-|  | P228 | swissdevjobs_ch: Does not respect the site's rate limit | Open | S8 |
+|  | P228 | swissdevjobs_ch: Does not respect the site's rate limit | Open | S8, F8.18 |
 | S46.E11 | P307 | swissdevjobs_ch: Never marks its fetch complete | Open | S5 |
-| S47.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.45 | P420 | swissdevjobs_ch: Its searches have no time limit | Open | S48 |
+| S47.38 | P509 | swissdevjobs_ch: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.45 | P420 | swissdevjobs_ch: Its searches have no time limit | Open | S18, P228 |
 |  | P229 | swissdevjobs_ch (2 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 | S55.44 | P599 | swissdevjobs_ch: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P637 | swissdevjobs_ch: Not checked whether the site has a keyword search | Open |  |
 |  | S49.4 | swissdevjobs_ch: A wait is written in the code | Open | S9 |
 |  | S14.2 | swissdevjobs_ch, germantechjobs_de: A limit is written in the code | Open |  |
 
@@ -548,8 +548,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P110 | job_room_swiss (6 fixes): Filters the contract type itself | Open |  |
 |  | P115 | job_room_swiss: Does not respect the site's rate limit | Open | S8 |
 | S46.B2 | P112 | job_room_swiss: Does not use the profile's last-run date | Open | S5 |
-| S47.36 | P507 | job_room_swiss: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.22 | P397 | job_room_swiss: Its searches have no time limit | Open | S48 |
+| S47.36 | P507 | job_room_swiss: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+| S48.22 | P397 | job_room_swiss: Its searches have no time limit | Open | S18, P115 |
 |  | P116 | job_room_swiss (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.7 | Work modes: Job-Room's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.20 | P575 | job_room_swiss: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
@@ -565,8 +565,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P062 | germantechjobs_de (5 fixes): The site ignores what the plugin asks for the profile | Open |  |
 |  | P064 | germantechjobs_de: Does not respect the site's rate limit | Open | S8 |
 | S46.D9 | P286 | germantechjobs_de: Does not use the profile's last-run date | Open | S5 |
-| S47.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.14 | P389 | germantechjobs_de: Its searches have no time limit | Open | S48 |
+| S47.31 | P371 | germantechjobs_de: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+| S48.14 | P389 | germantechjobs_de: Its searches have no time limit | Open | S18, P064 |
 |  | P439 | germantechjobs_de: The last jobs of each page have no card; title, company, place and salary are lost | Open |  |
 |  | P440 | germantechjobs_de, swissdevjobs_ch: The card's place is a street address, so on-site jobs are kept wherever they are | Open |  |
 |  | P065 | germantechjobs_de (5 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
@@ -581,7 +581,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S63 | shared (no plugin), `config/settings.yaml`, `adzuna.py`, `careerjet.py`: The words for "remote" are kept per source | Open | P609 |
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages | Open | P609 |
 | S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P609 |
-| S59.19 | P659 | careerjet: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+| S59.19 | P659 | careerjet: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641, P609 |
 |  | D139 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for careerjet | Open | P609 |
 
 ## Release Last: Blocked, to define, docs and tooling
