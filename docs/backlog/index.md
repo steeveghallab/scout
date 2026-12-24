@@ -27,6 +27,12 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
+## Release 1.5.1: Places Scout cannot read
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S83 | shared (`places.py`): A place Scout cannot read is never checked by anything else: define a solution (free AI or other), then implement it | Open |  |
+
 ## Release 1.6: Remote boards A
 
 | # | ID | Title | Status | Depends on |
