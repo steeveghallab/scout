@@ -45,7 +45,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Done |  |
 |  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Done |  |
 |  | D27 | `scripts/make_backlog_html.py`: The button says "Copied" only when the command is copied, "Select + Ctrl+C" where the browser blocks the clipboard, and "Copy" again after 2 s | Done |  |
-|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Open |  |
+|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Done |  |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Open | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
