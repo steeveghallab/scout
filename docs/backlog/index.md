@@ -42,7 +42,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S47.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 |  | P215 | remotive (5 fixes): Caps the results of the profile's searches | Open |  |
 |  | P214 | remotive (5 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S48.43 | P418 | remotive: Its searches have no time limit | Open | S48 |
 |  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile | Open |  |
 |  | P218 | remotive: Does not respect the site's rate limit | Open | S8 |
@@ -56,7 +56,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
 |  | P210 | remoteok (3 fixes): Does not use the profile's keywords | Open |  |
 |  | P211 | remoteok (3 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S46.E10 | P305 | remoteok: Never marks its fetch complete | Open | S5 |
 | S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 | S48.42 | P417 | remoteok: Its searches have no time limit | Open | S48 |
@@ -69,7 +69,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
 |  | P174 | nodesk (4 fixes): Does not use the profile's keywords | Open |  |
 |  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P177 | nodesk: Does not respect the site's rate limit | Open | S8 |
 | S46.E14 | P298 | nodesk: Never marks its fetch complete | Open | S5 |
 | S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
@@ -81,7 +81,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S46.E9 | P292 | jobicy: Never marks its fetch complete | Open | S5 |
 | S47.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 | S48.25 | P400 | jobicy: Its searches have no time limit | Open | S48 |
@@ -96,7 +96,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |---|---|---|---|---|
 |  | P134 | jobspresso (4 fixes): Does not use the profile's keywords | Open |  |
 |  | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P137 | jobspresso: Does not respect the site's rate limit | Open | S8 |
 | S46.E16 | P293 | jobspresso: Never marks its fetch complete | Open | S5 |
 | S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live | Open | S47 |
@@ -111,7 +111,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
 |  | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords | Open |  |
 |  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P157 | lennys_jobs: Does not respect the site's rate limit | Open | S8 |
 | S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date | Open | S5 |
 | S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live | Open | S47 |
@@ -128,7 +128,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P086 | himalayas (6 fixes): Does not use the profile's keywords | Open |  |
 |  | P088 | himalayas (6 fixes): Caps the results of the profile's searches | Open |  |
 |  | P087 | himalayas (6 fixes): Does not read every page of the profile's searches | Open |  |
-|  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile | Open |  |
 |  | P091 | himalayas: Does not respect the site's rate limit | Open | S8 |
 | S46.D5 | P288 | himalayas: Does not use the profile's last-run date | Open | S5 |
@@ -142,7 +142,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
-|  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country | Open | S1/S3 |
+|  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S47.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 |  | P442 | working_nomads: The salary is read rounded from the search result | Open |  |
 | S55.53 | P608 | working_nomads: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
