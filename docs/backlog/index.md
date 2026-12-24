@@ -56,6 +56,10 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 
 ## Release 1.6: Remote boards A
 
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S81 | shared (`places.py`): An on-site job abroad is kept when its country is written in a form Scout does not know | Open |  |
+
 ### remotive
 
 | # | ID | Title | Status | Depends on |
