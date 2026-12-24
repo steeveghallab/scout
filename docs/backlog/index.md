@@ -32,7 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S83 | S83.1–S83.7, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
-| S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Open |  |
+| S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
 | S83.2 | S83.2 | shared (`place_check.py`): No code decides from a town found in the ad | Open |  |
 | S83.3 | S83.3 | shared (`place_ai.py`): Scout uses no AI: nothing can read in an ad which town the work is in | Open | S83.1 |
 | S83.4 | S83.4 | `scripts/try_place_ai.py`: Nobody knows how often the AI is right: try two free models on 200 checked ads | Open | S83.2, S83.3 |
