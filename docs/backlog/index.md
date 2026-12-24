@@ -48,7 +48,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Done |  |
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
-|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
+|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for adzuna and infojobs_api | Done | D81 |
 |  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Open |  |
 |  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Done | D99 |
 
@@ -620,6 +620,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | P539 | careerjet: The remote words are the same for every profile, whatever its languages | Open | P609 |
 | S55.5 | P560 | careerjet: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54, P609 |
 | S59.19 | P659 | careerjet: Not checked that a job whose ad says it is done at a set place all week is not saved as remote | Open | P641 |
+|  | D139 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for careerjet | Open | P609 |
 
 ## Release Last: Blocked, to define, docs and tooling
 
