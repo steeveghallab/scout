@@ -132,7 +132,7 @@ JOBSPY = {"indeed_es", "indeed_fr"}
 # Sources whose job page carries the job's own data (JSON-LD JobPosting, or schema.org microdata): kept whole in
 # raw_data["job_page"].
 JOB_PAGES = {"findwork", "glassdoor", "jobfluent", "jobgether", "jobspresso", "kairosds", "lennys_jobs", "nodesk",
-             "paradigma_digital", "recruitee", "remote_es_list", "tecnoempleo", "weworkremotely"}
+             "paradigma_digital", "recruitee", "remote_es_list", "tecnoempleo", "wellfound", "weworkremotely"}
 
 
 def _saved(name):
