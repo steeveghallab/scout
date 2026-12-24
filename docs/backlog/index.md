@@ -38,24 +38,19 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P213 | remotive (5 fixes): Does not use the profile's keywords | Open |  |
-| S47.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-|  | P215 | remotive (5 fixes): Caps the results of the profile's searches | Open |  |
-|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P213 | remotive: Reads the same list twice, for two categories written in the code | Open |  |
+| S47.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live | Done | S47 |
+|  | P215 | remotive (5 fixes): Caps the results of the profile's searches | Done |  |
 |  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S48.43 | P418 | remotive: Its searches have no time limit | Open | S48 |
-|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile | Open |  |
-|  | P218 | remotive: Does not respect the site's rate limit | Open | S8 |
 | S55.42 | P597 | remotive: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P436 | remotive: Not checked live that a category with more than 100 jobs returns all of them | To be tested |  |
 
 ### remoteok
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
-|  | P210 | remoteok (3 fixes): Does not use the profile's keywords | Open |  |
-|  | P211 | remoteok (3 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P210 | remoteok: Does not use the profile's keywords | Open |  |
 |  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 | S46.E10 | P305 | remoteok: Never marks its fetch complete | Open | S5 |
 | S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
@@ -67,10 +62,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
-|  | P174 | nodesk (4 fixes): Does not use the profile's keywords | Open |  |
-|  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P174 | nodesk: Does not use the profile's keywords, and reads the first jobs only | Open |  |
 |  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P177 | nodesk: Does not respect the site's rate limit | Open | S8 |
 | S46.E14 | P298 | nodesk: Never marks its fetch complete | Open | S5 |
 | S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
 | S48.34 | P409 | nodesk: Its searches have no time limit | Open | S48 |
@@ -94,10 +87,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P134 | jobspresso (4 fixes): Does not use the profile's keywords | Open |  |
-|  | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P134 | jobspresso: Does not use the profile's keywords, and reads the first page only | Open |  |
 |  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P137 | jobspresso: Does not respect the site's rate limit | Open | S8 |
 | S46.E16 | P293 | jobspresso: Never marks its fetch complete | Open | S5 |
 | S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 | S48.27 | P402 | jobspresso: Its searches have no time limit | Open | S48 |
@@ -109,28 +100,21 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
-|  | P154 | lennys_jobs (4 fixes): Does not use the profile's keywords | Open |  |
-|  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P154 | lennys_jobs: Does not use the profile's keywords, and reads the first page only | Open |  |
 |  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P157 | lennys_jobs: Does not respect the site's rate limit | Open | S8 |
 | S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date | Open | S5 |
 | S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 | S48.31 | P406 | lennys_jobs: Its searches have no time limit | Open | S48 |
 |  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 |  | V42.2 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | S49.1 | lennys_jobs: A wait is written in the code | Open | S9 |
 
 ### himalayas
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P086 | himalayas (6 fixes): Does not use the profile's keywords | Open |  |
-|  | P088 | himalayas (6 fixes): Caps the results of the profile's searches | Open |  |
-|  | P087 | himalayas (6 fixes): Does not read every page of the profile's searches | Open |  |
+|  | P086 | himalayas: Does not use the profile's keywords, and reads the first page only | Open |  |
 |  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-|  | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile | Open |  |
-|  | P091 | himalayas: Does not respect the site's rate limit | Open | S8 |
 | S46.D5 | P288 | himalayas: Does not use the profile's last-run date | Open | S5 |
 | S47.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live | Open | S47 |
 | S48.18 | P393 | himalayas: Its searches have no time limit | Open | S48 |
@@ -621,6 +605,22 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile | Replaced by P213 |  |
+|  | P218 | remotive: Does not respect the site's rate limit | Replaced by P213 | S8 |
+|  | P211 | remoteok (3 fixes): Does not read every page of the profile's searches | Replaced by P210 |  |
+|  | P175 | nodesk (4 fixes): Does not read every page of the profile's searches | Replaced by P174 |  |
+|  | P177 | nodesk: Does not respect the site's rate limit | Replaced by P174 | S8 |
+|  | P135 | jobspresso (4 fixes): Does not read every page of the profile's searches | Replaced by P134 |  |
+|  | P137 | jobspresso: Does not respect the site's rate limit | Replaced by P134 | S8 |
+|  | P155 | lennys_jobs (4 fixes): Does not read every page of the profile's searches | Replaced by P154 |  |
+|  | P157 | lennys_jobs: Does not respect the site's rate limit | Replaced by P154 | S8 |
+|  | S49.1 | lennys_jobs: A wait is written in the code | Replaced by P154 | S9 |
+|  | P088 | himalayas (6 fixes): Caps the results of the profile's searches | Replaced by P086 |  |
+|  | P087 | himalayas (6 fixes): Does not read every page of the profile's searches | Replaced by P086 |  |
+|  | P089 | himalayas (6 fixes): The site ignores what the plugin asks for the profile | Replaced by P086 |  |
+|  | P091 | himalayas: Does not respect the site's rate limit | Replaced by P086 | S8 |
+|  | P214 | remotive (5 fixes): Does not read every page of the profile's searches | Not needed: the other jobs need a paid membership |  |
+|  | P436 | remotive: Not checked live that a category with more than 100 jobs returns all of them | Not needed: P213 removes the categories |  |
 |  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Done |  |
 |  | S79 | shared (`work_mode.py`): A share of days from home written after "teletrabajo" is not read as hybrid | Done |  |
 |  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Done |  |

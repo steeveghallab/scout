@@ -130,9 +130,9 @@ KNOWN_HARDCODED = {
     },
     "src/discovery/sources/passive/collective_work.py": {"timeout=25000": "S49.2"},
     "src/discovery/sources/passive/germantechjobs_de.py": {"timeout=25000": "S49.5"},
-    "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "P087"},
+    "src/discovery/sources/passive/himalayas.py": {"'limit': 100": "P086"},
     "src/discovery/sources/passive/landing_jobs.py": {"'per_page': 100": "P148"},
-    "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "S49.1"},
+    "src/discovery/sources/passive/lennys_jobs.py": {"timeout=25000": "P154"},
     "src/discovery/sources/passive/pagepersonnel_fr.py": {
         "timeout=25000": "S49.3",
         "wait_for_timeout(2000)": "S49.3",
