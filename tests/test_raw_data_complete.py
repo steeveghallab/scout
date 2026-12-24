@@ -1,6 +1,7 @@
-"""requirements.md R13: each source with no key or quota keeps its full raw data in raw_data. Its saved
+"""requirements.md R13: each source of SOURCES keeps its full raw data in raw_data. Its saved
 real answers (tests/data/raw_complete/<source>.json.gz: every request of one fetch() and of the normalize() of its
-first jobs) are replayed, no network."""
+first jobs) are replayed, no network. The answers of a source with a key (KEYS) hold no private value: the key and
+the account's own data are replaced or left out."""
 import base64
 import gzip
 import importlib
@@ -26,6 +27,7 @@ JOBS_CHECKED = 2   # the first jobs of fetch() normalized: their job pages are i
 
 # Each source: its class and the profile its answers were saved with.
 SOURCES = {
+    "adzuna": ("AdzunaSource", {"keywords": ["engineer"], "locations": ["Barcelona, Spain"]}),
     "arbeitnow": ("ArbeitnowSource", {"keywords": ["engineer"]}),
     "ashby": ("AshbySource", {"keywords": ["product manager"]}),
     "dailyremote": ("DailyremoteSource", {"keywords": ["engineer"]}),
@@ -37,6 +39,8 @@ SOURCES = {
     "himalayas": ("HimalayasSource", {"keywords": ["engineer"]}),
     "indeed_es": ("IndeedEsSource", {"keywords": ["analista"], "locations": ["Barcelona, Spain"]}),
     "indeed_fr": ("IndeedFrSource", {"keywords": ["product owner"]}),
+    "infojobs_api": ("InfoJobsApiSource", {"keywords": ["project manager"], "locations": ["Barcelona, Spain"],
+                                           "use_apify": True, "apify_jobs_per_search": 2}),
     "job_room_swiss": ("JobRoomSwissSource", {"keywords": ["engineer"]}),
     "jobfluent": ("JobfluentSource", {"keywords": ["engineer"], "locations": ["Barcelona, Spain"]}),
     "jobgether": ("JobgetherSource", {"keywords": ["engineer"]}),
@@ -64,6 +68,8 @@ SOURCES = {
     "workable": ("WorkableSource", {"keywords": ["product manager"], "locations": ["Barcelona, Spain"]}),
     "working_nomads": ("WorkingNomadsSource", {"keywords": ["engineer"]}),
 }
+# The settings of the sources that need a key: what stands for the key in their saved answers.
+KEYS = {"adzuna": {"app_id": "app-id", "app_key": "app-key"}, "apify": {"api_key": "apify-key"}}
 # A plugin's own limits made smaller for its saved answers: dynamite_jobs reads 1000 jobs per request, a company
 # board source every job of each company of its list.
 SMALLER = {
@@ -92,6 +98,7 @@ CARDS = {
 # dict gives each of its values. A JSON answer that is one job (its own address) is matched by that key too. A
 # JobSpy source's jobs are JobSpy's rows.
 SENT = {
+    "adzuna": ("id", [(("results",), ())]),
     "arbeitnow": ("slug", [(("data",), ())]),
     "ashby": ("id", [(("jobs",), ())]),
     "dynamite_jobs": ("objectID", [(("results", 0, "hits"), ())]),
@@ -100,6 +107,7 @@ SENT = {
     "himalayas": ("guid", [(("jobs",), ())]),
     "indeed_es": ("job_url", []),
     "indeed_fr": ("job_url", []),
+    "infojobs_api": ("offerCode", [((), ())]),
     "job_room_swiss": (("jobAdvertisement", "id"), [((), ())]),
     "jobicy": ("id", [(("jobs",), ())]),
     "jobs_ch": ("id", [(("documents",), ())]),
@@ -268,8 +276,10 @@ def _run(name, monkeypatch, tmp_path):
         monkeypatch.setattr(module, "fetch_rendered", lambda url, *args, **kwargs: requests.get(url).text)
     if name == "dynamite_jobs":   # its search key: not in the saved answers
         monkeypatch.setattr(module.DynamiteJobsSource, "_search_key", lambda self: ("", "prod_jobs"))
-    source = getattr(module, class_name)(with_settings({"cache_dir": str(tmp_path), "sources": facts,
+    source = getattr(module, class_name)(with_settings({**KEYS, "cache_dir": str(tmp_path), "sources": facts,
                                                         "limits": {"max_pages_per_source": 1}}))
+    if name == "adzuna":   # its keywords of the day, never searched: a fixed number of days back
+        source.keywords_today = dict.fromkeys(profile["keywords"])
     if name == "indeed_es":
         source.since_date = date.today() - timedelta(days=1)
     elif name == "workable":   # a fixed days-back date, so day_range (sent in the request) stays constant
