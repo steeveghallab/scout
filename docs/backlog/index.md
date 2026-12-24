@@ -27,33 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.5: Settings out of the code
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Done |  |
-|  | S79 | shared (`work_mode.py`): A share of days from home written after "teletrabajo" is not read as hybrid | Done |  |
-|  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Done |  |
-|  | D136 | `requirements.txt`, `scripts/run_jobs.py`: Searches fail on the laptop when another project rewrites the certificate file Scout reads | Done |  |
-|  | V54 | `site/app/jobs/jobs.css`: The source links of the jobs page are not readable on the dark background | Done |  |
-|  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Done | S75 |
-|  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Done |  |
-|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Done | S10 |
-|  | S14 | shared (`language.py`): The limit that decides an ad's language is written in the code | Done |  |
-|  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Done | S12.0 |
-|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Done |  |
-| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Done |  |
-|  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Done |  |
-|  | D27 | `scripts/make_backlog_html.py`: The button says "Copied" only when the command is copied, "Select + Ctrl+C" where the browser blocks the clipboard, and "Copy" again after 2 s | Done |  |
-|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Done |  |
-|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
-|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
-|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for adzuna and infojobs_api | Done | D81 |
-|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Done |  |
-|  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Done | D99 |
-
-D107 is `Done` when D107.1–D107.11 are `Done`.
-
 ## Release 1.6: Remote boards A
 
 | # | ID | Title | Status | Depends on |
@@ -647,6 +620,26 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P664 | workable: A hybrid job is saved as remote when bold marks separate its words | Done |  |
+|  | S79 | shared (`work_mode.py`): A share of days from home written after "teletrabajo" is not read as hybrid | Done |  |
+|  | S80 | shared (`work_mode.py`): A remote job whose ad also names a hybrid option is shown as Hybrid | Done |  |
+|  | D136 | `requirements.txt`, `scripts/run_jobs.py`: Searches fail on the laptop when another project rewrites the certificate file Scout reads | Done |  |
+|  | V54 | `site/app/jobs/jobs.css`: The source links of the jobs page are not readable on the dark background | Done |  |
+|  | S78 | shared (Turso prod, `scripts/relabel_saved_jobs.py`): The jobs saved in Turso prod keep their old work mode and broken accents | Done | S75 |
+|  | S22 | shared (no plugin), `places.py`: Some towns written with ß are not found, so an on-site job there is kept wherever it is | Done |  |
+|  | S9 | shared + plugins: Some waits are written in the code, so `config/settings.yaml` never changes them: `browser.py` (page 15 s `fetch_rendered` default, 8 s network idle in `fetch_rendered`, 5 s consent `_CONSENT_WAIT_MS`); `infojobs_api.py` 15 s (`_apify_usage`) and 90 s Apify run `_ACTOR_TIMEOUT` | Done | S10 |
+|  | S14 | shared (`language.py`): The limit that decides an ad's language is written in the code | Done |  |
+|  | S12 | shared + plugins: 9 config reads have a fallback written in the code, so a key missing from the config files goes unnoticed and the code's own value is used | Done | S12.0 |
+|  | S13 | plugins: The page size a plugin asks a site for, and a site maximum it counts on, are written in the code | Done |  |
+| F3 | F3 | base.py + plugins with detail pages: `_fetch_description` reuses saved descriptions and `run()` loads detail pages only for kept jobs; no per-source count of pages fetched vs reused | Done |  |
+|  | D137 | `scripts/stage_backlog.py`: A line staged as the first of its release goes above the table's header | Done |  |
+|  | D27 | `scripts/make_backlog_html.py`: The button says "Copied" only when the command is copied, "Select + Ctrl+C" where the browser blocks the clipboard, and "Copy" again after 2 s | Done |  |
+|  | D40 | `tests/test_code_rules.py`, `requirements-dev.txt`: Not checked | Done |  |
+|  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
+|  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
+|  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for adzuna and infojobs_api | Done | D81 |
+|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Done |  |
+|  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Done | D99 |
 |  | D75 | `.claude/skills/fix-item/SKILL.md`: Step 1 stops only when a **Depends on** line is not `Done` | Not needed: `/fix-item` reads the rule an item cites (D73) and the user approves each plan | D73 |
 |  | S17 | shared (`work_mode.py`): An ad that gives days from home a week and a time-limited "from anywhere" is marked remote | Done | S16 |
 |  | S34 | shared (`work_mode.py`): "Hybrid" is read from words that are not about how the job is done | Done |  |
