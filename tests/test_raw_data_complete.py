@@ -51,6 +51,8 @@ SOURCES = {
     "landing_jobs": ("LandingJobsSource", {"keywords": ["engineer"]}),
     "lennys_jobs": ("LennysJobsSource", {}),
     "lever": ("LeverSource", {"keywords": ["product manager"]}),
+    "linkedin": ("LinkedInSource", {"keywords": ["administrativo"], "locations": ["Barcelona, Spain"],
+                                    "use_apify": True, "apify_jobs_per_search": 5}),
     "manfred": ("ManfredSource", {}),
     "nodesk": ("NodeskSource", {}),
     "paradigma_digital": ("ParadigmaDigitalSource", {}),
@@ -113,6 +115,7 @@ SENT = {
     "jobs_ch": ("id", [(("documents",), ())]),
     "landing_jobs": ("id", [((), ())]),
     "lever": ("id", [((), ())]),
+    "linkedin": ("id", [((), ())]),
     "manfred": ("id", [((), ())]),
     "recruitee": ("id", [(("appConfig", "offers"), ())]),
     "remoteok": ("id", [((), ())]),
@@ -276,6 +279,8 @@ def _run(name, monkeypatch, tmp_path):
         monkeypatch.setattr(module, "fetch_rendered", lambda url, *args, **kwargs: requests.get(url).text)
     if name == "dynamite_jobs":   # its search key: not in the saved answers
         monkeypatch.setattr(module.DynamiteJobsSource, "_search_key", lambda self: ("", "prod_jobs"))
+    if name == "linkedin":   # the seconds back from now, sent in the request: the ones of its saved answers
+        monkeypatch.setattr(module.LinkedInSource, "seconds_since", lambda self: 30 * 24 * 3600)
     source = getattr(module, class_name)(with_settings({**KEYS, "cache_dir": str(tmp_path), "sources": facts,
                                                         "limits": {"max_pages_per_source": 1}}))
     if name == "adzuna":   # its keywords of the day, never searched: a fixed number of days back
