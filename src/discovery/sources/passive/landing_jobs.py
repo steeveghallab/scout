@@ -60,8 +60,10 @@ class LandingJobsSource(BaseSource):
         """The job page's work place (page_work_place), saved on an earlier run or loaded once."""
         known = (self._known_job(url) or {}).get("detail")
         if known:
+            self._count_detail(url, reused=True)
             return known
         if url not in self._description_cache:
+            self._count_detail(url, reused=False)
             try:
                 resp = requests.get(url, headers={"User-Agent": self.identify_as}, timeout=self.timeout_scraper)
                 resp.raise_for_status()

@@ -134,7 +134,7 @@ class ParadigmaDigitalSource(BaseSource):
         else loaded once per run."""
         known = (self._known_job(url) or {}).get("detail")
         if known is not None and not self._needs_page_for_data(url):
-            self._count_detail(reused=True)
+            self._count_detail(url, reused=True)
             return known
         if url in self._detail_cache:
             return self._detail_cache[url]
@@ -169,7 +169,6 @@ class ParadigmaDigitalSource(BaseSource):
         if detail is None:
             return {}
         self._detail_cache[url] = detail
-        self._count_detail(reused=False)
         return detail
 
     def normalize(self, raw: dict) -> dict:

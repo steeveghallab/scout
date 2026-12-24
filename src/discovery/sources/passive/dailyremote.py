@@ -193,7 +193,7 @@ class DailyremoteSource(BaseSource):
             return {}
         known = (self._known_job(url) or {}).get("detail")
         if known is not None:
-            self._count_detail(reused=True)
+            self._count_detail(url, reused=True)
             return known
         if url in self._detail_cache:
             return self._detail_cache[url]
@@ -205,7 +205,6 @@ class DailyremoteSource(BaseSource):
                 print(f"  WARN [dailyremote] detail page failed for {url}: {exc}")
             detail = {}
         self._detail_cache[url] = detail
-        self._count_detail(reused=False)
         return detail
 
     def normalize(self, raw: dict) -> dict:

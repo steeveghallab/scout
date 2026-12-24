@@ -184,6 +184,7 @@ class ReedSource(BaseSource):
         blob. normalize() falls back to the search-result snippet on any failure."""
         if not url:
             return None
+        self._count_detail(url, reused=False)
         try:
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()

@@ -101,8 +101,9 @@ class TalentComFrSource(BaseSource):
         """The ad text of the job page: reused when saved on an earlier run, else loaded once."""
         known = (self._known_job(url) or {}).get("detail")
         if known:
-            self._count_detail(reused=True)
+            self._count_detail(url, reused=True)
             return known
+        self._count_detail(url, reused=False)
         try:
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()
@@ -111,7 +112,6 @@ class TalentComFrSource(BaseSource):
         except requests.RequestException as exc:
             print(f"  WARN [{SOURCE_NAME}] job page failed for {url}: {exc}")
             detail = {}
-        self._count_detail(reused=False)
         return detail
 
     def normalize(self, raw: dict) -> dict:

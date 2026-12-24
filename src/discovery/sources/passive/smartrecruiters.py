@@ -8,9 +8,9 @@ ceiling) and offset on top, until offset reaches the site's totalFound or a page
 still going at limits.max_pages_per_source: reported (mark_page_limit_reached). A job matching
 several keywords is kept once.
 
-Each job's own answer (/postings/<id>) is loaded once, for a kept job only, through the shared
+Each job's own answer (/postings/<id>) is loaded once, only for a kept job not saved yet, through the shared
 `BaseSource._load_job_page` (R11 wait, 429 retry, no detail page during the keep/drop pass) and kept
-whole in raw_data["detail"].
+whole in raw_data["detail"], reused on later runs.
 
 Remote / hybrid / on-site comes from the ad's own words (title + description, `work_mode`), the
 site's own location flags only when the ad says nothing: `remote` remote, `hybrid` hybrid (each job has
@@ -127,11 +127,16 @@ class SmartRecruitersSource(BaseSource):
         return _DETAIL_URL.format(token=token, posting_id=posting_id)
 
     def _job_detail(self, url: str) -> dict:
-        """The detail endpoint's full answer for a job's own url, loaded once through the shared
+        """The detail endpoint's full answer for a job's own url: reused when saved on an earlier run, else
+        loaded once through the shared
         `_load_job_page` (R11 wait, 429 retry, pause after repeated throttling); {} while the keep/drop
         pass only decides (`_defer_details`: no detail request yet) or the site keeps answering 429."""
         if self._defer_details:
             return {}
+        known = (self._known_job(url) or {}).get("detail")
+        if known:
+            self._count_detail(url, reused=True)
+            return known
         if url in self._details:
             return self._details[url]
         resp = self._load_job_page(url)

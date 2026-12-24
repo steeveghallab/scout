@@ -166,6 +166,7 @@ class FindworkSource(BaseSource):
         return records
 
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
+        self._count_detail(url, reused=False)
         try:
             resp = requests.get(url, headers=_HEADERS, timeout=self.timeout_scraper)
             resp.raise_for_status()

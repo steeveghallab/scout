@@ -557,12 +557,12 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
     """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
     InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
-    received, asked_since, searches_run, empty_answers, dropped, not_run, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    received, asked_since, searches_run, empty_answers, dropped, job_pages, not_run, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
               "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": [],
               "received": None, "asked_since": None, "searches_run": [], "empty_answers": [], "dropped": {},
-              "not_run": None}
+              "job_pages": {}, "not_run": None}
     plugin = _load_plugin(source_name)
     if plugin is None:
         result["error"] = "plugin not found"
@@ -607,6 +607,8 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             result["searches_run"] = list(getattr(source, "searches_run", []) or [])
             result["empty_answers"] = list(getattr(source, "empty_answers", []) or [])
             result["dropped"] = dict(getattr(source, "dropped", {}) or {})
+            result["job_pages"] = {"opened": getattr(source, "_detail_loaded", 0),
+                                   "reused": getattr(source, "_detail_reused", 0)}
             result["not_run"] = getattr(source, "not_run_reason", None)
     tmp = result_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, default=str), encoding="utf-8")
@@ -684,7 +686,8 @@ def _status_note(result: dict, kept: int) -> str:
     """The run-status note of a source that ended without an error: the records the site sent (since the day
     asked for, when there is one), the jobs kept and each reason for the others; with 0 records, each search
     run and what it returned, with the kind of each of its answers that held no job (empty_answers; one outside
-    any search run is listed after them); "page limit reached" when the fetch stopped there.
+    any search run is listed after them); "page limit reached" when the fetch stopped there; the job pages opened and
+    reused from an earlier run, when there is one.
     E.g. "40 received since 2026-12-10, 0 kept; dropped: 32 outside the profile's places or remote rules"."""
     parts = []
     received = result.get("received")
@@ -708,6 +711,9 @@ def _status_note(result: dict, kept: int) -> str:
             parts.append(f"0 received{since}, no error" + (f"; searches: {searches}" if searches else ""))
     if result.get("page_limit_reached"):
         parts.append("page limit reached")
+    pages = result.get("job_pages") or {}
+    if any(pages.values()):
+        parts.append(f"job pages: {pages['opened']} opened, {pages['reused']} reused")
     return "; ".join(parts)
 
 

@@ -47,6 +47,7 @@ class GermanTechJobsSource(BaseSource):
     def _fetch_description_uncached(self, url: str, selector: str | None = None) -> str | None:
         """The job page's ad comes from its window.__detailedJob data, not its (empty) HTML —
         same site software as swissdevjobs_ch. `_fetch_description()` still reuses saved ones."""
+        self._count_detail(url, reused=False)
         try:
             resp = requests.get(url, headers={"User-Agent": _UA}, timeout=self.timeout_scraper)
             resp.raise_for_status()

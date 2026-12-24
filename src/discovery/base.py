@@ -108,11 +108,12 @@ class BaseSource(ABC):
         self._gone: set[str] = set()              # urls whose job page answers 404 or 410: the job is dropped
         self._known_jobs: dict[str, dict] | None = None  # loaded on first use
         self._defer_details = False  # True while run() decides keep/drop: no detail pages yet
-        self._detail_loaded = 0
+        self._detail_loaded = 0   # job pages opened this run
         self._throttled_in_a_row = 0
         self._details_paused = False
         self._last_request: dict[str, float] = {}  # site → time.monotonic() this source's last request to it ended
-        self._detail_reused = 0
+        self._detail_reused = 0   # job pages reused from an earlier run
+        self._detail_counted: set[str] = set()   # urls already in one of the two counts
         self._cache_announced = False  # the "served from cache" line is printed once per source
         # Set by run_jobs.py before run(): the day of this profile's last complete fetch of this source
         # (a `date`, or None). A source that supports it fetches from that day on, that day included.
@@ -667,12 +668,11 @@ class BaseSource(ABC):
         # A job collected on an earlier run keeps its description: no request for it.
         known = self._known_description(url)
         if known and not self._needs_page_for_date(url) and not self._needs_page_for_data(url):
-            self._count_detail(reused=True)
+            self._count_detail(url, reused=True)
             self._description_cache[url] = known
             return known
         text = self._fetch_description_uncached(url, selector)
         self._description_cache[url] = text
-        self._count_detail(reused=False)
         return text
 
     def _known_job(self, url: str) -> dict | None:
@@ -724,8 +724,13 @@ class BaseSource(ABC):
         known = self._known_job(url)
         return (known or {}).get("description") or None
 
-    def _count_detail(self, reused: bool) -> None:
-        """Count a detail page (loaded or reused) and print progress every 25 loaded."""
+    def _count_detail(self, url: str, reused: bool) -> None:
+        """Count a job's page, once per run, as opened or reused from an earlier run (run_jobs.py says both in the
+        source's note), and print progress every 25 opened. _load_job_page counts the pages it opens; a plugin
+        that sends its own request for a job page calls this before it."""
+        if url in self._detail_counted:
+            return
+        self._detail_counted.add(url)
         if reused:
             self._detail_reused += 1
             return
@@ -746,6 +751,7 @@ class BaseSource(ABC):
         Raises on an error answer or a timeout; a page that answers 404 or 410 is gone: its job is dropped."""
         if self._details_paused:
             return None  # the site keeps answering 429: no more detail pages this run
+        self._count_detail(url, reused=False)
         page_url = self._detail_page_url(url)
         headers = {"User-Agent": self.identify_as}
         with self.site_request(page_url):
