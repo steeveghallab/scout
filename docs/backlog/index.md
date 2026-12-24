@@ -49,7 +49,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for adzuna and infojobs_api | Done | D81 |
-|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Open |  |
+|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Done |  |
 |  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Done | D99 |
 
 D107 is `Done` when D107.1–D107.11 are `Done`.
