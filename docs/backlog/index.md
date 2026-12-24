@@ -31,6 +31,10 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D140 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/`: Closing a ticket takes long: most pushes run every test, one after another | Open | D140.1, D140.2, D140.3 |
+|  | D140.1 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`, `requirements-dev.txt`, `.claude/skills/finish-release/SKILL.md`: The tests run one after another on a laptop with 14 logical processors | Open |  |
+|  | D140.2 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A changed script or sample file runs tests that never read it | Open |  |
+|  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Open |  |
 |  | S83 | S83.1–S83.8, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
 | S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
 | S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Open | S83.1 |
