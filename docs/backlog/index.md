@@ -32,6 +32,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S81 | shared (`places.py`): An on-site job abroad is kept when its country is written in a form Scout does not know | Open |  |
+|  | S82 | shared (`places.py`): A hybrid job offered in two far cities is kept when they are joined by "or", "and" or "/" | Open |  |
 
 ### remotive
 
