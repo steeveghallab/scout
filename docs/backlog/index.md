@@ -39,6 +39,11 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Open | S83.1, S83.4 |
 | S83.6 | S83.6 | `scripts/daily.py`, `SECRETS_YAML`: The daily run on GitHub checks no place | Open | S83.5 |
 | S83.7 | S83.7 | `site/lib/jobs.ts`: The jobs page shows a job marked Too far like any other | Open | S83.5 |
+
+## Release 1.5.2: Work mode and title checked by the AI
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
 |  | S84 | shared (`work_mode.py`): A work mode that is unknown, or that the ad contradicts, is never checked by anything else | Open | S83 |
 |  | S85 | shared: A job that has nothing to do with the profile's search is in the list like any other | Needs answer | S83 |
 
