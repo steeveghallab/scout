@@ -49,7 +49,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D74 | `.claude/skills/add-source/SKILL.md`: D18's steps do not name `docs/dead-sources.md`, so a dead source can be built again | Done | D18 |
 |  | D99 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `tests/test_recruitee.py`, the plugins of the list: the web-page sources with no key or quota and no country keep the fields they parsed, not their card or job page's data | Done | D81 |
 |  | D100 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for the sources that need an API key or a paid quota | Open | D81 |
-|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin and personio | Open | P487 |
+|  | D101 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for linkedin | Open |  |
 |  | D107 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`, `src/discovery/sources/passive/findwork.py`, `src/discovery/sources/passive/glassdoor.py`, `src/discovery/sources/passive/jobgether.py`, `src/discovery/sources/passive/jobspresso.py`, `src/discovery/sources/passive/lennys_jobs.py`, `src/discovery/sources/passive/nodesk.py`: `test_raw_data_not_trimmed` reads their code only; a web-page source keeps the fields it parsed, not its card or its job page's data | Done | D99 |
 
 D107 is `Done` when D107.1–D107.11 are `Done`.
@@ -344,6 +344,7 @@ D107 is `Done` when D107.1–D107.11 are `Done`.
 |  | V42.1 | Work modes: Personio's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 | S55.36 | P591 | personio: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 |  | P487 | personio: Its two companies have no Personio job page: 0 jobs on every run | Open |  |
+|  | D138 | `tests/test_raw_data_complete.py`, `tests/test_code_rules.py`: `test_raw_data_not_trimmed` reads code only for personio | Open | P487 |
 |  | P633 | personio: Not checked whether the site has a keyword search | Open |  |
 
 ### teamtailor
