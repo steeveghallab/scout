@@ -34,102 +34,102 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S81 | shared (`places.py`): An on-site job abroad is kept when its country is written in a form Scout does not know | Open |  |
 |  | S82 | shared (`places.py`): A hybrid job offered in two far cities is kept when they are joined by "or", "and" or "/" | Open |  |
 
+### jobicy
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P665 | jobicy: Its searches use the older address of the site's API | Open |  |
+| S48.25 | P400 | jobicy: Its searches have no time limit | Open | S18 |
+| S46.E9 | P292 | jobicy: Never marks its fetch complete | Open | S5 |
+| S55.23 | P578 | jobicy: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S47.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+
 ### remotive
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | P213 | remotive: Reads the same list twice, for two categories written in the code | Open |  |
 | S47.24 | P364 | remotive: Not checked whether the location of a remote job means where the person must live | Done | S47 |
 |  | P215 | remotive (5 fixes): Caps the results of the profile's searches | Done |  |
 |  | P217 | remotive (5 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S48.43 | P418 | remotive: Its searches have no time limit | Open | S48 |
+|  | P213 | remotive: Reads the same list twice, for two categories written in the code | Open |  |
+| S48.43 | P418 | remotive: Its searches have no time limit | Open | S18 |
 | S55.42 | P597 | remotive: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### remoteok
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | F8.6 | remoteok: no countries, market, languages or limits | Open | F7.1 |
 |  | P210 | remoteok: Does not use the profile's keywords | Open |  |
-|  | P212 | remoteok (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.E10 | P305 | remoteok: Never marks its fetch complete | Open | S5 |
-| S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.42 | P417 | remoteok: Its searches have no time limit | Open | S48 |
+| S48.42 | P417 | remoteok: Its searches have no time limit | Open | S18 |
 | S55.41 | P596 | remoteok: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S46.E10 | P305 | remoteok: Never marks its fetch complete | Open | S5 |
+| S47.15 | P355 | remoteok: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
 
 ### nodesk
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
 |  | F8.7 | nodesk: no countries, market, languages or limits | Open | F7.1 |
 |  | P174 | nodesk: Does not use the profile's keywords, and reads the first jobs only | Open |  |
-|  | P176 | nodesk (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.E14 | P298 | nodesk: Never marks its fetch complete | Open | S5 |
-| S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-| S48.34 | P409 | nodesk: Its searches have no time limit | Open | S48 |
-|  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
+| S48.34 | P409 | nodesk: Its searches have no time limit | Open | S18 |
 | S55.33 | P588 | nodesk: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-
-### jobicy
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P128 | jobicy (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.E9 | P292 | jobicy: Never marks its fetch complete | Open | S5 |
-| S47.21 | P361 | jobicy: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.25 | P400 | jobicy: Its searches have no time limit | Open | S48 |
-| S55.23 | P578 | jobicy: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-|  | P665 | jobicy: Its searches use the older address of the site's API | Open |  |
+| S46.E14 | P298 | nodesk: Never marks its fetch complete | Open | S5 |
+| S47.13 | P353 | nodesk: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+|  | P324 | nodesk (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
 
 ## Release 1.7: Remote boards B
-
-### jobspresso
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P134 | jobspresso: Does not use the profile's keywords, and reads the first page only | Open |  |
-|  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.E16 | P293 | jobspresso: Never marks its fetch complete | Open | S5 |
-| S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.27 | P402 | jobspresso: Its searches have no time limit | Open | S48 |
-|  | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
-| S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-
-### lennys_jobs
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
-|  | P154 | lennys_jobs: Does not use the profile's keywords, and reads the first page only | Open |  |
-|  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date | Open | S5 |
-| S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.31 | P406 | lennys_jobs: Its searches have no time limit | Open | S48 |
-|  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
-|  | V42.2 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
-| S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
-
-### himalayas
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | P086 | himalayas: Does not use the profile's keywords, and reads the first page only | Open |  |
-|  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S46.D5 | P288 | himalayas: Does not use the profile's last-run date | Open | S5 |
-| S47.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live | Open | S47 |
-| S48.18 | P393 | himalayas: Its searches have no time limit | Open | S48 |
-|  | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
-| S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
 
 ### working_nomads
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
 |  | P277 | working_nomads (3 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
-| S47.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live | Open | S47, S41 |
-|  | P442 | working_nomads: The salary is read rounded from the search result | Open |  |
+|  | F8.9 | working_nomads: no countries, market, languages or limits | Open | F7.1 |
 | S55.53 | P608 | working_nomads: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S47.19 | P359 | working_nomads: Not checked whether the location of a remote job means where the person must live | Open | S3, S41 |
+|  | P442 | working_nomads: The salary is read rounded from the search result | Open |  |
+
+### himalayas
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P090 | himalayas (6 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P086 | himalayas: Does not use the profile's keywords, and reads the first page only | Open |  |
+| S48.18 | P393 | himalayas: Its searches have no time limit | Open | S18 |
+| S55.16 | P571 | himalayas: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S46.D5 | P288 | himalayas: Does not use the profile's last-run date | Open | S5 |
+| S47.9 | P349 | himalayas: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+|  | P323 | himalayas (6 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
+
+### jobspresso
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P136 | jobspresso (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | P134 | jobspresso: Does not use the profile's keywords, and reads the first page only | Open |  |
+| S48.27 | P402 | jobspresso: Its searches have no time limit | Open | S18 |
+| S55.25 | P580 | jobspresso: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S46.E16 | P293 | jobspresso: Never marks its fetch complete | Open | S5 |
+| S47.20 | P360 | jobspresso: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+|  | P138 | jobspresso (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
+
+### lennys_jobs
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | P156 | lennys_jobs (4 fixes): Does not decide by the profile's work mode and country | Done | S1/S3 |
+|  | F8.8 | lennys_jobs: no countries, market, languages or limits | Open | F7.1 |
+|  | P154 | lennys_jobs: Does not use the profile's keywords, and reads the first page only | Open |  |
+| S48.31 | P406 | lennys_jobs: Its searches have no time limit | Open | S18 |
+| S55.29 | P584 | lennys_jobs: An answer with no job (a check or refusal page, a page with no job list, an empty data list, the site's own "no results") ends `EMPTY` with no reason | Open | S54 |
+| S46.D11 | P295 | lennys_jobs: Does not use the profile's last-run date | Open | S5 |
+| S47.28 | P368 | lennys_jobs: Not checked whether the location of a remote job means where the person must live | Open | S3 |
+|  | P158 | lennys_jobs (4 fixes): Uses its own copy instead of the shared code | Open | S1, S2, S3, S4.0, S5 |
+|  | V42.2 | Work modes: Lenny's Jobs's remote sign alone is shown as Remote, not checked on the site | Open | V37.4 |
 
 ## Release 1.8: Remote boards C
 
