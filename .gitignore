@@ -29,3 +29,13 @@ next-env.d.ts
 
 # The backlog page, built by scripts/make_backlog_html.py on each laptop
 docs/backlog.html
+
+# Scratch files and saved test pages
+.scratch*
+wf_*.html
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Over the 100 MB limit of GitHub
+data/raw_jobs/SG/jobs_2026-09-29.json
