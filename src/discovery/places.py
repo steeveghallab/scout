@@ -336,6 +336,7 @@ def build_places(all_countries: Path, admin1: Path, countries: Path, alternate_n
     _candidates.cache_clear()
     _resolve.cache_clear()
     _area.cache_clear()
+    _towns.cache_clear()
     os.replace(tmp, db_path)
 
 
@@ -978,15 +979,17 @@ def _no_place(text: str) -> bool:
     return not _PART_SPLIT.sub(" ", _WORK_MODE.sub(" ", _FILLER.sub(" ", _fold(text)))).strip()
 
 
+def _place_texts(location: str | None) -> list[str]:
+    """Each place of a job's location ("Paris, France; Lyon, France"), "(hybrid)" and the like left out; none for work-mode
+    words only ("Remote")."""
+    texts = (" ".join(part.replace(")", "(").split("(")[::2]).strip() for part in (location or "").split(";"))
+    return [text for text in texts if text and not _no_place(text)]
+
+
 def _job_places(location: str | None) -> tuple[tuple[float, float, str, int], ...]:
     """The places a job's location names (`_places`), each of a list ("Paris, France; Lyon, France")
     read on its own, "(hybrid)" and the like ignored; () when it names none ("Remote", a country)."""
-    points = []
-    for part in (location or "").split(";"):
-        text = " ".join(part.replace(")", "(").split("(")[::2]).strip()
-        if text and not _no_place(text):
-            points += _places(text)
-    return tuple(points)
+    return tuple(p for text in _place_texts(location) for p in _places(text))
 
 
 def same_place(a: str | None, b: str | None) -> bool | None:
@@ -1015,15 +1018,32 @@ def remote_only(location: str | None) -> bool:
     return says_remote(location) and _no_place(location or "")
 
 
+def names_town(location: str | None) -> bool:
+    """True when a job's location names a town, not only a region or a province ("CT, Spain"), a country or an unknown
+    name; one of a list ("CT, Spain; Barcelona") is enough."""
+    return any(_found(side.strip()) for text in _place_texts(location) for side in (text, *text.split(" - "))
+               if side.strip())
+
+
+@lru_cache(maxsize=65536)
+def _towns(name: str, country: str) -> tuple[tuple[float, float], ...]:
+    """(latitude, longitude) of each place of the country with people or a seat that has this folded name."""
+    return tuple(_db().execute("SELECT lat, lon FROM place WHERE name = ? AND cc = ? AND big = 1", (name, country)))
+
+
+def town_km(name: str, profile: dict | None) -> float | None:
+    """Distance from a town of the profile's country to the nearest of the profile's cities, the nearest town counting
+    when several have the name; None when none has it."""
+    towns = _towns(_fold(name), profile_country(profile) or "")
+    return min((_km(t, c) for t in towns for c in profile_cities(profile)), default=None)
+
+
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
     """Distance from the job's place (`_places`) to the nearest of the cities; None when the place is not
     found or there is no city. "(hybrid)" and the like are ignored; a text of work-mode words only ("Remote",
     "Flexible / Remote") names no place."""
-    text = " ".join(part for part in (location or "").replace(")", "(").split("(")[::2]).strip()
-    if not cities or _no_place(text):
-        return None
-    found = _places(text)
-    if not found:
+    found = _job_places(location)
+    if not cities or not found:
         return None
     return min(_km(p[:2], c) for p in found for c in cities)
 

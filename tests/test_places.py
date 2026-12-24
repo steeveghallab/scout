@@ -403,14 +403,14 @@ def test_a_region_or_province_is_not_found_with_place_data_built_before(source, 
         con.executescript("DROP TABLE province; DROP TABLE seat;")
     con.close()
     monkeypatch.setattr(places, "PLACES_DB", db)
-    for cached in (places._db, places._candidates, places._resolve, places._area):
+    for cached in (places._db, places._candidates, places._resolve, places._area, places._towns):
         cached.cache_clear()
     try:
         assert places.within_reach("Bizkaia", SG) is None
         assert source._matches_profile({"remote": False, "location": "Asturias"}, SG) is True
     finally:
         places._db().close()
-        for cached in (places._db, places._candidates, places._resolve, places._area):
+        for cached in (places._db, places._candidates, places._resolve, places._area, places._towns):
             cached.cache_clear()
 
 
