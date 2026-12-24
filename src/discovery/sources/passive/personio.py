@@ -10,7 +10,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "personio"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URLS = [

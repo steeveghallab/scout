@@ -21,7 +21,6 @@ from discovery.places import with_country
 from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "lever"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://api.lever.co/v0/postings/{token}?mode=json"

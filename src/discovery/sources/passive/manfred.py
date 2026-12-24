@@ -18,7 +18,6 @@ from datetime import date
 from discovery.base import NO_JOB_LIST, BaseSource
 
 SOURCE_NAME = "manfred"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.getmanfred.com"

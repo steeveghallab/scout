@@ -12,7 +12,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "remoteok"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://remoteok.com/api"

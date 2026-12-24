@@ -25,7 +25,6 @@ import requests
 from discovery.base import BaseSource
 
 SOURCE_NAME = "job_room_swiss"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.job-room.ch/jobadservice/api/jobAdvertisements/_search"

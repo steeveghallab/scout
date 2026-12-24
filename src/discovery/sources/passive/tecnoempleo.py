@@ -40,7 +40,6 @@ from discovery.dates import date_value, page_work_place
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "tecnoempleo"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.tecnoempleo.com/ofertas-trabajo/"

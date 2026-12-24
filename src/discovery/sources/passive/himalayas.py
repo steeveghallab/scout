@@ -6,7 +6,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "himalayas"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://himalayas.app/jobs/api"

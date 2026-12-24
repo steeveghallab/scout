@@ -36,7 +36,6 @@ from discovery.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "dailyremote"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://dailyremote.com"

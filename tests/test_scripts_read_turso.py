@@ -24,8 +24,8 @@ def use_temp_dbs(tmp_path, monkeypatch):
     path = tmp_path / "turso.db"
     conn = sqlite3.connect(path)
     conn.executescript(db.SCHEMA)
-    db.upsert_job(conn, {"dedup_hash": "h1", "profile": "SG_test", "source": "reed", "external_id": "1",
-                         "title": "Turso job", "company_name": "Acme", "date_found": "2026-11-20"})
+    db.upsert_jobs(conn, [{"dedup_hash": "h1", "profile": "SG_test", "source": "reed", "external_id": "1",
+                           "title": "Turso job", "company_name": "Acme", "date_found": "2026-11-20"}], 1)
     db.record_api_call(conn, "adzuna", "daily", "2026-11-20", 2, 250)
     conn.commit()
     conn.close()

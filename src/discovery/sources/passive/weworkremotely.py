@@ -30,7 +30,6 @@ from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "weworkremotely"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://weworkremotely.com"

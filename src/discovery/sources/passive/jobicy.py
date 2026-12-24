@@ -6,7 +6,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "jobicy"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://jobicy.com/api/v2/remote-jobs"

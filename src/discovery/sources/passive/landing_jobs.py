@@ -12,7 +12,6 @@ from discovery.base import BaseSource
 from discovery.dates import page_work_place
 
 SOURCE_NAME = "landing_jobs"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://landing.jobs/api/v1/jobs"

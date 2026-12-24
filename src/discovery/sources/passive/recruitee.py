@@ -19,7 +19,6 @@ from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "recruitee"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _CAREERS_URL = "https://{token}.recruitee.com/"

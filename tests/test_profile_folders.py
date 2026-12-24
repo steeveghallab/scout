@@ -42,8 +42,8 @@ def test_query_lists_only_the_asked_profile(monkeypatch, tmp_path, capsys):
     conn.row_factory = sqlite3.Row
     monkeypatch.setattr(turso_db, "connect", lambda *_a, **_k: conn)
     for h, prof in (("h1", "SG"), ("h2", "colombiana")):
-        db.upsert_job(conn, {"dedup_hash": h, "profile": prof, "source": "reed", "external_id": h,
-                             "title": f"job of {prof}", "date_found": "2026-09-26"})
+        db.upsert_jobs(conn, [{"dedup_hash": h, "profile": prof, "source": "reed", "external_id": h,
+                               "title": f"job of {prof}", "date_found": "2026-09-26"}], 1)
     conn.commit()
     monkeypatch.setattr(sys, "argv", ["query_jobs.py", "--profile", "colombiana"])
     load_script("query_jobs").main()

@@ -14,7 +14,6 @@ from bs4 import BeautifulSoup
 from discovery.sources.active._base import load_cache, save_cache
 
 SOURCE_NAME = "licorne_society"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _LIST_URL = "https://www.licornesociety.com/startup-lists/licornes-francaises"

@@ -416,11 +416,6 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
     return merges
 
 
-def upsert_job(conn: sqlite3.Connection, job: dict) -> str:
-    """upsert_jobs of one job; returns 'inserted' or 'updated'."""
-    return "inserted" if upsert_jobs(conn, [job], 1)["inserted"] else "updated"
-
-
 def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,
                      period_key: str, calls: int, quota_limit: int | None = None) -> None:
     """Increment a source's call counter for the given period; the caller commits. Best-effort estimate

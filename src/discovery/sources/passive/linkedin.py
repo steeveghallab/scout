@@ -23,7 +23,6 @@ from discovery.places import country_name, remote_countries
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "linkedin"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 # The actor's pay period at the end of a salary ("$250,000.00/yr - $800,000.00/yr")

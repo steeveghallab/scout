@@ -7,7 +7,6 @@ from datetime import date, datetime
 from discovery.base import BaseSource
 
 SOURCE_NAME = "arbeitnow"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://www.arbeitnow.com/api/job-board-api"

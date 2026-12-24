@@ -34,7 +34,6 @@ from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
 from discovery.work_mode import LOOSE_REMOTE, ONSITE, wants_remote, work_mode
 
 SOURCE_NAME = "infojobs_api"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 # The actor's closing log line, and a failed request it counts there

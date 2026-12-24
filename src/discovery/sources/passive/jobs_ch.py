@@ -11,7 +11,6 @@ description from the job page, full remote vs hybrid from the ad's own words, hy
 from discovery.sources.passive import jobup_ch as _jobup
 
 SOURCE_NAME = "jobs_ch"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 

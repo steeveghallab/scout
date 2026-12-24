@@ -2,7 +2,7 @@
 config/settings.yaml (`test` or `prod`); its url and token are `turso.<database>_url` and
 `turso.<database>_token` of config/secrets.yaml.
 
-The connection takes the functions of src/db.py (upsert_job, set_last_complete_date, ...) as they are.
+The connection takes the functions of src/db.py (upsert_jobs, set_last_complete_date, ...) as they are.
 """
 
 import os

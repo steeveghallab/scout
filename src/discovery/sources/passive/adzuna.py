@@ -38,7 +38,6 @@ from discovery.places import DEFAULT_NEARBY_KM, city_countries, description_open
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "adzuna"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _BASE = "https://api.adzuna.com/v1/api/jobs"

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from vulture import Vulture
 
 from config import _merge
 from test_raw_data_complete import SOURCES as REPLAYED
@@ -26,6 +27,23 @@ KNOWN_MISSING_KEYS = {
     "smartrecruiters.tokens": "companies added to smartrecruiters.py's own list",
     "workable.tokens": "companies added to workable.py's own list",
     "careerjet.user_ip": "a commented-out line in secrets.example.yaml",
+}
+
+# Names vulture finds unused in src/ and scripts/ that something outside this code uses, per file, each with what uses it.
+USED_OUTSIDE = {
+    "scripts/export_jobs_xlsx.py": {name: "openpyxl writes it to the Excel file"
+                                    for name in ("fill", "font", "freeze_panes", "width")},
+    "src/turso_db.py": {"row_factory": "turso_serverless reads it to build each row"},
+}
+
+# Settings no code of src/, scripts/ or site/ reads by name, each with what it is. Remove a setting once read or deleted.
+KNOWN_UNUSED_SETTINGS = {
+    "profiles.*.salary_min_employee": "the user's setting, not used yet",
+    "profiles.*.salary_min_independent": "the user's setting, not used yet",
+    "profiles.SG.followup_reminder_days": "the user's setting, not used yet",
+    "profiles.SG.outreach_targets": "the user's setting, not used yet",
+    "better_auth.test_email": "the test person's login, typed by hand on the site",
+    "better_auth.test_password": "the test person's login, typed by hand on the site",
 }
 
 # R13: plugins that trim raw_data today, each with what it loses. Remove a plugin once fixed. The plugins of
@@ -805,3 +823,100 @@ def test_scripts_have_run_line():
                          + ", ".join(missing))
     gone = sorted(n for n in NOT_RUN_BY_HAND if not (SCRIPTS / n).exists())
     assert not gone, f"no longer a script, remove from NOT_RUN_BY_HAND: {gone}"
+
+
+def _dead_code(*paths):
+    """(file, line, kind and name, name) of each function, class, variable, attribute, import or argument in paths that
+    nothing in it uses (vulture). A plugin's class is left out: run_jobs.py finds it by its name's end, "Source"."""
+    vulture = Vulture(ignore_names=["*Source"])
+    vulture.scavenge([str(p) for p in paths])
+    return [(Path(item.filename).resolve(), item.first_lineno, f"{item.typ} {item.name}", item.name)
+            for item in vulture.get_unused_code(min_confidence=60)]
+
+
+def test_no_dead_code():
+    found = [(path.relative_to(ROOT.resolve()).as_posix(), line, what, name)
+             for path, line, what, name in _dead_code(ROOT / "src", SCRIPTS)]
+    new = [f"{file}:{line}: {what}" for file, line, what, name in found if name not in USED_OUTSIDE.get(file, {})]
+    assert not new, "unused code, delete it:\n" + "\n".join(new)
+    seen = {(file, name) for file, _, _, name in found}
+    gone = [f"{file}: {name}" for file, names in USED_OUTSIDE.items() for name in names if (file, name) not in seen]
+    assert not gone, f"no longer found unused, remove from USED_OUTSIDE: {gone}"
+
+
+def test_an_unused_function_is_found(tmp_path):
+    (tmp_path / "example.py").write_text("def used():\n    pass\n\n\ndef forgotten():\n    pass\n\n\nused()\n",
+                                         encoding="utf-8")
+    assert [(line, name) for _, line, _, name in _dead_code(tmp_path)] == [(5, "forgotten")]
+
+
+def _named_in_python(source):
+    """The words of the code's texts (docstrings left out), and a pattern per f-string that builds one name
+    (f"{target}_url"), where each built part is one word without "_"."""
+    tree = ast.parse(source)
+    docstrings = {id(n.body[0].value) for n in ast.walk(tree)
+                  if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                  and ast.get_docstring(n)}
+    words, patterns = set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            words |= set(re.findall(r"\w+", node.value))
+        if isinstance(node, ast.JoinedStr):
+            fixed = "".join(v.value for v in node.values if isinstance(v, ast.Constant))
+            if re.fullmatch(r"\w*[^\W_]\w*", fixed):
+                patterns.add("".join(v.value if isinstance(v, ast.Constant) else r"[^\W_]+" for v in node.values))
+    return words, patterns
+
+
+def _named_in_typescript(source):
+    """The words of the code (comments left out), and a pattern per template that builds one name (`${target}_secret`)."""
+    source = re.sub(r"/\*.*?\*/|//[^\n]*", "", source, flags=re.S)
+    patterns = set()
+    for template in re.findall(r"`((?:\w|\$\{[^{}`]*\})+)`", source):
+        fixed, pattern = re.sub(r"\$\{[^{}]*\}", "", template), re.sub(r"\$\{[^{}]*\}", r"\\w+", template)
+        if pattern != template and re.search(r"[^\W_]", fixed):
+            patterns.add(pattern)
+    return set(re.findall(r"\w+", source)), patterns
+
+
+def _unused_settings(data, words, patterns, path=()):
+    """Path of each setting whose name is in neither words nor patterns; those under it are not listed. A profile's
+    name is data, not a setting."""
+    found = []
+    for key, value in data.items():
+        here = (*path, str(key))
+        named = path == ("profiles",) or key in words or any(re.fullmatch(p, str(key)) for p in patterns)
+        if not named:
+            found.append(".".join(here))
+        elif isinstance(value, dict):
+            found += _unused_settings(value, words, patterns, here)
+    return found
+
+
+def test_no_unused_setting():
+    words, patterns = set(), set()
+    for p in [*(ROOT / "src").rglob("*.py"), *SCRIPTS.rglob("*.py")]:
+        more_words, more_patterns = _named_in_python(p.read_text(encoding="utf-8"))
+        words |= more_words
+        patterns |= more_patterns
+    for folder in ("site/app", "site/lib", "site/scripts"):
+        for p in (ROOT / folder).rglob("*.ts*"):
+            if p.suffix in (".ts", ".tsx") and ".test." not in p.name:
+                more_words, more_patterns = _named_in_typescript(p.read_text(encoding="utf-8"))
+                words |= more_words
+                patterns |= more_patterns
+    found = set()
+    for name in CONFIG_FILES:
+        data = yaml.safe_load((ROOT / "config" / name).read_text(encoding="utf-8")) or {}
+        found |= set(_unused_settings(data, words, patterns))
+    known = {f: k for f in found for k in KNOWN_UNUSED_SETTINGS if re.fullmatch(re.escape(k).replace(r"\*", r"\w+"), f)}
+    new = sorted(found - set(known))
+    assert not new, "settings no code reads, delete them:\n" + "\n".join(new)
+    gone = sorted(set(KNOWN_UNUSED_SETTINGS) - set(known.values()))
+    assert not gone, f"read or deleted now, remove from KNOWN_UNUSED_SETTINGS: {gone}"
+
+
+def test_an_unused_setting_is_found():
+    words, patterns = _named_in_python('config["turso"][f"{target}_url"]\nconfig["profiles"]')
+    data = {"turso": {"test_url": "", "old_key": ""}, "profiles": {"SG": {"forgotten": 1}}}
+    assert _unused_settings(data, words, patterns) == ["turso.old_key", "profiles.SG.forgotten"]

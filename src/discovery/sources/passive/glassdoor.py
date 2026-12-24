@@ -16,7 +16,6 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 
 SOURCE_NAME = "glassdoor"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.glassdoor.com"

@@ -15,7 +15,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "teamtailor"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _JOBS_URL = "https://{slug}.teamtailor.com/jobs.json"

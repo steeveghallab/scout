@@ -37,7 +37,6 @@ from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import page_salary, relative_date
 
 SOURCE_NAME = "remote_es_list"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 _PLACE_SEP_RE = re.compile(r"\s*·\s*")
 

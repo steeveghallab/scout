@@ -28,7 +28,6 @@ from discovery.dates import page_salary
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "jobup_ch"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _HEADERS = {

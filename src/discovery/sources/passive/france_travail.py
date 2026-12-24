@@ -20,7 +20,6 @@ from discovery.base import BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "france_travail"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://candidat.francetravail.fr/offres/recherche"

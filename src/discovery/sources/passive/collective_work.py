@@ -21,7 +21,6 @@ from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "collective_work"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = True
 
 _JOBS_URL = "https://www.collective.work/jobs/fr"

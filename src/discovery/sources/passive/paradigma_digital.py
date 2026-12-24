@@ -36,7 +36,6 @@ from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import page_description, page_posted_date, page_work_place
 
 SOURCE_NAME = "paradigma_digital"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.paradigmadigital.com"

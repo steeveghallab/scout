@@ -19,7 +19,6 @@ from discovery.browser import fetch_rendered, BrowserNotAvailableError
 from discovery.dates import date_value, page_posted_date
 
 SOURCE_NAME = "swissdevjobs_ch"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://swissdevjobs.ch"

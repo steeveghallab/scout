@@ -22,7 +22,6 @@ from bs4 import BeautifulSoup
 from discovery.sources.active._base import load_cache, norm_domain, save_cache
 
 SOURCE_NAME = "frenchtech120"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://frenchtech120.numeum.fr/annuaire/french-tech-120/"

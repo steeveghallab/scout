@@ -17,7 +17,6 @@ from discovery.dates import date_value
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "greenhouse"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://boards-api.greenhouse.io/v1/boards/{token}/jobs"

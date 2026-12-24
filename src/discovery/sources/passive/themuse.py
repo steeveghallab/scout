@@ -10,7 +10,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "themuse"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE = "https://www.themuse.com/api/public/jobs"

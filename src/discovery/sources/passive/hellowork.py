@@ -23,7 +23,6 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 
 SOURCE_NAME = "hellowork"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.hellowork.com/fr-fr/emploi/recherche.html"

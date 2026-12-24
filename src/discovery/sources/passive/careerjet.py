@@ -20,7 +20,6 @@ from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
 from discovery.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "careerjet"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _API_URL = "https://search.api.careerjet.net/v4/query"

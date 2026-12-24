@@ -19,23 +19,10 @@ from discovery.sources.passive.swissdevjobs_ch import (_UA, _detailed_job, _deta
                                                        _job_cards, _read_card)
 
 SOURCE_NAME = "germantechjobs_de"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = True
 
 _BASE_URL = "https://germantechjobs.de"
 _LISTING_URL = f"{_BASE_URL}/jobs/all/all"
-
-
-def _parse_slug(slug: str) -> tuple[str, str]:
-    """Extract (company, title) from URL slug like 'CompanyName-Job-Title-slug'."""
-    parts = slug.split("-")
-    if len(parts) < 3:
-        return "", slug.replace("-", " ").title()
-    # Heuristic: company is usually the first capitalized word(s) before the job title
-    # The slug is: CompanyName-Title-Words-location?
-    # Try to split at the first verb or standard job-title word
-    text = slug.replace("-", " ").replace("_", " ").strip()
-    return "", text  # Return raw text as title; company extracted from card HTML
 
 
 class GermanTechJobsSource(BaseSource):

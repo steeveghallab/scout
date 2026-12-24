@@ -26,7 +26,6 @@ from discovery.dates import date_value, relative_date
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "kairosds"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobs.kairosds.com"

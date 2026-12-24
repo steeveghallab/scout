@@ -22,7 +22,6 @@ from discovery.places import with_country
 from discovery.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "ashby"
-SOURCE_TIER = "core"
 NEEDS_BROWSER = False
 
 _API_URL = "https://api.ashbyhq.com/posting-api/job-board/{token}"

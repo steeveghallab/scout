@@ -15,7 +15,6 @@ from discovery.base import BaseSource
 from discovery.dates import page_posted_date
 
 SOURCE_NAME = "ageelink"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _LIST_URL = "https://www.ageelink.com/offres-emploi/"

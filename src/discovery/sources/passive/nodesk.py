@@ -15,7 +15,6 @@ from discovery.base import BaseSource
 from discovery.dates import relative_date
 
 SOURCE_NAME = "nodesk"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://nodesk.co"

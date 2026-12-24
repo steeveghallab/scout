@@ -71,8 +71,7 @@ Every message that presents the item (step 3 below) starts with this section:
    - A module docstring, in the same words as `remote_es_list.py`'s: what was probed and found (the
      request, the list and detail page structure, where the date, place and salary live, what each
      search stops at), marking anything not checked live.
-   - `SOURCE_NAME`, `SOURCE_TIER` (`core`, `best_effort` or `experimental`), `MIN_EXPECTED_RESULTS`,
-     `NEEDS_BROWSER`.
+   - `SOURCE_NAME`, `MIN_EXPECTED_RESULTS`, `NEEDS_BROWSER`.
    - A `BaseSource` subclass with `fetch(profile)` and `normalize(raw)`.
    - Every one of R1–R13 (`docs/requirements.md` §5), each met with the shared helper
      `docs/architecture.md` names for that need — never a new copy of the same logic. A need with no

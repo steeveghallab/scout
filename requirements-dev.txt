@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest==9.0.2
+vulture==2.16  # unused code: tests/test_code_rules.py test_no_dead_code

@@ -38,7 +38,6 @@ from discovery.places import city_name, remote_country_codes, remote_only
 from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 # Where Indeed's answer holds its job list

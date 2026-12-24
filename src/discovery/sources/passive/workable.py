@@ -41,7 +41,6 @@ from discovery.places import city_name
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "workable"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://jobs.workable.com/api/v1/jobs"

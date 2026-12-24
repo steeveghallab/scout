@@ -14,7 +14,6 @@ from datetime import date
 from discovery.base import BaseSource
 
 SOURCE_NAME = "usajobs"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://www.usajobs.gov/Search/ExecuteSearch"

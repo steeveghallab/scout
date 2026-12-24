@@ -22,7 +22,6 @@ from discovery.base import BaseSource
 from discovery.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "lennys_jobs"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = True
 
 _JOBS_URL = "https://www.lennysjobs.com/"

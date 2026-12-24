@@ -27,7 +27,6 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 
 SOURCE_NAME = "reed"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://www.reed.co.uk"

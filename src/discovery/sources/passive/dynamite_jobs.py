@@ -33,7 +33,6 @@ from discovery.base import NO_JOB_LIST, BaseSource
 from discovery.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
-SOURCE_TIER = "experimental"
 
 _BASE_URL = "https://dynamitejobs.com"
 _KEY_URL = f"{_BASE_URL}/api/jobs-search-key"

@@ -23,7 +23,6 @@ from discovery.dates import date_value
 from discovery.work_mode import work_mode
 
 SOURCE_NAME = "talent_com_fr"
-SOURCE_TIER = "experimental"
 NEEDS_BROWSER = False
 
 _SEARCH_URL = "https://fr.talent.com/jobs"

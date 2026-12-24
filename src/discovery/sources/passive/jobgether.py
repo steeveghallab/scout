@@ -15,7 +15,6 @@ from bs4 import BeautifulSoup
 from discovery.base import BaseSource
 
 SOURCE_NAME = "jobgether"
-SOURCE_TIER = "best_effort"
 NEEDS_BROWSER = False
 
 _BASE_URL = "https://jobgether.com"
