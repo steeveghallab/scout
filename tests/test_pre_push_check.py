@@ -289,6 +289,21 @@ def test_code_change_runs_tests_that_import_it(tree, changed, run):
     assert ppc.tests_to_run(tree, changed) == run
 
 
+@pytest.mark.parametrize("changed, run", [
+    ("tests/test_none.py", ["tests/test_borrows.py", "tests/test_borrows_again.py", "tests/test_none.py"]),
+    ("tests/test_borrows.py", ["tests/test_borrows.py", "tests/test_borrows_again.py"]),
+    ("tests/test_borrows_again.py", ["tests/test_borrows_again.py"]),
+    ("tests/test_deleted.py", ["tests/test_orphan.py"]),
+])
+def test_a_changed_test_file_runs_the_test_files_that_import_it(tree, changed, run):
+    """D141: a changed or deleted test file runs each test file that imports it, directly or through another test
+    file."""
+    (tree / "tests/test_borrows.py").write_text("from test_none import test_none as borrowed\n", encoding="utf-8")
+    (tree / "tests/test_borrows_again.py").write_text("import test_borrows\n", encoding="utf-8")
+    (tree / "tests/test_orphan.py").write_text("from test_deleted import LIST\n", encoding="utf-8")
+    assert ppc.tests_to_run(tree, [changed]) == run
+
+
 @pytest.mark.parametrize("changed", [[], ["docs/a.md"], ["tests/data/a.json"], ["src/pkg/c.py", "config/a.yaml"],
                                      ["src/pkg/data.json"]])
 def test_untraced_file_runs_every_test(tree, changed):
