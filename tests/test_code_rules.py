@@ -14,6 +14,9 @@ ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src/discovery/sources/passive"
 SCRIPTS = ROOT / "scripts"
 
+# The scripts are read as code: the backlog's files some of them name are not opened.
+pytestmark = pytest.mark.reads_no("docs/backlog")
+
 # The committed config files: src/config.py reads settings.yaml + profiles.yaml + secrets.yaml, whose template this is.
 CONFIG_FILES = ("settings.yaml", "sources.yaml", "profiles.yaml", "secrets.example.yaml")
 
