@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
     changed_at TEXT NOT NULL
 );
 
+-- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place"): its reasons as a JSON
+-- list, and when it was first picked
+CREATE TABLE IF NOT EXISTS job_checks (
+    job_id INTEGER NOT NULL REFERENCES jobs(id),
+    subject TEXT NOT NULL,
+    reasons TEXT NOT NULL,
+    picked_at TEXT NOT NULL,
+    PRIMARY KEY (job_id, subject)
+);
+
 CREATE TABLE IF NOT EXISTS api_quota_usage (
     source TEXT NOT NULL,
     period_type TEXT NOT NULL,
@@ -387,7 +397,7 @@ def _merged(kept: dict, others: list[dict]) -> dict:
 def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, apply: bool = True) -> list[dict]:
     """The rows of `profile` that are one offer (same_offers), whatever the day each was saved, merged into the row
     seen first (first_seen_at, then id): its values become _merged's, the pipeline_history of the others moves to it,
-    the others are deleted; rows read per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
+    the others are deleted with their job_checks; rows read per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
     "values": kept's new values}, the rows as read before. The caller commits."""
     titles: dict[tuple, list[int]] = {}
     for row_id, title, name in conn.execute(
@@ -412,8 +422,48 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
                          [*values.values(), m["kept"]["id"]])
             conn.execute(f"UPDATE pipeline_history SET job_id = ? WHERE job_id IN ({marks})",
                          [m["kept"]["id"], *other_ids])
+            conn.execute(f"DELETE FROM job_checks WHERE job_id IN ({marks})", other_ids)
             conn.execute(f"DELETE FROM jobs WHERE id IN ({marks})", other_ids)
     return merges
+
+
+# What doubts (src/discovery/place_check.py) reads of a job, and what is printed of it
+_CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source"]
+
+
+def has_checks(conn: sqlite3.Connection, profile: str) -> bool:
+    """True when a job of `profile` has a row in job_checks."""
+    return conn.execute("SELECT 1 FROM job_checks JOIN jobs ON jobs.id = job_id WHERE profile = ? LIMIT 1",
+                        (profile,)).fetchone() is not None
+
+
+def jobs_to_check(conn: sqlite3.Connection, profile: str, seen_since: str = "") -> list[dict]:
+    """The _CHECKED_COLUMNS of each job of `profile` last seen at `seen_since` or later; every one by default."""
+    return [dict(zip(_CHECKED_COLUMNS, r)) for r in conn.execute(
+        f"SELECT {', '.join(_CHECKED_COLUMNS)} FROM jobs WHERE profile = ? AND last_seen_at >= ? ORDER BY id",
+        (profile, seen_since)).fetchall()]
+
+
+def save_checks(conn: sqlite3.Connection, checked: dict[int, dict[str, list[str]]], per_request: int) -> None:
+    """The reasons of each job checked, by job id then subject, per_request jobs per request: a row already there gets
+    its reasons and keeps its picked_at; a job's row on a subject it has no reason for is deleted. The caller commits."""
+    now, ids = _now(), list(checked)
+    for start in range(0, len(ids), per_request):
+        pack = ids[start:start + per_request]
+        rows = [(i, subject, json.dumps(reasons, ensure_ascii=False), now)
+                for i in pack for subject, reasons in checked[i].items()]
+        saved = conn.execute(f"SELECT job_id, subject FROM job_checks WHERE job_id IN ({', '.join('?' * len(pack))})",
+                             pack).fetchall()
+        gone = [(r[0], r[1]) for r in saved if r[1] not in checked[r[0]]]
+        if gone:
+            conn.execute(f"DELETE FROM job_checks WHERE {' OR '.join(['(job_id = ? AND subject = ?)'] * len(gone))}",
+                         [v for row in gone for v in row])
+        if rows:
+            conn.execute(
+                f"INSERT INTO job_checks (job_id, subject, reasons, picked_at) VALUES "
+                f"{', '.join(['(?, ?, ?, ?)'] * len(rows))} "
+                "ON CONFLICT(job_id, subject) DO UPDATE SET reasons = excluded.reasons",
+                [v for row in rows for v in row])
 
 
 def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,

@@ -9,9 +9,14 @@ src/db.py, `turso.jobs_per_request` jobs per request (config/settings.yaml): a n
 today as first-seen and last-seen date; a job already there gets its fields and last-seen date refreshed.
 `profile` is set when empty. A job with no dedup_hash, or not in the master, is skipped. Then the profile's rows that
 are one offer, whatever the day each was saved, are merged into one (merge_same_offers of src/db.py) and printed.
-All jobs are saved at once, or none; then all merges at once, or none. Run it after scripts/consolidate_jobs.py.
+Then, for a profile with `check_places: true` (config/profiles.yaml), each job just sent is checked (doubts of
+src/discovery/place_check.py, with the profile's search saved in Turso), every saved job when the profile has no row
+in job_checks: the doubtful ones are saved there with their reasons (save_checks of src/db.py), and their number printed.
+All jobs are saved at once, or none; then all merges at once, or none; then all checks. Run it after
+scripts/consolidate_jobs.py.
 
---show-only: sends nothing and changes nothing; prints the rows the merge would merge, with their stages and notes.
+--show-only: sends nothing and changes nothing; prints the rows the merge would merge, with their stages and notes, and
+the doubtful jobs among all the profile's saved jobs.
 
 Usage:
     python scripts/send_jobs_to_turso.py --profile SG
@@ -22,15 +27,17 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
 import turso_db  # noqa: E402
-from config import add_profile_argument, load_config  # noqa: E402
+from config import add_profile_argument, apply_search, get_profile, load_config  # noqa: E402
 from discovery.offers import record_key, records_of, sighting_of  # noqa: E402
+from discovery.place_check import doubts  # noqa: E402
+from discovery.places import without_unknown_cities  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 
@@ -85,13 +92,59 @@ def print_merges(merges: list[dict]) -> None:
             f", notes: {values['notes']}".replace("\n", " / ") if values["notes"] else ""))
 
 
+def print_counts(counts: dict, merges: list[dict]) -> None:
+    """The number of jobs sent and skipped, then each merge."""
+    print(f"Inserted (new, stage=Saved): {counts['inserted']:,}")
+    print(f"Updated (existing, stage untouched): {counts['updated']:,}")
+    print(f"Skipped (no dedup_hash): {counts['no dedup_hash']:,}")
+    print(f"Skipped (not in master): {counts['not in master']:,}")
+    print(f"Merged (rows of one offer, merged into one): {sum(len(m['merged']) for m in merges):,}")
+    print_merges(merges)
+
+
+def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, list[str]]]:
+    """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search saved
+    in Turso (else config/profiles.yaml's), its unknown cities left out."""
+    search = db.get_profile_search(conn, profile["_name"])
+    profile, _ = without_unknown_cities(apply_search(profile, search) if search else profile)
+    checked = {}
+    for job in jobs:
+        reasons = checked[job["id"]] = {}
+        for doubt in doubts(job, profile):
+            reasons.setdefault(doubt.subject, []).append(doubt.reason)
+    return checked
+
+
+def check(conn, profile: dict, sent_from: str, per_request: int) -> None:
+    """Save the doubtful jobs among those sent since `sent_from`, all at once or none; among every saved job when the
+    profile has none yet."""
+    first = not db.has_checks(conn, profile["_name"])
+    jobs = db.jobs_to_check(conn, profile["_name"], "" if first else sent_from)
+    checked = doubtful_jobs(conn, profile, jobs)
+    db.save_checks(conn, checked, per_request)
+    conn.commit()
+    print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} checked")
+
+
+def show_doubtful(conn, profile: dict) -> None:
+    """Print each doubtful job among every saved job of the profile, with its reasons."""
+    jobs = db.jobs_to_check(conn, profile["_name"])
+    checked = doubtful_jobs(conn, profile, jobs)
+    print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} saved")
+    for job in jobs:
+        for subject, reasons in checked[job["id"]].items():
+            print(f"  {job['id']} {job['title']} | {job['company_name']} | {job['location']} | {job['source']}")
+            print(f"    {subject}: {', '.join(reasons)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Send a profile's jobs found today to Turso.")
     add_profile_argument(parser, "Profile whose jobs are sent")
     parser.add_argument("--show-only", action="store_true",
-                        help="Send nothing, change nothing: print the rows the merge would merge")
+                        help="Send nothing, change nothing: print the rows the merge would merge and the doubtful jobs")
     args = parser.parse_args()
     config = load_config()
+    profile = get_profile(config, args.profile)
     folder = raw_jobs_dir(args.profile)
     conn = turso_db.connect(config)
     print(f"Profile: {args.profile}   folder: {folder}   Turso database: {turso_db.database(config)}")
@@ -101,17 +154,17 @@ def main() -> None:
             merges = db.merge_same_offers(conn, args.profile, per_request, apply=False)
             print(f"Rows the merge would merge: {sum(len(m['merged']) for m in merges):,}, into {len(merges):,} rows")
             print_merges(merges)
+            if profile.get("check_places"):
+                show_doubtful(conn, profile)
             return
+        sent_from = datetime.now(timezone.utc).isoformat()
         counts = send(folder, args.profile, conn, date.today(), per_request)
         merges = merge(conn, args.profile, per_request)
+        print_counts(counts, merges)
+        if profile.get("check_places"):
+            check(conn, profile, sent_from, per_request)
     finally:
         conn.close()
-    print(f"Inserted (new, stage=Saved): {counts['inserted']:,}")
-    print(f"Updated (existing, stage untouched): {counts['updated']:,}")
-    print(f"Skipped (no dedup_hash): {counts['no dedup_hash']:,}")
-    print(f"Skipped (not in master): {counts['not in master']:,}")
-    print(f"Merged (rows of one offer, merged into one): {sum(len(m['merged']) for m in merges):,}")
-    print_merges(merges)
 
 
 if __name__ == "__main__":

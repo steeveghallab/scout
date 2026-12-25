@@ -63,6 +63,14 @@ def get_profile(config: dict, profile_name: str | None = None) -> dict:
     return {"_name": name, **profiles[name]}
 
 
+def apply_search(profile: dict, search: dict) -> dict:
+    """`profile` with the keywords, locations, nearby_km and languages of `search`; a nearby_km of None removes it."""
+    merged = {**profile, **search}
+    if merged.get("nearby_km") is None:
+        merged.pop("nearby_km", None)
+    return merged
+
+
 def available_profiles() -> list[str]:
     """The profile names in config/profiles.yaml ([] when the config cannot be read, e.g. on a new laptop)."""
     try:

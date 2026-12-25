@@ -77,6 +77,7 @@ profiles:
     viewer_language: es        # her jobs page's texts in Spanish
     sectors: [administration]  # sources listing other sectors only are left out
     adzuna_daily_calls: 80     # her share of adzuna.daily_calls (config/settings.yaml)
+    check_places: true         # her jobs whose place is doubtful are saved with their reasons
     companies: false           # no company list (French startup lists — not useful for her search)
     salary_min_employee: 0
     salary_min_independent: 0
@@ -102,6 +103,7 @@ profiles:
     salary_min_independent: 0
     salary_currency: EUR
     use_apify: true
+    check_places: true
     max_jobs_per_source: 5     # live tests stay short
 
   launch_test:               # Production check of /finish-release: one real daily run on the prod database, then its rows deleted
@@ -187,6 +189,8 @@ profiles:
 #                          apify.daily_usd (settings.yaml)
 #   adzuna_daily_calls: 80 Adzuna calls a day for this profile, out of adzuna.daily_calls (settings.yaml); its keywords
 #                          searched longest ago first, as many as fit. Absent = no Adzuna search
+#   check_places: false    true = each job sent to Turso whose place is doubtful is saved in the table job_checks with
+#                          its reasons (scripts/send_jobs_to_turso.py)
 #   sources: []            only in a profile whose name ends in _test: the only sources it runs, enabled or not.
 #                          Absent or empty = every source enabled in config/sources.yaml.
 #   companies: true        false = daily.py skips the company list for this profile
