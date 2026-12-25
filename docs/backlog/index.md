@@ -36,6 +36,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D140.2 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A changed script or sample file runs tests that never read it | Done |  |
 |  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Done |  |
 |  | D141 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A test file that imports another test file does not run when that one changes | Open |  |
+|  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Open |  |
 |  | S83 | S83.1–S83.8, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
 | S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
 | S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Done | S83.1 |
