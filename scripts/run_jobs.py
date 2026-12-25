@@ -51,7 +51,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from certificates import use_own_certificates  # noqa: E402
-from config import add_profile_argument, load_config, get_profile  # noqa: E402
+from config import add_profile_argument, apply_search, get_profile, load_config  # noqa: E402
 from discovery import apify  # noqa: E402
 from discovery.base import check_settings, profile_slug  # noqa: E402
 from discovery.language import profile_languages  # noqa: E402
@@ -268,14 +268,6 @@ def _on_turso(label: str, work, target: str | None = None):
             conn.close()
 
     return turso_db.send_retrying(send, label)
-
-
-def apply_search(profile: dict, search: dict) -> dict:
-    """`profile` with the keywords, locations, nearby_km and languages of `search`; a nearby_km of None removes it."""
-    merged = {**profile, **search}
-    if merged.get("nearby_km") is None:
-        merged.pop("nearby_km", None)
-    return merged
 
 
 def _with_search(profile: dict) -> tuple[dict, dict | None]:

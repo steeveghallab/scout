@@ -128,7 +128,8 @@ def test_the_database_printed_is_the_one_the_run_uses(tmp_path, monkeypatch, cap
     folder.mkdir()
     (folder / "jobs_master.json").write_text("[]", encoding="utf-8")
     monkeypatch.setenv("SCOUT_TURSO_DATABASE", "prod")
-    monkeypatch.setattr(sj, "load_config", lambda: {"turso": {"database": "test", "jobs_per_request": 50}})
+    monkeypatch.setattr(sj, "load_config", lambda: {"turso": {"database": "test", "jobs_per_request": 50},
+                                                   "profiles": {"p": {}}})
     monkeypatch.setattr(sj, "raw_jobs_dir", lambda profile: folder)
     monkeypatch.setattr(sj.turso_db, "connect", lambda config: turso(tmp_path))
     monkeypatch.setattr(sj.sys, "argv", ["send_jobs_to_turso.py", "--profile", "p"])
@@ -146,3 +147,65 @@ def test_a_job_found_in_another_place_is_sent_as_its_own_row(tmp_path):
     conn = turso(tmp_path)
     sj.send(tmp_path, "SG_test", conn, today=TODAY, per_request=100)
     assert conn.execute("SELECT dedup_hash, location FROM jobs").fetchall() == [("h1-barcelona", "Barcelona")]
+
+
+def run_main(tmp_path, monkeypatch, profile, records=(), *flags):
+    """send_jobs_to_turso.py run for profile "p" with `records` as today's jobs; the database it wrote."""
+    write(tmp_path / "jobs_master.json", list(records))
+    write(tmp_path / f"jobs_{date.today().isoformat()}.json", list(records))
+    monkeypatch.setattr(sj, "load_config", lambda: {"turso": {"database": "test", "jobs_per_request": 2},
+                                                   "profiles": {"p": profile}})
+    monkeypatch.setattr(sj, "raw_jobs_dir", lambda profile: tmp_path)
+    monkeypatch.setattr(sj.turso_db, "connect", lambda config: turso(tmp_path))
+    monkeypatch.setattr(sj, "add_profile_argument", lambda parser, help_text: parser.add_argument("--profile"))
+    monkeypatch.setattr(sj.sys, "argv", ["send_jobs_to_turso.py", "--profile", "p", *flags])
+    sj.main()
+    return turso(tmp_path)
+
+
+def checks(conn):
+    return {row[0]: row[1:] for row in conn.execute(
+        "SELECT external_id, subject, reasons, picked_at FROM job_checks JOIN jobs ON jobs.id = job_id")}
+
+
+BARCELONA = {"locations": ["Barcelona, Spain"], "nearby_km": 30, "check_places": True}
+NOT_FOUND = '["its place is not found"]'
+
+
+def test_a_doubtful_job_is_saved_with_its_reasons(tmp_path, monkeypatch, capsys):
+    """One row per doubtful job of the first run, whenever it was saved; sent again: the same date, its reasons
+    refreshed; no longer doubtful: no row; --show-only writes nothing."""
+    old = job("old", location="Spain")
+    run_main(tmp_path, monkeypatch, {**BARCELONA, "check_places": False}, [old])
+    assert checks(turso(tmp_path)) == {}
+    doubtful, fixed, fine = job("1", location="Spain"), job("2", location="Spain"), job("3", location="Barcelona, Spain")
+    run_main(tmp_path, monkeypatch, BARCELONA, [], "--show-only")
+    assert "Doubtful jobs: 1" in capsys.readouterr().out and checks(turso(tmp_path)) == {}
+
+    first = checks(run_main(tmp_path, monkeypatch, BARCELONA, [doubtful, fixed, fine]))
+    assert {k: v[:2] for k, v in first.items()} == {k: ("place", NOT_FOUND) for k in ("old", "1", "2")}
+    assert "Doubtful jobs: 3" in capsys.readouterr().out
+
+    conn = turso(tmp_path)
+    conn.execute("UPDATE job_checks SET reasons = '[]'")
+    conn.commit()
+    again = checks(run_main(tmp_path, monkeypatch, BARCELONA, [doubtful, {**fixed, "location": "Barcelona, Spain"}, fine]))
+    assert again == {"1": first["1"], "old": ("place", "[]", first["old"][2])}
+
+
+def test_a_job_merged_into_another_leaves_no_check(tmp_path, monkeypatch):
+    ad = "Gestionar las nóminas y los contratos del equipo de la oficina, atender llamadas y archivar documentos."
+    same = {"title": "Recepcionista", "company_name": "Hotel", "location": "Spain", "description": ad}
+    run_main(tmp_path, monkeypatch, BARCELONA, [job("1", **same)])
+    conn = run_main(tmp_path, monkeypatch, BARCELONA, [job("2", **{**same, "source": "t"})])
+    assert list(checks(conn)) == ["1"]
+    assert conn.execute("SELECT COUNT(*) FROM job_checks").fetchone()[0] == 1
+
+
+def test_the_place_check_uses_the_search_saved_in_turso(tmp_path, monkeypatch):
+    conn = turso(tmp_path)
+    conn.execute("INSERT INTO profile_search (profile, keywords, locations, nearby_km, languages) VALUES "
+                 "('p', '[]', '[\"Barcelonaa, Spain\", \"Barcelona, Spain\"]', 30, '[]')")
+    conn.commit()
+    conn = run_main(tmp_path, monkeypatch, {**BARCELONA, "locations": ["Nowhere, Spain"]}, [job("1", location="Spain")])
+    assert list(checks(conn)) == ["1"]

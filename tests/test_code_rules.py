@@ -33,7 +33,6 @@ KNOWN_MISSING_KEYS = {
 USED_OUTSIDE = {
     "scripts/export_jobs_xlsx.py": {name: "openpyxl writes it to the Excel file"
                                     for name in ("fill", "font", "freeze_panes", "width")},
-    "src/discovery/place_check.py": {"doubts": "S83.5: scripts/check_places.py calls it"},
     "src/turso_db.py": {"row_factory": "turso_serverless reads it to build each row"},
 }
 
