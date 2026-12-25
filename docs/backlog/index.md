@@ -10,7 +10,7 @@ fields:
 | **Today** | What it does now (bug) or what is missing (feature) |
 | **Proposed fix** | The change; adapted to the site and shown to the user before any change |
 | **Expected behavior** | Two parts in plain words, with no code names, both using the same real example: **Before**: what the user sees today. **After**: what the user sees once it works |
-| **Test live** | Keyword or case, the test data it needs (keywords, places, languages, settings), expected result |
+| **Test live** | The check on real data, with its expected result. A fetch from a site (keyword or case, the test data it needs: keywords, places, languages, settings) only when neither the Turso database nor the unit test can show the case; else a read-only check of the Turso database, when the unit test is not enough; else `—` |
 | **Unit test** | The pytest test that proves it, only when needed (`—` when none) |
 | **Depends on** | Lines that must be `Done` first |
 | **Status** | Open / To be tested (merged into `main`, its live test not yet run) / Done / Needs answer (the line holds a **Question** for the user; the answer is written in the line before the work starts) / To define (a V line not yet split into `V<n>.<m>` items) |
@@ -36,7 +36,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D140.2 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A changed script or sample file runs tests that never read it | Done |  |
 |  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Done |  |
 |  | D141 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A test file that imports another test file does not run when that one changes | Open |  |
-|  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Open |  |
+|  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Done |  |
 |  | S83 | S83.1–S83.8, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
 | S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
 | S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Done | S83.1 |
