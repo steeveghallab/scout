@@ -2,13 +2,16 @@
 words, with no AI and no request. One subject: "place", for an on-site or hybrid job the keep filter keeps
 (`BaseSource._matches_profile`) whose place field may be wrong. Its place is not found ("Spain"), is only a region or a
 province ("CT, Spain"), or is near while the title names a far town ("Associate Legal Zaragoza" in "Barcelona"), or the
-ad names one just after a word that says where the work is (`_WORKPLACE`: "ubicado en", "centro de trabajo")."""
+ad names one just after a word that says where the work is (`_WORKPLACE`: "ubicado en", "centro de trabajo").
+
+`decide` gives the result for a doubtful job from the towns its ad gives and the ad's words that say them."""
 
 import re
 import unicodedata
 from typing import NamedTuple
 
-from discovery.places import DEFAULT_NEARBY_KM, names_town, outside_country, remote_only, town_km, within_reach
+from discovery.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
+                              remote_only, town_km, within_reach)
 
 # Words (folded) after which an ad names where the work is.
 _WORKPLACE = re.compile(r"(?<!\w)(?:" + "|".join([
@@ -34,6 +37,15 @@ _JOIN = re.compile(r"[ \t]+|[ \t]*[-'][ \t]*")
 class Doubt(NamedTuple):
     subject: str
     reason: str
+
+
+TOO_FAR, FINE, UNSURE = "Too far", "Fine", "Unsure"
+
+
+class Decision(NamedTuple):
+    result: str                 # TOO_FAR, FINE or UNSURE
+    town: str | None = None     # the town that decides: the near one, else the nearest far one
+    km: float | None = None     # None for a town of another country the place data does not hold
 
 
 def _plain(text: str | None) -> str:
@@ -109,3 +121,37 @@ def _place_doubts(job: dict, profile: dict) -> list[str]:
 def doubts(job: dict, profile: dict) -> list[Doubt]:
     """The reasons the job is doubtful, each with its subject; [] when it is not."""
     return [Doubt("place", reason) for reason in _place_doubts(job, profile)]
+
+
+def _says(job: dict, words: str | None) -> bool:
+    """True when the job's title, place or ad holds these words, whole, compared without accents, case, Markdown marks
+    and extra spaces."""
+    words, *texts = (" ".join(_plain(text).lower().split())
+                     for text in (words, job.get("title"), job.get("location"), job.get("description")))
+    return bool(words) and any(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text) for text in texts)
+
+
+def decide(job: dict, profile: dict, towns: list[tuple[str, str]], words: str | None) -> Decision:
+    """Whether the job is too far, from its `towns` (name, country; with no known country, the profile's) and the ad's
+    `words` that say them. FINE: a town is within `nearby_km`. TOO_FAR: each is farther, or in another country. UNSURE:
+    no town, words the job does not hold, or none near and a town not found or only a region that holds a near one."""
+    towns = [(town.strip(), country) for town, country in towns if (town or "").strip()]
+    if not towns or not _says(job, words):
+        return Decision(UNSURE)
+    radius = profile.get("nearby_km", DEFAULT_NEARBY_KM)
+    far, unclear = [], False
+    for town, country in towns:
+        abroad = outside_country(country, profile)
+        place = f"{town}, {country if abroad else profile_country(profile)}"
+        km = distance_km(place, profile_cities(profile))
+        if km is not None and km <= radius:
+            if names_town(place):
+                return Decision(FINE, town, km)
+            unclear = True
+        elif km is None and not abroad:
+            unclear = True
+        else:
+            far.append(Decision(TOO_FAR, town, km))
+    if unclear:
+        return Decision(UNSURE)
+    return min(far, key=lambda d: float("inf") if d.km is None else d.km)
