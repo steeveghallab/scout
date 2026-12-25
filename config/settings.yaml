@@ -98,6 +98,14 @@ turso:
   jobs_per_request: 100               # jobs saved per request by send_jobs_to_turso.py
   resend_after_seconds: 2             # Wait before a write that lost its connection to Turso is sent once more (turso_db.send_retrying)
 
+# ── PLACE AI ────────────────────────────────────────────────────────────────
+
+place_ai:                             # Cloudflare Workers AI reads in an ad which town the work is in (src/place_ai.py)
+  model: "@cf/google/gemma-4-26b-a4b-it"
+  timeout_seconds: 30                 # Wait for its answer to one ad
+  longest_text: 9000                  # Characters of an ad's text sent at most; the longest doubtful ad saved has 8,499
+  max_answer_tokens: 500              # Longest answer; the longest seen on the 14 test ads has about 110
+
 # ── VERCEL ──────────────────────────────────────────────────────────────────
 
 vercel:

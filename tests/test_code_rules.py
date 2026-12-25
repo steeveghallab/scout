@@ -38,6 +38,7 @@ USED_OUTSIDE = {
                                     for name in ("fill", "font", "freeze_panes", "width")},
     "src/turso_db.py": {"row_factory": "turso_serverless reads it to build each row"},
     "src/discovery/place_check.py": {"decide": "S83.4: scripts/try_place_ai.py calls it"},
+    "src/place_ai.py": {"ask": "S83.4: scripts/try_place_ai.py calls it"},
 }
 
 # Settings no code of src/, scripts/ or site/ reads by name, each with what it is. Remove a setting once read or deleted.
