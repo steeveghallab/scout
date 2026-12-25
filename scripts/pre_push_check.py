@@ -24,7 +24,7 @@ the push creates, those of the pushed commits, deleted files included. They run:
   without .py) a string of it holds when the file is a test or a script, and each .py file a glob or rglob of it
   finds. A file that searches .py files in a folder its code does not tell, or imports a module by a name it does
   not start, uses all code
-- a test file: itself
+- a test file, deleted ones included: itself and each test file that imports it, directly or through another test file
 - a file of tests/data/, or a file that is not Python outside tests/, src/ and scripts/: the test files that read
   it. A test file reads a path when it or code it uses names the path or one of its folders, or finds it with a glob
   or rglob. A path written in parts (ROOT / "docs" / "backlog") is read whole; one under tmp_path or a temporary
@@ -428,7 +428,9 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
         if CODE.fullmatch(path):
             return (uses.everything or _is_used(path, uses.names, uses.strings)
                     or any(g.folder is not None and _finds(g, path) for g in uses.globs))
-        return not TEST.fullmatch(path) and not any(_is_in(path, p) for p in uses.unread) and _reads(uses, path)
+        if TEST.fullmatch(path):
+            return Path(path).stem in uses.names
+        return not any(_is_in(path, p) for p in uses.unread) and _reads(uses, path)
 
     conftest = "tests/conftest.py"
     shared = closure(conftest) if (folder / conftest).exists() else Uses()
@@ -436,14 +438,20 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
         return ["tests/"]
     tests = sorted(p.relative_to(folder).as_posix() for p in (folder / "tests").rglob("test_*.py")
                    if "__pycache__" not in p.parts)
-    run, read = [], set()
-    for test in tests:
-        uses = closure(test)
-        read |= {p for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p) and affected(uses, p)}
-        if test in changed or any(affected(uses, p) for p in changed):
-            run.append(test)
-    if any(p not in read for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p)):
+    uses = {test: closure(test) for test in tests}
+    others = [p for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p)]
+    if any(not any(affected(uses[test], p) for test in tests) for p in others):
         return ["tests/"]
+    run = {test for test in tests if test in changed or any(affected(uses[test], p) for p in changed)}
+    todo = [p for p in changed if TEST.fullmatch(p)]
+    seen = set(todo)
+    while todo:  # the test files that import a changed one, then those that import these
+        path = todo.pop()
+        importers = {test for test in tests if affected(uses[test], path)} - seen
+        seen |= importers
+        run |= importers
+        todo += importers
+    run = sorted(run)
     return ["tests/"] if run == tests else run
 
 
