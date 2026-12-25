@@ -390,6 +390,13 @@ def test_a_change_runs_only_the_tests_that_read_its_folder(tmp_path, changed, ru
         ["tests/"] if run is None else [f"tests/test_{name}.py" for name in run])
 
 
+def test_a_done_ticket_runs_only_the_tests_of_the_backlog():
+    """D140.2: a ticket's Done changes its item file and docs/backlog/index.md: only the test file that reads the
+    repository's backlog runs."""
+    root = Path(__file__).parent.parent
+    assert ppc.tests_to_run(root, ["docs/backlog/D140.md", "docs/backlog/index.md"]) == ["tests/test_docs_consistency.py"]
+
+
 def test_a_test_that_reads_a_path_it_marks_reads_no_fails(tmp_path):
     """D140.2: tests/conftest.py fails a test that opens or lists a path its reads_no mark names."""
     root = Path(__file__).parent.parent
