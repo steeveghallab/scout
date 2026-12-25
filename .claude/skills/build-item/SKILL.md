@@ -61,8 +61,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
-     backlog line. It changes no behavior; `npm test` and the tests the push runs prove it. `—`
-     when there is none.
+     backlog line. It changes no behavior; the tests the push runs prove it, and `npm test` when
+     `testing.md` rule 3 runs it. `—` when there is none.
    - **What it stops doing.**
    - **Cost:** each free-plan limit the change uses (Turso, Vercel, GitHub), read now from the official
      limits page.

@@ -13,6 +13,9 @@ from conftest import with_settings
 
 ROOT = Path(__file__).parent.parent
 
+# The checker reads a backlog item for a proof that names one; the proofs given to it here are pages.
+pytestmark = pytest.mark.reads_no("docs/backlog")
+
 spec = importlib.util.spec_from_file_location("check_source_facts", ROOT / "scripts/check_source_facts.py")
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)

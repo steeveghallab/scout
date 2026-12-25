@@ -4,7 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).parent.parent
+
+# Each test runs the script in a sample repository (_repo).
+pytestmark = pytest.mark.reads_no("docs/backlog")
 
 INDEX = """## Release 1
 |  | A1 | a: one | Open |  |

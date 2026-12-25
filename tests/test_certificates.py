@@ -10,6 +10,9 @@ import pytest
 
 ROOT = Path(__file__).parent.parent
 
+# The text of the scripts is read, they are not run.
+pytestmark = pytest.mark.reads_no("docs/backlog")
+
 # What a source's process does: which file requests and curl_cffi check with, and how many certificates it holds.
 READER = """
 import ssl, sys

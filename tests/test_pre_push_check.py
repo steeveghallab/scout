@@ -5,7 +5,10 @@ open backlog item; otherwise it goes through. Neither a commit nor a push dumps 
 
 import importlib.util
 import json
+import os
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +18,9 @@ import yaml
 spec = importlib.util.spec_from_file_location("pre_push_check", Path(__file__).parent.parent / "scripts/pre_push_check.py")
 ppc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ppc)
+
+# D140.2: this file writes docs/backlog in sample repositories only; tests/conftest.py checks it.
+pytestmark = pytest.mark.reads_no("docs/backlog")
 
 INDEX = "|  | P1 | p: open item | Open |  |\n|  | P2 | p: done item | Done |  |\n"
 
@@ -248,7 +254,7 @@ TREE = {
     "tests/test_rules.py": "from pathlib import Path\n\ndef test_rules():\n    list(Path('src').rglob('*.py'))\n",
     "tests/test_none.py": "def test_none():\n    pass\n",
     "tests/test_settings.py": "import pkg.settings\n",
-    "tests/test_backlog.py": "from pathlib import Path\nINDEX = Path('docs/backlog') / 'index.md'\n",
+    "tests/test_backlog.py": "from pathlib import Path\nITEMS = Path('docs/backlog')\n",
     "tests/test_req.py": "from pathlib import Path\nREQ = Path('docs/requirements.md')\n",
 }
 
@@ -264,7 +270,7 @@ def tree(tmp_path):
 @pytest.mark.parametrize("changed, run", [
     (["src/pkg/b.py"], ["tests/test_a.py", "tests/test_b.py", "tests/test_rules.py"]),
     (["src/pkg/c.py"], ["tests/test_rules.py", "tests/test_s.py"]),
-    (["scripts/s.py"], ["tests/test_rules.py", "tests/test_s.py"]),
+    (["scripts/s.py"], ["tests/test_s.py"]),
     (["src/pkg/plugins/p1.py"], ["tests/test_loader.py", "tests/test_rules.py"]),
     (["src/pkg/gone.py"], ["tests/test_rules.py"]),
     (["tests/test_none.py"], ["tests/test_none.py"]),
@@ -277,7 +283,7 @@ def tree(tmp_path):
 def test_code_change_runs_tests_that_import_it(tree, changed, run):
     """D118: a changed .py file of src/ or scripts/ runs the test files that import it, directly or through other
     code (a module loaded by a name built from a fixed start counts for each module under it); a script counts
-    when the test names its file; a test that reads every .py file of a folder runs on every code change; a
+    when the test names its file; a test that reads every .py file of a folder runs on each change in it; a
     changed test runs itself; tests/conftest.py, loaded before every test, and the code it imports run every
     test."""
     assert ppc.tests_to_run(tree, changed) == run
@@ -334,6 +340,83 @@ def test_a_test_passed_on_the_same_files_runs_once(repo, monkeypatch):
     monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: ["tests/test_c.py"])
     assert ppc.tests_not_excused(sha, ["a.txt"]) == ({}, None)
     assert runs == [["tests/test_a.py"], ["tests/test_b.py"], ["tests/"]]
+
+
+# A test's folder searches, sample files and unread folders (D140.2). ROOT is the repository's folder.
+ROOT_LINE = "import pytest\nfrom pathlib import Path\nROOT = Path(__file__).parent.parent\n"
+READERS = {
+    "src/plugins/p1.py": "",
+    "src/base.py": "",
+    "scripts/s.py": "from pathlib import Path\nPAGE = Path(__file__).parent.parent / 'docs' / 'page.html'\n",
+    "scripts/loader.py": "import importlib\n\ndef load(path):\n    name = f'plugins.{path.stem}'\n"
+                         "    return importlib.import_module(name)\n",
+    "tests/conftest.py": "from pathlib import Path\n\ndef place_data():\n    data = Path(__file__).parent / 'data'\n"
+                         "    return data / 'towns.txt'\n",
+    "tests/test_plugins.py": ROOT_LINE + "FILES = sorted((ROOT / 'src/plugins').glob('*.py'))\n",
+    "tests/test_all_code.py": ROOT_LINE + "FILES = [p for d in ('src', 'scripts') for p in (ROOT / d).rglob('*.py')]\n",
+    "tests/test_any_folder.py": "def files(folder):\n    return list(folder.glob('*.py'))\n",
+    "tests/test_loader.py": "import loader\n",
+    "tests/test_site.py": ROOT_LINE + "FILES = [p for d in ('site/lib',) for p in (ROOT / d).rglob('*')]\n",
+    "tests/test_samples.py": ROOT_LINE + "SAVED = Path(__file__).parent / 'data/saved'\n\n"
+                             "def read(name):\n    return (SAVED / f'{name}.json').read_text()\n",
+    "tests/test_page.py": ROOT_LINE + "SCRIPT = ROOT / 'scripts/s.py'\n",
+    "tests/test_backlog.py": ROOT_LINE + "INDEX = ROOT / 'docs/backlog/index.md'\nITEMS = ROOT / 'docs/backlog'\n",
+    "tests/test_copy.py": ROOT_LINE + "pytestmark = pytest.mark.reads_no('docs/backlog')\nINDEX = 'docs/backlog/index.md'\n",
+    "tests/test_tmp.py": "def test_tmp(tmp_path):\n    (tmp_path / 'docs/backlog').mkdir()\n    list(tmp_path.glob('*.md'))\n",
+    "tests/test_key.py": "def host(app):\n    return app.get('site') or app['site'] or app == 'site'\n",
+}
+
+
+@pytest.mark.parametrize("changed, run", [
+    ("scripts/s.py", ["all_code", "any_folder", "page"]),
+    ("src/base.py", ["all_code", "any_folder"]),
+    ("src/plugins/p1.py", ["all_code", "any_folder", "loader", "plugins"]),
+    ("tests/data/saved/a.json", ["samples"]),
+    ("tests/data/towns.txt", None),
+    ("tests/data/unread.txt", None),
+    ("docs/backlog/D1.md", ["backlog"]),
+    ("docs/page.html", ["page"]),
+    ("site/lib/a.ts", ["site"]),
+])
+def test_a_change_runs_only_the_tests_that_read_its_folder(tmp_path, changed, run):
+    """D140.2: a folder search counts for the folder it is made on (one not readable in the code counts for all
+    code); a sample file of tests/data/ runs the tests that read its folder, every test when tests/conftest.py or
+    no test reads it; a path written in parts is read whole; a path under tmp_path, one a test file marks reads_no,
+    or a key is not a file of the repository."""
+    for path, text in READERS.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    assert ppc.tests_to_run(tmp_path, [changed]) == (
+        ["tests/"] if run is None else [f"tests/test_{name}.py" for name in run])
+
+
+def test_a_test_that_reads_a_path_it_marks_reads_no_fails(tmp_path):
+    """D140.2: tests/conftest.py fails a test that opens or lists a path its reads_no mark names."""
+    root = Path(__file__).parent.parent
+    test = tmp_path / "test_marked.py"
+    test.write_text("import pytest\nfrom pathlib import Path\npytestmark = pytest.mark.reads_no('config')\n"
+                    f"ROOT = Path({str(root)!r})\n\ndef test_reads():\n    (ROOT / 'config/settings.yaml').read_text()\n\n"
+                    "def test_lists():\n    list((ROOT / 'config').iterdir())\n\n"
+                    "def test_other():\n    (ROOT / 'setup.py').read_text()\n", encoding="utf-8")
+    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "conftest", "-p", "no:cacheprovider", str(test)],
+                         cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(root / "tests")}, capture_output=True, text=True)
+    assert "3 passed, 2 errors" in ran.stdout, ran.stdout  # each error comes after its test
+    assert "reads_no names config, and the test reads config/settings.yaml" in ran.stdout
+
+
+def test_the_tests_run_side_by_side(tmp_path, monkeypatch):
+    """D140.1: the push's pytest shares the tests of one file between processes, and a failing test is still named
+    with its message."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_x.py").write_text(
+        "import os\n\ndef test_a():\n    assert 'PYTEST_XDIST_WORKER' in os.environ\n\n"
+        "def test_b():\n    assert False, 'P1: b is wrong'\n", encoding="utf-8")
+    ran, run = [], subprocess.run
+    monkeypatch.setattr(ppc.subprocess, "run", lambda args, **kw: ran.append(args) or run(args, **kw))
+    failures = ppc.failing_tests(tmp_path, ["tests/"])
+    assert list(failures) == ["tests.test_x.test_b"] and "P1: b is wrong" in failures["tests.test_x.test_b"]
+    command = " ".join(map(str, ran[-1]))
+    assert re.search(r" -n \d+ --dist loadgroup( |$)", command), command
 
 
 def test_changed_files_are_those_the_remote_lacks(repo):
