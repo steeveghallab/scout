@@ -2,17 +2,18 @@
 scripts/try_place_ai.py — how often the AI (src/place_ai.py) finds the town an ad's work is in, on doubtful on-site and
 hybrid jobs of a profile saved in the prod Turso database, which it only reads.
 
-Without --unchecked: each model of `place_ai.tried_models` (config/settings.yaml) is asked about the same 200 ads of
-<folder>/s83_hand_checked.json, read by hand: the far ones and doubtful good ones. It prints each model's counts, whether
+Without --unchecked: each service of `place_ai.services` (config/settings.yaml), or only --service, is asked about the same
+200 ads of <folder>/s83_hand_checked.json, read by hand: the far ones and doubtful good ones. It prints its counts, whether
 it passes (the right town for 8 far ads out of 10, at most 1 good ad out of 100 judged too far), then each wrong answer.
---unchecked: only `place_ai.model` is asked, about the doubtful jobs the file does not hold; each answer is printed, to
-be read by hand.
+--unchecked: the first service, or --service, is asked about the doubtful jobs the file does not hold; each answer is
+printed, to be read by hand.
 
-Each answer is saved in <folder>/place_ai_answers.json and only the missing ones are asked. It stops when Cloudflare's
-free daily amount is used up (back at 00:00 UTC): run it again then. After a change of the question, delete the answers.
+Each answer is saved in <folder>/place_ai_answers.json and only the missing ones are asked. A service stops when its
+free daily amount is used up: run it again the next day. After a change of the question, delete the answers.
 
 Usage:
     python scripts/try_place_ai.py --profile colombiana
+    python scripts/try_place_ai.py --profile colombiana --service groq
     python scripts/try_place_ai.py --profile colombiana --unchecked
     python scripts/try_place_ai.py --profile colombiana --folder C:/scout/data/analysis
 """
@@ -47,38 +48,41 @@ def read_answers(file: Path) -> dict[str, dict[str, dict]]:
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
 
 
-def ask_missing(ads: list[dict], models: list[str], config: dict, file: Path) -> bool:
-    """Ask each model about each ad with no saved answer, and save each answer as it comes. True when none is missing
-    at the end; False when the free amount is used up or a question got no answer."""
+def ask_missing(ads: list[dict], service: dict, config: dict, file: Path) -> bool:
+    """Ask one service about each ad with no saved answer, and save each answer as it comes, under its model. True when
+    none is missing at the end; False when its free amount is used up or a question got no answer."""
+    model, most = service["model"], service["daily_questions"]
+    config = {**config, "place_ai": {**config["place_ai"], "services": [service]}}
     answers = read_answers(file)
-    stopped = False     # read by the questions not sent yet
+    counts: dict[str, int] = {}
 
-    def one(model: str, job: dict):
-        if stopped:
+    def used_up() -> bool:
+        return most is not None and counts.get(service["name"], 0) >= most
+
+    def one(job: dict):
+        if used_up():
             return None
         start = time.monotonic()
-        answer = ask(job, {**config, "place_ai": {**config["place_ai"], "model": model}})
+        answer = ask(job, config, counts)
         return answer, time.monotonic() - start
 
-    missing = [(m, job) for m in models for job in ads if str(job["id"]) not in answers.get(m, {})]
+    missing = [job for job in ads if str(job["id"]) not in answers.get(model, {})]
     left = len(missing)
-    with ThreadPoolExecutor(config["place_ai"]["questions_at_once"]) as pool:
-        asked = {pool.submit(one, m, job): (m, job) for m, job in missing}
+    with ThreadPoolExecutor(service["questions_at_once"]) as pool:
+        asked = {pool.submit(one, job): job for job in missing}
         for done in as_completed(asked):
-            model, job = asked[done]
             if done.result() is None:
                 continue
             answer, seconds = done.result()
-            stopped = stopped or answer.used_up
             if answer.units is None:
                 continue
             towns, words = answer.found["place"] if answer.found else (None, "")
-            answers.setdefault(model, {})[str(job["id"])] = {"towns": towns, "words": words, "units": answer.units,
-                                                             "seconds": round(seconds, 1)}
+            answers.setdefault(model, {})[str(asked[done]["id"])] = {
+                "towns": towns, "words": words, "units": answer.units, "seconds": round(seconds, 1)}
             file.write_text(json.dumps(answers, ensure_ascii=False, indent=1), encoding="utf-8")
             left -= 1
-    print(f"Asked: {len(missing):,}   still missing: {left:,}"
-          f"{'   the free daily amount is used up: run again after 00:00 UTC' if stopped else ''}")
+    print(f"{service['name']}: asked {len(missing):,}   still missing: {left:,}"
+          f"{'   its free daily amount is used up: run again tomorrow' if used_up() else ''}")
     return not left
 
 
@@ -149,14 +153,18 @@ def print_answer(job: dict, answer: dict, profile: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Try the AI that reads an ad's town on saved jobs.")
     add_profile_argument(parser, "Profile whose saved jobs are asked about")
+    parser.add_argument("--service", help="Only this service of place_ai.services")
     parser.add_argument("--unchecked", action="store_true",
-                        help="Ask the chosen model about the doubtful jobs no one has checked")
+                        help="Ask the first service, or --service, about the doubtful jobs no one has checked")
     parser.add_argument("--folder", type=Path, default=Path(__file__).parent.parent / "data/analysis",
                         help="Folder of s83_hand_checked.json and of the answers (default data/analysis)")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     use_own_certificates()
     config = load_config()
+    services = [s for s in config["place_ai"]["services"] if args.service in (None, s["name"])]
+    if not services:
+        parser.error(f"--service {args.service} is not in place_ai.services of config/settings.yaml")
     checked = json.loads((args.folder / "s83_hand_checked.json").read_text(encoding="utf-8"))
     file = args.folder / "place_ai_answers.json"
     conn = turso_db.connect(config, target="prod")
@@ -168,9 +176,9 @@ def main() -> None:
         conn.close()
 
     if args.unchecked:
-        model = config["place_ai"]["model"]
+        model = services[0]["model"]
         ads = [jobs[i] for i in sorted(doubtful - {c["id"] for c in checked})]
-        ask_missing(ads, [model], config, file)
+        ask_missing(ads, services[0], config, file)
         answers = read_answers(file).get(model, {})
         print(f"{model}: {len(ads):,} doubtful jobs no one has checked")
         for job in ads:
@@ -179,9 +187,9 @@ def main() -> None:
         return
 
     ads = checked_ads(checked, jobs, doubtful)
-    models = config["place_ai"]["tried_models"]
-    ask_missing(ads, models, config, file)
-    for model in models:
+    for service in services:
+        model = service["model"]
+        ask_missing(ads, service, config, file)
         counts, wrong = score(ads, read_answers(file).get(model, {}), profile)
         print(f"\n{model}: {'passes' if passes(counts) else 'does not pass'}")
         for name, value in counts.items():

@@ -1,0 +1,22 @@
+name: S83.10 trial
+on: {push: {branches: [S83.10-trial]}}
+permissions: {contents: read}
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {size: [E2B, E4B], part: [0]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: printf '%s' "$SECRETS_YAML" > config/secrets.yaml
+        env: {SECRETS_YAML: "${{ secrets.SECRETS_YAML }}"}
+      - run: python scripts/trial_run.py ${{ matrix.size }} ${{ matrix.part }} 1 3
+        env: {PYTHONPATH: src, PYTHONIOENCODING: utf-8, SCOUT_TURSO_DATABASE: test}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "answers-${{ matrix.size }}-${{ matrix.part }}", path: "answers.json\ndetails.txt", retention-days: 5}

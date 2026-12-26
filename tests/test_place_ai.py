@@ -7,7 +7,11 @@ import place_ai
 from conftest import with_settings
 
 TOKEN = "secret-token"
-CONFIG = with_settings({"cloudflare": {"account_id": "abc123", "api_token": TOKEN}})
+GROQ_KEY = "secret-groq-key"
+CONFIG = with_settings({"cloudflare": {"account_id": "abc123", "api_token": TOKEN}, "groq": {"api_key": GROQ_KEY}})
+SERVICES = {s["name"]: s for s in CONFIG["place_ai"]["services"]}
+for service in SERVICES.values():
+    service["seconds_between_questions"] = 0
 WORDS = "uno de nuestros hoteles de 5* en Valladolid"
 JOB = {"title": "Recepcionista en Valladolid", "location": "Sant Adrià de Besòs", "contact_email": "ana@hotel.es",
        "description": f"Buscamos para {WORDS}. Salario 1.400 €. Escribe a rrhh\\_es@hotel.es o ana@hotel.es, "
@@ -28,7 +32,11 @@ class Answer:
         return self._body
 
 
-def ask(monkeypatch, answer, job=JOB, config=CONFIG):
+def only(name, config=CONFIG):
+    return {**config, "place_ai": {**config["place_ai"], "services": [SERVICES[name]]}}
+
+
+def ask(monkeypatch, answer, job=JOB, config=only("cloudflare")):
     """What place_ai.ask returns when the service gives `answer` (raised when it is an error), and what it was sent."""
     sent = {}
 
@@ -39,21 +47,21 @@ def ask(monkeypatch, answer, job=JOB, config=CONFIG):
         return answer
 
     monkeypatch.setattr(place_ai.requests, "post", post)
-    return place_ai.ask(job, config), sent
+    return place_ai.ask(job, config, {}), sent
 
 
 @pytest.mark.parametrize("content", [json.dumps(GOOD), f"```json\n{json.dumps(GOOD)}\n```"])
 def test_the_ai_answer_is_read(monkeypatch, capsys, content):
     """S83.3: the towns and the ad's words come back by subject; the text sent holds no email and no phone number."""
     found, sent = ask(monkeypatch, Answer(content))
-    assert found == place_ai.Answer({"place": place_ai.Found([("Valladolid", "Spain")], WORDS)}, 5.43)
+    assert found == place_ai.Answer({"place": place_ai.Found([("Valladolid", "Spain")], WORDS)}, "cloudflare", 5.43)
     assert capsys.readouterr().out == ""
     text = json.dumps(sent["json"], ensure_ascii=False)
     assert WORDS in text and JOB["title"] in text and JOB["location"] in text and "1.400 €" in text
     for private in ("hotel.es", "123 45 67", "123.456", "123-456", TOKEN):
         assert private not in text
     assert sent["json"]["chat_template_kwargs"] == {"enable_thinking": False}    # else some answers are cut
-    assert sent["timeout"] == CONFIG["place_ai"]["timeout_seconds"]
+    assert sent["timeout"] == SERVICES["cloudflare"]["timeout_seconds"]
 
 
 def test_an_ad_that_names_no_town_is_an_answer(monkeypatch):
@@ -81,13 +89,12 @@ def test_no_answer_is_said_in_one_line_without_the_key(monkeypatch, capsys, answ
     found, _ = ask(monkeypatch, answer)
     out = capsys.readouterr().out
     assert found.found is None
-    assert found.used_up == (said == "daily free allocation")
     assert found.units == (5.43 if answer in UNREADABLE else None)
     assert out.count("\n") == 1 and said in out and TOKEN not in out
 
 
 def test_a_missing_key_asks_nothing(monkeypatch, capsys):
-    found, sent = ask(monkeypatch, Answer("{}"), config=with_settings({"cloudflare": {"account_id": "", "api_token": ""}}))
+    found, sent = ask(monkeypatch, Answer("{}"), config=only("cloudflare", with_settings({"cloudflare": {"account_id": "", "api_token": ""}})))
     assert found.found is None and not sent
     assert "cloudflare.account_id" in capsys.readouterr().out
 
@@ -95,3 +102,71 @@ def test_a_missing_key_asks_nothing(monkeypatch, capsys):
 def test_a_long_ad_is_cut(monkeypatch):
     _, sent = ask(monkeypatch, Answer(json.dumps(GOOD)), job={**JOB, "description": "x" * 50_000})
     assert sent["json"]["messages"][-1]["content"].count("x" * 100) == CONFIG["place_ai"]["longest_text"] // 100
+
+
+USED_UP = Answer(status=429, body={"errors": [{"message": "You have used up your daily free allocation"}]})
+
+
+@pytest.mark.parametrize("first, config, asked", [
+    (USED_UP, CONFIG, {}),
+    (Answer(status=500, body="<html>"), CONFIG, {}),
+    (Answer(status=307, body="<html>"), CONFIG, {}),    # a network filter
+    (requests.Timeout(), CONFIG, {}),
+    (Answer("I think it is Valladolid"), CONFIG, {}),
+    (None, CONFIG, {"cloudflare": SERVICES["cloudflare"]["daily_questions"]}),     # None: never asked
+    (None, {**CONFIG, "cloudflare": {}}, {}),
+])
+def test_the_next_service_answers(monkeypatch, capsys, first, config, asked):
+    """S83.10: a service used up, down, unreadable, at its daily maximum or with no key passes the ad on."""
+    hosts = []
+
+    def post(url, **kwargs):
+        hosts.append(url.split("/")[2])
+        answer = first if "cloudflare" in url else Answer(body={
+            "choices": [{"message": {"content": json.dumps(GOOD)}}], "usage": {"total_tokens": 1500}})
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(place_ai.requests, "post", post)
+    before = dict(asked)
+    found = place_ai.ask(JOB, config, asked)
+    assert found == place_ai.Answer({"place": place_ai.Found([("Valladolid", "Spain")], WORDS)}, "groq", 1500)
+    assert hosts == ([] if first is None else ["api.cloudflare.com"]) + ["api.groq.com"]
+    assert asked["groq"] == 1
+    if first is USED_UP:    # not asked again that day
+        assert asked["cloudflare"] == SERVICES["cloudflare"]["daily_questions"]
+    else:
+        assert asked.get("cloudflare", 0) == before.get("cloudflare", 0) + (first is not None)
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1 and "cloudflare" in out
+
+
+def test_three_services_with_no_answer_give_none(monkeypatch, capsys):
+    monkeypatch.setattr(place_ai.requests, "post", lambda url, **kwargs: Answer(status=503, body="down"))
+    monkeypatch.setattr(place_ai.local_ai, "address", lambda service: "http://127.0.0.1:1")
+    assert place_ai.ask(JOB, CONFIG, {}).found is None
+    assert capsys.readouterr().out.count("\n") == 3
+
+
+def test_the_small_ai_starts_only_on_the_github_machine(monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(place_ai.local_ai, "_start", lambda service: pytest.fail("started"))
+    with pytest.raises(RuntimeError, match="GitHub"):
+        place_ai.local_ai.address(SERVICES["github_machine"])
+
+
+def test_a_small_ai_that_cannot_start_is_tried_once(monkeypatch):
+    tries = []
+
+    def start(service):
+        tries.append(service)
+        raise OSError("no download")
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(place_ai.local_ai, "_start", start)
+    monkeypatch.setattr(place_ai.local_ai, "_started", {})
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="no download"):
+            place_ai.local_ai.address(SERVICES["github_machine"])
+    assert len(tries) == 1
