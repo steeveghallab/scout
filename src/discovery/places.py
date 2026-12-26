@@ -1038,6 +1038,16 @@ def town_km(name: str, profile: dict | None) -> float | None:
     return min((_km(t, c) for t in towns for c in profile_cities(profile)), default=None)
 
 
+def starts_near_town(name: str, profile: dict | None) -> bool:
+    """True when the name is the first words of a longer name of a town of the profile's country, with people or a seat,
+    within its `nearby_km` ("La Roca": La Roca del Vallès)."""
+    folded = _fold(name)
+    towns = _db().execute("SELECT lat, lon FROM place WHERE name > ? AND name < ? AND cc = ? AND big = 1",
+                          (f"{folded} ", f"{folded}!", profile_country(profile) or ""))     # "!" comes just after " "
+    radius = (profile or {}).get("nearby_km", DEFAULT_NEARBY_KM)
+    return any(_km(t, c) <= radius for t in towns for c in profile_cities(profile))
+
+
 def distance_km(location: str | None, cities: list[tuple[float, float]]) -> float | None:
     """Distance from the job's place (`_places`) to the nearest of the cities; None when the place is not
     found or there is no city. "(hybrid)" and the like are ignored; a text of work-mode words only ("Remote",

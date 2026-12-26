@@ -40,3 +40,17 @@ def test_the_town_of_the_ad_decides(towns, words, expected):
 def test_a_near_town_of_another_country_is_fine():
     """S83.2: the distance is read before the country."""
     assert decide(JOB, FRANCE_FIRST, [SABADELL], "Madrid").result == "Fine"
+
+
+@pytest.mark.parametrize("town, country, expected", [
+    ("La Roca", "Spain", UNSURE),                                    # 792 km away; La Roca del Vallès: 26 km
+    ("CABRERA", "", UNSURE),                                         # 591 km away; Cabrera de Mar: 25 km
+    ("Valladolid", "Spain", ("Too far", "Valladolid", 578)),
+    ("La Roca del Vallès", "Spain", ("Fine", "La Roca del Vallès", 26)),
+    ("La Roca", "France", ("Too far", "La Roca", None)),             # the near town is in another country
+])
+def test_a_shortened_name_of_a_near_town_is_unsure(town, country, expected):
+    """S83.9: a far town whose name starts the name of a town within `nearby_km` may be that one."""
+    decision = decide({**JOB, "title": f"Vendedor/a {town}"}, PROFILE, [(town, country)], town)
+    assert decision[:2] == expected[:2]
+    assert decision.km == (None if expected[2] is None else pytest.approx(expected[2], abs=10))
