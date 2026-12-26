@@ -149,6 +149,16 @@ def test_three_services_with_no_answer_give_none(monkeypatch, capsys):
     assert capsys.readouterr().out.count("\n") == 3
 
 
+def test_the_small_ai_is_held_to_the_form_of_the_answer(monkeypatch):
+    """S83.10: with no form imposed, it puts "words" outside "place" in 1 answer out of 4."""
+    monkeypatch.setattr(place_ai.local_ai, "address", lambda service: "http://127.0.0.1:1")
+    _, sent = ask(monkeypatch, Answer(json.dumps(GOOD)), config=only("github_machine"))
+    place = sent["json"]["response_format"]["schema"]["properties"]["place"]
+    assert place["required"] == ["towns", "words"]
+    _, sent = ask(monkeypatch, Answer(json.dumps(GOOD)))
+    assert "response_format" not in sent["json"]
+
+
 def test_the_small_ai_starts_only_on_the_github_machine(monkeypatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.setattr(place_ai.local_ai, "_start", lambda service: pytest.fail("started"))

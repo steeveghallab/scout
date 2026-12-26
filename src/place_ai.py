@@ -20,15 +20,6 @@ import requests
 
 import local_ai
 
-# Service -> its address, the keys it needs in config/secrets.yaml (the last one is sent as its token), and what only it
-# is sent. Thinking first takes minutes on some ads.
-_NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}
-_SERVICES = {
-    "cloudflare": ("https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
-                   ("account_id", "api_token"), _NO_THINKING),
-    "groq": ("https://api.groq.com/openai/v1/chat/completions", ("api_key",), {"reasoning_effort": "low"}),
-    "github_machine": ("{address}/v1/chat/completions", (), _NO_THINKING),
-}
 _EMAIL = re.compile(r"(?<![\w.+\\-])[\w.+\\-]+@[\w-]+(?:\.[\w-]+)+")
 # 9 to 15 digits, with at most 3 marks or spaces between two of them. A long salary range is removed too.
 _PHONE = re.compile(r"(?<!\w)\+?\d(?:[\s.()/-]{0,3}\d){8,14}(?!\w)")
@@ -59,6 +50,23 @@ choose the one that says it best.
 do not live nearby"), even if it names an office: "towns": [] and "words": "". Some days a week at home do not count.""",
 }
 _FORM = 'Answer in this form: {"place": {"towns": [{"town": "...", "country": "..."}], "words": "..."}}'
+
+# The same form as a JSON schema, for a small AI that misplaces a part of its answer.
+_SCHEMA = {"type": "object", "required": ["place"], "properties": {"place": {
+    "type": "object", "required": ["towns", "words"], "properties": {
+        "towns": {"type": "array", "items": {"type": "object", "required": ["town", "country"], "properties": {
+            "town": {"type": "string"}, "country": {"type": "string"}}}},
+        "words": {"type": "string"}}}}}
+# Service -> its address, the keys it needs in config/secrets.yaml (the last one is sent as its token), and what only it
+# is sent. Thinking first takes minutes on some ads.
+_NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}
+_SERVICES = {
+    "cloudflare": ("https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions",
+                   ("account_id", "api_token"), _NO_THINKING),
+    "groq": ("https://api.groq.com/openai/v1/chat/completions", ("api_key",), {"reasoning_effort": "low"}),
+    "github_machine": ("{address}/v1/chat/completions", (),
+                       {**_NO_THINKING, "response_format": {"type": "json_object", "schema": _SCHEMA}}),
+}
 
 
 class Found(NamedTuple):
