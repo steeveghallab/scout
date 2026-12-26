@@ -1,0 +1,194 @@
+"""
+scripts/try_place_ai.py — how often the AI (src/place_ai.py) finds the town an ad's work is in, on doubtful on-site and
+hybrid jobs of a profile saved in the prod Turso database, which it only reads.
+
+Without --unchecked: each model of `place_ai.tried_models` (config/settings.yaml) is asked about the same 200 ads of
+<folder>/s83_hand_checked.json, read by hand: the far ones and doubtful good ones. It prints each model's counts, whether
+it passes (the right town for 8 far ads out of 10, at most 1 good ad out of 100 judged too far), then each wrong answer.
+--unchecked: only `place_ai.model` is asked, about the doubtful jobs the file does not hold; each answer is printed, to
+be read by hand.
+
+Each answer is saved in <folder>/place_ai_answers.json and only the missing ones are asked. It stops when Cloudflare's
+free daily amount is used up (back at 00:00 UTC): run it again then. After a change of the question, delete the answers.
+
+Usage:
+    python scripts/try_place_ai.py --profile colombiana
+    python scripts/try_place_ai.py --profile colombiana --unchecked
+    python scripts/try_place_ai.py --profile colombiana --folder C:/scout/data/analysis
+"""
+
+import argparse
+import json
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+import db  # noqa: E402
+import turso_db  # noqa: E402
+from certificates import use_own_certificates  # noqa: E402
+from config import add_profile_argument, get_profile, load_config  # noqa: E402
+from discovery.place_check import FINE, TOO_FAR, UNSURE, Decision, decide, doubtful_jobs, searched_profile  # noqa: E402
+from discovery.places import same_place  # noqa: E402
+from place_ai import ask  # noqa: E402
+
+_ADS = 200
+# The groups of the hand-checked file whose far ads are asked: on-site and hybrid, the far town not named only in passing.
+_FAR_GROUPS = ("1", "2", "3")
+# The good ads are taken in this order: no town, a far town named by the ad, in passing, then only a region.
+_GOOD_GROUPS = ("1", "3", "5", "2")
+_RIGHT_TOWNS, _GOOD_HIDDEN = 0.8, 0.01     # the pass mark
+
+
+def read_answers(file: Path) -> dict[str, dict[str, dict]]:
+    """The saved answers, by model then job id: {"towns" (None when it could not be read), "words", "units", "seconds"}."""
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+
+
+def ask_missing(ads: list[dict], models: list[str], config: dict, file: Path) -> bool:
+    """Ask each model about each ad with no saved answer, and save each answer as it comes. True when none is missing
+    at the end; False when the free amount is used up or a question got no answer."""
+    answers = read_answers(file)
+    stopped = False     # read by the questions not sent yet
+
+    def one(model: str, job: dict):
+        if stopped:
+            return None
+        start = time.monotonic()
+        answer = ask(job, {**config, "place_ai": {**config["place_ai"], "model": model}})
+        return answer, time.monotonic() - start
+
+    missing = [(m, job) for m in models for job in ads if str(job["id"]) not in answers.get(m, {})]
+    left = len(missing)
+    with ThreadPoolExecutor(config["place_ai"]["questions_at_once"]) as pool:
+        asked = {pool.submit(one, m, job): (m, job) for m, job in missing}
+        for done in as_completed(asked):
+            model, job = asked[done]
+            if done.result() is None:
+                continue
+            answer, seconds = done.result()
+            stopped = stopped or answer.used_up
+            if answer.units is None:
+                continue
+            towns, words = answer.found["place"] if answer.found else (None, "")
+            answers.setdefault(model, {})[str(job["id"])] = {"towns": towns, "words": words, "units": answer.units,
+                                                             "seconds": round(seconds, 1)}
+            file.write_text(json.dumps(answers, ensure_ascii=False, indent=1), encoding="utf-8")
+            left -= 1
+    print(f"Asked: {len(missing):,}   still missing: {left:,}"
+          f"{'   the free daily amount is used up: run again after 00:00 UTC' if stopped else ''}")
+    return not left
+
+
+def _decision(job: dict, answer: dict, profile: dict) -> Decision:
+    return decide(job, profile, [tuple(t) for t in answer["towns"] or []], answer["words"])
+
+
+def _names(answer: dict, town: str) -> bool:
+    """True when the answer holds this town, or one at the same place."""
+    return any(name.casefold() == town.casefold() or same_place(f"{name}, {country}", f"{town}, {country}")
+               for name, country in answer["towns"] or [])
+
+
+def score(ads: list[dict], answers: dict[str, dict], profile: dict) -> tuple[dict, list[tuple[dict, dict]]]:
+    """One model's counts on the ads it answered, and its wrong answers (ad, answer): a far ad without its town or
+    judged Fine, a good ad judged too far."""
+    counts = dict.fromkeys(("far ads", "right town", "far ads judged too far", "good ads", "good ads judged too far",
+                            "unsure", "wrong town", "unreadable"), 0)
+    wrong = []
+    given = [(job, answers[str(job["id"])]) for job in ads if str(job["id"]) in answers]
+    for job, answer in given:
+        result = _decision(job, answer, profile).result
+        too_far = result == TOO_FAR
+        counts["unreadable"] += answer["towns"] is None
+        counts["unsure"] += answer["towns"] is not None and result == UNSURE
+        if job["far_town"]:
+            right = _names(answer, job["far_town"]) and result != FINE
+            counts["far ads"] += 1
+            counts["right town"] += right
+            counts["wrong town"] += bool(answer["towns"]) and not right
+            counts["far ads judged too far"] += too_far
+        else:
+            right = not too_far
+            counts["good ads"] += 1
+            counts["good ads judged too far"] += too_far
+        if not right:
+            wrong.append((job, answer))
+    for name in ("seconds", "units"):
+        counts[f"{name} per ad"] = round(sum(a[name] for _, a in given) / len(given), 1) if given else 0
+    return counts, wrong
+
+
+def passes(counts: dict) -> bool:
+    return (counts["right town"] >= _RIGHT_TOWNS * counts["far ads"]
+            and counts["good ads judged too far"] <= _GOOD_HIDDEN * counts["good ads"])
+
+
+def checked_ads(checked: list[dict], jobs: dict[int, dict], doubtful: set[int]) -> list[dict]:
+    """The _ADS ads asked: every far one of _FAR_GROUPS, then doubtful good ones in the order of _GOOD_GROUPS."""
+    known = [c for c in checked if c["id"] in jobs]
+    far = [c for c in known if c["really_far"] and c["group"][0] in _FAR_GROUPS]
+    good = [c for group in _GOOD_GROUPS for c in known
+            if c["group"][0] == group and not c["really_far"] and c["id"] in doubtful]
+    return [{**jobs[c["id"]], "far_town": c["town"] if c["really_far"] else None}
+            for c in (far + good)[:_ADS]]
+
+
+def print_answer(job: dict, answer: dict, profile: dict) -> None:
+    result, town, km = _decision(job, answer, profile)
+    towns = "cannot be read" if answer["towns"] is None else ", ".join(t[0] for t in answer["towns"]) or "no town"
+    print(f"  {job['id']} {job['title']} | {job['company_name']} | {job['location']}")
+    right = (job["far_town"] or "near") if "far_town" in job else "not checked"
+    print(f"    right: {right}"
+          f"   answer: {towns} -> {result}{f', {town}' if town else ''}{f', {km:.0f} km' if km is not None else ''}")
+    print(f"    words: {answer['words']}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Try the AI that reads an ad's town on saved jobs.")
+    add_profile_argument(parser, "Profile whose saved jobs are asked about")
+    parser.add_argument("--unchecked", action="store_true",
+                        help="Ask the chosen model about the doubtful jobs no one has checked")
+    parser.add_argument("--folder", type=Path, default=Path(__file__).parent.parent / "data/analysis",
+                        help="Folder of s83_hand_checked.json and of the answers (default data/analysis)")
+    args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    use_own_certificates()
+    config = load_config()
+    checked = json.loads((args.folder / "s83_hand_checked.json").read_text(encoding="utf-8"))
+    file = args.folder / "place_ai_answers.json"
+    conn = turso_db.connect(config, target="prod")
+    try:
+        profile = searched_profile(conn, get_profile(config, args.profile))
+        jobs = {job["id"]: job for job in db.jobs_to_check(conn, args.profile)}
+        doubtful = {i for i, reasons in doubtful_jobs(conn, profile, list(jobs.values())).items() if reasons}
+    finally:
+        conn.close()
+
+    if args.unchecked:
+        model = config["place_ai"]["model"]
+        ads = [jobs[i] for i in sorted(doubtful - {c["id"] for c in checked})]
+        ask_missing(ads, [model], config, file)
+        answers = read_answers(file).get(model, {})
+        print(f"{model}: {len(ads):,} doubtful jobs no one has checked")
+        for job in ads:
+            if str(job["id"]) in answers:
+                print_answer(job, answers[str(job["id"])], profile)
+        return
+
+    ads = checked_ads(checked, jobs, doubtful)
+    models = config["place_ai"]["tried_models"]
+    ask_missing(ads, models, config, file)
+    for model in models:
+        counts, wrong = score(ads, read_answers(file).get(model, {}), profile)
+        print(f"\n{model}: {'passes' if passes(counts) else 'does not pass'}")
+        for name, value in counts.items():
+            print(f"  {name:<26} {value}")
+        for job, answer in wrong:
+            print_answer(job, answer, profile)
+
+
+if __name__ == "__main__":
+    main()

@@ -19,7 +19,8 @@ class Answer:
     def __init__(self, content=None, status=200, body=None):
         self.status_code = status
         self.ok = status < 400
-        self._body = body if body is not None else {"choices": [{"message": {"content": content}}]}
+        self._body = body if body is not None else {"choices": [{"message": {"content": content}}],
+                                                            "usage": {"neurons": 5.43}}
 
     def json(self):
         if isinstance(self._body, str):
@@ -45,7 +46,7 @@ def ask(monkeypatch, answer, job=JOB, config=CONFIG):
 def test_the_ai_answer_is_read(monkeypatch, capsys, content):
     """S83.3: the towns and the ad's words come back by subject; the text sent holds no email and no phone number."""
     found, sent = ask(monkeypatch, Answer(content))
-    assert found == {"place": place_ai.Found([("Valladolid", "Spain")], WORDS)}
+    assert found == place_ai.Answer({"place": place_ai.Found([("Valladolid", "Spain")], WORDS)}, 5.43)
     assert capsys.readouterr().out == ""
     text = json.dumps(sent["json"], ensure_ascii=False)
     assert WORDS in text and JOB["title"] in text and JOB["location"] in text and "1.400 €" in text
@@ -57,7 +58,12 @@ def test_the_ai_answer_is_read(monkeypatch, capsys, content):
 
 def test_an_ad_that_names_no_town_is_an_answer(monkeypatch):
     found, _ = ask(monkeypatch, Answer('{"place": {"towns": [], "words": ""}}'))
-    assert found == {"place": place_ai.Found([], "")}
+    assert found.found == {"place": place_ai.Found([], "")}
+
+
+UNREADABLE = [Answer(content) for content in (
+    "I think it is Valladolid", None, '{"place": {"towns": "Valladolid", "words": "x"}}',
+    '{"place": {"towns": [{"town": null}], "words": "x"}}', '{"title": {}}')]
 
 
 @pytest.mark.parametrize("answer, said", [
@@ -66,24 +72,23 @@ def test_an_ad_that_names_no_town_is_an_answer(monkeypatch):
      "daily free allocation"),
     (requests.Timeout(TOKEN), "Timeout"),
     (requests.exceptions.InvalidHeader(TOKEN), "InvalidHeader"),
-    (Answer("I think it is Valladolid"), "cannot be read"),
-    (Answer(None), "cannot be read"),
+    (Answer(status=429, body={"errors": [{"message": "Too many requests"}]}), "Too many requests"),
     (Answer(body="not json"), "cannot be read"),
     (Answer(body=[]), "cannot be read"),
-    (Answer('{"place": {"towns": "Valladolid", "words": "x"}}'), "cannot be read"),
-    (Answer('{"place": {"towns": [{"town": null}], "words": "x"}}'), "cannot be read"),
-    (Answer('{"title": {}}'), "cannot be read"),
+    *((answer, "cannot be read") for answer in UNREADABLE),
 ])
 def test_no_answer_is_said_in_one_line_without_the_key(monkeypatch, capsys, answer, said):
     found, _ = ask(monkeypatch, answer)
     out = capsys.readouterr().out
-    assert found is None
+    assert found.found is None
+    assert found.used_up == (said == "daily free allocation")
+    assert found.units == (5.43 if answer in UNREADABLE else None)
     assert out.count("\n") == 1 and said in out and TOKEN not in out
 
 
 def test_a_missing_key_asks_nothing(monkeypatch, capsys):
     found, sent = ask(monkeypatch, Answer("{}"), config=with_settings({"cloudflare": {"account_id": "", "api_token": ""}}))
-    assert found is None and not sent
+    assert found.found is None and not sent
     assert "cloudflare.account_id" in capsys.readouterr().out
 
 
