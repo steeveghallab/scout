@@ -37,13 +37,15 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Done |  |
 |  | D141 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A test file that imports another test file does not run when that one changes | Done |  |
 |  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Done |  |
-|  | S83 | S83.1–S83.8, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
+|  | S83 | S83.1–S83.10, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Open | S83.6, S83.7 |
 | S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
 | S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Done | S83.1 |
 | S83.2 | S83.2 | shared (`place_check.py`): No code decides from a town found in the ad | Done |  |
 | S83.3 | S83.3 | shared (`place_ai.py`): Scout uses no AI: nothing can read in an ad which town the work is in | Done | S83.1 |
-| S83.4 | S83.4 | `scripts/try_place_ai.py`: Nobody knows how often the AI is right: try two free models on 200 checked ads | Open | S83.2, S83.3 |
-| S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Open | S83.1, S83.4, S83.8 |
+| S83.4 | S83.4 | `scripts/try_place_ai.py`: Nobody knows how often the AI is right: try two free models on 200 checked ads | Done | S83.2, S83.3 |
+| S83.9 | S83.9 | shared (`place_check.py`, `place_ai.py`): A good job is judged too far: a shortened town name is measured to a far namesake, and the AI takes an agency's branch for the workplace | Open | S83.4 |
+| S83.10 | S83.10 | shared (`place_ai.py`): One AI service only: when its free amount is used up or it is down, no doubtful job is checked until 00:00 UTC | Open | S83.9 |
+| S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Open | S83.1, S83.4, S83.8, S83.9, S83.10 |
 | S83.6 | S83.6 | `scripts/daily.py`, `SECRETS_YAML`: The daily run on GitHub checks no place | Open | S83.5 |
 | S83.7 | S83.7 | `site/lib/jobs.ts`: The jobs page shows a job marked Too far like any other | Open | S83.5 |
 
@@ -58,6 +60,14 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S85 | shared: A job that has nothing to do with the profile's search is in the list like any other | Needs answer | S83 |
+
+## Release 1.5.4: Places checked for more towns, jobs and profiles
+
+| # | ID | Title | Status | Depends on |
+|---|---|---|---|---|
+|  | S86 | shared (`places.py`): 1,055 of Spain's 8,132 municipalities are missing from the place data | Open | S83 |
+|  | S87 | shared (`place_check.py`, `place_ai.py`): A remote job whose conditions are unclear is never checked by anything else | Open | S83, S83.10 |
+|  | S88 | shared (`place_check.py`), `config/profiles.yaml`: The doubtful places are checked for `colombiana` only | Open | S83, S83.10 |
 
 ## Release 1.6: Remote boards A
 
