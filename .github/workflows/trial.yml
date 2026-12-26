@@ -26,7 +26,8 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.14", cache: pip}
       - run: pip install -r requirements.txt
-      - run: printf '%s\ncloudflare: {account_id: wrong, api_token: wrong}\n' "$SECRETS_YAML" > config/secrets.yaml
+      - run: |
+          printf '%s\ncloudflare: {account_id: wrong, api_token: wrong}\n' "$SECRETS_YAML" > config/secrets.yaml
         env: {SECRETS_YAML: "${{ secrets.SECRETS_YAML }}"}
       - run: python scripts/trial_run.py ${{ matrix.size }} ${{ matrix.part }} ${{ matrix.parts }} 0
         env: {PYTHONPATH: src, PYTHONIOENCODING: utf-8, SCOUT_TURSO_DATABASE: test}
