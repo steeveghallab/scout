@@ -1,0 +1,50 @@
+name: S83.10 why unreadable
+on: {push: {branches: [S83.10-trial]}}
+permissions: {contents: read}
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {form: [free, json]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14", cache: pip}
+      - run: pip install -r requirements.txt
+      - env:
+          SECRETS_YAML: ${{ secrets.SECRETS_YAML }}
+          FORM: ${{ matrix.form }}
+          PYTHONPATH: src:scripts
+          PYTHONIOENCODING: utf-8
+        run: |
+          printf '%s\n' "$SECRETS_YAML" > config/secrets.yaml
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import requests
+          import local_ai, place_ai
+          import try_place_ai as t
+          config = t.load_config()
+          conn = t.turso_db.connect(config, target="prod")
+          rows = {j["id"]: j for j in t.db.jobs_to_check(conn, "colombiana")}
+          conn.close()
+          s = next(x for x in config["place_ai"]["services"] if x["name"] == "github_machine")
+          url = local_ai.address(s) + "/v1/chat/completions"
+          form = {"response_format": {"type": "json_object"}} if os.environ["FORM"] == "json" else {}
+          out, bad = [], 0
+          for i in json.loads(Path("scripts/trial_bad_ids.json").read_text()):
+              body = requests.post(url, json={"model": s["model"], "messages": place_ai._messages(rows[i], 9000), "temperature": 0,
+                                              "max_tokens": 1000, "chat_template_kwargs": {"enable_thinking": False}, **form}, timeout=300).json()
+              out.append((i, body))
+              try:
+                  place_ai._read(body["choices"][0]["message"]["content"])
+              except Exception:
+                  bad += 1
+          Path("raw.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+          print(f"{os.environ['FORM']}: {len(out)} asked, {bad} unreadable")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "raw-${{ matrix.form }}", path: raw.json, retention-days: 5}
