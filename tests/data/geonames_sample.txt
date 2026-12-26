@@ -913,3 +913,8 @@
 3109642	Santiago de Compostela	Santiago de Compostela		42.88052	-8.54569	P	PPLA	ES		58	C			97260				
 2950159	Berlin	Berlin		52.52437	13.41053	P	PPLC	DE		16				3426354				
 2916996	Großbeeren	Grossbeeren		52.35862	13.30994	P	PPLA4	DE		11				6835				
+2515557	La Roca	La Roca		39.10966	-6.68916	P	PPLA3	ES		57				1473				
+3119099	La Roca del Vallès	La Roca del Valles		41.58333	2.33333	P	PPLA3	ES		56				10214				
+3127163	Cabrera	Cabrera		42.7235	-5.00305	P	PPL	ES		55				0				
+3127161	Cabrera de Mar	Cabrera de Mar		41.51667	2.4	P	PPLA3	ES		56				4044				
+3106672	Valladolid	Valladolid		41.65541	-4.72353	P	PPLA	ES		55				300618				

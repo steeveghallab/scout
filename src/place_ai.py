@@ -31,10 +31,13 @@ requirement's town.
 - The title and the text win over the "Place" field, which is often only the nearest big city, a region or a country.
 - Leave out towns named for another reason: the company's head office or other offices, its clients, its history, \
 places to travel to.
+- The branch ("delegación") of the recruitment agency that publishes the ad is not the workplace: leave its town out, \
+unless the person hired works in that branch.
 - "words": one unbroken passage of the title, the place or the text that says the work is there (up to 15 words, the \
 town's name in it), copied exactly, letter by letter, mistakes included, in the ad's language. Never join two passages: \
 choose the one that says it best.
-- When the ad names no town: "towns": [] and "words": "".""",
+- When the ad names no town, or lets the person work only from home, always or when they live far away ("remote if you \
+do not live nearby"), even if it names an office: "towns": [] and "words": "". Some days a week at home do not count.""",
 }
 _FORM = 'Answer in this form: {"place": {"towns": [{"town": "...", "country": "..."}], "words": "..."}}'
 

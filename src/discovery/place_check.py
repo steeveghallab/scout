@@ -13,7 +13,7 @@ from typing import NamedTuple
 import db
 from config import apply_search
 from discovery.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
-                              remote_only, town_km, within_reach, without_unknown_cities)
+                              remote_only, starts_near_town, town_km, within_reach, without_unknown_cities)
 
 # Words (folded) after which an ad names where the work is.
 _WORKPLACE = re.compile(r"(?<!\w)(?:" + "|".join([
@@ -154,7 +154,8 @@ def _says(job: dict, words: str | None) -> bool:
 def decide(job: dict, profile: dict, towns: list[tuple[str, str]], words: str | None) -> Decision:
     """Whether the job is too far, from its `towns` (name, country; with no known country, the profile's) and the ad's
     `words` that say them. FINE: a town is within `nearby_km`. TOO_FAR: each is farther, or in another country. UNSURE:
-    no town, words the job does not hold, or none near and a town not found or only a region that holds a near one."""
+    no town, words the job does not hold, or none near and a town not found, only a region that holds a near one, or a
+    far one whose name starts a near one's ("La Roca": La Roca del Vallès)."""
     towns = [(town.strip(), country) for town, country in towns if (town or "").strip()]
     if not towns or not _says(job, words):
         return Decision(UNSURE)
@@ -168,7 +169,7 @@ def decide(job: dict, profile: dict, towns: list[tuple[str, str]], words: str | 
             if names_town(place):
                 return Decision(FINE, town, km)
             unclear = True
-        elif km is None and not abroad:
+        elif not abroad and (km is None or starts_near_town(town, profile)):
             unclear = True
         else:
             far.append(Decision(TOO_FAR, town, km))
