@@ -1,0 +1,50 @@
+name: S83.10 trial of Groq
+on: {push: {branches: [S83.10-trial]}}
+permissions: {contents: read}
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14", cache: pip}
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: answers.json
+          key: groq-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: groq-
+      - env:
+          SECRETS_YAML: ${{ secrets.SECRETS_YAML }}
+          GROQ: ${{ secrets.TRIAL_GROQ_API_KEY }}
+          PYTHONPATH: src:scripts
+          PYTHONIOENCODING: utf-8
+        run: |
+          printf '%s\n' "$SECRETS_YAML" > config/secrets.yaml
+          python - <<'PY'
+          import contextlib, json, os, sys
+          from pathlib import Path
+          import try_place_ai as t
+          t.use_own_certificates()
+          config = t.load_config()
+          config["groq"] = {"api_key": os.environ["GROQ"]}
+          conn = t.turso_db.connect(config, target="prod")
+          rows = {j["id"]: j for j in t.db.jobs_to_check(conn, "colombiana")}
+          conn.close()
+          ads = [rows[i] for i in json.loads(Path("scripts/trial_ids.json").read_text()) if i in rows]
+          s = next(x for x in config["place_ai"]["services"] if x["name"] == "groq")
+          file = Path("answers.json")
+          with open("details.txt", "w", encoding="utf-8") as f, contextlib.redirect_stdout(f):
+              before = len(t.read_answers(file).get(s["model"], {}))
+              t.ask_missing(ads[:3], s, config, file)
+              if t.read_answers(file):    # the form of the question is accepted
+                  t.ask_missing(ads, s, config, file)
+          given = t.read_answers(file).get(s["model"], {})
+          print(f"{len(ads)} ads, {before} answered before, {len(given)} now, {sum(a['towns'] is None for a in given.values())} unreadable")
+          if given:
+              print("tokens per ad", sum(a["units"] for a in given.values()) / len(given))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "answers-groq-${{ github.run_attempt }}", path: "answers.json\ndetails.txt", retention-days: 5}
