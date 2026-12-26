@@ -10,8 +10,10 @@ import re
 import unicodedata
 from typing import NamedTuple
 
+import db
+from config import apply_search
 from discovery.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
-                              remote_only, town_km, within_reach)
+                              remote_only, town_km, within_reach, without_unknown_cities)
 
 # Words (folded) after which an ad names where the work is.
 _WORKPLACE = re.compile(r"(?<!\w)(?:" + "|".join([
@@ -121,6 +123,24 @@ def _place_doubts(job: dict, profile: dict) -> list[str]:
 def doubts(job: dict, profile: dict) -> list[Doubt]:
     """The reasons the job is doubtful, each with its subject; [] when it is not."""
     return [Doubt("place", reason) for reason in _place_doubts(job, profile)]
+
+
+def searched_profile(conn, profile: dict) -> dict:
+    """The profile with its search saved in Turso (else config/profiles.yaml's), its unknown cities left out."""
+    search = db.get_profile_search(conn, profile["_name"])
+    return without_unknown_cities(apply_search(profile, search) if search else profile)[0]
+
+
+def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, list[str]]]:
+    """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search
+    (searched_profile)."""
+    profile = searched_profile(conn, profile)
+    checked = {}
+    for job in jobs:
+        reasons = checked[job["id"]] = {}
+        for doubt in doubts(job, profile):
+            reasons.setdefault(doubt.subject, []).append(doubt.reason)
+    return checked
 
 
 def _says(job: dict, words: str | None) -> bool:

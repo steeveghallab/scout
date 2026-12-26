@@ -105,6 +105,10 @@ place_ai:                             # Cloudflare Workers AI reads in an ad whi
   timeout_seconds: 30                 # Wait for its answer to one ad
   longest_text: 9000                  # Characters of an ad's text sent at most; the longest doubtful ad saved has 8,499
   max_answer_tokens: 500              # Longest answer; the longest seen on the 14 test ads has about 110
+  questions_at_once: 12               # Questions scripts/try_place_ai.py sends at the same time; Cloudflare takes 300 a minute
+  tried_models:                       # The models scripts/try_place_ai.py compares, in this order
+    - "@cf/google/gemma-4-26b-a4b-it"
+    - "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 # ── VERCEL ──────────────────────────────────────────────────────────────────
 

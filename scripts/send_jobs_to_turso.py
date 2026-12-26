@@ -34,10 +34,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import db  # noqa: E402
 import turso_db  # noqa: E402
-from config import add_profile_argument, apply_search, get_profile, load_config  # noqa: E402
+from config import add_profile_argument, get_profile, load_config  # noqa: E402
 from discovery.offers import record_key, records_of, sighting_of  # noqa: E402
-from discovery.place_check import doubts  # noqa: E402
-from discovery.places import without_unknown_cities  # noqa: E402
+from discovery.place_check import doubtful_jobs  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 
@@ -100,19 +99,6 @@ def print_counts(counts: dict, merges: list[dict]) -> None:
     print(f"Skipped (not in master): {counts['not in master']:,}")
     print(f"Merged (rows of one offer, merged into one): {sum(len(m['merged']) for m in merges):,}")
     print_merges(merges)
-
-
-def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, list[str]]]:
-    """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search saved
-    in Turso (else config/profiles.yaml's), its unknown cities left out."""
-    search = db.get_profile_search(conn, profile["_name"])
-    profile, _ = without_unknown_cities(apply_search(profile, search) if search else profile)
-    checked = {}
-    for job in jobs:
-        reasons = checked[job["id"]] = {}
-        for doubt in doubts(job, profile):
-            reasons.setdefault(doubt.subject, []).append(doubt.reason)
-    return checked
 
 
 def check(conn, profile: dict, sent_from: str, per_request: int) -> None:
