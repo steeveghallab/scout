@@ -41,7 +41,7 @@ class Doubt(NamedTuple):
     reason: str
 
 
-TOO_FAR, FINE, UNSURE = "Too far", "Fine", "Unsure"
+TOO_FAR, FINE, UNSURE = db.TOO_FAR, "Fine", "Unsure"
 
 
 class Decision(NamedTuple):
@@ -143,7 +143,7 @@ def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, 
     return checked
 
 
-def _says(job: dict, words: str | None) -> bool:
+def says(job: dict, words: str | None) -> bool:
     """True when the job's title, place or ad holds these words, whole, compared without accents, case, Markdown marks
     and extra spaces."""
     words, *texts = (" ".join(_plain(text).lower().split())
@@ -157,7 +157,7 @@ def decide(job: dict, profile: dict, towns: list[tuple[str, str]], words: str | 
     no town, words the job does not hold, or none near and a town not found, only a region that holds a near one, or a
     far one whose name starts a near one's ("La Roca": La Roca del Vallès)."""
     towns = [(town.strip(), country) for town, country in towns if (town or "").strip()]
-    if not towns or not _says(job, words):
+    if not towns or not says(job, words):
         return Decision(UNSURE)
     radius = profile.get("nearby_km", DEFAULT_NEARBY_KM)
     far, unclear = [], False
