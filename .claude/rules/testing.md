@@ -54,6 +54,10 @@ paths:
 8. **Once, after.** Run the live test once, with the fix in place, and check its result against
    the After of Expected behavior. The unit test already proves the bug and the fix (rule 2); the live test is not
    run again against the unfixed code to re-show the same thing — no toggling the fix off and back on.
+   **Quick tests.** A live test is built to end within 3 minutes: a small ready-made sample with known right and
+   wrong cases, in place of a whole search, when the sample shows the case. Its expected time is told to the user
+   before it starts, and it stops itself at its limit. It runs now: proof is never left to a later day or a later
+   daily run. One that cannot be that short is proposed with its time first, and waits for the user's yes.
 9. **Three-minute check-in.** A live command (a test, or any setup it needs: a places-data build,
    a download) still running after 3 minutes, with no visible progress, is reported to the user —
    what it is doing, why it may be slow, no guessed ETA — before any further wait. The user decides
