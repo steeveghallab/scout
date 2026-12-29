@@ -102,6 +102,8 @@ turso:
 
 place_ai:                             # Free AI services that read in an ad which town the work is in (src/place_ai.py)
   seen_within_days: 14                # Only jobs seen in the last days are checked (scripts/check_places.py), as the jobs page lists them
+  minutes: 10                         # A check asks about no other ad after these minutes; the ads left are asked by the next run
+  last_ad_minutes: 2                  # Then the daily run waits this long for the last ad, and cuts the check off (scripts/daily.py)
   longest_text: 9000                  # Characters of an ad's text sent at most; the longest doubtful ad saved has 8,499
   max_answer_tokens: 1000             # Longest answer; the longest town answer seen has about 110
   services:                           # Asked in this order until one answers; remove one, or lower its daily_questions, to use it less

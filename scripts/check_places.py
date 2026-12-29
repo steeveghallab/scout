@@ -10,7 +10,7 @@ With no answer: "To ask again". A job whose towns are known is decided again wit
 cities and distance of today, as long as its ad still holds the words.
 
 The questions of the day (UTC) are counted per service in api_quota_usage, added up over the test and prod databases (the
-same accounts); when no service can be asked, the jobs left wait for the next run.
+same accounts); when no service can be asked, or after `place_ai.minutes`, the jobs left wait for the next run.
 
 --show-only: asks nothing and writes nothing; prints the jobs it would ask about and those whose result would change.
 
@@ -22,6 +22,7 @@ Usage:
 import argparse
 import json
 import sys
+import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -103,7 +104,7 @@ def main() -> None:
     parser.add_argument("--show-only", action="store_true",
                         help="Ask nothing, write nothing: print the jobs it would ask about")
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)   # a run cut off keeps its lines
     config = load_config()
     profile = get_profile(config, args.profile)
     print(f"Profile: {args.profile}   Turso database: {turso_db.database(config)}")
@@ -149,12 +150,15 @@ def main() -> None:
         for name, used in _on_turso(config, lambda conn: {s: db.get_calls_used(conn, s, "daily", day) for s in services},
                                     target).items():
             asked[name] += used
-    results = Counter()
+    results = Counter({result: 0 for result in ("Too far", "Fine", "Unsure", db.TO_ASK_AGAIN)})
+    minutes = config["place_ai"]["minutes"]
+    end = time.monotonic() + minutes * 60
     for job in to_ask:
         none = why_none(config, asked)
-        if none:
+        if none or time.monotonic() >= end:
             left = len(to_ask) - results.total()
-            print(f"No AI can be asked now ({none}): {left:,} job{'s' if left > 1 else ''} left for the next run")
+            why = f"No AI can be asked now ({none})" if none else f"Stopped after {minutes} minutes"
+            print(f"{why}: {left:,} job{'s' if left > 1 else ''} left for the next run")
             break
         results[check_job(job, searched, config, asked, day)] += 1
     print(f"Asked: {results.total():,}   " + "   ".join(f"{result}: {count:,}" for result, count in results.items()))

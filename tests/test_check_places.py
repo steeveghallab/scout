@@ -38,8 +38,9 @@ def run(tmp_path, monkeypatch):
         found = run.answers.get(job["title"])
         return Answer({"place": found}, "cloudflare", 5.0) if found else Answer(None)
 
-    def run(profile=BARCELONA, *flags, most=100):
-        config = with_settings({"profiles": {"p": profile}, "cloudflare": {"account_id": "a", "api_token": "t"}})
+    def run(profile=BARCELONA, *flags, most=100, keys=None):
+        config = with_settings({"profiles": {"p": profile}, "cloudflare": {"account_id": "a", "api_token": "t"}
+                                if keys is None else keys})
         config["place_ai"]["services"] = [{**config["place_ai"]["services"][0], "daily_questions": most}]
         monkeypatch.setattr(cp, "load_config", lambda: config)
         monkeypatch.setattr(cp.sys, "argv", ["check_places.py", "--profile", "p", *flags])
@@ -136,3 +137,22 @@ def test_a_database_without_the_new_columns_has_no_result():
     assert db.get_checks(conn, "p", "place") == {}
     conn.execute("CREATE TABLE job_checks (job_id INTEGER, subject TEXT, reasons TEXT, picked_at TEXT)")
     assert db.get_checks(conn, "p", "place") == {}
+
+
+def test_a_check_with_no_key_ends_without_an_error(run, capsys):
+    conn = run.connect()
+    save(conn, "a", "b")
+    assert run(keys={}) == []
+    out = capsys.readouterr().out
+    assert "key missing" in out and "2 jobs left" in out and "Asked: 0" in out
+
+
+def test_the_check_stops_after_its_minutes(run, capsys, monkeypatch):
+    """No ad is asked about once the minutes of the settings are over; the ones left are for the next run."""
+    conn = run.connect()
+    save(conn, "a", "b", "c")
+    clock = iter([0, 0, 599, 600])
+    monkeypatch.setattr(cp.time, "monotonic", lambda: next(clock))
+    assert run() == ["c", "b"]
+    out = capsys.readouterr().out
+    assert "10 minutes" in out and "1 job left" in out and "To ask again: 2" in out and "Too far: 0" in out
