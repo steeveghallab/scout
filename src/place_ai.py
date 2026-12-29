@@ -152,16 +152,33 @@ def _send(service: dict, url: str, token: str | None, job: dict, settings: dict)
         raise _NoAnswer("its answer cannot be read", units) from None
 
 
+def _why_not(service: dict, config: dict, asked: dict[str, int]) -> str | None:
+    """Why the service cannot be asked now; None when it can."""
+    name, most = service["name"], service["daily_questions"]
+    needed, keys = _SERVICES[name][1], config.get(name) or {}
+    if not all(keys.get(k) for k in needed):
+        return f"key missing: {' and '.join(f'{name}.{k}' for k in needed)} in config/secrets.yaml"
+    if most is not None and asked.get(name, 0) >= most:
+        return f"its {most:,} questions of the day are used"
+    return None
+
+
+def why_none(config: dict, asked: dict[str, int]) -> str | None:
+    """Why no service can be asked now, each with its reason; None when one can."""
+    reasons = {s["name"]: _why_not(s, config, asked) for s in config["place_ai"]["services"]}
+    if "github_machine" in reasons and not local_ai.runs_here():
+        reasons["github_machine"] = local_ai.ONLY_THERE
+    return None if None in reasons.values() else "; ".join(f"{name}: {why}" for name, why in reasons.items())
+
+
 def _ask_one(service: dict, job: dict, config: dict, asked: dict[str, int]) -> tuple[dict[str, Found], float]:
     """One service's answer and what it took of its free amount; raises _NoAnswer. A service with a `second_model`
     answers only when both models name the same towns."""
-    name, most = service["name"], service["daily_questions"]
-    url, needed, _ = _SERVICES[name]
-    keys = config.get(name) or {}
-    if not all(keys.get(k) for k in needed):
-        raise _NoAnswer(f"key missing: {' and '.join(f'{name}.{k}' for k in needed)} in config/secrets.yaml")
-    if most is not None and asked.get(name, 0) >= most:
-        raise _NoAnswer(f"its {most:,} questions of the day are used")
+    why = _why_not(service, config, asked)
+    if why:
+        raise _NoAnswer(why)
+    url, needed, _ = _SERVICES[service["name"]]
+    keys = config.get(service["name"]) or {}
     models = [service, *([{**service, **service["second_model"]}] if "second_model" in service else [])]
     try:
         urls = [url.format(**keys) if needed else url.format(address=local_ai.address(m)) for m in models]

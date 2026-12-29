@@ -11,6 +11,9 @@ from discovery.broken_text import repair_texts
 from discovery.offers import company, hash_made_again, latest_date, norm, records_of, same_offers
 from discovery.work_mode import HYBRID_PLACE, ONSITE, saved_label, saved_work_mode, shown_work_mode
 
+# Results of a check (job_checks) that this file reads; the others: src/discovery/place_check.py
+TOO_FAR, TO_ASK_AGAIN = "Too far", "To ask again"
+
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
 JOB_FIELDS = [
@@ -72,12 +75,21 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
 );
 
 -- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place"): its reasons as a JSON
--- list, and when it was first picked
+-- list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked: result
+-- (Too far, Fine, Unsure or To ask again), the town that decides and its distance, every town the ad gives (JSON list of
+-- [name, country]), the ad's words that say them, the AI service that answered, and when it was asked
 CREATE TABLE IF NOT EXISTS job_checks (
     job_id INTEGER NOT NULL REFERENCES jobs(id),
     subject TEXT NOT NULL,
     reasons TEXT NOT NULL,
     picked_at TEXT NOT NULL,
+    result TEXT,
+    town TEXT,
+    km REAL,
+    towns TEXT,
+    words TEXT,
+    service TEXT,
+    checked_at TEXT,
     PRIMARY KEY (job_id, subject)
 );
 
@@ -397,7 +409,8 @@ def _merged(kept: dict, others: list[dict]) -> dict:
 def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, apply: bool = True) -> list[dict]:
     """The rows of `profile` that are one offer (same_offers), whatever the day each was saved, merged into the row
     seen first (first_seen_at, then id): its values become _merged's, the pipeline_history of the others moves to it,
-    the others are deleted with their job_checks; rows read per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
+    the others are deleted with their job_checks, kept's check losing its result unless each row was TOO_FAR; rows read
+    per_request at a time. `apply` False: nothing is written. Returns each merge as {"kept": row, "merged": [rows],
     "values": kept's new values}, the rows as read before. The caller commits."""
     titles: dict[tuple, list[int]] = {}
     for row_id, title, name in conn.execute(
@@ -422,6 +435,11 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
                          [*values.values(), m["kept"]["id"]])
             conn.execute(f"UPDATE pipeline_history SET job_id = ? WHERE job_id IN ({marks})",
                          [m["kept"]["id"], *other_ids])
+            conn.execute(
+                f"UPDATE job_checks SET {', '.join(f'{k} = NULL' for k in RESULT_COLUMNS)} WHERE job_id = ? AND "
+                f"(SELECT COUNT(*) FROM job_checks o WHERE o.subject = job_checks.subject AND o.result = ? "
+                f"AND o.job_id IN (?, {marks})) <= ?",
+                [m["kept"]["id"], TOO_FAR, m["kept"]["id"], *other_ids, len(other_ids)])
             conn.execute(f"DELETE FROM job_checks WHERE job_id IN ({marks})", other_ids)
             conn.execute(f"DELETE FROM jobs WHERE id IN ({marks})", other_ids)
     return merges
@@ -429,6 +447,8 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
 
 # What doubts (src/discovery/place_check.py) reads of a job, and what is printed of it
 _CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source"]
+# What a check found, in job_checks
+RESULT_COLUMNS = ["result", "town", "km", "towns", "words", "service", "checked_at"]
 
 
 def has_checks(conn: sqlite3.Connection, profile: str) -> bool:
@@ -437,11 +457,28 @@ def has_checks(conn: sqlite3.Connection, profile: str) -> bool:
                         (profile,)).fetchone() is not None
 
 
-def jobs_to_check(conn: sqlite3.Connection, profile: str, seen_since: str = "") -> list[dict]:
-    """The _CHECKED_COLUMNS of each job of `profile` last seen at `seen_since` or later; every one by default."""
+def jobs_to_check(conn: sqlite3.Connection, profile: str, seen_since: str = "", stage: str | None = None) -> list[dict]:
+    """The _CHECKED_COLUMNS of each job of `profile` last seen at `seen_since` or later, at `stage`; every one by
+    default."""
     return [dict(zip(_CHECKED_COLUMNS, r)) for r in conn.execute(
-        f"SELECT {', '.join(_CHECKED_COLUMNS)} FROM jobs WHERE profile = ? AND last_seen_at >= ? ORDER BY id",
-        (profile, seen_since)).fetchall()]
+        f"SELECT {', '.join(_CHECKED_COLUMNS)} FROM jobs WHERE profile = ? AND last_seen_at >= ? "
+        "AND stage = COALESCE(?, stage) ORDER BY id", (profile, seen_since, stage)).fetchall()]
+
+
+def get_checks(conn: sqlite3.Connection, profile: str, subject: str) -> dict[int, dict]:
+    """The RESULT_COLUMNS of each job of `profile` checked on `subject`, by job id; {} in a database that has no such
+    columns yet (scripts/turso_init.py adds them)."""
+    if "result" not in {r[1] for r in conn.execute("PRAGMA table_info(job_checks)").fetchall()}:
+        return {}
+    return {r[0]: dict(zip(RESULT_COLUMNS, r[1:])) for r in conn.execute(
+        f"SELECT job_id, {', '.join(RESULT_COLUMNS)} FROM job_checks JOIN jobs ON jobs.id = job_id "
+        "WHERE profile = ? AND subject = ?", (profile, subject)).fetchall()}
+
+
+def save_result(conn: sqlite3.Connection, job_id: int, subject: str, found: dict) -> None:
+    """Write `found` (some of RESULT_COLUMNS) in the job's row on `subject`. The caller commits."""
+    conn.execute(f"UPDATE job_checks SET {', '.join(f'{k} = ?' for k in found)} WHERE job_id = ? AND subject = ?",
+                 [*found.values(), job_id, subject])
 
 
 def save_checks(conn: sqlite3.Connection, checked: dict[int, dict[str, list[str]]], per_request: int) -> None:

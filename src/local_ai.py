@@ -15,6 +15,7 @@ from pathlib import Path
 import requests
 
 _FOLDER = Path(__file__).parent.parent / "cache/local_ai"
+ONLY_THERE = "runs only on the GitHub machine"
 _FIRST_PORT = 8093    # each model started takes the next one
 _lock = threading.Lock()
 _started: dict[str, str | Exception] = {}   # model -> its address, or why it did not start
@@ -69,11 +70,15 @@ def _start(service: dict) -> str:
     raise RuntimeError("the small AI does not start")
 
 
+def runs_here() -> bool:
+    return bool(os.environ.get("GITHUB_ACTIONS"))
+
+
 def address(service: dict) -> str:
     """The address of the small AI, started when it is not yet; raises RuntimeError when it cannot run. One that did not
     start is not tried again in the same run."""
-    if not os.environ.get("GITHUB_ACTIONS"):
-        raise RuntimeError("runs only on the GitHub machine")
+    if not runs_here():
+        raise RuntimeError(ONLY_THERE)
     with _lock:
         if service["model"] not in _started:
             try:
