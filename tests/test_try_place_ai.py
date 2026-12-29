@@ -10,7 +10,8 @@ _SPEC.loader.exec_module(try_place_ai)
 
 PROFILE = {"locations": ["Barcelona, Spain"], "nearby_km": 30}
 MODELS = ["model-a", "model-b"]
-CONFIG = with_settings({"place_ai": {"tried_models": MODELS, "questions_at_once": 1}})
+SERVICES = [{"name": m, "model": m, "questions_at_once": 1, "daily_questions": None} for m in MODELS]
+CONFIG = with_settings({"place_ai": {"services": SERVICES}})
 
 
 def ad(number, town, far_town=None):
@@ -25,26 +26,31 @@ SAID = {1: ["Girona"], 2: ["Barcelona"], 3: ["Madrid"], 4: None, 5: ["Sabadell"]
 
 def service(asked, used_up_at=None):
     """A pretend place_ai.ask that gives SAID, writes each question in `asked`, and is used up from question `used_up_at`."""
-    def ask(job, config):
+    def ask(job, config, counts):
+        one, = config["place_ai"]["services"]
         if used_up_at is not None and len(asked) >= used_up_at:
-            return Answer(None, used_up=True)
-        asked.append((config["place_ai"]["model"], job["id"]))
+            return Answer(None)
+        asked.append((one["name"], job["id"]))
         towns = SAID[job["id"]]
         words = job["description"].removeprefix("Trabajarás en ").rstrip(".")
         found = None if towns is None else {"place": Found([(t, "Spain") for t in towns], words)}
-        return Answer(found, 10.0)
+        return Answer(found, one["name"], 10.0)
     return ask
+
+
+def ask_all(file):
+    return all([try_place_ai.ask_missing(ADS, one, CONFIG, file) for one in SERVICES])
 
 
 def test_the_trial_counts_right_and_wrong_answers(monkeypatch, tmp_path):
     """S83.4: each model's counts; a stop at the free amount keeps the answers; a second run asks only the missing ads."""
     file, asked = tmp_path / "answers.json", []
     monkeypatch.setattr(try_place_ai, "ask", service(asked, used_up_at=9))
-    assert try_place_ai.ask_missing(ADS, MODELS, CONFIG, file) is False
+    assert ask_all(file) is False
     assert len(asked) == 9
 
     monkeypatch.setattr(try_place_ai, "ask", service(asked))
-    assert try_place_ai.ask_missing(ADS, MODELS, CONFIG, file) is True
+    assert ask_all(file) is True
     assert sorted(asked) == [(m, a["id"]) for m in MODELS for a in ADS]     # each asked once
 
     answers = try_place_ai.read_answers(file)["model-a"]
@@ -59,6 +65,6 @@ def test_the_trial_counts_right_and_wrong_answers(monkeypatch, tmp_path):
 
 def test_an_ad_not_answered_is_asked_again(monkeypatch, tmp_path):
     file = tmp_path / "answers.json"
-    monkeypatch.setattr(try_place_ai, "ask", lambda job, config: Answer(None))    # a timeout
-    assert try_place_ai.ask_missing(ADS, MODELS, CONFIG, file) is False
+    monkeypatch.setattr(try_place_ai, "ask", lambda job, config, counts: Answer(None))    # a timeout
+    assert ask_all(file) is False
     assert try_place_ai.read_answers(file) == {}
