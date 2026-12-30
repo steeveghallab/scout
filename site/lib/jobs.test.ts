@@ -56,7 +56,7 @@ describe("jobs", () => {
     expect(Object.keys(jobs[0]).sort()).toEqual([
       "apply_url", "company_domain", "company_name", "date_found", "date_posted", "has_description", "id",
       "last_seen_at", "links", "location", "modes", "notes", "posting_language", "profile", "remote", "salary_currency",
-      "salary_max", "salary_min", "source", "stage", "tags", "title", "url",
+      "salary_max", "salary_min", "source", "stage", "tags", "title", "too_far", "url",
     ]);
     expect(jobs[0]).toMatchObject({
       profile: "colombiana", remote: true, tags: ["ops"], stage: "Saved", has_description: true, modes: ["remote", "onsite"],
@@ -80,6 +80,40 @@ describe("jobs", () => {
   it("a job last seen 15 days before the profile's newest is left out by default and given when asked", async () => {
     expect((await jobsFor(db, HER, "colombiana", { withOld: true })).map((j) => j.title))
       .toEqual(["newest", "13 days", "15 days"]);
+  });
+
+  it("a job marked too far is left out unless asked, and stays when its stage is not Saved", async () => {
+    const check = (title: string, subject: string, result: string | null, town: string | null, km: number | null) =>
+      file.prepare("INSERT INTO job_checks (job_id, subject, reasons, picked_at, result, town, km, words)"
+        + " SELECT id, ?, '[]', '2026-12-01', ?, ?, ?, 'the ad says' FROM jobs WHERE title = ?")
+        .run(subject, result, town, km, title);
+    const day = "2026-12-01T08:00:00.000000+00:00";
+    for (const title of ["far", "far abroad", "far applied", "fine", "not asked", "no check", "far other subject"]) {
+      addJob("far_test", title, day);
+    }
+    addJob("far_test", "far old", "2026-11-01T08:00:00.000000+00:00");
+    check("far", "place", "Too far", "Zaragoza", 255.4);
+    check("far abroad", "place", "Too far", "Lyon", null);
+    check("far applied", "place", "Too far", "Madrid", 504);
+    check("far old", "place", "Too far", "Madrid", 504);
+    check("fine", "place", "Fine", "Barcelona", 0);
+    check("not asked", "place", null, null, null);
+    check("far other subject", "other", "Too far", "Madrid", 504);
+    file.exec("UPDATE jobs SET stage = 'Applied' WHERE title = 'far applied'");
+    const titles = async (asked = {}) =>
+      (await jobsFor(db, ["far_test"], "far_test", asked)).map((j) => j.title).sort();
+    const listed = ["far applied", "far other subject", "fine", "no check", "not asked"];
+    expect(await titles()).toEqual(listed);
+    expect(await titles({ withOld: true })).toEqual(listed);
+    expect(await titles({ withFar: true })).toEqual([...listed, "far", "far abroad"].sort());
+    expect(await titles({ withOld: true, withFar: true })).toEqual([...listed, "far", "far abroad", "far old"].sort());
+    const reasons = Object.fromEntries((await jobsFor(db, ["far_test"], "far_test", { withFar: true }))
+      .map((j) => [j.title, j.too_far]));
+    expect(reasons).toEqual({
+      far: { town: "Zaragoza", km: 255.4, words: "the ad says" }, "far abroad": { town: "Lyon", km: null, words: "the ad says" },
+      "far applied": { town: "Madrid", km: 504, words: "the ad says" },
+      fine: null, "no check": null, "not asked": null, "far other subject": null,
+    });
   });
 
   it("a job's description is given to its profile's login only", async () => {

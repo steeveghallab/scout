@@ -19,6 +19,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Not clear": "No está claro",
     "Clear filters": "Borrar filtros", "of": "de", "jobs": "empleos",
     "Show jobs not seen for 14 days": "Mostrar los empleos no vistos en 14 días",
+    "Show jobs found too far": "Mostrar los empleos demasiado lejos", "Too far": "Demasiado lejos",
     "No jobs match these filters.": "Ningún empleo coincide con estos filtros.",
     "Title": "Título", "Company": "Empresa", "Source": "Fuente", "Salary": "Salario", "Found": "Encontrado",
     "Published": "Publicado", "Last seen": "Visto por última vez", "Republished": "Republicado",

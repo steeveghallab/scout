@@ -49,7 +49,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, the profile's locations do not include `Remote` | Dropped |
 | On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities; offered in several places: one of them | Kept |
 | On-site or hybrid farther away; offered in several places: every one of them | Dropped |
-| On-site or hybrid, saved, its place doubtful, every town its ad gives as the workplace farther than `nearby_km` or in another country (profiles with `check_places: true`) | Kept in the database, marked Too far (`job_checks`) |
+| On-site or hybrid, saved, its place doubtful, every town its ad gives as the workplace farther than `nearby_km` or in another country (profiles with `check_places: true`) | Kept in the database, marked Too far (`job_checks`); on the jobs page, hidden at stage Saved unless asked for, shown with its reason |
 | On-site or hybrid, found only by a search with no place (a whole country, made for remote jobs) | Dropped |
 | Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
