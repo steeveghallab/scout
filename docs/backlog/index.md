@@ -32,6 +32,8 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S84 | shared (`work_mode.py`): A work mode that is unknown, or that the ad contradicts, is never checked by anything else | Open | S83 |
+|  | P666 | dailyremote: Pay per hour or per month is saved as a yearly salary | Open |  |
+|  | P667 | dailyremote: Pay with no currency sign is saved in the job's location | Open |  |
 
 ## Release 1.5.3: Jobs checked against the search
 
