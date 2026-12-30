@@ -1,16 +1,16 @@
 // The page texts of the jobs page, in the profile's viewer_language (lib/profiles.ts). Keys are the English
-// text, except where English uses one word for two Spanish ones (allStages / allModes).
+// text.
 import type { ViewerLanguage } from "../../lib/profiles";
 
 const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
-  en: { allStages: "All", allModes: "All" },
+  en: {},
   es: {
     "Jobs of": "Empleos de",
     "Dark": "Oscuro", "Light": "Claro", "Sign out": "Cerrar sesión", "Profile": "Perfil",
     "Keyword": "Palabra clave", "title, description, company…": "título, descripción, empresa…",
     "Location": "Ubicación", "e.g. Barcelona": "p. ej. Barcelona",
     "Found from": "Encontrado desde", "Found to": "Encontrado hasta",
-    "Stage": "Etapa", allStages: "Todas", allModes: "Todas",
+    "Stage": "Etapa", "All": "Todas",
     "Saved": "Guardado", "Applied": "Postulado", "Interview": "Entrevista", "Offer": "Oferta",
     "Rejected": "Rechazado",
     "Work mode": "Modalidad", "Remote": "Remoto", "Hybrid": "Híbrido", "On-site": "Presencial",
@@ -45,5 +45,5 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
 
 /** `key` in `lang`; the English text when `lang` has none. */
 export function translate(lang: ViewerLanguage, key: string): string {
-  return TEXTS[lang][key] ?? TEXTS.en[key] ?? key;
+  return TEXTS[lang][key] ?? key;
 }

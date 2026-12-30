@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Run } from "../../lib/github";
 import type { Job } from "../../lib/jobs";
@@ -63,6 +63,10 @@ const lines = (name: string) => [...screen.getByRole("list", { name }).querySele
 const titles = () => screen.queryAllByRole("link").map((a) => a.textContent);
 const count = () => screen.getByTestId("count").textContent;
 const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** The closed box of the filter `name` (Stage / Work mode), and its tick box `option` once it is open. */
+const box = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}:`) });
+const option = (name: string, label: string) =>
+  within(screen.getByRole("group", { name })).getByLabelText(label) as HTMLInputElement;
 
 describe("profile search", () => {
   it("shows the profile's jobs and places one per line, Remote, km and languages, in a form", () => {
@@ -253,7 +257,7 @@ describe("jobs table", () => {
     expect(count()).toBe("1 of 3 jobs");
   });
 
-  it("filters by location, found dates and stage", () => {
+  it("filters by location and found dates", () => {
     show();
     set("Location", "barc");
     expect(titles()).toEqual(["Product Ops Lead"]);
@@ -263,21 +267,58 @@ describe("jobs table", () => {
     set("Found from", "");
     set("Found to", "2026-11-26");
     expect(titles()).toEqual(["Product Ops Lead", "Agile Coach"]);
-    set("Found to", "");
-    set("Stage", "Applied");
-    expect(titles()).toEqual(["Product Ops Lead"]);
   });
 
-  it("filters by work mode, as worked out on the server", () => {
+  it("an unticked stage hides its jobs, several at once", () => {
+    const jobs = ["Saved", "Applied", "Interview", "Offer", "Rejected"].map((stage, id) => job({ id, title: stage, stage }));
+    render(<JobsTable jobs={jobs} profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} withFar={false} />);
+    expect(box("Stage").textContent).toBe("All");
+    fireEvent.click(box("Stage"));
+    fireEvent.click(option("Stage", "Rejected"));
+    expect(titles()).toEqual(["Saved", "Applied", "Interview", "Offer"]);
+    expect(box("Stage").textContent).toBe("4 of 5");
+    fireEvent.click(option("Stage", "Offer"));
+    expect(titles()).toEqual(["Saved", "Applied", "Interview"]);
+    fireEvent.click(option("Stage", "Rejected"));
+    expect(titles()).toEqual(["Saved", "Applied", "Interview", "Rejected"]);
+  });
+
+  it("a job is listed while one of its work modes is ticked", () => {
     show();
-    set("Work mode", "remote");
-    expect(titles()).toEqual(["Product Ops Lead"]);
-    set("Work mode", "hybrid");
-    expect(titles()).toEqual(["Product Ops Lead"]);
-    set("Work mode", "onsite");
-    expect(titles()).toEqual(["Scrum Master"]);
-    set("Work mode", "unknown");
+    fireEvent.click(box("Work mode"));
+    fireEvent.click(option("Work mode", "On-site (mentioned)"));
+    expect(titles()).toEqual(["Product Ops Lead", "Agile Coach"]);
+    fireEvent.click(option("Work mode", "Hybrid (mentioned)"));
+    expect(titles()).toEqual(["Product Ops Lead", "Agile Coach"]);
+    fireEvent.click(option("Work mode", "Remote"));
     expect(titles()).toEqual(["Agile Coach"]);
+    fireEvent.click(option("Work mode", "Not stated (needs more info)"));
+    expect(titles()).toEqual([]);
+  });
+
+  it("Clear filters ticks every stage and work mode again", () => {
+    show();
+    fireEvent.click(box("Work mode"));
+    fireEvent.click(option("Work mode", "On-site (mentioned)"));
+    fireEvent.click(box("Stage"));
+    fireEvent.click(option("Stage", "Applied"));
+    expect(titles()).toEqual(["Agile Coach"]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(titles()).toHaveLength(3);
+    expect([box("Stage").textContent, box("Work mode").textContent]).toEqual(["All", "All"]);
+    expect(option("Stage", "Applied").checked).toBe(true);
+  });
+
+  it("a filter's list closes on a click elsewhere and on Escape, not on a click in it", () => {
+    show();
+    fireEvent.click(box("Stage"));
+    fireEvent.pointerDown(option("Stage", "Applied"));
+    expect(screen.queryByRole("group", { name: "Stage" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("group", { name: "Stage" })).toBeNull();
+    fireEvent.click(box("Stage"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Stage" })).toBeNull();
   });
 
   it("an unclear job shows Not clear", () => {
@@ -474,6 +515,10 @@ describe("jobs table", () => {
     expect(screen.getByRole("columnheader", { name: /Título/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /Visto por última vez/ })).toBeTruthy();
     expect(screen.getByLabelText("Palabra clave")).toBeTruthy();
+    expect(box("Etapa").textContent).toBe("Todas");
+    fireEvent.click(box("Etapa"));
+    fireEvent.click(option("Etapa", "Rechazado"));
+    expect(box("Etapa").textContent).toBe("4 de 5");
     expect(screen.getByRole("button", { name: "Iniciar una búsqueda" })).toBeTruthy();
     expect(count()).toBe("3 de 3 empleos");
     const stage = screen.getByLabelText("Etapa: Product Ops Lead") as HTMLSelectElement;
