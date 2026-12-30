@@ -50,11 +50,25 @@ h1 { font-size: 20px; margin: 0; }
   align-items: flex-end;
 }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.field label { font-size: 12px; color: var(--muted); font-weight: 600; }
-.field input, .field select {
+.field label, .field-name { font-size: 12px; color: var(--muted); font-weight: 600; }
+.field input, .field select, .tick-filter button {
   padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
   font-size: 14px; min-width: 130px; background: var(--panel); color: var(--text);
 }
+/* The Stage and Work mode filters: a box that opens a list of tick boxes over the page. */
+.tick-filter { position: relative; }
+.tick-filter button { display: flex; justify-content: space-between; gap: 8px; font-family: inherit; text-align: left; cursor: pointer; }
+.tick-filter button::after { content: "▾"; color: var(--muted); }
+.tick-filter .tick-list {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 1; min-width: 100%; padding: 6px 0;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .2);
+}
+.tick-filter .tick-list label {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px; white-space: nowrap;
+  font-size: 14px; font-weight: normal; color: var(--text); cursor: pointer;
+}
+.tick-filter .tick-list label:hover { background: var(--row-hover); }
+.tick-filter .tick-list input { width: auto; min-width: 0; margin: 0; }
 #keyword { min-width: 220px; }
 .old-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 7px 0; }
 .count { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
@@ -110,7 +124,7 @@ tr.desc-row:hover td { background: none; }
 @media (max-width: 700px) {
   body { padding: 12px; }
   .header-row { flex-wrap: wrap; }
-  .field, .field input, .field select, #keyword { width: 100%; min-width: 0; }
+  .field, .field input, .field select, .tick-filter button, #keyword { width: 100%; min-width: 0; }
   thead { display: none; }
   table, tbody, tr, td { display: block; width: 100%; }
   table { border: none; background: none; }
@@ -134,8 +148,8 @@ tr.desc-row:hover td { background: none; }
   td:not(:first-child)::before { font-size: 13px; }
   .stage-badge, .remote-tag, .repub-tag, .too-far { font-size: 13px; }
   .desc-toggle { font-size: 15px; }
-  .field label { font-size: 14px; }
-  .field input, .field select { font-size: 16px; }
+  .field label, .field-name { font-size: 14px; }
+  .field input, .field select, .tick-filter button, .tick-filter .tick-list label { font-size: 16px; }
   .header-actions, .header-actions button, .header-actions select,
   .count, .old-toggle, .clear-btn { font-size: 15px; }
 }

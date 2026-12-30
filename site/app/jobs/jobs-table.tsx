@@ -5,7 +5,7 @@
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import type { Job, TooFar } from "../../lib/jobs";
@@ -28,7 +28,14 @@ const COLUMNS: [keyof Job, string][] = [
   ["location", "Location"], ["salary_min", "Salary"],
   ["stage", "Stage"], ["date_posted", "Published"], ["date_found", "Found"], ["last_seen_at", "Last seen"],
 ];
-const NO_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "", stage: "", workMode: "" };
+// A work mode of a job and its name in the filter.
+const WORK_MODES: [string, string][] = [
+  ["remote", "Remote"], ["hybrid", "Hybrid (mentioned)"], ["onsite", "On-site (mentioned)"],
+  ["unknown", "Not stated (needs more info)"],
+];
+const NO_TEXT_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "" };
+/** `stagesOff` and `modesOff`: the values unticked. */
+const NO_FILTERS = { ...NO_TEXT_FILTERS, stagesOff: [] as string[], modesOff: [] as string[] };
 const RUN_CHECK_MS = 30_000;
 
 /** `search`: the server's search of `f.keyword` (lib/jobs.ts searchJobs); until it answers, title and company. */
@@ -41,8 +48,8 @@ function matches(job: Job, f: typeof NO_FILTERS, search: { keyword: string; ids:
   }
   const loc = f.location.trim().toLowerCase();
   if (loc && !(job.location ?? "").toLowerCase().includes(loc)) return false;
-  if (f.workMode && !job.modes.includes(f.workMode)) return false;
-  if (f.stage && job.stage !== f.stage) return false;
+  if (job.modes.every((mode) => f.modesOff.includes(mode))) return false;
+  if (f.stagesOff.includes(job.stage)) return false;
   const found = job.date_found ?? "";
   if (f.dateFrom && found < f.dateFrom) return false;
   if (f.dateTo && found > f.dateTo) return false;
@@ -59,6 +66,44 @@ function sortJobs(jobs: Job[], key: keyof Job, dir: number): Job[] {
     const ad = a.date_found ?? "", bd = b.date_found ?? "";
     return ad < bd ? 1 : ad > bd ? -1 : 0;
   });
+}
+
+/** A filter: a closed box that says how many of `options` (value, name) are ticked; a click opens their tick boxes, a
+ * click elsewhere or Escape closes them. `off`: the values unticked. */
+function TickFilter({ name, options, off, onChange, t }: {
+  name: string; options: [string, string][]; off: string[]; onChange: (off: string[]) => void; t: (key: string) => string;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const ticked = off.length ? `${options.length - off.length} ${t("of")} ${options.length}` : t("All");
+  return (
+    <div className="field tick-filter" ref={root}>
+      <span className="field-name">{name}</span>
+      <button type="button" aria-label={`${name}: ${ticked}`} aria-expanded={open} onClick={() => setOpen(!open)}>{ticked}</button>
+      {open && (
+        <div className="tick-list" role="group" aria-label={name}>
+          {options.map(([value, label]) => (
+            <label key={value}>
+              <input type="checkbox" checked={!off.includes(value)}
+                onChange={() => onChange(off.includes(value) ? off.filter((v) => v !== value) : [...off, value])} />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** A list of lines, one per line with its remove button (off for the last one when `keepOne`) and `markLabel` after each
@@ -301,7 +346,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, pro
     }
   }
 
-  const field = (name: keyof typeof NO_FILTERS) => ({
+  const field = (name: keyof typeof NO_TEXT_FILTERS) => ({
     id: name,
     value: filters[name],
     onChange: (e: { target: { value: string } }) => setFilters((f) => ({ ...f, [name]: e.target.value })),
@@ -380,24 +425,11 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, pro
           <label htmlFor="dateTo">{t("Found to")}</label>
           <input type="date" {...field("dateTo")} />
         </div>
-        <div className="field">
-          <label htmlFor="stage">{t("Stage")}</label>
-          {/* values stay the English stage names stored in the database */}
-          <select {...field("stage")}>
-            <option value="">{t("allStages")}</option>
-            {STAGES.map((s) => <option key={s} value={s}>{t(s)}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="workMode">{t("Work mode")}</label>
-          <select {...field("workMode")}>
-            <option value="">{t("allModes")}</option>
-            <option value="remote">{t("Remote")}</option>
-            <option value="hybrid">{t("Hybrid (mentioned)")}</option>
-            <option value="onsite">{t("On-site (mentioned)")}</option>
-            <option value="unknown">{t("Not stated (needs more info)")}</option>
-          </select>
-        </div>
+        {/* values stay the English stage names stored in the database */}
+        <TickFilter name={t("Stage")} options={STAGES.map((s) => [s, t(s)])} off={filters.stagesOff} t={t}
+          onChange={(stagesOff) => setFilters((f) => ({ ...f, stagesOff }))} />
+        <TickFilter name={t("Work mode")} options={WORK_MODES.map(([mode, label]) => [mode, t(label)])} off={filters.modesOff} t={t}
+          onChange={(modesOff) => setFilters((f) => ({ ...f, modesOff }))} />
         <button className="clear-btn" onClick={() => setFilters(NO_FILTERS)}>{t("Clear filters")}</button>
         <label className="old-toggle">
           <input type="checkbox" checked={withOld} onChange={() => router.push(pageFor(profile, !withOld, withFar))} />
