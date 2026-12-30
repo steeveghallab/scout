@@ -48,6 +48,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Done | S83.1, S83.4, S83.8, S83.9, S83.10 |
 | S83.6 | S83.6 | `scripts/daily.py`, `SECRETS_YAML`: The daily run on GitHub checks no place | Done | S83.5 |
 | S83.7 | S83.7 | `site/lib/jobs.ts`: The jobs page shows a job marked Too far like any other | Done | S83.5 |
+|  | V55 | `site/app/jobs/jobs-table.tsx`: The Stage and Work mode filters cannot hide a value | Done |  |
 
 ## Release 1.5.2: Work mode checked by the AI
 
