@@ -205,6 +205,33 @@ def work_mode(title: str, text: str, site_says_remote: bool = False) -> str | No
     return "remote" if site_says_remote else None
 
 
+# Any word about each work mode, whatever it is said of ("firmar el contrato en remoto"): what an ad is picked on for a
+# check of its work mode (other_mode_words).
+_MODE_WORDS = {
+    "remote": re.compile(rf"\b(?:{_HOME}|desde casa|teletrabaj\w*|teletreball\w*|(?:trabajo|trabajar) a distancia)", re.I),
+    "hybrid": re.compile(rf"\b(?:{_HY}|(?:modalidad|modelo|jornada|formato) mixt[oa])\b", re.I),
+    "onsite": re.compile(r"\b(?:presencial\w*|on[- ]?site|in[- ]office|sur site|pr[eé]sentiel)\b", re.I),
+}
+
+
+def modes_named(text: str) -> set[str]:
+    """The work modes the text has a word of."""
+    return {mode for mode, words in _MODE_WORDS.items() if words.search(_no_bold(text))}
+
+
+def other_mode_words(label: str, title: str, location: str, description: str) -> list[str]:
+    """The work modes the ad has a word of, beyond or against its `label` ("remote", "hybrid", "onsite" or "unknown"). For a
+    label that is known, a word negated ("sin teletrabajo") does not count, and a hybrid one is agreed with by any word of
+    hybrid work or a split of days."""
+    title, description = _no_bold(title), _no_bold(description)
+    text = f"{title}\n{(location or '').removesuffix(HYBRID_PLACE)}\n{description}"
+    if label not in _MODE_WORDS:
+        return sorted(modes_named(text))
+    if label == "hybrid" and (_said(_MODE_WORDS["hybrid"], text) or work_mode(title, description) == "hybrid"):
+        return []
+    return [mode for mode, words in _MODE_WORDS.items() if mode != label and _said(words, text)]
+
+
 ONSITE_RE = re.compile(r"\b(on-?site|in[- ]office|presencial|sur site|pr[eé]sentiel)\b", re.I)
 # In the ad's text, "on-site" and "in-office" also name a customer visit or an event ("meet on-site with customers"):
 # they count only about the job's own work ("work on-site", "an on-site role", "in-office only").

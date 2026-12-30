@@ -1,12 +1,14 @@
 """
-scripts/check_places.py — ask an AI (src/place_ai.py) in which town the work of each doubtful job of a profile is, and
-save in job_checks (src/db.py) whether it is too far. For a profile with `check_places: true` (config/profiles.yaml), on
+scripts/check_places.py — ask an AI (src/place_ai.py) the work mode of each job of a profile whose label is doubtful, then in
+which town the work of each on-site or hybrid job whose place is doubtful is, and save in job_checks (src/db.py) the work
+mode and whether the job is too far. For a profile with `check_places: true` (config/profiles.yaml), on
 the Turso database the run uses (src/turso_db.py). No job is changed or deleted.
 
 The jobs: at stage Saved, seen in the last `place_ai.seen_within_days` days (config/settings.yaml), doubtful
 (doubtful_jobs of src/discovery/place_check.py), with no result or "To ask again"; newest first. Each answer is saved as
 it comes: the result, the town that decides and its distance, every town of the ad, its words, the service, the date.
-With no answer: "To ask again". A job whose towns are known is decided again with no question, with the profile's
+With no answer: "To ask again". The work mode found decides whether the place is checked: a remote job has no result on its
+place; a job kept as remote, found on-site or hybrid and placed far is too far with no question. A job whose towns are known is decided again with no question, with the profile's
 cities and distance of today, as long as its ad still holds the words.
 
 The questions of the day (UTC) are counted per service in api_quota_usage, added up over the test and prod databases (the
@@ -33,11 +35,10 @@ import db  # noqa: E402
 import turso_db  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.place_check import decide, doubtful_jobs, says, searched_profile  # noqa: E402
+from discovery.place_check import (FINE, MODE, NOT_SAID, PLACE, PLACED_FAR, SHOWN_MODES, TOO_FAR, UNSURE, decide,  # noqa: E402
+                                   decide_mode, doubtful_jobs, placed_towns, reasons_of, says, searched_profile,
+                                   without_hybrid_mark)
 from place_ai import ask, why_none  # noqa: E402
-
-_SUBJECT = "place"
-
 
 def _on_turso(config: dict, send, target: str | None = None):
     """`send(conn)` on a new connection, committed, sent once more after a lost connection: a connection left idle while
@@ -72,25 +73,31 @@ def decided_again(jobs: list[dict], checks: dict[int, dict], profile: dict) -> d
     return changed
 
 
-def check_job(job: dict, profile: dict, config: dict, asked: dict[str, int], day: str) -> str:
-    """Ask about one job, save the answer and the questions it took at once, and return the result."""
+def _placed(job: dict, profile: dict, towns: list, words: str) -> dict:
+    return {**_decided(job, profile, towns, words), "towns": json.dumps(towns, ensure_ascii=False), "words": words}
+
+
+def check_job(job: dict, profile: dict, config: dict, asked: dict[str, int], day: str, subject: str) -> str:
+    """Ask about one job on one subject, save the answer and the questions it took at once, and return the result."""
     before = dict(asked)
-    answer = ask(job, config, asked)
+    if subject == MODE:
+        job = without_hybrid_mark(job)
+    answer = ask(job, config, asked, subject)
     now = datetime.now(timezone.utc).isoformat()
     found = {"result": db.TO_ASK_AGAIN, "checked_at": now}
     if answer.found:
-        towns, words = answer.found[_SUBJECT]
-        found = {**_decided(job, profile, towns, words), "towns": json.dumps(towns, ensure_ascii=False), "words": words,
-                 "service": answer.service, "checked_at": now}
+        said, words = answer.found[subject]
+        found = {**({"result": decide_mode(job, said, words), "words": words} if subject == MODE
+                    else _placed(job, profile, said, words)), "service": answer.service, "checked_at": now}
     most = {s["name"]: s["daily_questions"] for s in config["place_ai"]["services"]}
 
     def write(conn):
-        db.save_result(conn, job["id"], _SUBJECT, found)
+        db.save_result(conn, job["id"], subject, found)
         for service, count in asked.items():
             if count > before.get(service, 0):
                 db.record_api_call(conn, service, "daily", day, count - before.get(service, 0), most[service])
 
-    _on_turso(config, lambda conn: db.write_once(conn, f"check_places {job['id']} {now}", write))
+    _on_turso(config, lambda conn: db.write_once(conn, f"check_places {job['id']} {subject} {now}", write))
     return found["result"]
 
 
@@ -99,7 +106,7 @@ def _line(job: dict) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ask an AI which doubtful jobs of a profile are too far.")
+    parser = argparse.ArgumentParser(description="Ask an AI the work mode of a profile's doubtful jobs, and which are too far.")
     add_profile_argument(parser, "Profile whose jobs are checked")
     parser.add_argument("--show-only", action="store_true",
                         help="Ask nothing, write nothing: print the jobs it would ask about")
@@ -118,27 +125,32 @@ def main() -> None:
     def read(conn):
         jobs = db.jobs_to_check(conn, args.profile, seen_since, "Saved")
         return (searched_profile(conn, profile), jobs, doubtful_jobs(conn, profile, jobs),
-                db.get_checks(conn, args.profile, _SUBJECT))
+                {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE)})
 
     searched, jobs, reasons, checks = _on_turso(config, read)
-    doubtful = {i: r for i, r in reasons.items() if _SUBJECT in r}
-    again = decided_again(jobs, checks, searched)
-    to_ask = [job for job in reversed(jobs) if job["id"] in doubtful
-              and (checks.get(job["id"]) or {}).get("result") in (None, db.TO_ASK_AGAIN)]
+    doubtful = {i: r for i, r in reasons.items() if r}
+    again = decided_again(jobs, checks[PLACE], searched)
+
+    def unanswered(job: dict, subject: str, job_reasons: dict) -> bool:
+        return subject in job_reasons and (checks[subject].get(job["id"]) or {}).get("result") in (None, db.TO_ASK_AGAIN)
+
+    to_ask = [job for job in reversed(jobs) if any(unanswered(job, s, reasons[job["id"]]) for s in (MODE, PLACE))]
     print(f"Doubtful jobs: {len(doubtful):,} of {len(jobs):,}   to ask: {len(to_ask):,}   "
           f"decided again with no question: {len(again):,}")
     if args.show_only:
         for job in to_ask:
-            print(f"{_line(job)}\n    {', '.join(doubtful[job['id']][_SUBJECT])}")
+            print(_line(job))
+            for subject, why in doubtful[job["id"]].items():
+                print(f"    {subject}: {', '.join(why)}")
         for job in jobs:
             if job["id"] in again:
-                print(f"{_line(job)}\n    {checks[job['id']]['result']} -> {again[job['id']]['result']}")
+                print(f"{_line(job)}\n    {checks[PLACE][job['id']]['result']} -> {again[job['id']]['result']}")
         return
 
     def prepare(conn):
         db.save_checks(conn, doubtful, config["turso"]["jobs_per_request"])
         for job_id, new in again.items():
-            db.save_result(conn, job_id, _SUBJECT, new)
+            db.save_result(conn, job_id, PLACE, new)
 
     _on_turso(config, prepare)
     if not to_ask:
@@ -150,18 +162,52 @@ def main() -> None:
         for name, used in _on_turso(config, lambda conn: {s: db.get_calls_used(conn, s, "daily", day) for s in services},
                                     target).items():
             asked[name] += used
-    results = Counter({result: 0 for result in ("Too far", "Fine", "Unsure", db.TO_ASK_AGAIN)})
+    results = {MODE: Counter(dict.fromkeys((*SHOWN_MODES, NOT_SAID, UNSURE, db.TO_ASK_AGAIN), 0)),
+               PLACE: Counter(dict.fromkeys((TOO_FAR, FINE, UNSURE, db.TO_ASK_AGAIN), 0))}
     minutes = config["place_ai"]["minutes"]
     end = time.monotonic() + minutes * 60
+    left, whys = 0, []
+
+    def can_ask(subject: str) -> bool:
+        none = why_none(config, asked, subject)
+        why = (f"No AI can be asked now about the {subject} ({none})" if none
+               else f"Stopped after {minutes} minutes" if time.monotonic() >= end else None)
+        if why and why not in whys:
+            whys.append(why)
+        return why is None
+
+    def one(job: dict) -> bool:
+        """Checks one job; False when a question waits for the next run."""
+        done, mode, job_reasons = True, (checks[MODE].get(job["id"]) or {}).get("result"), reasons[job["id"]]
+        if unanswered(job, MODE, job_reasons):
+            done = can_ask(MODE)
+            if done:
+                mode = check_job(job, searched, config, asked, day, MODE)
+                results[MODE][mode] += 1
+                now_doubtful = reasons_of(job, searched, mode)
+                if now_doubtful != job_reasons:
+                    job_reasons = now_doubtful
+                    _on_turso(config, lambda conn: db.save_checks(conn, {job["id"]: job_reasons}, 1))
+        if not unanswered(job, PLACE, job_reasons):
+            return done
+        if job_reasons[PLACE] == [PLACED_FAR]:
+            found = {**_placed(job, searched, placed_towns(job["location"]), job["location"]),
+                     "checked_at": datetime.now(timezone.utc).isoformat()}
+            _on_turso(config, lambda conn: db.save_result(conn, job["id"], PLACE, found))
+            results[PLACE][found["result"]] += 1
+            return done
+        if not can_ask(PLACE):
+            return False
+        results[PLACE][check_job(job, searched, config, asked, day, PLACE)] += 1
+        return done
+
     for job in to_ask:
-        none = why_none(config, asked)
-        if none or time.monotonic() >= end:
-            left = len(to_ask) - results.total()
-            why = f"No AI can be asked now ({none})" if none else f"Stopped after {minutes} minutes"
-            print(f"{why}: {left:,} job{'s' if left > 1 else ''} left for the next run")
-            break
-        results[check_job(job, searched, config, asked, day)] += 1
-    print(f"Asked: {results.total():,}   " + "   ".join(f"{result}: {count:,}" for result, count in results.items()))
+        left += not one(job)
+    if left:
+        print(f"{'; '.join(whys)}: {left:,} job{'s' if left > 1 else ''} left for the next run")
+    for subject, name in ((MODE, "Work modes"), (PLACE, "Places")):
+        print(f"{name}: {results[subject].total():,}   "
+              + "   ".join(f"{result}: {count:,}" for result, count in results[subject].items()))
     for service in config["place_ai"]["services"]:
         most = service["daily_questions"]
         print(f"  {service['name']}: {asked[service['name']]:,} of {'no maximum' if most is None else f'{most:,}'} "

@@ -5,15 +5,18 @@ hybrid jobs of a profile saved in the prod Turso database, which it only reads.
 Without --unchecked: each service of `place_ai.services` (config/settings.yaml), or only --service, is asked about the same
 200 ads of <folder>/s83_hand_checked.json, read by hand: the far ones and doubtful good ones. It prints its counts, whether
 it passes (the right town for 8 far ads out of 10, at most 1 good ad out of 100 judged too far), then each wrong answer.
+--work-mode: the same about the work mode, on the ads of <folder>/s84_hand_checked.json (id, the right answers); it passes with
+at most 1 ad out of 100 given a wrong work mode. An ad whose label stays though it says a work mode is counted as missed.
 --unchecked: the first service, or --service, is asked about the doubtful jobs the file does not hold; each answer is
 printed, to be read by hand.
 
-Each answer is saved in <folder>/place_ai_answers.json and only the missing ones are asked. A service stops when its
+Each answer is saved in <folder>/place_ai_answers.json (--work-mode: work_mode_ai_answers.json) and only the missing ones are asked. A service stops when its
 free daily amount is used up: run it again the next day. After a change of the question, delete the answers.
 
 Usage:
     python scripts/try_place_ai.py --profile colombiana
     python scripts/try_place_ai.py --profile colombiana --service groq
+    python scripts/try_place_ai.py --profile colombiana --work-mode
     python scripts/try_place_ai.py --profile colombiana --unchecked
     python scripts/try_place_ai.py --profile colombiana --folder C:/scout/data/analysis
 """
@@ -31,7 +34,8 @@ import db  # noqa: E402
 import turso_db  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.place_check import FINE, TOO_FAR, UNSURE, Decision, decide, doubtful_jobs, searched_profile  # noqa: E402
+from discovery.place_check import (FINE, MODE, NOT_SAID, PLACE, TOO_FAR, UNSURE, Decision, decide, decide_mode,  # noqa: E402
+                                   doubtful_jobs, searched_profile, without_hybrid_mark)
 from discovery.places import same_place  # noqa: E402
 from place_ai import ask  # noqa: E402
 
@@ -41,18 +45,19 @@ _FAR_GROUPS = ("1", "2", "3")
 # The good ads are taken in this order: no town, a far town named by the ad, in passing, then only a region.
 _GOOD_GROUPS = ("1", "3", "5", "2")
 _RIGHT_TOWNS, _GOOD_HIDDEN = 0.8, 0.01     # the pass mark
+_WRONG_MODES = 0.01                        # the pass mark of the work mode
 
 
 def read_answers(file: Path) -> dict[str, dict[str, dict]]:
-    """The saved answers, by model then job id: {"towns" (None when it could not be read), "words", "units", "seconds"}."""
+    """The saved answers, by model then job id: {"towns", or "mode" (None when it could not be read), "words", "units", "seconds"}."""
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
 
 
-def ask_missing(ads: list[dict], service: dict, config: dict, file: Path) -> bool:
+def ask_missing(ads: list[dict], service: dict, config: dict, file: Path, subject: str = PLACE) -> bool:
     """Ask one service about each ad with no saved answer, and save each answer as it comes, under its model. True when
     none is missing at the end; False when its free amount is used up or a question got no answer."""
     model, most = service["model"], service["daily_questions"]
-    config = {**config, "place_ai": {**config["place_ai"], "services": [service]}}
+    config = {**config, "place_ai": {**config["place_ai"], "services": [{**service, "subjects": [subject]}]}}
     answers = read_answers(file)
     counts: dict[str, int] = {}
 
@@ -63,7 +68,7 @@ def ask_missing(ads: list[dict], service: dict, config: dict, file: Path) -> boo
         if used_up():
             return None
         start = time.monotonic()
-        answer = ask(job, config, counts)
+        answer = ask(job, config, counts, subject)
         return answer, time.monotonic() - start
 
     missing = [job for job in ads if str(job["id"]) not in answers.get(model, {})]
@@ -76,9 +81,9 @@ def ask_missing(ads: list[dict], service: dict, config: dict, file: Path) -> boo
             answer, seconds = done.result()
             if answer.units is None:
                 continue
-            towns, words = answer.found["place"] if answer.found else (None, "")
+            said, words = answer.found[subject] if answer.found else (None, "")
             answers.setdefault(model, {})[str(asked[done]["id"])] = {
-                "towns": towns, "words": words, "units": answer.units, "seconds": round(seconds, 1)}
+                "mode" if subject == MODE else "towns": said, "words": words, "units": answer.units, "seconds": round(seconds, 1)}
             file.write_text(json.dumps(answers, ensure_ascii=False, indent=1), encoding="utf-8")
             left -= 1
     print(f"{service['name']}: asked {len(missing):,}   still missing: {left:,}"
@@ -125,6 +130,30 @@ def score(ads: list[dict], answers: dict[str, dict], profile: dict) -> tuple[dic
     return counts, wrong
 
 
+def score_modes(ads: list[dict], answers: dict[str, dict]) -> tuple[dict, list[tuple[dict, dict, str]]]:
+    """One model's counts on the ads it answered, each with its right `modes`, and its answers not right (ad, answer,
+    result): a wrong work mode, or none given to an ad that says one."""
+    counts = dict.fromkeys(("ads", "right", "wrong work mode", "missed", "unreadable"), 0)
+    not_right = []
+    given = [(job, answers[str(job["id"])]) for job in ads if str(job["id"]) in answers]
+    for job, answer in given:
+        result = UNSURE if answer["mode"] is None else decide_mode(job, answer["mode"], answer["words"])
+        kept = result in (UNSURE, NOT_SAID)
+        right = result in job["modes"] or kept and NOT_SAID in job["modes"]
+        counts["ads"] += 1
+        counts["unreadable"] += answer["mode"] is None
+        counts["right" if right else "missed" if kept else "wrong work mode"] += 1
+        if not right:
+            not_right.append((job, answer, result))
+    for name in ("seconds", "units"):
+        counts[f"{name} per ad"] = round(sum(a[name] for _, a in given) / len(given), 1) if given else 0
+    return counts, not_right
+
+
+def modes_pass(counts: dict) -> bool:
+    return counts["wrong work mode"] <= _WRONG_MODES * counts["ads"]
+
+
 def passes(counts: dict) -> bool:
     return (counts["right town"] >= _RIGHT_TOWNS * counts["far ads"]
             and counts["good ads judged too far"] <= _GOOD_HIDDEN * counts["good ads"])
@@ -154,6 +183,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Try the AI that reads an ad's town on saved jobs.")
     add_profile_argument(parser, "Profile whose saved jobs are asked about")
     parser.add_argument("--service", help="Only this service of place_ai.services")
+    parser.add_argument("--work-mode", action="store_true", help="Try the question about the work mode")
     parser.add_argument("--unchecked", action="store_true",
                         help="Ask the first service, or --service, about the doubtful jobs no one has checked")
     parser.add_argument("--folder", type=Path, default=Path(__file__).parent.parent / "data/analysis",
@@ -165,6 +195,26 @@ def main() -> None:
     services = [s for s in config["place_ai"]["services"] if args.service in (None, s["name"])]
     if not services:
         parser.error(f"--service {args.service} is not in place_ai.services of config/settings.yaml")
+    if args.work_mode:
+        conn = turso_db.connect(config, target="prod")
+        try:
+            jobs = {job["id"]: job for job in db.jobs_to_check(conn, args.profile)}
+        finally:
+            conn.close()
+        checked = json.loads((args.folder / "s84_hand_checked.json").read_text(encoding="utf-8"))
+        ads = [{**without_hybrid_mark(jobs[c["id"]]), "modes": c["modes"]} for c in checked if c["id"] in jobs]
+        file = args.folder / "work_mode_ai_answers.json"
+        for service in services:
+            ask_missing(ads, service, config, file, MODE)
+            counts, not_right = score_modes(ads, read_answers(file).get(service["model"], {}))
+            print(f"\n{service['model']}: {'passes' if modes_pass(counts) else 'does not pass'}")
+            for name, value in counts.items():
+                print(f"  {name:<26} {value}")
+            for job, answer, result in not_right:
+                print(f"  {job['id']} {job['title']} | {job['company_name']} | {job['location']}")
+                print(f"    right: {' or '.join(job['modes'])}   answer: {answer['mode']} -> {result}")
+                print(f"    words: {answer['words']}")
+        return
     checked = json.loads((args.folder / "s83_hand_checked.json").read_text(encoding="utf-8"))
     file = args.folder / "place_ai_answers.json"
     conn = turso_db.connect(config, target="prod")

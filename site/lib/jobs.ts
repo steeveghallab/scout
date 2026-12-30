@@ -37,13 +37,20 @@ export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_searc
 /** A source's link to a job. */
 export type Link = { source: string; url: string };
 
+/** The results of the check of a job's work mode that replace its label (SHOWN_MODES of src/discovery/place_check.py). */
+const CHECKED_MODES: Record<string, string> = {
+  "Remote": "remote", "Hybrid": "hybrid", "On-site": "onsite", "Not clear": "unclear",
+};
+
 /** Why a job is too far: the town of its ad, its distance (none when not known) and the ad's words. */
 export type TooFar = { town: string | null; km: number | null; words: string | null };
 
-/** A job of the list: no description, but whether it has one, its work modes ("unknown" when none), each source's
- * link (none for a job saved before links were) and, for a job whose place is marked Too far, why. */
+/** A job of the list: no description, but whether it has one, its work modes ("unknown" when none; the checked one when
+ * there is one, "unclear" when its ad says both remote and on-site, with the ad's words that say it), each source's link
+ * (none for a job saved before links were) and, for a job whose place is marked Too far, why. */
 export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at" | "links"> & {
   remote: boolean; tags: string[]; has_description: boolean; modes: string[]; links: Link[]; too_far: TooFar | null;
+  mode_words: string | null;
 };
 
 /** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
@@ -82,12 +89,17 @@ export async function jobsFor(
   allow(profiles, profile);
   let query = database.selectFrom("jobs")
     .leftJoin("job_checks as far", (join) => join.onRef("far.job_id", "=", "jobs.id")
-      .on("far.subject", "=", "place").on("far.result", "=", "Too far"))
+      .on("far.subject", "=", "place").on("far.result", "=", "Too far")
+      .on((eb) => eb.not(eb.exists(eb.selectFrom("job_checks as home").select("home.job_id")
+        .whereRef("home.job_id", "=", "jobs.id").where("home.subject", "=", "work mode").where("home.result", "=", "Remote")))))
+    .leftJoin("job_checks as mode", (join) => join.onRef("mode.job_id", "=", "jobs.id")
+      .on("mode.subject", "=", "work mode").on("mode.result", "in", Object.keys(CHECKED_MODES)))
     .select([
       "id", "source", "links", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
       "salary_currency", "posting_language", "date_posted", "date_found", "tags", "apply_url", "profile",
       "stage", "notes", "last_seen_at", "has_description", "work_modes",
       "far.job_id as far_id", "far.town as far_town", "far.km as far_km", "far.words as far_words",
+      "mode.result as checked_mode", "mode.words as mode_words",
     ])
     .where("profile", "=", profile);
   if (!withOld) {
@@ -96,8 +108,8 @@ export async function jobsFor(
   }
   if (!withFar) query = query.where((eb) => eb.or([eb("far.job_id", "is", null), eb("stage", "!=", "Saved")]));
   const rows = await query.orderBy("date_found", "desc").execute();
-  return rows.map(({ work_modes, links, far_id, far_town, far_km, far_words, ...r }) => {
-    const modes = parseList(work_modes);
+  return rows.map(({ work_modes, links, far_id, far_town, far_km, far_words, checked_mode, ...r }) => {
+    const modes = checked_mode ? [CHECKED_MODES[checked_mode]] : parseList(work_modes);
     return {
       ...r, remote: Boolean(r.remote), tags: parseList(r.tags), has_description: Boolean(r.has_description),
       modes: modes.length ? modes : ["unknown"], links: parseList<Link>(links),

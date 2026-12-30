@@ -55,7 +55,7 @@ describe("jobs", () => {
     expect(jobs.map((j) => j.title)).toEqual(["newest", "13 days"]);
     expect(Object.keys(jobs[0]).sort()).toEqual([
       "apply_url", "company_domain", "company_name", "date_found", "date_posted", "has_description", "id",
-      "last_seen_at", "links", "location", "modes", "notes", "posting_language", "profile", "remote", "salary_currency",
+      "last_seen_at", "links", "location", "mode_words", "modes", "notes", "posting_language", "profile", "remote", "salary_currency",
       "salary_max", "salary_min", "source", "stage", "tags", "title", "too_far", "url",
     ]);
     expect(jobs[0]).toMatchObject({
@@ -114,6 +114,30 @@ describe("jobs", () => {
       "far applied": { town: "Madrid", km: 504, words: "the ad says" },
       fine: null, "no check": null, "not asked": null, "far other subject": null,
     });
+  });
+
+  it("the checked work mode replaces the label, with the ad's words; a job that became remote is listed", async () => {
+    const day = "2026-12-01T08:00:00.000000+00:00";
+    const results = ["Remote", "Hybrid", "On-site", "Not clear", "Not said", "Unsure", "To ask again", null];
+    const check = (title: string, subject: string, result: string | null) =>
+      file.prepare("INSERT INTO job_checks (job_id, subject, reasons, picked_at, result, words)"
+        + " SELECT id, ?, '[]', '2026-12-01', ?, 'the ad says' FROM jobs WHERE title = ?").run(subject, result, title);
+    for (const result of results) {
+      addJob("mode_test", `mode ${result}`, day);
+      check(`mode ${result}`, "work mode", result);
+    }
+    file.exec("UPDATE jobs SET work_modes = '[\"unknown\"]' WHERE profile = 'mode_test'");
+    addJob("mode_test", "on-site far", day);
+    check("on-site far", "work mode", "On-site");
+    check("on-site far", "place", "Too far");
+    check("mode Remote", "place", "Too far");
+    const jobs = await jobsFor(db, ["mode_test"], "mode_test");
+    expect(Object.fromEntries(jobs.map((j) => [j.title, [j.modes[0], j.mode_words]]))).toEqual({
+      "mode Remote": ["remote", "the ad says"], "mode Hybrid": ["hybrid", "the ad says"], "mode On-site": ["onsite", "the ad says"],
+      "mode Not clear": ["unclear", "the ad says"], "mode Not said": ["unknown", null], "mode Unsure": ["unknown", null],
+      "mode To ask again": ["unknown", null], "mode null": ["unknown", null],
+    });
+    expect(jobs.find((j) => j.title === "mode Remote")?.too_far).toBeNull();
   });
 
   it("a job's description is given to its profile's login only", async () => {

@@ -26,7 +26,7 @@ SAID = {1: ["Girona"], 2: ["Barcelona"], 3: ["Madrid"], 4: None, 5: ["Sabadell"]
 
 def service(asked, used_up_at=None):
     """A pretend place_ai.ask that gives SAID, writes each question in `asked`, and is used up from question `used_up_at`."""
-    def ask(job, config, counts):
+    def ask(job, config, counts, subject):
         one, = config["place_ai"]["services"]
         if used_up_at is not None and len(asked) >= used_up_at:
             return Answer(None)
@@ -65,6 +65,19 @@ def test_the_trial_counts_right_and_wrong_answers(monkeypatch, tmp_path):
 
 def test_an_ad_not_answered_is_asked_again(monkeypatch, tmp_path):
     file = tmp_path / "answers.json"
-    monkeypatch.setattr(try_place_ai, "ask", lambda job, config, counts: Answer(None))    # a timeout
+    monkeypatch.setattr(try_place_ai, "ask", lambda job, config, counts, subject: Answer(None))    # a timeout
     assert ask_all(file) is False
     assert try_place_ai.read_answers(file) == {}
+
+
+def test_the_trial_counts_right_and_wrong_work_modes():
+    """S84: words the ad does not hold keep the label, as in the check: missed, not wrong."""
+    ads = [{**ad(i, "Madrid o en remoto, 2 días"), "modes": modes} for i, modes in
+           enumerate((["Remote"], ["Remote"], ["Remote"], ["Not said"], ["Not said"], ["Not clear"]), 1)]
+    said = [("Remote", "en remoto"), ("Hybrid", "Madrid o en remoto, 2 días"), ("Remote", "100% remoto"), ("Not said", ""),
+            ("Remote", "en remoto"), (None, "")]
+    answers = {str(i): {"mode": m, "words": w, "units": 9, "seconds": 1} for i, (m, w) in enumerate(said, 1)}
+    counts, not_right = try_place_ai.score_modes(ads, answers)
+    assert (counts["ads"], counts["right"], counts["wrong work mode"], counts["missed"], counts["unreadable"]) == (6, 2, 2, 2, 1)
+    assert [job["id"] for job, *_ in not_right] == [2, 3, 5, 6]
+    assert not try_place_ai.modes_pass(counts) and try_place_ai.modes_pass({"ads": 172, "wrong work mode": 1})

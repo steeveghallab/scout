@@ -1,11 +1,16 @@
 """Which jobs are doubtful, before anything else checks them: the reasons, each with its subject, from the job's own
-words, with no AI and no request. One subject: "place", for an on-site or hybrid job the keep filter keeps
+words, with no AI and no request. Two subjects.
+"work mode": the ad has words of another work mode than its label, or its label is unknown and the ad has a word about one
+(`other_mode_words`).
+"place", for an on-site or hybrid job, by its checked work mode when it has one (`with_checked_mode`), that the keep filter keeps
 (`BaseSource._matches_profile`) whose place field may be wrong. Its place is not found ("Spain"), is only a region or a
 province ("CT, Spain"), or is near while the title names a far town ("Associate Legal Zaragoza" in "Barcelona"), or the
-ad names one just after a word that says where the work is (`_WORKPLACE`: "ubicado en", "centro de trabajo").
+ad names one just after a word that says where the work is (`_WORKPLACE`: "ubicado en", "centro de trabajo"). A job kept
+as remote and found on-site or hybrid is also doubtful when its place is far.
 
-`decide` gives the result for a doubtful job from the towns its ad gives and the ad's words that say them."""
+`decide_mode` gives the work mode of a doubtful job from the AI's answer. `decide` gives the result for a doubtful job from the towns its ad gives and the ad's words that say them."""
 
+import json
 import re
 import unicodedata
 from typing import NamedTuple
@@ -14,6 +19,7 @@ import db
 from config import apply_search
 from discovery.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
                               remote_only, starts_near_town, town_km, within_reach, without_unknown_cities)
+from discovery.work_mode import HYBRID_PLACE, modes_named, other_mode_words
 
 # Words (folded) after which an ad names where the work is.
 _WORKPLACE = re.compile(r"(?<!\w)(?:" + "|".join([
@@ -41,7 +47,13 @@ class Doubt(NamedTuple):
     reason: str
 
 
+PLACE, MODE = "place", "work mode"      # the subjects
 TOO_FAR, FINE, UNSURE = db.TOO_FAR, "Fine", "Unsure"
+# The results on MODE, with UNSURE; those of SHOWN_MODES replace the label on the jobs page (site/lib/jobs.ts)
+REMOTE, HYBRID, ON_SITE, NOT_CLEAR, NOT_SAID = "Remote", "Hybrid", "On-site", "Not clear", "Not said"
+SHOWN_MODES = (REMOTE, HYBRID, ON_SITE, NOT_CLEAR)
+# The only reason of a job whose place is known and far: no question is needed
+PLACED_FAR = "its place is far"
 
 
 class Decision(NamedTuple):
@@ -101,13 +113,14 @@ def _follows(text: str, words: list[re.Match], i: int, ends: list[int]) -> bool:
 
 
 def _place_doubts(job: dict, profile: dict) -> list[str]:
-    """Why the job's place is doubtful; [] for a remote job and for a place already too far, which the keep filter drops."""
+    """Why the job's place is doubtful; [] for a remote job and for a place already too far, which the keep filter drops
+    unless the job was kept as remote (`with_checked_mode`): [PLACED_FAR]."""
     location = job.get("location") or ""
     if job.get("remote") or remote_only(location):
         return []
     near = within_reach(location, profile)
     if near is False or near is None and outside_country(location, profile):
-        return []
+        return [PLACED_FAR] if job.get("was_remote") else []
     reasons = []
     if near is None:
         reasons.append("its place is not found")
@@ -120,9 +133,37 @@ def _place_doubts(job: dict, profile: dict) -> list[str]:
     return reasons
 
 
+def _mode_doubts(job: dict) -> list[str]:
+    """Why the job's work mode (`work_modes`, the label of the jobs page) is doubtful; [] when it is not."""
+    label = (json.loads(job.get("work_modes") or "[]") or ["unknown"])[0]
+    return [f"labelled {label}, its ad has a word of {mode}" for mode in
+            other_mode_words(label, job.get("title"), job.get("location"), job.get("description"))]
+
+
+def with_checked_mode(job: dict, result: str | None) -> dict:
+    """The job as remote, or not, by the result of the check of its work mode; as it is when the check does not say."""
+    if result == REMOTE:
+        return {**job, "remote": 1}
+    if result in (HYBRID, ON_SITE):
+        return {**job, "remote": 0, "was_remote": bool(job.get("remote"))}
+    return job
+
+
 def doubts(job: dict, profile: dict) -> list[Doubt]:
     """The reasons the job is doubtful, each with its subject; [] when it is not."""
-    return [Doubt("place", reason) for reason in _place_doubts(job, profile)]
+    return ([Doubt(MODE, reason) for reason in _mode_doubts(job)]
+            + [Doubt(PLACE, reason) for reason in _place_doubts(job, profile)])
+
+
+def reasons_of(job: dict, profile: dict, mode_result: str | None) -> dict[str, list[str]]:
+    """The reasons the job is doubtful, by subject, its place read with the result of the check of its work mode; a
+    work mode no longer doubtful is the label's."""
+    if _mode_doubts(job):
+        job = with_checked_mode(job, mode_result)
+    reasons = {}
+    for doubt in doubts(job, profile):
+        reasons.setdefault(doubt.subject, []).append(doubt.reason)
+    return reasons
 
 
 def searched_profile(conn, profile: dict) -> dict:
@@ -133,14 +174,10 @@ def searched_profile(conn, profile: dict) -> dict:
 
 def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, list[str]]]:
     """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search
-    (searched_profile)."""
+    (searched_profile) and the work modes already checked."""
+    modes = db.get_checks(conn, profile["_name"], MODE)
     profile = searched_profile(conn, profile)
-    checked = {}
-    for job in jobs:
-        reasons = checked[job["id"]] = {}
-        for doubt in doubts(job, profile):
-            reasons.setdefault(doubt.subject, []).append(doubt.reason)
-    return checked
+    return {job["id"]: reasons_of(job, profile, (modes.get(job["id"]) or {}).get("result")) for job in jobs}
 
 
 def says(job: dict, words: str | None) -> bool:
@@ -149,6 +186,63 @@ def says(job: dict, words: str | None) -> bool:
     words, *texts = (" ".join(_plain(text).lower().split())
                      for text in (words, job.get("title"), job.get("location"), job.get("description")))
     return bool(words) and any(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text) for text in texts)
+
+
+def without_hybrid_mark(job: dict) -> dict:
+    """The job with its place as its ad gives it: the "(hybrid)" Scout writes after it is not the ad's."""
+    return {**job, "location": (job.get("location") or "").removesuffix(HYBRID_PLACE)}
+
+
+# How much of the job is done from home, or that both are combined: with none, "teletrabajo" is a benefit or a possibility
+_SHARE = re.compile(r"\d|\b(?:un|una|dos|tres|cuatro|algun[oa]?s?) (?:dia|tarde|jornada|semana|hora)|\bdias?\b|\bseman|\bmes\b|mensual"
+                    r"|trimestr|lunes|martes|miercoles|jueves|viernes|parcial|mixt|principalmente|mayor|mitad|combina|presencial"
+                    r"|oficina|\bdays?\b|\bweek|office|on[- ]?site")
+# Mostly, not only, from home: hybrid, whatever the AI calls it; so are days from home in an ad that also says on-site
+_MOSTLY = re.compile(r"\b(?:principalmente|mayoritariamente|mayormente|mainly|mostly)\b")
+_DAYS = re.compile(r"\b(?:un|una|1|2|3|4|dos|tres|cuatro|algun[oa]?s?) (?:dias?|tardes?|jornadas?)\b|\b[1-9]\d?\s?%")
+# On-site words said of customers, users or candidates, not of the job ("consultas presenciales")
+_OTHERS = re.compile(r"\b(?:client|usuari|pacient|candidat|consultas|visitas|entrevistas|reuniones|atencion|atender)")
+_REFUSED = re.compile(r"\b(?:no?|sin|not|ni)\b")
+
+
+def _says_mode(mode: str, passages: list[str]) -> bool:
+    """True when the passages have a word of the work mode, said of the job (_SHARE, _OTHERS, _REFUSED)."""
+    text = _plain(" ... ".join(passages)).lower()
+    named = modes_named(text)
+    if mode == REMOTE:
+        return "remote" in named
+    if mode == HYBRID:
+        return "hybrid" in named or "remote" in named and bool(_SHARE.search(text))
+    if mode == ON_SITE:
+        return ("onsite" in named and not _OTHERS.search(text)
+                or "remote" in named and bool(_REFUSED.search(text)))
+    return {"remote", "onsite"} <= named
+
+
+def _unspaced(text: str | None) -> str:
+    return "".join(_plain(text).lower().split())
+
+
+def decide_mode(job: dict, mode: str, words: str | None) -> str:
+    """The result on the job's work mode (without_hybrid_mark): the AI's, when the job holds each passage of its words
+    (separated by "..."; spaces not compared: "Remotely?N") and they say that work mode (_says_mode); HYBRID for work
+    mostly from home, or for days from home in an ad that also says on-site. NOT_SAID needs no words. Else UNSURE."""
+    if mode == NOT_SAID:
+        return mode
+    passages = [p for p in re.split(r"\.{3}|…", words or "") if p.strip()]
+    texts = [_unspaced(job.get(field)) for field in ("title", "location", "description")]
+    if not passages or not all(any(_unspaced(p) in text for text in texts) for p in passages):
+        return UNSURE
+    if not _says_mode(mode, passages):
+        return UNSURE
+    text = _plain(words).lower()
+    return HYBRID if mode == REMOTE and _MOSTLY.search(text) or mode == NOT_CLEAR and _DAYS.search(text) else mode
+
+
+def placed_towns(location: str) -> list[tuple[str, str]]:
+    """The towns (name, country) of a job's place ("Madrid, MD, Spain; Vic, Spain"), as `decide` reads them."""
+    parts = [[p.strip() for p in place.split(",")] for place in location.split(";") if place.strip()]
+    return [(p[0], p[-1] if len(p) > 1 else "") for p in parts]
 
 
 def decide(job: dict, profile: dict, towns: list[tuple[str, str]], words: str | None) -> Decision:

@@ -1,6 +1,6 @@
 import pytest
 
-from discovery.place_check import Decision, decide
+from discovery.place_check import Decision, decide, decide_mode
 
 PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 FRANCE_FIRST = {"locations": ["Paris, France", "Barcelona, Spain"], "nearby_km": 30}
@@ -54,3 +54,28 @@ def test_a_shortened_name_of_a_near_town_is_unsure(town, country, expected):
     decision = decide({**JOB, "title": f"Vendedor/a {town}"}, PROFILE, [(town, country)], town)
     assert decision[:2] == expected[:2]
     assert decision.km == (None if expected[2] is None else pytest.approx(expected[2], abs=10))
+
+
+@pytest.mark.parametrize("mode, words, expected", [
+    ("Remote", "Trabajo en  REMOTO", "Remote"),
+    ("Remote", "100% remoto", "Unsure"),                                  # words absent from the ad
+    ("On-site", "nuestra oficina de Gavà", "Unsure"),                     # no word of a work mode
+    ("On-site", "Located Remotely? N", "On-site"),                        # spaces are not compared
+    ("On-site", "Horario flexible y teletrabajo", "Unsure"),
+    ("On-site", "consultas presenciales de clientes", "Unsure"),          # said of the customers
+    ("Hybrid", "Empleo presencial", "Unsure"),
+    ("Hybrid", "Horario flexible y teletrabajo", "Unsure"),               # a benefit, with no share
+    ("Hybrid", "un día de teletrabajo", "Hybrid"),
+    ("Not clear", "Trabajo en remoto ... Empleo presencial", "Not clear"),
+    ("Not clear", "Trabajo en remoto ... Puesto presencial", "Unsure"),
+    ("Not clear", "Trabajo en remoto", "Unsure"),
+    ("Not clear", "un día de teletrabajo ... Empleo presencial", "Hybrid"),
+    ("Remote", "principalmente en remoto", "Hybrid"),
+    ("On-site", None, "Unsure"),
+    ("Not said", "", "Not said"),
+])
+def test_the_words_of_the_ad_say_its_work_mode(mode, words, expected):
+    """S84"""
+    ad = "Trabajo en **remoto** desde nuestra oficina de Gavà.\nLocated Remotely?N\nEmpleo presencial.\nHorario flexible y "
+    ad += "teletrabajo. Ofrecemos un día de teletrabajo. Atender consultas presenciales de clientes, principalmente en remoto."
+    assert decide_mode({"title": "Técnico", "location": "Gavà", "description": ad}, mode, words) == expected

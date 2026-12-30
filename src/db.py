@@ -74,10 +74,11 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
     changed_at TEXT NOT NULL
 );
 
--- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place"): its reasons as a JSON
--- list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked: result
--- (Too far, Fine, Unsure or To ask again), the town that decides and its distance, every town the ad gives (JSON list of
--- [name, country]), the ad's words that say them, the AI service that answered, and when it was asked
+-- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place", "work mode"): its reasons as
+-- a JSON list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked:
+-- result (place: Too far or Fine, work mode: Remote, Hybrid, On-site, Not clear or Not said, both: Unsure or To ask again),
+-- the town that decides and its distance, every town the ad gives (JSON list of [name, country]), the ad's words that say
+-- them or the work mode, the AI service that answered, and when it was asked
 CREATE TABLE IF NOT EXISTS job_checks (
     job_id INTEGER NOT NULL REFERENCES jobs(id),
     subject TEXT NOT NULL,
@@ -446,7 +447,7 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
 
 
 # What doubts (src/discovery/place_check.py) reads of a job, and what is printed of it
-_CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source"]
+_CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source", "work_modes"]
 # What a check found, in job_checks
 RESULT_COLUMNS = ["result", "town", "km", "towns", "words", "service", "checked_at"]
 

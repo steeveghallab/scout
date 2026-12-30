@@ -10,7 +10,8 @@ import pytest
 
 import db
 from conftest import with_settings
-from place_ai import Answer, Found
+from discovery.place_check import MODE, doubts
+from place_ai import Answer, Found, Mode
 
 _SPEC = importlib.util.spec_from_file_location("check_places", Path(__file__).parent.parent / "scripts/check_places.py")
 cp = importlib.util.module_from_spec(_SPEC)
@@ -25,18 +26,18 @@ CHOICE = Found([("Madrid", "Spain"), ("Barcelona", "Spain")], "en Madrid o Barce
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
-    """Runs check_places.py; `run.answers` holds the pretend AI's answer by title (none: no answer), `run.asked` the
-    titles it was asked about, in order."""
+    """Runs check_places.py; `run.answers` holds the pretend AI's town answer by title, `run.modes` its work mode answer
+    (none: no answer), `run.asked` the titles it was asked the town of, in order, `run.asked_modes` the work mode of."""
     def connect(config=None, target="test"):
         conn = sqlite3.connect(tmp_path / f"{target or 'test'}.db")
         conn.executescript(db.SCHEMA)
         return conn
 
-    def ask(job, config, asked):
-        run.asked.append(job["title"])
+    def ask(job, config, asked, subject):
+        (run.asked if subject == "place" else run.asked_modes).append(job["title"])
         asked["cloudflare"] = asked.get("cloudflare", 0) + 1
-        found = run.answers.get(job["title"])
-        return Answer({"place": found}, "cloudflare", 5.0) if found else Answer(None)
+        found = (run.answers if subject == "place" else run.modes).get(job["title"])
+        return Answer({subject: found}, "cloudflare", 5.0) if found else Answer(None)
 
     def run(profile=BARCELONA, *flags, most=100, keys=None):
         config = with_settings({"profiles": {"p": profile}, "cloudflare": {"account_id": "a", "api_token": "t"}
@@ -44,7 +45,7 @@ def run(tmp_path, monkeypatch):
         config["place_ai"]["services"] = [{**config["place_ai"]["services"][0], "daily_questions": most}]
         monkeypatch.setattr(cp, "load_config", lambda: config)
         monkeypatch.setattr(cp.sys, "argv", ["check_places.py", "--profile", "p", *flags])
-        run.asked = []
+        run.asked, run.asked_modes = [], []
         cp.main()
         return run.asked
 
@@ -53,7 +54,7 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(cp, "ask", ask)
     monkeypatch.setattr(cp, "use_own_certificates", lambda: None)
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    run.answers, run.connect = {}, connect
+    run.answers, run.modes, run.connect = {}, {}, connect
     return run
 
 
@@ -144,7 +145,7 @@ def test_a_check_with_no_key_ends_without_an_error(run, capsys):
     save(conn, "a", "b")
     assert run(keys={}) == []
     out = capsys.readouterr().out
-    assert "key missing" in out and "2 jobs left" in out and "Asked: 0" in out
+    assert "key missing" in out and "2 jobs left" in out and "Places: 0" in out
 
 
 def test_the_check_stops_after_its_minutes(run, capsys, monkeypatch):
@@ -156,3 +157,85 @@ def test_the_check_stops_after_its_minutes(run, capsys, monkeypatch):
     assert run() == ["c", "b"]
     out = capsys.readouterr().out
     assert "10 minutes" in out and "1 job left" in out and "To ask again: 2" in out and "Too far: 0" in out
+
+
+def label(mode, description, title="Recepcionista", location="Barcelona, Spain"):
+    return {"title": title, "location": location, "description": description, "work_modes": json.dumps([mode]),
+            "remote": int(mode == "remote")}
+
+
+@pytest.mark.parametrize("job, picked", [
+    (label("remote", "Ubicación del trabajo: Empleo presencial"), True),          # the label against the ad
+    (label("onsite", "Trabajo presencial. Modalidad de trabajo remoto."), True),
+    (label("hybrid", "Trabajarás en remoto desde España."), True),
+    (label("unknown", "Modelo de trabajo remoto desde España."), True),           # unknown, a word in the ad
+    (label("unknown", "Modalidad mixta."), True),
+    (label("unknown", "Puesto sin teletrabajo."), True),
+    (label("unknown", "Contrato indefinido en Barcelona."), False),               # no such word
+    (label("remote", "Contrato indefinido."), False),
+    (label("hybrid", "Modelo híbrido: 2 días de teletrabajo, 3 presenciales."), False),      # the ad agrees
+    (label("hybrid", "Contrato indefinido.", location="Barcelona, Spain (hybrid)"), False),
+    (label("remote", "100% remoto. No se requiere asistencia presencial."), False),
+    (label("onsite", "Trabajo presencial, sin teletrabajo."), False),
+])
+def test_a_doubtful_work_mode_is_picked(job, picked):
+    """S84"""
+    assert any(d.subject == MODE for d in doubts(job, BARCELONA)) is picked
+
+
+def results(conn, subject):
+    return dict(conn.execute("SELECT title, result FROM job_checks JOIN jobs ON jobs.id = job_id WHERE subject = ?",
+                             (subject,)).fetchall())
+
+
+def test_words_absent_from_the_ad_keep_the_label(run):
+    """S84: the work mode is saved with its words, asked once; words the ad does not hold: Unsure."""
+    conn = run.connect()
+    save(conn, "said", "invented", "silent", "nothing", description="Modelo de trabajo remoto desde España.")
+    run.modes = {"said": Mode("Remote", "trabajo remoto"), "invented": Mode("Remote", "100% en casa"),
+                 "nothing": Mode("Not said", "")}
+    run()
+    assert run.asked == [] and run.asked_modes == ["nothing", "silent", "invented", "said"]
+    assert results(conn, MODE) == {"said": "Remote", "invented": "Unsure", "silent": "To ask again", "nothing": "Not said"}
+    run()
+    assert run.asked_modes == ["silent"]
+
+
+def test_a_job_that_becomes_remote_loses_too_far(run):
+    """S84: its place is no longer checked, now and when it is sent again."""
+    conn = run.connect()
+    save(conn, "far", description=AD)
+    run.answers = {"far": FAR}
+    run()
+    assert results(conn, "place") == {"far": "Too far"}
+    save(conn, "far", description=AD + " Modelo de trabajo remoto.")
+    run.modes = {"far": Mode("Remote", "Modelo de trabajo remoto")}
+    run()
+    assert results(conn, "place") == {} and results(conn, MODE) == {"far": "Remote"}
+    assert run() == [] and run.asked_modes == [] and results(conn, "place") == {}
+
+
+def test_a_job_that_becomes_on_site_has_its_place_checked(run):
+    """S84: placed in a far town: too far with no question about the town; an ad that names a far one: asked."""
+    conn = run.connect()
+    text = "Puesto en oficina. Empleo presencial."
+    save(conn, "placed far", location="Madrid, MD, Spain", description=text, remote=True)
+    save(conn, "ad far", description=f"{text} {AD}", remote=True)
+    save(conn, "near", description=text, remote=True)
+    save(conn, "both", location="Madrid, MD, Spain", description=text, remote=True)
+    conn.execute("UPDATE jobs SET work_modes = '[\"remote\"]'")
+    conn.commit()
+    run.modes = {t: Mode("On-site", "Empleo presencial") for t in ("placed far", "ad far", "near")}
+    run.modes["both"] = Mode("Not clear", "Empleo presencial")
+    run.answers = {"ad far": FAR}
+    assert run() == ["ad far"]
+    assert results(conn, "place") == {"placed far": "Too far", "ad far": "Too far"}
+    assert saved_place(conn, "placed far") == ("Madrid", 504)
+    assert run() == [] and run.asked_modes == []
+    run(MADRID)
+    assert results(conn, "place").get("placed far") != "Too far"
+
+
+def saved_place(conn, title):
+    return conn.execute("SELECT town, round(km) FROM job_checks JOIN jobs ON jobs.id = job_id "
+                        "WHERE title = ? AND subject = 'place'", (title,)).fetchone()

@@ -23,7 +23,7 @@ function job(fields: Partial<Job>): Job {
   return {
     id: 0, source: null, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
     remote: false, salary_min: null, salary_max: null, salary_currency: null, posting_language: null,
-    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null, links: [], too_far: null,
+    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null, links: [], too_far: null, mode_words: null,
     profile: "SG_test",
     stage: "Saved", notes: null, last_seen_at: "2026-11-30T06:00:00.000000+00:00", ...fields,
   };
@@ -296,6 +296,25 @@ describe("jobs table", () => {
     expect(titles()).toEqual([]);
   });
 
+  it("shows and filters Not clear, with the ad's words, apart from Not stated", () => {
+    const jobs = [
+      job({ id: 7, title: "Both", modes: ["unclear"], mode_words: "Trabajo remoto ... Empleo presencial" }),
+      job({ id: 8, title: "Nothing" }),
+    ];
+    show("en", false, ["SG_test"], false, jobs);
+    expect(screen.getByText("Not clear")).toBeTruthy();
+    expect(screen.getByText("Trabajo remoto ... Empleo presencial")).toBeTruthy();
+    fireEvent.click(box("Work mode"));
+    fireEvent.click(option("Work mode", "Not clear (says both remote and on-site)"));
+    expect(titles()).toEqual(["Nothing"]);
+    cleanup();
+    show("es", false, ["SG_test"], false, jobs);
+    expect(screen.getByText("No está claro")).toBeTruthy();
+    fireEvent.click(box("Modalidad"));
+    fireEvent.click(option("Modalidad", "No está claro (dice remoto y presencial)"));
+    expect(titles()).toEqual(["Nothing"]);
+  });
+
   it("Clear filters ticks every stage and work mode again", () => {
     show();
     fireEvent.click(box("Work mode"));
@@ -321,12 +340,12 @@ describe("jobs table", () => {
     expect(screen.queryByRole("group", { name: "Stage" })).toBeNull();
   });
 
-  it("an unclear job shows Not clear", () => {
+  it("a job whose ad says nothing about its work mode shows Not stated", () => {
     show();
-    expect(screen.getByText("Not clear")).toBeTruthy();
+    expect(screen.getByText("Not stated")).toBeTruthy();
     cleanup();
     show("es");
-    expect(screen.getByText("No está claro")).toBeTruthy();
+    expect(screen.getByText("Sin indicar")).toBeTruthy();
   });
 
   it("clears the filters, and says when nothing matches", async () => {

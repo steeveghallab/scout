@@ -1,6 +1,7 @@
-"""Asks free AI services what an ad says, one after the other until one answers: one request per ad, one question per
-subject. One subject: "place", the towns the work is in and the ad's words that say them, what `decide`
-(src/discovery/place_check.py) reads.
+"""Asks free AI services what an ad says, one after the other until one answers: one request per ad and subject.
+"place": the towns the work is in; "work mode": remote, hybrid, on-site, not clear or not said. Each with the ad's words that
+say it, what `decide` and `decide_mode` (src/discovery/place_check.py) read. A service is asked only about its `subjects`,
+those its model passed its trial on (scripts/try_place_ai.py).
 
 The services, their order, model and daily maximum: `place_ai.services` of config/settings.yaml; their keys:
 config/secrets.yaml. Each answers in OpenAI's form:
@@ -48,10 +49,38 @@ town's name in it), copied exactly, letter by letter, mistakes included, in the 
 choose the one that says it best.
 - When the ad names no town, or lets the person work only from home, always or when they live far away ("remote if you \
 do not live nearby"), even if it names an office: "towns": [] and "words": "". Some days a week at home do not count.""",
+    "work mode": """"work mode": does the ad say how this job is done, from home or at a workplace?
+- "mode", one of:
+  "Remote": the whole job is done from home or from anywhere. It stays "Remote" when the person goes to an office, a \
+meeting or an event only now and then ("ocasionalmente", "puntualmente"), or starts on-site for the first weeks or months.
+  "Hybrid": part of the job is done from home and part at a workplace: a hybrid model, a number of days, hours or a share \
+of the time from home (even one day a week or a month, even offered as a possibility), "teletrabajo parcial", or mainly \
+from home ("principalmente en remoto").
+  "On-site": the ad says in words that the job is on-site ("presencial", "on-site") or not done from home ("sin \
+teletrabajo", "Remotely? N"). It stays "On-site" when working from home is only now and then ("teletrabajo puntual").
+  "Not clear": the ad says that the job is remote, with no days and no share, and also that it is on-site: "Trabajo en \
+remoto" in the title or the text, and "Empleo presencial" or "presencial" elsewhere.
+  "Not said": all the other ads. It is the answer for most of them.
+- An office, a hotel, an address, a town, a timetable or tasks done at a place are not words about it: "Not said".
+- Only how the person hired does this job counts. Remote or on-site words about something else say nothing: support, \
+attention or visits given to users, clients or candidates ("soporte de forma remota y presencial", "atender \
+presencialmente a clientes"), interviews, the signing of the contract, training, events, tools, studies, the company's \
+other people or jobs.
+- Working from home named only as a benefit or a possibility, with no days, no hours and no share ("posibilidad de \
+teletrabajo", "flexibilidad horaria y teletrabajo", "política de teletrabajo", "teletrabajo opcional", "opción de \
+teletrabajar"), is not "Hybrid" and says nothing: the answer is "On-site" when other words say on-site, else "Not said".
+- "words": one unbroken passage of the title, the place or the text that says it (up to 15 words), copied exactly, letter \
+by letter, mistakes included, in the ad's language. It holds the word about remote, hybrid or on-site work. For "Not \
+clear": two such passages, the remote one and the on-site one, with " ... " between them. For "Not said": "".""",
 }
-_FORM = 'Answer in this form: {"place": {"towns": [{"town": "...", "country": "..."}], "words": "..."}}'
+# Subject -> the form of its answer
+_FORMS = {
+    "place": 'Answer in this form: {"place": {"towns": [{"town": "...", "country": "..."}], "words": "..."}}',
+    "work mode": 'Answer in this form: {"work mode": {"mode": "...", "words": "..."}}',
+}
+_MODES = ("Remote", "Hybrid", "On-site", "Not clear", "Not said")
 
-# The same form as a JSON schema, for a small AI that misplaces a part of its answer.
+# The form of the answer on the place as a JSON schema, for a small AI that misplaces a part of it.
 _SCHEMA = {"type": "object", "required": ["place"], "properties": {"place": {
     "type": "object", "required": ["towns", "words"], "properties": {
         "towns": {"type": "array", "items": {"type": "object", "required": ["town", "country"], "properties": {
@@ -74,8 +103,13 @@ class Found(NamedTuple):
     words: str                      # the ad's words that say them
 
 
+class Mode(NamedTuple):
+    mode: str                       # one of _MODES
+    words: str                      # the ad's words that say it, "" for "Not said"
+
+
 class Answer(NamedTuple):
-    found: dict[str, Found] | None  # what the ad says, by subject; None when no service gives a readable answer
+    found: dict[str, Found | Mode] | None  # what the ad says, by subject; None when no service gives a readable answer
     service: str | None = None      # the service that gave it
     units: float | None = None      # what the last answer took of its service's free amount, readable or not
 
@@ -90,22 +124,25 @@ def _without_contacts(text: str | None) -> str:
     return _PHONE.sub("[phone]", _EMAIL.sub("[email]", text or ""))
 
 
-def _messages(job: dict, longest_text: int) -> list[dict]:
+def _messages(job: dict, longest_text: int, subject: str) -> list[dict]:
     title, place, ad = (_without_contacts(job.get(field)) for field in ("title", "location", "description"))
-    return [{"role": "system", "content": "\n\n".join([_RULES, *_QUESTIONS.values(), _FORM])},
+    return [{"role": "system", "content": "\n\n".join([_RULES, _QUESTIONS[subject], _FORMS[subject]])},
             {"role": "user", "content": f"Title: {title}\nPlace: {place}\nText:\n{ad[:longest_text]}"}]
 
 
-def _read(content: str) -> dict[str, Found]:
-    """The answer of each subject; raises when one is missing or not in the form asked."""
-    answer = json.loads(content[content.index("{"):content.rindex("}") + 1])
-    found = {}
-    for subject in _QUESTIONS:
-        towns, words = answer[subject]["towns"], answer[subject]["words"]
-        if not isinstance(towns, list) or not isinstance(words, str):
+def _read(content: str, subject: str) -> dict[str, Found | Mode]:
+    """The answer on the subject; raises when it is missing or not in the form asked."""
+    answer = json.loads(content[content.index("{"):content.rindex("}") + 1])[subject]
+    words = answer["words"]
+    if not isinstance(words, str):
+        raise ValueError(subject)
+    if subject == "work mode":
+        if answer["mode"] not in _MODES:
             raise ValueError(subject)
-        found[subject] = Found([(t["town"].strip(), (t.get("country") or "").strip()) for t in towns], words)
-    return found
+        return {subject: Mode(answer["mode"], words)}
+    if not isinstance(answer["towns"], list):
+        raise ValueError(subject)
+    return {subject: Found([(t["town"].strip(), (t.get("country") or "").strip()) for t in answer["towns"]], words)}
 
 
 def _refusal(resp: requests.Response) -> str:
@@ -127,12 +164,13 @@ def _wait_turn(service: dict, asked: dict[str, int]) -> None:
     time.sleep(turn - now)
 
 
-def _send(service: dict, url: str, token: str | None, job: dict, settings: dict) -> tuple[dict[str, Found], float]:
+def _send(service: dict, url: str, token: str | None, job: dict, settings: dict,
+          subject: str) -> tuple[dict[str, Found | Mode], float]:
     """One model's answer and what it took of the free amount; raises _NoAnswer."""
     try:
         resp = requests.post(
             url, headers={"Authorization": f"Bearer {token}"} if token else {},
-            json={"model": service["model"], "messages": _messages(job, settings["longest_text"]), "temperature": 0,
+            json={"model": service["model"], "messages": _messages(job, settings["longest_text"], subject), "temperature": 0,
                   "max_tokens": settings["max_answer_tokens"], **_SERVICES[service["name"]][2]},
             timeout=service["timeout_seconds"], allow_redirects=False)     # a network filter redirects the ad elsewhere
     except requests.RequestException as e:
@@ -147,14 +185,16 @@ def _send(service: dict, url: str, token: str | None, job: dict, settings: dict)
         body = resp.json()
         usage = body["usage"]
         units = usage["neurons"] if "neurons" in usage else usage["total_tokens"]
-        return _read(body["choices"][0]["message"]["content"]), units
+        return _read(body["choices"][0]["message"]["content"], subject), units
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise _NoAnswer("its answer cannot be read", units) from None
 
 
-def _why_not(service: dict, config: dict, asked: dict[str, int]) -> str | None:
-    """Why the service cannot be asked now; None when it can."""
+def _why_not(service: dict, config: dict, asked: dict[str, int], subject: str) -> str | None:
+    """Why the service cannot be asked now about the subject; None when it can."""
     name, most = service["name"], service["daily_questions"]
+    if subject not in service["subjects"]:
+        return f"not asked about the {subject}"
     needed, keys = _SERVICES[name][1], config.get(name) or {}
     if not all(keys.get(k) for k in needed):
         return f"key missing: {' and '.join(f'{name}.{k}' for k in needed)} in config/secrets.yaml"
@@ -163,18 +203,19 @@ def _why_not(service: dict, config: dict, asked: dict[str, int]) -> str | None:
     return None
 
 
-def why_none(config: dict, asked: dict[str, int]) -> str | None:
-    """Why no service can be asked now, each with its reason; None when one can."""
-    reasons = {s["name"]: _why_not(s, config, asked) for s in config["place_ai"]["services"]}
-    if "github_machine" in reasons and not local_ai.runs_here():
+def why_none(config: dict, asked: dict[str, int], subject: str = "place") -> str | None:
+    """Why no service can be asked now about the subject, each with its reason; None when one can."""
+    reasons = {s["name"]: _why_not(s, config, asked, subject) for s in config["place_ai"]["services"]}
+    if reasons.get("github_machine", "") is None and not local_ai.runs_here():
         reasons["github_machine"] = local_ai.ONLY_THERE
     return None if None in reasons.values() else "; ".join(f"{name}: {why}" for name, why in reasons.items())
 
 
-def _ask_one(service: dict, job: dict, config: dict, asked: dict[str, int]) -> tuple[dict[str, Found], float]:
+def _ask_one(service: dict, job: dict, config: dict, asked: dict[str, int],
+             subject: str) -> tuple[dict[str, Found | Mode], float]:
     """One service's answer and what it took of its free amount; raises _NoAnswer. A service with a `second_model`
-    answers only when both models name the same towns."""
-    why = _why_not(service, config, asked)
+    answers only when both models name the same towns: it is asked about the place only."""
+    why = _why_not(service, config, asked, subject)
     if why:
         raise _NoAnswer(why)
     url, needed, _ = _SERVICES[service["name"]]
@@ -185,23 +226,25 @@ def _ask_one(service: dict, job: dict, config: dict, asked: dict[str, int]) -> t
     except RuntimeError as e:
         raise _NoAnswer(str(e)) from None
     _wait_turn(service, asked)
-    answers = [_send(m, u, keys[needed[-1]] if needed else None, job, config["place_ai"]) for m, u in zip(models, urls)]
+    answers = [_send(m, u, keys[needed[-1]] if needed else None, job, config["place_ai"], subject)
+               for m, u in zip(models, urls)]
     units = sum(u for _, u in answers)
-    towns = [{subject: {town.casefold() for town, _ in f.towns} for subject, f in found.items()} for found, _ in answers]
-    if any(t != towns[0] for t in towns):
+    if len(answers) > 1 and len({frozenset(town.casefold() for town, _ in found[subject].towns) for found, _ in answers}) > 1:
         raise _NoAnswer("its two models name different towns", units)
     return answers[0][0], units
 
 
-def ask(job: dict, config: dict, asked: dict[str, int]) -> Answer:
-    """The first readable answer on one ad; one line is printed for each service that gives none. `asked` holds the
+def ask(job: dict, config: dict, asked: dict[str, int], subject: str = "place") -> Answer:
+    """The first readable answer on one ad about the subject, from the services asked about it; one line is printed for each service that gives none. `asked` holds the
     questions each service got today: it is counted up here, and set to the daily maximum when the service says its free
     amount is used up."""
     units = None
     for service in config["place_ai"]["services"]:
         name = service["name"]
+        if subject not in service["subjects"]:
+            continue
         try:
-            found, units = _ask_one(service, job, config, asked)
+            found, units = _ask_one(service, job, config, asked, subject)
             return Answer(found, name, units)
         except _NoAnswer as e:
             units = e.units if e.units is not None else units

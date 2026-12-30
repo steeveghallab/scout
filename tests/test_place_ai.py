@@ -211,3 +211,26 @@ def test_the_program_of_the_small_ai_is_unpacked_once(tmp_path):
     server = place_ai.local_ai._unpacked(archive)
     server.write_text("running")
     assert place_ai.local_ai._unpacked(archive).read_text() == "running"
+
+
+def test_the_question_about_the_work_mode_is_asked_alone(monkeypatch, capsys):
+    """S84: the question about the town stays the one tried on the checked ads; only the services tried on the work mode
+    are asked about it."""
+    said = {"work mode": {"mode": "Remote", "words": WORDS}}
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(kwargs["json"]["messages"][0]["content"])
+        return Answer(json.dumps(said))
+
+    monkeypatch.setattr(place_ai.requests, "post", post)
+    found = place_ai.ask(JOB, only("cloudflare"), {}, "work mode")
+    assert found.found == {"work mode": place_ai.Mode("Remote", WORDS)}
+    assert "towns" not in sent[0]
+    place_ai.ask(JOB, only("cloudflare"), {})
+    assert "work mode" not in sent[1] and "Not clear" not in sent[1]
+    said["work mode"]["mode"] = "Sometimes"
+    assert place_ai.ask(JOB, only("cloudflare"), {}, "work mode").found is None
+    sent.clear()
+    assert place_ai.ask(JOB, only("github_machine"), {}, "work mode").found is None and sent == []
+    assert "work mode" in place_ai.why_none(only("github_machine"), {}, "work mode")

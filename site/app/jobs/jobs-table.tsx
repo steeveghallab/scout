@@ -31,7 +31,7 @@ const COLUMNS: [keyof Job, string][] = [
 // A work mode of a job and its name in the filter.
 const WORK_MODES: [string, string][] = [
   ["remote", "Remote"], ["hybrid", "Hybrid (mentioned)"], ["onsite", "On-site (mentioned)"],
-  ["unknown", "Not stated (needs more info)"],
+  ["unclear", "Not clear (says both remote and on-site)"], ["unknown", "Not stated (needs more info)"],
 ];
 const NO_TEXT_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "" };
 /** `stagesOff` and `modesOff`: the values unticked. */
@@ -362,7 +362,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, pro
   }
 
   const modeLabel: Record<string, string> = {
-    remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Not clear"),
+    remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unclear: t("Not clear"), unknown: t("Not stated"),
   };
   // The page's address: the profile only when there is a picker.
   function pageFor(shownProfile: string, old: boolean, far: boolean): string {
@@ -483,8 +483,9 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, pro
                 <td data-label={t("Location")}>
                   {job.location}{" "}
                   {job.modes.map((m) => (
-                    <span key={m} className={`remote-tag${m === "unknown" ? " mode-unknown" : ""}`}>{modeLabel[m]}</span>
+                    <span key={m} className={`remote-tag${m === "unknown" || m === "unclear" ? " mode-unknown" : ""}`}>{modeLabel[m]}</span>
                   ))}
+                  {job.mode_words && <q className="mode-words">{job.mode_words}</q>}
                   {job.too_far && (
                     <div className="too-far">
                       <strong>{tooFar(job.too_far)}</strong>

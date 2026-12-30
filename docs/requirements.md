@@ -49,7 +49,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Remote, the profile's locations do not include `Remote` | Dropped |
 | On-site or hybrid within `nearby_km` (profile, default 30) of one of the profile's cities; offered in several places: one of them | Kept |
 | On-site or hybrid farther away; offered in several places: every one of them | Dropped |
-| On-site or hybrid, saved, its place doubtful, every town its ad gives as the workplace farther than `nearby_km` or in another country (profiles with `check_places: true`) | Kept in the database, marked Too far (`job_checks`); on the jobs page, hidden at stage Saved unless asked for, shown with its reason |
+| On-site or hybrid (its checked work mode when it has one), saved, its place doubtful, or far when it was kept as remote, every town its ad gives as the workplace farther than `nearby_km` or in another country (profiles with `check_places: true`) | Kept in the database, marked Too far (`job_checks`); on the jobs page, hidden at stage Saved unless asked for, shown with its reason |
 | On-site or hybrid, found only by a search with no place (a whole country, made for remote jobs) | Dropped |
 | Remote, open to the profile's country, a region containing it ("EU only", "EMEA") or one of its other countries (section 2) | Kept |
 | Remote, restricted to countries or regions without the profile's country ("US only", "must live in Germany") | Dropped |
@@ -81,7 +81,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Apify | Each profile's own account: $5 credit/month, blocked once used | One daily budget per profile for every source through Apify (`apify_daily_usd`, else `apify.daily_usd`); each source spends at most its share (`apify.shares`) and what is left of the day; each run's own cost logged with its source (`spend_log`): `quota_status.py` |
 | InfoJobs through Apify | $0.001 per search and $0.0008 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what InfoJobs may still spend today, each search at most `apify_jobs_per_search` jobs |
 | LinkedIn through Apify | $0.001 per search and $0.0004 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what LinkedIn may still spend today, each search at most `apify_jobs_per_search` jobs |
-| AI services that read an ad's town | Each service's `daily_questions` (`place_ai.services` of `config/settings.yaml`), every profile together | Questions counted per UTC day in `api_quota_usage`, added up over the test and prod databases: `quota_status.py`; a service at its maximum passes the ad to the next one; with none left, the jobs wait for a later run (`scripts/check_places.py`) |
+| AI services that read an ad's town and work mode | Each service's `daily_questions` (`place_ai.services` of `config/settings.yaml`), every profile together | Questions counted per UTC day in `api_quota_usage`, added up over the test and prod databases: `quota_status.py`; a service at its maximum passes the ad to the next one; with none left, the jobs wait for a later run (`scripts/check_places.py`) |
 
 The rules of Adzuna and Apify are backlog lines L1 and L2.
 
@@ -156,6 +156,10 @@ Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-mana
 
 ### R9 — Keep or drop decided from the job itself
 
+- A saved job whose ad has words of another work mode than its label, or a word about one when the label is unknown, is
+  checked (profiles with `check_places: true`): the work mode found, with the ad's words, is shown in place of the label
+  and decides whether its place is checked. "Not clear": the ad says both remote and on-site. "Not stated": it says
+  nothing about it.
 - Work mode comes from the job's own data or words. `remote: True` for every record only on a
   remote-only board.
 - A site's remote flag that is also set on hybrid or on-site jobs adds the tag `loose_remote`
