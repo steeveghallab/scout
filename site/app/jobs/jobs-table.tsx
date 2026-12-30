@@ -1,6 +1,6 @@
 "use client";
 // The jobs page: filters, sort, descriptions, theme and page texts, plus each job's
-// last-seen date, the toggle for the jobs not seen for OLD_AFTER_DAYS (lib/jobs.ts) and, when the login sees several
+// last-seen date, the toggles for the jobs not seen for OLD_AFTER_DAYS and for those found too far (lib/jobs.ts) and, when the login sees several
 // profiles (the admin), a profile picker; under the title, the shown profile's search, a form saved on the server, then the page is read again. A description is read when it is first opened; a keyword is searched in the
 // descriptions on the server; a stage picked is saved on the server, then the page is read again. A button starts
 // a run of the shown profile on GitHub; a going run is asked again every RUN_CHECK_MS, and its end reads the page again.
@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
-import type { Job } from "../../lib/jobs";
+import type { Job, TooFar } from "../../lib/jobs";
+import { pageAddress } from "../../lib/page-address";
 import type { ProfileSearch, ViewerLanguage } from "../../lib/profiles";
 import { hasCity } from "../../lib/search-cities";
 import { SEARCH_LANGUAGES } from "../../lib/search-languages";
@@ -186,8 +187,9 @@ function SearchForm({ profile, saved, lang }: { profile: string; saved: ProfileS
   );
 }
 
-export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearch }: {
-  jobs: Job[]; profile: string; profiles: string[]; lang: ViewerLanguage; withOld: boolean; profileSearch?: ProfileSearch;
+export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, profileSearch }: {
+  jobs: Job[]; profile: string; profiles: string[]; lang: ViewerLanguage; withOld: boolean; withFar: boolean;
+  profileSearch?: ProfileSearch;
 }) {
   const router = useRouter();
   const t = (key: string) => translate(lang, key);
@@ -318,12 +320,13 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
     remote: t("Remote"), hybrid: t("Hybrid"), onsite: t("On-site"), unknown: t("Not clear"),
   };
   // The page's address: the profile only when there is a picker.
-  function pageFor(shownProfile: string, old: boolean): string {
-    const params = new URLSearchParams();
-    if (profiles.length > 1) params.set("profile", shownProfile);
-    if (old) params.set("old", "1");
-    const query = params.toString();
-    return query ? `/?${query}` : "/";
+  function pageFor(shownProfile: string, old: boolean, far: boolean): string {
+    return pageAddress(profiles.length > 1 ? shownProfile : null, old, far);
+  }
+
+  function tooFar({ town, km }: TooFar): string {
+    const where = [town, km === null ? null : `${number(Math.round(km))} km`].filter(Boolean).join(", ");
+    return where ? `${t("Too far")}: ${where}` : t("Too far");
   }
 
   const shown = sortJobs(jobs.filter((j) => matches(j, filters, search)), sort.key, sort.dir);
@@ -336,7 +339,7 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
           {profiles.length > 1 && (
             <>
               <label htmlFor="profile">{t("Profile")}</label>
-              <select id="profile" value={profile} onChange={(e) => router.push(pageFor(e.target.value, withOld))}>
+              <select id="profile" value={profile} onChange={(e) => router.push(pageFor(e.target.value, withOld, withFar))}>
                 {profiles.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </>
@@ -397,8 +400,12 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
         </div>
         <button className="clear-btn" onClick={() => setFilters(NO_FILTERS)}>{t("Clear filters")}</button>
         <label className="old-toggle">
-          <input type="checkbox" checked={withOld} onChange={() => router.push(pageFor(profile, !withOld))} />
+          <input type="checkbox" checked={withOld} onChange={() => router.push(pageFor(profile, !withOld, withFar))} />
           {t("Show jobs not seen for 14 days")}
+        </label>
+        <label className="old-toggle">
+          <input type="checkbox" checked={withFar} onChange={() => router.push(pageFor(profile, withOld, !withFar))} />
+          {t("Show jobs found too far")}
         </label>
       </div>
 
@@ -446,6 +453,12 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, profileSearc
                   {job.modes.map((m) => (
                     <span key={m} className={`remote-tag${m === "unknown" ? " mode-unknown" : ""}`}>{modeLabel[m]}</span>
                   ))}
+                  {job.too_far && (
+                    <div className="too-far">
+                      <strong>{tooFar(job.too_far)}</strong>
+                      {job.too_far.words && <q>{job.too_far.words}</q>}
+                    </div>
+                  )}
                 </td>
                 <td data-label={t("Salary")}>{salary(job)}</td>
                 <td data-label={t("Stage")}>

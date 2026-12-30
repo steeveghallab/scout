@@ -87,6 +87,8 @@ select.stage-badge { border: none; cursor: pointer; font-family: inherit; }
 .remote-tag.mode-unknown { color: var(--muted); background: transparent; border: 1px dashed var(--border); }
 .repub-tag { font-size: 11px; color: #fff; background: var(--interview); padding: 1px 7px;
              border-radius: 99px; white-space: nowrap; }
+.too-far { margin-top: 4px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.too-far strong { display: block; color: var(--text); }
 .published { white-space: nowrap; }
 .desc-toggle { color: var(--accent); cursor: pointer; font-size: 12px; background: none; border: none; padding: 0; }
 /* An opened description: its own row under its job, as wide as the table. */
@@ -130,7 +132,7 @@ tr.desc-row:hover td { background: none; }
   td { font-size: 16px; }
   .job-title { font-size: 17px; }
   td:not(:first-child)::before { font-size: 13px; }
-  .stage-badge, .remote-tag, .repub-tag { font-size: 13px; }
+  .stage-badge, .remote-tag, .repub-tag, .too-far { font-size: 13px; }
   .desc-toggle { font-size: 15px; }
   .field label { font-size: 14px; }
   .field input, .field select { font-size: 16px; }

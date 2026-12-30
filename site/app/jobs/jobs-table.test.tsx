@@ -23,7 +23,7 @@ function job(fields: Partial<Job>): Job {
   return {
     id: 0, source: null, title: null, company_name: null, company_domain: null, url: "https://jobs.test/x", location: null,
     remote: false, salary_min: null, salary_max: null, salary_currency: null, posting_language: null,
-    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null, links: [],
+    date_posted: null, date_found: null, tags: [], has_description: false, modes: ["unknown"], apply_url: null, links: [], too_far: null,
     profile: "SG_test",
     stage: "Saved", notes: null, last_seen_at: "2026-11-30T06:00:00.000000+00:00", ...fields,
   };
@@ -43,8 +43,8 @@ const JOBS = [
   job({ id: 3, title: "Agile Coach", company_name: "Gamma", location: "Remote", salary_min: 40000, date_found: "2026-11-10" }),
 ];
 
-function show(lang: "en" | "es" = "en", withOld = false, profiles = ["SG_test"]) {
-  render(<JobsTable jobs={JOBS} profile="SG_test" profiles={profiles} lang={lang} withOld={withOld} />);
+function show(lang: "en" | "es" = "en", withOld = false, profiles = ["SG_test"], withFar = false, jobs = JOBS) {
+  render(<JobsTable jobs={jobs} profile="SG_test" profiles={profiles} lang={lang} withOld={withOld} withFar={withFar} />);
 }
 
 const SEARCH = {
@@ -53,7 +53,7 @@ const SEARCH = {
 };
 
 function showSearch(lang: "en" | "es" = "en", search = SEARCH) {
-  render(<JobsTable jobs={JOBS} profile="colombiana" profiles={["colombiana"]} lang={lang} withOld={false}
+  render(<JobsTable jobs={JOBS} profile="colombiana" profiles={["colombiana"]} lang={lang} withOld={false} withFar={false}
     profileSearch={search} />);
 }
 
@@ -213,7 +213,7 @@ describe("jobs table", () => {
   it("a job found by several sources links each source to its own ad", () => {
     const links = [{ source: "arbeitnow", url: "https://arbeitnow/a1" }, { source: "ashby", url: "https://ashby/b7" }];
     render(<JobsTable jobs={[job({ id: 9, title: "Senior Revenue Ops", source: "arbeitnow, ashby", links })]}
-      profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} />);
+      profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} withFar={false} />);
     const cell = screen.getByText("Senior Revenue Ops").closest("tr")!.querySelector('[data-label="Source"]')!;
     expect(cell.textContent).toBe("arbeitnow, ashby");
     expect([...cell.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")])).toEqual(
@@ -227,7 +227,7 @@ describe("jobs table", () => {
     try {
       render(<JobsTable jobs={[job({ id: 9, title: "Senior Revenue Ops", source: "ashby", has_description: true,
         links: [{ source: "ashby", url: "https://ashby/b7" }] })]}
-        profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} />);
+        profile="SG_test" profiles={["SG_test"]} lang="en" withOld={false} withFar={false} />);
       // jsdom ranks its default color of a link with an href above the page's `a` rule; a browser does not.
       const color = (element: Element) => {
         element.removeAttribute("href");
@@ -373,6 +373,33 @@ describe("jobs table", () => {
     show("en", true, ["SG", "SG_test"]);
     set("Profile", "SG");
     expect(push).toHaveBeenCalledWith("/?profile=SG&old=1");
+  });
+
+  it("the tick box shows the jobs found too far with their reason", () => {
+    const far = [
+      job({ id: 7, title: "Associate Legal Zaragoza", location: "Barcelona",
+        too_far: { town: "Zaragoza", km: 1255.4, words: "oficina de Zaragoza" } }),
+      job({ id: 8, title: "Technical Manager", location: "Barcelona", too_far: { town: "Lyon", km: null, words: null } }),
+    ];
+    show();
+    expect(screen.queryByText(/Too far/)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Show jobs found too far"));
+    expect(push).toHaveBeenLastCalledWith("/?far=1");
+    cleanup();
+    show("en", true, ["SG", "SG_test"], true, far);
+    expect(screen.getByText("Too far: Zaragoza, 1,255 km")).toBeTruthy();
+    expect(screen.getByText("oficina de Zaragoza")).toBeTruthy();
+    expect(screen.getByText("Too far: Lyon")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Show jobs found too far"));
+    expect(push).toHaveBeenLastCalledWith("/?profile=SG_test&old=1");
+    fireEvent.click(screen.getByLabelText("Show jobs not seen for 14 days"));
+    expect(push).toHaveBeenLastCalledWith("/?profile=SG_test&far=1");
+    set("Profile", "SG");
+    expect(push).toHaveBeenLastCalledWith("/?profile=SG&old=1&far=1");
+    cleanup();
+    show("es", false, ["SG_test"], true, far);
+    expect(screen.getByLabelText("Mostrar los empleos demasiado lejos")).toBeTruthy();
+    expect(screen.getByText("Demasiado lejos: Lyon")).toBeTruthy();
   });
 
   it("each job's stage is a menu of the stages; the stage picked is sent for that job, then the page is read again", async () => {

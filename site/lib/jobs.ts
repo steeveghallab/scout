@@ -21,21 +21,29 @@ type JobRow = {
 
 type HistoryRow = { id: Generated<number>; job_id: number; from_stage: string | null; to_stage: string; changed_at: string };
 
+/** The check of a job, one row per subject (scripts/check_places.py): the columns the site reads. */
+type CheckRow = {
+  job_id: number; subject: string; result: string | null; town: string | null; km: number | null; words: string | null;
+};
+
 /** A profile's saved search: keywords, locations and languages as JSON lists (lib/profiles.ts). */
 type ProfileSearchRow = {
   profile: string; keywords: string; locations: string; nearby_km: number | null; languages: string;
   not_found: string | null;
 };
 
-export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow };
+export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_search: ProfileSearchRow; job_checks: CheckRow };
 
 /** A source's link to a job. */
 export type Link = { source: string; url: string };
 
-/** A job of the list: no description, but whether it has one, its work modes ("unknown" when none) and each source's
- * link (none for a job saved before links were). */
+/** Why a job is too far: the town of its ad, its distance (none when not known) and the ad's words. */
+export type TooFar = { town: string | null; km: number | null; words: string | null };
+
+/** A job of the list: no description, but whether it has one, its work modes ("unknown" when none), each source's
+ * link (none for a job saved before links were) and, for a job whose place is marked Too far, why. */
 export type Job = Omit<JobRow, "remote" | "tags" | "description" | "has_description" | "work_modes" | "stage_updated_at" | "links"> & {
-  remote: boolean; tags: string[]; has_description: boolean; modes: string[]; links: Link[];
+  remote: boolean; tags: string[]; has_description: boolean; modes: string[]; links: Link[]; too_far: TooFar | null;
 };
 
 /** `profiles`: the profiles the signed-in login sees (profilesFor of lib/people.ts). */
@@ -66,28 +74,34 @@ function parseList<T = string>(text: string | null): T[] {
 }
 
 /** The jobs of `profile`, newest found first, when it is in `profiles`; else refused.
- * `withOld`: also the jobs not seen for OLD_AFTER_DAYS. */
+ * `withOld`: also the jobs not seen for OLD_AFTER_DAYS. `withFar`: also the jobs at stage Saved whose place is marked
+ * Too far (job_checks); at another stage they are always given. */
 export async function jobsFor(
-  database: Kysely<JobsDb>, profiles: string[], profile: string, { withOld = false } = {},
+  database: Kysely<JobsDb>, profiles: string[], profile: string, { withOld = false, withFar = false } = {},
 ): Promise<Job[]> {
   allow(profiles, profile);
   let query = database.selectFrom("jobs")
+    .leftJoin("job_checks as far", (join) => join.onRef("far.job_id", "=", "jobs.id")
+      .on("far.subject", "=", "place").on("far.result", "=", "Too far"))
     .select([
       "id", "source", "links", "title", "company_name", "company_domain", "url", "location", "remote", "salary_min", "salary_max",
       "salary_currency", "posting_language", "date_posted", "date_found", "tags", "apply_url", "profile",
       "stage", "notes", "last_seen_at", "has_description", "work_modes",
+      "far.job_id as far_id", "far.town as far_town", "far.km as far_km", "far.words as far_words",
     ])
     .where("profile", "=", profile);
   if (!withOld) {
     query = query.where(sql<boolean>`julianday(last_seen_at) >= (
       SELECT julianday(MAX(last_seen_at)) - ${OLD_AFTER_DAYS} FROM jobs WHERE profile = ${profile})`);
   }
+  if (!withFar) query = query.where((eb) => eb.or([eb("far.job_id", "is", null), eb("stage", "!=", "Saved")]));
   const rows = await query.orderBy("date_found", "desc").execute();
-  return rows.map(({ work_modes, links, ...r }) => {
+  return rows.map(({ work_modes, links, far_id, far_town, far_km, far_words, ...r }) => {
     const modes = parseList(work_modes);
     return {
       ...r, remote: Boolean(r.remote), tags: parseList(r.tags), has_description: Boolean(r.has_description),
       modes: modes.length ? modes : ["unknown"], links: parseList<Link>(links),
+      too_far: far_id === null ? null : { town: far_town, km: far_km, words: far_words },
     };
   });
 }
