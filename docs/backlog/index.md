@@ -27,29 +27,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 - **A** exact date: send it. **B** any number of days: send the days. **C** fixed choices: the smallest that reaches the date.
 - **D** no filter, list sortable newest first: stop paging at the first older job. **E** whole list / one page / one call per company: only mark complete.
 
-## Release 1.5.1: Places Scout cannot read
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
-|  | D140 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/`: Closing a ticket takes long: most pushes run every test, one after another | Done | D140.1, D140.2, D140.3 |
-|  | D140.1 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`, `requirements-dev.txt`, `.claude/skills/finish-release/SKILL.md`: The tests run one after another on a laptop with 14 logical processors | Done |  |
-|  | D140.2 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A changed script or sample file runs tests that never read it | Done |  |
-|  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Done |  |
-|  | D141 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A test file that imports another test file does not run when that one changes | Done |  |
-|  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Done |  |
-|  | S83 | S83.1–S83.10, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Done | S83.6, S83.7 |
-| S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
-| S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Done | S83.1 |
-| S83.2 | S83.2 | shared (`place_check.py`): No code decides from a town found in the ad | Done |  |
-| S83.3 | S83.3 | shared (`place_ai.py`): Scout uses no AI: nothing can read in an ad which town the work is in | Done | S83.1 |
-| S83.4 | S83.4 | `scripts/try_place_ai.py`: Nobody knows how often the AI is right: try two free models on 200 checked ads | Done | S83.2, S83.3 |
-| S83.9 | S83.9 | shared (`place_check.py`, `place_ai.py`): A good job is judged too far: a shortened town name is measured to a far namesake, and the AI takes an agency's branch for the workplace | Done | S83.4 |
-| S83.10 | S83.10 | shared (`place_ai.py`): One AI service only: when its free amount is used up or it is down, no doubtful job is checked until 00:00 UTC | Done | S83.9 |
-| S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Done | S83.1, S83.4, S83.8, S83.9, S83.10 |
-| S83.6 | S83.6 | `scripts/daily.py`, `SECRETS_YAML`: The daily run on GitHub checks no place | Done | S83.5 |
-| S83.7 | S83.7 | `site/lib/jobs.ts`: The jobs page shows a job marked Too far like any other | Done | S83.5 |
-|  | V55 | `site/app/jobs/jobs-table.tsx`: The Stage and Work mode filters cannot hide a value | Done |  |
-
 ## Release 1.5.2: Work mode checked by the AI
 
 | # | ID | Title | Status | Depends on |
@@ -648,6 +625,24 @@ V42 is `Done` when V42.1–V42.7 are `Done`; S46, S47, S48 and S55 when their pl
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
+|  | D140 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/`: Closing a ticket takes long: most pushes run every test, one after another | Done | D140.1, D140.2, D140.3 |
+|  | D140.1 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`, `requirements-dev.txt`, `.claude/skills/finish-release/SKILL.md`: The tests run one after another on a laptop with 14 logical processors | Done |  |
+|  | D140.2 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A changed script or sample file runs tests that never read it | Done |  |
+|  | D140.3 | `.claude/rules/testing.md`, `.claude/skills/build-item/SKILL.md`: The website's tests run for a ticket that changes nothing they read | Done |  |
+|  | D141 | `scripts/pre_push_check.py`, `tests/test_pre_push_check.py`: A test file that imports another test file does not run when that one changes | Done |  |
+|  | D142 | `docs/backlog/`, `docs/backlog/index.md`: Open items ask for a live test they do not need | Done |  |
+|  | S83 | S83.1–S83.10, shared: A place Scout cannot read, or that the ad contradicts, is never checked by anything else | Done | S83.6, S83.7 |
+| S83.1 | S83.1 | shared (`places.py`): Nothing tells which on-site and hybrid ads have a doubtful place | Done |  |
+| S83.8 | S83.8 | `src/db.py`, `scripts/send_jobs_to_turso.py`: No doubtful job is saved | Done | S83.1 |
+| S83.2 | S83.2 | shared (`place_check.py`): No code decides from a town found in the ad | Done |  |
+| S83.3 | S83.3 | shared (`place_ai.py`): Scout uses no AI: nothing can read in an ad which town the work is in | Done | S83.1 |
+| S83.4 | S83.4 | `scripts/try_place_ai.py`: Nobody knows how often the AI is right: try two free models on 200 checked ads | Done | S83.2, S83.3 |
+| S83.9 | S83.9 | shared (`place_check.py`, `place_ai.py`): A good job is judged too far: a shortened town name is measured to a far namesake, and the AI takes an agency's branch for the workplace | Done | S83.4 |
+| S83.10 | S83.10 | shared (`place_ai.py`): One AI service only: when its free amount is used up or it is down, no doubtful job is checked until 00:00 UTC | Done | S83.9 |
+| S83.5 | S83.5 | `src/db.py`, `scripts/check_places.py`: A saved job has no place to say that it is too far | Done | S83.1, S83.4, S83.8, S83.9, S83.10 |
+| S83.6 | S83.6 | `scripts/daily.py`, `SECRETS_YAML`: The daily run on GitHub checks no place | Done | S83.5 |
+| S83.7 | S83.7 | `site/lib/jobs.ts`: The jobs page shows a job marked Too far like any other | Done | S83.5 |
+|  | V55 | `site/app/jobs/jobs-table.tsx`: The Stage and Work mode filters cannot hide a value | Done |  |
 |  | P216 | remotive (5 fixes): The site ignores what the plugin asks for the profile | Replaced by P213 |  |
 |  | P218 | remotive: Does not respect the site's rate limit | Replaced by P213 | S8 |
 |  | P211 | remoteok (3 fixes): Does not read every page of the profile's searches | Replaced by P210 |  |
