@@ -359,6 +359,22 @@ describe("jobs table", () => {
     expect((screen.getByLabelText("Keyword") as HTMLInputElement).value).toBe("");
   });
 
+  it("shows the pay tag of a job with no yearly pay in Salary, its period in the page's language", () => {
+    const shown = (tags: string[], fields: Partial<Job> = {}, lang: "en" | "es" = "en") => {
+      cleanup();
+      show(lang, false, ["SG_test"], false, [job({ id: 1, title: "A", tags, ...fields })]);
+      return document.querySelector(`td[data-label="${lang === "es" ? "Salario" : "Salary"}"]`)!.textContent;
+    };
+    expect(shown(["2-5 yrs exp", "USD 15–18 per hour"])).toBe("USD 15–18 per hour");
+    expect(shown(["USD 15–18 per hour"], {}, "es")).toBe("USD 15–18 por hora");
+    expect(shown(["50000 - 55000 per month"])).toBe("50000 - 55000 per month");
+    expect(shown(["145K - 217K per year"])).toBe("145K - 217K per year");
+    expect(shown(["EUR 10.5 per hour"])).toBe("EUR 10.5 per hour");
+    expect(shown(["EUR 5500"])).toBe("EUR 5500");
+    expect(shown(["2-5 yrs exp", "ISO 9001", "TOP 100", "Flexible 0 - 40 hrs per week"])).toBe("");
+    expect(shown(["USD 15–18 per hour"], { salary_min: 50000, salary_currency: "EUR" })).toBe("50,000 EUR");
+  });
+
   it("sorts by a header, highest salary first, jobs with no value last either way", () => {
     show();
     fireEvent.click(screen.getByRole("columnheader", { name: /Salary/ }));

@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from conftest import with_settings
 import discovery.base as base
 import discovery.sources.passive.dailyremote as dr
@@ -114,3 +116,34 @@ def test_the_search_and_job_page_requests_wait_between_them(tmp_path, monkeypatc
     slept.clear()   # only the wait before the job page is checked
     s.normalize(records[0])
     assert slept == [2]   # waits.pause_between_requests_seconds, before the job page
+
+
+def _pay(tmp_path, location):
+    s = DailyremoteSource(with_settings({"cache_dir": str(tmp_path)}))
+    s._defer_details = True
+    job = s.normalize({"title": "Project Manager", "url": "https://d/3", "location": location})
+    return job["location"], job["salary_min"], job["salary_max"], job["salary_currency"], job["tags"]
+
+
+@pytest.mark.parametrize("pay, expected", [
+    ("$15 - $18 per hour", (None, None, None, ["USD 15–18 per hour"])),
+    ("$40 per hour", (None, None, None, ["USD 40 per hour"])),
+    ("$1461 - $1730 per week", (None, None, None, ["USD 1461–1730 per week"])),
+    ("$1920 - $2400 per month", (None, None, None, ["USD 1920–2400 per month"])),
+    ("$60000 - $78000 per year", (60000, 78000, "USD", [])),
+    ("$90000 - $112K per year", (90000, 112000, "USD", [])),
+])
+def test_only_a_yearly_pay_is_the_salary(tmp_path, pay, expected):
+    """P666: a pay per hour, day, week or month is a tag, not a yearly salary."""
+    assert _pay(tmp_path, f"Worldwide, {pay}") == ("Worldwide", *expected)
+
+
+@pytest.mark.parametrize("location, place, tags", [
+    ("Worldwide, 50000 - 55000 per month, 2-5 yrs exp", "Worldwide", ["50000 - 55000 per month", "2-5 yrs exp"]),
+    ("India, 5000 per month", "India", ["5000 per month"]),
+    ("United States, 145K - 217K per year", "United States", ["145K - 217K per year"]),
+    ("United States, Georgia", "United States, Georgia", []),
+])
+def test_a_pay_with_no_currency_sign_is_not_in_the_location(tmp_path, location, place, tags):
+    """P667: a pay with no currency sign is a tag as the site writes it, with no currency guessed."""
+    assert _pay(tmp_path, location) == (place, None, None, None, tags)

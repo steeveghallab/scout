@@ -28,6 +28,7 @@ A first page with no job card says which kind of answer it was (`empty_answer`):
 two list that keyword not fetched.
 """
 
+import re
 import requests
 from datetime import date
 
@@ -44,6 +45,9 @@ _SORT_BY_TIME = "time"   # listing.js: data-sort="time" ("Latest jobs") → quer
 _CHECK_PAGE = ("<title>Just a moment...</title>",)
 _NO_RESULTS = ('class="lst-empty"',)
 _JOB_LIST = ('class="lst-card',)
+# A pay as the card writes it, with or without a currency sign: "$15 - $18 per hour", "50000 - 55000 per month"
+_AMOUNT = r"[^\d\s]{0,4}\d[\d.]*[kKmM]?"
+_PAY = re.compile(rf"{_AMOUNT}(?:\s*[-–]\s*{_AMOUNT})? per (hour|day|week|month|year)", re.I)
 _HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -215,17 +219,22 @@ class DailyremoteSource(BaseSource):
         parts = [p.strip() for p in (raw.get("location") or "").split(",") if p.strip()]
         location_parts, salary_text, exp_tag = [], "", None
         for p in parts:
-            if "$" in p or "€" in p or "£" in p:
+            if "$" in p or "€" in p or "£" in p or _PAY.fullmatch(p):
                 salary_text = p
             elif "yrs exp" in p.lower() or "yr exp" in p.lower():
                 exp_tag = p
             else:
                 location_parts.append(p)
         location = ", ".join(location_parts) or "Remote"
-        salary_min, salary_max, salary_currency = self._parse_salary_range(salary_text)
+        low, high, currency = self._parse_salary_range(salary_text)
+        period = _PAY.fullmatch(salary_text)
+        salary_min, salary_max, salary_currency, salary_tag = self._salary_by_period(
+            {"min": low, "max": high, "currency": currency, "unit": period[1] if period else None})
+        if salary_text and not currency:   # no currency sign: none is guessed, the pay is kept as the site writes it
+            salary_min, salary_max, salary_tag = None, None, salary_text
 
         detail = self._detail(url)
-        tags = ([exp_tag] if exp_tag else []) + detail.get("skills", []) + detail.get("facts", [])
+        tags = [t for t in (salary_tag, exp_tag) if t] + detail.get("skills", []) + detail.get("facts", [])
 
         return {
             "source": SOURCE_NAME,

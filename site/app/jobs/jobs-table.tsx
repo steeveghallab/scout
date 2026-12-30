@@ -37,6 +37,10 @@ const NO_TEXT_FILTERS = { keyword: "", location: "", dateFrom: "", dateTo: "" };
 /** `stagesOff` and `modesOff`: the values unticked. */
 const NO_FILTERS = { ...NO_TEXT_FILTERS, stagesOff: [] as string[], modesOff: [] as string[] };
 const RUN_CHECK_MS = 30_000;
+/** The tag of a pay that is not yearly or names no currency: "USD 15–18 per hour", "50000 - 55000 per month", "EUR 5500". */
+const AMOUNTS = String.raw`\d[\d.,]*(?:e\+\d+)?[kKmM]?(?:\s*[-–]\s*\d[\d.,]*(?:e\+\d+)?[kKmM]?)?`;
+const PAY_TAG = new RegExp(
+  `^(?:(?:[A-Z]{3} )?${AMOUNTS} (per (?:hour|day|week|month|year))|(?:USD|EUR|GBP|CHF|CAD|BRL|INR|JPY) ${AMOUNTS})$`, "i");
 
 /** `search`: the server's search of `f.keyword` (lib/jobs.ts searchJobs); until it answers, title and company. */
 function matches(job: Job, f: typeof NO_FILTERS, search: { keyword: string; ids: Set<number> }): boolean {
@@ -353,7 +357,10 @@ export function JobsTable({ jobs, profile, profiles, lang, withOld, withFar, pro
   });
 
   function salary(job: Job): string {
-    if (!job.salary_min && !job.salary_max) return "";
+    if (!job.salary_min && !job.salary_max) {
+      const pay = job.tags.map((tag) => PAY_TAG.exec(tag)).find(Boolean);
+      return pay ? (pay[1] ? pay[0].replace(pay[1], t(pay[1].toLowerCase())) : pay[0]) : "";
+    }
     const cur = job.salary_currency ?? "";
     if (job.salary_min && job.salary_max && job.salary_min !== job.salary_max) {
       return `${number(job.salary_min)}–${number(job.salary_max)} ${cur}`.trim();

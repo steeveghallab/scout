@@ -24,6 +24,7 @@ const TEXTS: Record<ViewerLanguage, Record<string, string>> = {
     "Show jobs found too far": "Mostrar los empleos demasiado lejos", "Too far": "Demasiado lejos",
     "No jobs match these filters.": "Ningún empleo coincide con estos filtros.",
     "Title": "Título", "Company": "Empresa", "Source": "Fuente", "Salary": "Salario", "Found": "Encontrado",
+    "per hour": "por hora", "per day": "por día", "per week": "por semana", "per month": "por mes", "per year": "por año",
     "Published": "Publicado", "Last seen": "Visto por última vez", "Republished": "Republicado",
     "Published again: the latest publication date is shown":
       "Publicado de nuevo: se muestra la fecha de publicación más reciente",
