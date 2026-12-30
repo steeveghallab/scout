@@ -31,7 +31,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
-|  | S84 | shared (`work_mode.py`): A work mode that is unknown, or that the ad contradicts, is never checked by anything else | Open | S83 |
+|  | S84 | shared (`work_mode.py`): A work mode that is unknown, or that the ad contradicts, is never checked by anything else | Done | S83 |
 |  | P666 | dailyremote: Pay per hour or per month is saved as a yearly salary | Open |  |
 |  | P667 | dailyremote: Pay with no currency sign is saved in the job's location | Open |  |
 |  | P668 | workable: The site refuses 14 of colombiana's 24 searches in each daily run | Open |  |
