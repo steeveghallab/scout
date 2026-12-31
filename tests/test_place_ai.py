@@ -234,3 +234,25 @@ def test_the_question_about_the_work_mode_is_asked_alone(monkeypatch, capsys):
     sent.clear()
     assert place_ai.ask(JOB, only("github_machine"), {}, "work mode").found is None and sent == []
     assert "work mode" in place_ai.why_none(only("github_machine"), {}, "work mode")
+
+
+def test_only_the_question_about_the_search_holds_the_keywords(monkeypatch):
+    """S85.2"""
+    said = {"search": {"match": "no", "words": WORDS}}
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(json.dumps(kwargs["json"]["messages"], ensure_ascii=False))
+        return Answer(json.dumps(said))
+
+    monkeypatch.setattr(place_ai.requests, "post", post)
+    config = only("cloudflare")
+    config["place_ai"]["services"] = [{**SERVICES["cloudflare"], "subjects": ["place", "work mode", "search"]}]
+    job = {**JOB, "searches": ["gestión de nóminas", "secretaria"]}
+    assert place_ai.ask(job, config, {}, "search").found == {"search": place_ai.Match("no", WORDS)}
+    assert "gestión de nóminas; secretaria" in sent[0]
+    for subject in ("place", "work mode"):
+        place_ai.ask(job, config, {}, subject)
+    assert not any("nóminas" in question for question in sent[1:])
+    said["search"]["match"] = "maybe"
+    assert place_ai.ask(job, config, {}, "search").found is None

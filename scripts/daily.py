@@ -4,7 +4,7 @@ scripts/daily.py — the whole daily routine in one command.
   1. run_jobs.py             collect the profile's job sources  -> data/raw_jobs/<profile>/jobs_<today>.json
   2. consolidate_jobs.py     add to the profile's jobs_master.json, archive older daily files
   3. send_jobs_to_turso.py   send the profile's jobs found today to Turso (`turso.database`)
-  4. check_places.py         ask an AI about the profile's jobs whose place is doubtful (only when the profile has
+  4. check_places.py         ask an AI about the profile's doubtful jobs (only when the profile has
                              `check_places: true`; a failure prints one line and the run goes on)
   5. run_companies.py        collect company sources            -> data/raw_companies/<profile>/companies_master.json
                              (skipped when the profile has `companies: false`)

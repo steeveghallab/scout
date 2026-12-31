@@ -9,7 +9,7 @@ province ("CT, Spain"), or is near while the title names a far town ("Associate 
 ad names one just after a word that says where the work is (`_WORKPLACE`: "ubicado en", "centro de trabajo"). A job kept
 as remote and found on-site or hybrid is also doubtful when its place is far.
 
-`decide_mode` gives the work mode of a doubtful job from the AI's answer. `decide` gives the result for a doubtful job from the towns its ad gives and the ad's words that say them."""
+`decide_mode` gives the work mode of a doubtful job from the AI's answer, `decide_search` whether it is outside the search. `decide` gives the result for a doubtful job from the towns its ad gives and the ad's words that say them."""
 
 import json
 import re
@@ -52,6 +52,7 @@ class Doubt(NamedTuple):
 
 PLACE, MODE, SEARCH = "place", "work mode", "search"      # the subjects
 TOO_FAR, FINE, UNSURE = db.TOO_FAR, "Fine", "Unsure"
+OUTSIDE = "Outside the search"      # a result on SEARCH, with FINE and UNSURE
 # The results on MODE, with UNSURE; those of SHOWN_MODES replace the label on the jobs page (site/lib/jobs.ts)
 REMOTE, HYBRID, ON_SITE, NOT_CLEAR, NOT_SAID = "Remote", "Hybrid", "On-site", "Not clear", "Not said"
 SHOWN_MODES = (REMOTE, HYBRID, ON_SITE, NOT_CLEAR)
@@ -240,17 +241,27 @@ def _unspaced(text: str | None) -> str:
     return "".join(_plain(text).lower().split())
 
 
-def decide_mode(job: dict, mode: str, words: str | None) -> str:
-    """The result on the job's work mode (without_hybrid_mark): the AI's, when the job holds each passage of its words
-    (separated by "..."; spaces not compared: "Remotely?N") and they say that work mode (_says_mode); HYBRID for work
-    mostly from home, or for days from home in an ad that also says on-site. NOT_SAID needs no words. Else UNSURE."""
-    if mode == NOT_SAID:
-        return mode
+def _passages(job: dict, words: str | None) -> list[str]:
+    """The passages (separated by "...") of the AI's words; [] when the job does not hold each one, spaces not compared
+    ("Remotely?N")."""
     passages = [p for p in re.split(r"\.{3}|…", words or "") if p.strip()]
     texts = [_unspaced(job.get(field)) for field in ("title", "location", "description")]
-    if not passages or not all(any(_unspaced(p) in text for text in texts) for p in passages):
-        return UNSURE
-    if not _says_mode(mode, passages):
+    return passages if all(any(_unspaced(p) in text for text in texts) for p in passages) else []
+
+
+def decide_search(job: dict, match: str, words: str | None) -> str:
+    """The result on whether the job matches the profile's search: OUTSIDE for a "no", FINE for a "yes", when the job holds
+    the words that say what it is (_passages). Else UNSURE."""
+    return {"no": OUTSIDE, "yes": FINE}.get(match, UNSURE) if _passages(job, words) else UNSURE
+
+
+def decide_mode(job: dict, mode: str, words: str | None) -> str:
+    """The result on the job's work mode (without_hybrid_mark): the AI's, when the job holds its words
+    (_passages) and they say that work mode (_says_mode); HYBRID for work mostly from home, or for days from home in an ad that also says on-site. NOT_SAID needs no words. Else UNSURE."""
+    if mode == NOT_SAID:
+        return mode
+    passages = _passages(job, words)
+    if not passages or not _says_mode(mode, passages):
         return UNSURE
     text = _plain(words).lower()
     return HYBRID if mode == REMOTE and _MOSTLY.search(text) or mode == NOT_CLEAR and _DAYS.search(text) else mode

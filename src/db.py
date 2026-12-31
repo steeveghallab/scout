@@ -76,9 +76,11 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
 
 -- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place", "work mode", "search"): its
 -- reasons as a JSON list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked:
--- result (place: Too far or Fine, work mode: Remote, Hybrid, On-site, Not clear or Not said, both: Unsure or To ask again),
+-- result (place: Too far or Fine, work mode: Remote, Hybrid, On-site, Not clear or Not said, search: Outside the search or
+-- Fine, each: Unsure or To ask again),
 -- the town that decides and its distance, every town the ad gives (JSON list of [name, country]), the ad's words that say
--- them or the work mode, the AI service that answered, and when it was asked
+-- them, the work mode or what the job is, the AI service that answered, when it was asked, and the profile's keywords it was
+-- asked with (search, JSON list)
 CREATE TABLE IF NOT EXISTS job_checks (
     job_id INTEGER NOT NULL REFERENCES jobs(id),
     subject TEXT NOT NULL,
@@ -91,6 +93,7 @@ CREATE TABLE IF NOT EXISTS job_checks (
     words TEXT,
     service TEXT,
     checked_at TEXT,
+    keywords TEXT,
     PRIMARY KEY (job_id, subject)
 );
 
@@ -449,7 +452,7 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
 # What doubts (src/discovery/place_check.py) reads of a job, and what is printed of it
 _CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source", "work_modes"]
 # What a check found, in job_checks
-RESULT_COLUMNS = ["result", "town", "km", "towns", "words", "service", "checked_at"]
+RESULT_COLUMNS = ["result", "town", "km", "towns", "words", "service", "checked_at", "keywords"]
 
 
 def has_checks(conn: sqlite3.Connection, profile: str) -> bool:
@@ -502,6 +505,14 @@ def save_checks(conn: sqlite3.Connection, checked: dict[int, dict[str, list[str]
                 f"{', '.join(['(?, ?, ?, ?)'] * len(rows))} "
                 "ON CONFLICT(job_id, subject) DO UPDATE SET reasons = excluded.reasons",
                 [v for row in rows for v in row])
+
+
+def delete_checks(conn: sqlite3.Connection, job_ids: list[int], subject: str, per_request: int) -> None:
+    """Delete the row of each job on `subject`, per_request jobs per request. The caller commits."""
+    for start in range(0, len(job_ids), per_request):
+        pack = job_ids[start:start + per_request]
+        conn.execute(f"DELETE FROM job_checks WHERE subject = ? AND job_id IN ({', '.join('?' * len(pack))})",
+                     [subject, *pack])
 
 
 def record_api_call(conn: sqlite3.Connection, source: str, period_type: str,

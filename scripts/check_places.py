@@ -1,7 +1,8 @@
 """
 scripts/check_places.py — ask an AI (src/place_ai.py) the work mode of each job of a profile whose label is doubtful, then in
-which town the work of each on-site or hybrid job whose place is doubtful is, and save in job_checks (src/db.py) the work
-mode and whether the job is too far. For a profile with `check_places: true` (config/profiles.yaml), on
+which town the work of each on-site or hybrid job whose place is doubtful is, then whether each job whose title is doubtful
+matches the profile's search, and save in job_checks (src/db.py) the work mode, whether the job is too far and whether it is
+outside the search. For a profile with `check_places: true` (config/profiles.yaml), on
 the Turso database the run uses (src/turso_db.py). No job is changed or deleted.
 
 The jobs: at stage Saved, seen in the last `place_ai.seen_within_days` days (config/settings.yaml), doubtful
@@ -10,6 +11,8 @@ it comes: the result, the town that decides and its distance, every town of the 
 With no answer: "To ask again". The work mode found decides whether the place is checked: a remote job has no result on its
 place; a job kept as remote, found on-site or hybrid and placed far is too far with no question. A job whose towns are known is decided again with no question, with the profile's
 cities and distance of today, as long as its ad still holds the words.
+The search is asked last, with the profile's keywords, saved beside the result: when they change, the job is asked again and
+keeps its result until the new answer; a job whose title holds a word of the new ones loses its row.
 
 The questions of the day (UTC) are counted per service in api_quota_usage, added up over the test and prod databases (the
 same accounts); when no service can be asked, or after `place_ai.minutes`, the jobs left wait for the next run.
@@ -35,10 +38,11 @@ import db  # noqa: E402
 import turso_db  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.place_check import (FINE, MODE, NOT_SAID, PLACE, PLACED_FAR, SHOWN_MODES, TOO_FAR, UNSURE, decide,  # noqa: E402
-                                   decide_mode, doubtful_jobs, placed_towns, reasons_of, says, searched_profile,
-                                   without_hybrid_mark)
+from discovery.place_check import (FINE, MODE, NOT_SAID, OUTSIDE, PLACE, PLACED_FAR, SEARCH, SHOWN_MODES, TOO_FAR,  # noqa: E402
+                                   UNSURE, decide, decide_mode, decide_search, doubtful_jobs, placed_towns, reasons_of,
+                                   says, searched_profile, without_hybrid_mark)
 from place_ai import ask, why_none  # noqa: E402
+
 
 def _on_turso(config: dict, send, target: str | None = None):
     """`send(conn)` on a new connection, committed, sent once more after a lost connection: a connection left idle while
@@ -77,22 +81,40 @@ def _placed(job: dict, profile: dict, towns: list, words: str) -> dict:
     return {**_decided(job, profile, towns, words), "towns": json.dumps(towns, ensure_ascii=False), "words": words}
 
 
-def check_job(job: dict, profile: dict, config: dict, asked: dict[str, int], day: str, subject: str) -> str:
-    """Ask about one job on one subject, save the answer and the questions it took at once, and return the result."""
+def _keywords(profile: dict) -> str:
+    """The profile's keywords as saved beside a result on SEARCH: the same whatever their order, case and spaces."""
+    return json.dumps(sorted({" ".join(k.lower().split()) for k in profile.get("keywords") or []}), ensure_ascii=False)
+
+
+def _found(job: dict, profile: dict, subject: str, said, words: str) -> dict:
+    """What to save of the AI's answer on the subject."""
+    if subject == PLACE:
+        return _placed(job, profile, said, words)
+    if subject == MODE:
+        return {"result": decide_mode(job, said, words), "words": words}
+    return {"result": decide_search(job, said, words), "words": words, "keywords": _keywords(profile)}
+
+
+def check_job(job: dict, profile: dict, config: dict, asked: dict[str, int], day: str, subject: str,
+              keep: bool = False) -> str:
+    """Ask about one job on one subject, save the answer and the questions it took at once, and return the result. `keep`:
+    with no answer, the result already saved stays."""
     before = dict(asked)
     if subject == MODE:
         job = without_hybrid_mark(job)
+    elif subject == SEARCH:
+        job = {**job, "searches": profile["keywords"]}
     answer = ask(job, config, asked, subject)
     now = datetime.now(timezone.utc).isoformat()
     found = {"result": db.TO_ASK_AGAIN, "checked_at": now}
     if answer.found:
         said, words = answer.found[subject]
-        found = {**({"result": decide_mode(job, said, words), "words": words} if subject == MODE
-                    else _placed(job, profile, said, words)), "service": answer.service, "checked_at": now}
+        found = {**_found(job, profile, subject, said, words), "service": answer.service, "checked_at": now}
     most = {s["name"]: s["daily_questions"] for s in config["place_ai"]["services"]}
 
     def write(conn):
-        db.save_result(conn, job["id"], subject, found)
+        if answer.found or not keep:
+            db.save_result(conn, job["id"], subject, found)
         for service, count in asked.items():
             if count > before.get(service, 0):
                 db.record_api_call(conn, service, "daily", day, count - before.get(service, 0), most[service])
@@ -106,7 +128,8 @@ def _line(job: dict) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ask an AI the work mode of a profile's doubtful jobs, and which are too far.")
+    parser = argparse.ArgumentParser(description="Ask an AI the work mode of a profile's doubtful jobs, and which are too far or "
+                                                 "outside its search.")
     add_profile_argument(parser, "Profile whose jobs are checked")
     parser.add_argument("--show-only", action="store_true",
                         help="Ask nothing, write nothing: print the jobs it would ask about")
@@ -126,16 +149,20 @@ def main() -> None:
     def read(conn):
         jobs = db.jobs_to_check(conn, args.profile, seen_since, "Saved")
         return (searched_profile(conn, profile), jobs, doubtful_jobs(conn, profile, jobs, general_words),
-                {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE)})
+                {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE, SEARCH)})
 
     searched, jobs, reasons, checks = _on_turso(config, read)
     doubtful = {i: r for i, r in reasons.items() if r}
     again = decided_again(jobs, checks[PLACE], searched)
+    keywords = _keywords(searched)
+    now_inside = [i for i, r in reasons.items() if SEARCH not in r and i in checks[SEARCH]]
 
     def unanswered(job: dict, subject: str, job_reasons: dict) -> bool:
-        return subject in job_reasons and (checks[subject].get(job["id"]) or {}).get("result") in (None, db.TO_ASK_AGAIN)
+        check = checks[subject].get(job["id"]) or {}
+        return subject in job_reasons and (check.get("result") in (None, db.TO_ASK_AGAIN)
+                                           or subject == SEARCH and check["keywords"] != keywords)
 
-    to_ask = [job for job in reversed(jobs) if any(unanswered(job, s, reasons[job["id"]]) for s in (MODE, PLACE))]
+    to_ask = [job for job in reversed(jobs) if any(unanswered(job, s, reasons[job["id"]]) for s in checks)]
     print(f"Doubtful jobs: {len(doubtful):,} of {len(jobs):,}   to ask: {len(to_ask):,}   "
           f"decided again with no question: {len(again):,}")
     if args.show_only:
@@ -150,6 +177,7 @@ def main() -> None:
 
     def prepare(conn):
         db.save_checks(conn, doubtful, config["turso"]["jobs_per_request"])
+        db.delete_checks(conn, now_inside, SEARCH, config["turso"]["jobs_per_request"])
         for job_id, new in again.items():
             db.save_result(conn, job_id, PLACE, new)
 
@@ -164,10 +192,11 @@ def main() -> None:
                                     target).items():
             asked[name] += used
     results = {MODE: Counter(dict.fromkeys((*SHOWN_MODES, NOT_SAID, UNSURE, db.TO_ASK_AGAIN), 0)),
-               PLACE: Counter(dict.fromkeys((TOO_FAR, FINE, UNSURE, db.TO_ASK_AGAIN), 0))}
+               PLACE: Counter(dict.fromkeys((TOO_FAR, FINE, UNSURE, db.TO_ASK_AGAIN), 0)),
+               SEARCH: Counter(dict.fromkeys((OUTSIDE, FINE, UNSURE, db.TO_ASK_AGAIN), 0))}
     minutes = config["place_ai"]["minutes"]
     end = time.monotonic() + minutes * 60
-    left, whys = 0, []
+    left, whys = set(), []
 
     def can_ask(subject: str) -> bool:
         none = why_none(config, asked, subject)
@@ -178,7 +207,7 @@ def main() -> None:
         return why is None
 
     def one(job: dict) -> bool:
-        """Checks one job; False when a question waits for the next run."""
+        """Checks one job's work mode and place; False when a question waits for the next run."""
         done, mode, job_reasons = True, (checks[MODE].get(job["id"]) or {}).get("result"), reasons[job["id"]]
         if unanswered(job, MODE, job_reasons):
             done = can_ask(MODE)
@@ -203,10 +232,18 @@ def main() -> None:
         return done
 
     for job in to_ask:
-        left += not one(job)
+        if not one(job):
+            left.add(job["id"])
+    for job in to_ask:
+        if unanswered(job, SEARCH, reasons[job["id"]]):
+            if can_ask(SEARCH):
+                keep = (checks[SEARCH].get(job["id"]) or {}).get("result") is not None
+                results[SEARCH][check_job(job, searched, config, asked, day, SEARCH, keep)] += 1
+            else:
+                left.add(job["id"])
     if left:
-        print(f"{'; '.join(whys)}: {left:,} job{'s' if left > 1 else ''} left for the next run")
-    for subject, name in ((MODE, "Work modes"), (PLACE, "Places")):
+        print(f"{'; '.join(whys)}: {len(left):,} job{'s' if len(left) > 1 else ''} left for the next run")
+    for subject, name in ((MODE, "Work modes"), (PLACE, "Places"), (SEARCH, "Search")):
         print(f"{name}: {results[subject].total():,}   "
               + "   ".join(f"{result}: {count:,}" for result, count in results[subject].items()))
     for service in config["place_ai"]["services"]:

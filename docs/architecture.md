@@ -13,7 +13,7 @@ with no shared helper yet is a backlog line.
 | Place of a saved job that is doubtful | the reasons: `doubts`, `doubtful_jobs`, the result from the towns of its ad: `decide` (`place_check.py`); the towns, read by an AI: `ask` (`place_ai.py`); saved in `job_checks`: `save_checks`, `save_result` (`db.py`) |
 | Work mode (remote, hybrid) | `work_mode()` (`work_mode.py`) |
 | Work mode of a saved job that is doubtful | the reasons: `other_mode_words` (`work_mode.py`), `doubts` (`place_check.py`); read by an AI: `ask` with the subject "work mode" (`place_ai.py`); the result: `decide_mode`; the job with it, for the check of its place: `with_checked_mode` (`place_check.py`); saved in `job_checks` |
-| Saved job that may be outside the search | the reason: `doubts` (`place_check.py`), its general words: `search_check.general_words` (`config/settings.yaml`); saved in `job_checks` |
+| Saved job that may be outside the search | the reason: `doubts` (`place_check.py`), its general words: `search_check.general_words` (`config/settings.yaml`); read by an AI: `ask` with the subject "search" (`place_ai.py`); the result: `decide_search`; saved in `job_checks` with the keywords asked with |
 | Text a site sends with broken accents ("TÃ‰CNICO") | `repair_texts` (`broken_text.py`) |
 | Dates of a job | `relative_date`, `date_value`, `page_posted_date` (`dates.py`) |
 | Date to ask the site from | `fetch_since`, `days_since`, `pick_window`, `mark_fetch_complete` (`base.py`) |

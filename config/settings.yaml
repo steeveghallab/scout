@@ -100,7 +100,7 @@ turso:
 
 # ── PLACE AI ────────────────────────────────────────────────────────────────
 
-place_ai:                             # Free AI services that read in an ad which town the work is in and its work mode (src/place_ai.py)
+place_ai:                             # Free AI services that read in an ad which town the work is in, its work mode and whether it matches the profile's search (src/place_ai.py)
   seen_within_days: 14                # Only jobs seen in the last days are checked (scripts/check_places.py), as the jobs page lists them
   minutes: 10                         # A check asks about no other ad after these minutes; the ads left are asked by the next run
   last_ad_minutes: 2                  # Then the daily run waits this long for the last ad, and cuts the check off (scripts/daily.py)
@@ -108,7 +108,7 @@ place_ai:                             # Free AI services that read in an ad whic
   max_answer_tokens: 1000             # Longest answer; the longest town answer seen has about 110
   services:                           # Asked in this order until one answers; remove one, or lower its daily_questions, to use it less
     - name: cloudflare                # 10,000 units a day, about 9.3 an ad
-      subjects: [place, work mode]   # What it is asked about: the questions its model passed its trial on (scripts/try_place_ai.py)
+      subjects: [place, work mode, search]   # What it is asked about: the questions its model passed its trial on (scripts/try_place_ai.py)
       model: "@cf/google/gemma-4-26b-a4b-it"
       daily_questions: 1000           # Ads a day at most, every profile together
       timeout_seconds: 30             # Wait for its answer to one ad

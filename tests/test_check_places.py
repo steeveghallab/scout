@@ -11,7 +11,7 @@ import pytest
 import db
 from conftest import with_settings
 from discovery.place_check import MODE, doubts
-from place_ai import Answer, Found, Mode
+from place_ai import Answer, Found, Match, Mode
 
 _SPEC = importlib.util.spec_from_file_location("check_places", Path(__file__).parent.parent / "scripts/check_places.py")
 cp = importlib.util.module_from_spec(_SPEC)
@@ -27,16 +27,20 @@ CHOICE = Found([("Madrid", "Spain"), ("Barcelona", "Spain")], "en Madrid o Barce
 @pytest.fixture
 def run(tmp_path, monkeypatch):
     """Runs check_places.py; `run.answers` holds the pretend AI's town answer by title, `run.modes` its work mode answer
-    (none: no answer), `run.asked` the titles it was asked the town of, in order, `run.asked_modes` the work mode of."""
+    and `run.matches` its answer on the search (none: no answer), `run.asked` the titles it was asked the town of, in
+    order, `run.asked_modes` the work mode of, `run.asked_search` the search, `run.order` each subject asked."""
     def connect(config=None, target="test"):
         conn = sqlite3.connect(tmp_path / f"{target or 'test'}.db")
         conn.executescript(db.SCHEMA)
         return conn
 
     def ask(job, config, asked, subject):
-        (run.asked if subject == "place" else run.asked_modes).append(job["title"])
+        titles, answers = {"place": (run.asked, run.answers), "work mode": (run.asked_modes, run.modes),
+                           "search": (run.asked_search, run.matches)}[subject]
+        titles.append(job["title"])
+        run.order.append(subject)
         asked["cloudflare"] = asked.get("cloudflare", 0) + 1
-        found = (run.answers if subject == "place" else run.modes).get(job["title"])
+        found = answers.get(job["title"])
         return Answer({subject: found}, "cloudflare", 5.0) if found else Answer(None)
 
     def run(profile=BARCELONA, *flags, most=100, keys=None):
@@ -45,7 +49,7 @@ def run(tmp_path, monkeypatch):
         config["place_ai"]["services"] = [{**config["place_ai"]["services"][0], "daily_questions": most}]
         monkeypatch.setattr(cp, "load_config", lambda: config)
         monkeypatch.setattr(cp.sys, "argv", ["check_places.py", "--profile", "p", *flags])
-        run.asked, run.asked_modes = [], []
+        run.asked, run.asked_modes, run.asked_search, run.order = [], [], [], []
         cp.main()
         return run.asked
 
@@ -54,7 +58,7 @@ def run(tmp_path, monkeypatch):
     monkeypatch.setattr(cp, "ask", ask)
     monkeypatch.setattr(cp, "use_own_certificates", lambda: None)
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    run.answers, run.modes, run.connect = {}, {}, connect
+    run.answers, run.modes, run.matches, run.connect = {}, {}, {}, connect
     return run
 
 
@@ -239,3 +243,68 @@ def test_a_job_that_becomes_on_site_has_its_place_checked(run):
 def saved_place(conn, title):
     return conn.execute("SELECT town, round(km) FROM job_checks JOIN jobs ON jobs.id = job_id "
                         "WHERE title = ? AND subject = 'place'", (title,)).fetchone()
+
+
+SEARCHED = {**BARCELONA, "keywords": ["recepcionista", "auxiliar administrativo"]}
+HOTEL = "Hotel de Barcelona busca una persona para cocinar cada noche."
+
+
+def test_a_job_outside_the_search_is_marked(run):
+    """S85.2: saved with the ad's words and the keywords asked with, asked once; a title of the search is not asked."""
+    conn = run.connect()
+    save(conn, "Cocinero/a", "Contable", "Recepcionista", description=HOTEL)
+    run.matches = {"Cocinero/a": Match("no", "para cocinar cada noche"), "Contable": Match("yes", "Hotel de Barcelona")}
+    run(SEARCHED)
+    assert run.asked_search == ["Contable", "Cocinero/a"]
+    assert results(conn, "search") == {"Cocinero/a": "Outside the search", "Contable": "Fine"}
+    assert conn.execute("SELECT DISTINCT words, service, keywords FROM job_checks WHERE result = 'Outside the search'"
+                        ).fetchall() == [("para cocinar cada noche", "cloudflare", '["auxiliar administrativo", "recepcionista"]')]
+    run(SEARCHED)
+    assert run.order == []
+
+
+def test_unsure_or_words_absent_from_the_ad_keep_the_job(run):
+    """S85.2: only a "no" whose words the ad holds is outside the search."""
+    conn = run.connect()
+    save(conn, "unsure", "invented", "no words", "silent", description=HOTEL)
+    run.matches = {"unsure": Match("unsure", "para cocinar"), "invented": Match("no", "jefe de cocina"),
+                   "no words": Match("no", "")}
+    run(SEARCHED)
+    assert results(conn, "search") == {"unsure": "Unsure", "invented": "Unsure", "no words": "Unsure",
+                                       "silent": "To ask again"}
+    run(SEARCHED)
+    assert run.asked_search == ["silent"]
+
+
+def test_changed_keywords_ask_again(run):
+    """S85.2: the old result stays until the new answer; a title the new keywords hold loses its row, and no other."""
+    conn = run.connect()
+    save(conn, "Cocinero/a", "Pintor/a", description=HOTEL)
+    run.matches = {t: Match("no", "para cocinar cada noche") for t in ("Cocinero/a", "Pintor/a")}
+    run(SEARCHED)
+    outside = {"Cocinero/a": "Outside the search", "Pintor/a": "Outside the search"}
+    run({**SEARCHED, "keywords": ["Auxiliar  administrativo", "recepcionista"]})      # the same, in another order
+    assert run.asked_search == [] and results(conn, "search") == outside
+
+    db.save_checks(conn, {2: {"search": ["r"], "place": ["r"]}}, 10)
+    conn.commit()
+    run.matches = {}
+    painters = {**SEARCHED, "keywords": ["pintor", "camarero"]}
+    run(painters)
+    assert run.asked_search == ["Cocinero/a"] and results(conn, "search") == {"Cocinero/a": "Outside the search"}
+    assert "Pintor/a" in results(conn, "place")
+    run.matches = {"Cocinero/a": Match("yes", "Hotel de Barcelona")}
+    run(painters)
+    assert run.asked_search == ["Cocinero/a"] and results(conn, "search") == {"Cocinero/a": "Fine"}
+
+
+def test_only_the_doubtful_subjects_are_asked(run):
+    """S85.2: the town and the work mode of every job come before the search."""
+    conn = run.connect()
+    save(conn, "Cocinero/a", description=HOTEL)
+    save(conn, "Recepcionista", "Pintor/a")                                    # their ad names a far town
+    save(conn, "Vendedor/a", description="Modelo de trabajo remoto desde España.")
+    run(SEARCHED)
+    assert run.asked == ["Pintor/a", "Recepcionista"] and run.asked_modes == ["Vendedor/a"]
+    assert run.asked_search == ["Vendedor/a", "Pintor/a", "Cocinero/a"]
+    assert run.order[-3:] == ["search"] * 3

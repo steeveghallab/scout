@@ -1,6 +1,7 @@
 """Asks free AI services what an ad says, one after the other until one answers: one request per ad and subject.
-"place": the towns the work is in; "work mode": remote, hybrid, on-site, not clear or not said. Each with the ad's words that
-say it, what `decide` and `decide_mode` (src/discovery/place_check.py) read. A service is asked only about its `subjects`,
+"place": the towns the work is in; "work mode": remote, hybrid, on-site, not clear or not said; "search": whether the job is
+one the profile searches for. Each with the ad's words that say it, what `decide`, `decide_mode` and `decide_search`
+(src/discovery/place_check.py) read. A service is asked only about its `subjects`,
 those its model passed its trial on (scripts/try_place_ai.py).
 
 The services, their order, model and daily maximum: `place_ai.services` of config/settings.yaml; their keys:
@@ -9,7 +10,8 @@ config/secrets.yaml. Each answers in OpenAI's form:
 - groq: https://console.groq.com/docs/openai
 - github_machine: a small AI on the machine of the daily run (src/local_ai.py)
 
-They get the job's title, place and text, emails and phone numbers removed, and nothing of the profile."""
+They get the job's title, place and text, emails and phone numbers removed; for "search", also the profile's keywords (the job's
+"searches"), and nothing else of the profile."""
 
 import json
 import re
@@ -72,13 +74,30 @@ teletrabajar"), is not "Hybrid" and says nothing: the answer is "On-site" when o
 - "words": one unbroken passage of the title, the place or the text that says it (up to 15 words), copied exactly, letter \
 by letter, mistakes included, in the ad's language. It holds the word about remote, hybrid or on-site work. For "Not \
 clear": two such passages, the remote one and the on-site one, with " ... " between them. For "Not said": "".""",
+    "search": """"search": a person looks for a job with the searches given before the ad. Is this job one of those they look for?
+- Judge by what the person hired does every day, not by a word of the search that the ad only mentions: the company's \
+departments, the team that hires, a few office tasks of another job.
+- "match", one of:
+  "yes": the job is one of the searches under another name, in another language, at another level (trainee, junior, \
+senior, manager) or in the same field of work. A search for administrative jobs is also matched by an assistant to a \
+manager or a team, back office, order and invoice handling, bookkeeping and accounting, payment collection and credit \
+control. A search for human resources jobs is also matched by recruitment, training of employees, payroll and labour \
+relations.
+  "no": the job is another occupation. Customer service, call centres, sales, shops, kitchens, cleaning, warehouses, \
+transport, health care, teaching, engineering, software and IT support are other occupations, unless one of the searches \
+names them.
+  "unsure": the ad does not say enough, or the job is as much one of the searches as another occupation.
+- "words": one unbroken passage of the title or the text that says what the job is (up to 15 words), copied exactly, \
+letter by letter, mistakes included, in the ad's language.""",
 }
 # Subject -> the form of its answer
 _FORMS = {
     "place": 'Answer in this form: {"place": {"towns": [{"town": "...", "country": "..."}], "words": "..."}}',
     "work mode": 'Answer in this form: {"work mode": {"mode": "...", "words": "..."}}',
+    "search": 'Answer in this form: {"search": {"match": "...", "words": "..."}}',
 }
 _MODES = ("Remote", "Hybrid", "On-site", "Not clear", "Not said")
+_MATCHES = ("yes", "no", "unsure")
 
 # The form of the answer on the place as a JSON schema, for a small AI that misplaces a part of it.
 _SCHEMA = {"type": "object", "required": ["place"], "properties": {"place": {
@@ -108,8 +127,13 @@ class Mode(NamedTuple):
     words: str                      # the ad's words that say it, "" for "Not said"
 
 
+class Match(NamedTuple):
+    match: str                      # one of _MATCHES
+    words: str                      # the ad's words that say what the job is
+
+
 class Answer(NamedTuple):
-    found: dict[str, Found | Mode] | None  # what the ad says, by subject; None when no service gives a readable answer
+    found: dict[str, Found | Mode | Match] | None  # what the ad says, by subject; None when no service gives a readable answer
     service: str | None = None      # the service that gave it
     units: float | None = None      # what the last answer took of its service's free amount, readable or not
 
@@ -126,11 +150,12 @@ def _without_contacts(text: str | None) -> str:
 
 def _messages(job: dict, longest_text: int, subject: str) -> list[dict]:
     title, place, ad = (_without_contacts(job.get(field)) for field in ("title", "location", "description"))
+    searches = f"Searches: {'; '.join(job['searches'])}\n" if subject == "search" else ""
     return [{"role": "system", "content": "\n\n".join([_RULES, _QUESTIONS[subject], _FORMS[subject]])},
-            {"role": "user", "content": f"Title: {title}\nPlace: {place}\nText:\n{ad[:longest_text]}"}]
+            {"role": "user", "content": f"{searches}Title: {title}\nPlace: {place}\nText:\n{ad[:longest_text]}"}]
 
 
-def _read(content: str, subject: str) -> dict[str, Found | Mode]:
+def _read(content: str, subject: str) -> dict[str, Found | Mode | Match]:
     """The answer on the subject; raises when it is missing or not in the form asked."""
     answer = json.loads(content[content.index("{"):content.rindex("}") + 1])[subject]
     words = answer["words"]
@@ -140,6 +165,10 @@ def _read(content: str, subject: str) -> dict[str, Found | Mode]:
         if answer["mode"] not in _MODES:
             raise ValueError(subject)
         return {subject: Mode(answer["mode"], words)}
+    if subject == "search":
+        if answer["match"] not in _MATCHES:
+            raise ValueError(subject)
+        return {subject: Match(answer["match"], words)}
     if not isinstance(answer["towns"], list):
         raise ValueError(subject)
     return {subject: Found([(t["town"].strip(), (t.get("country") or "").strip()) for t in answer["towns"]], words)}
@@ -165,7 +194,7 @@ def _wait_turn(service: dict, asked: dict[str, int]) -> None:
 
 
 def _send(service: dict, url: str, token: str | None, job: dict, settings: dict,
-          subject: str) -> tuple[dict[str, Found | Mode], float]:
+          subject: str) -> tuple[dict[str, Found | Mode | Match], float]:
     """One model's answer and what it took of the free amount; raises _NoAnswer."""
     try:
         resp = requests.post(
@@ -212,7 +241,7 @@ def why_none(config: dict, asked: dict[str, int], subject: str = "place") -> str
 
 
 def _ask_one(service: dict, job: dict, config: dict, asked: dict[str, int],
-             subject: str) -> tuple[dict[str, Found | Mode], float]:
+             subject: str) -> tuple[dict[str, Found | Mode | Match], float]:
     """One service's answer and what it took of its free amount; raises _NoAnswer. A service with a `second_model`
     answers only when both models name the same towns: it is asked about the place only."""
     why = _why_not(service, config, asked, subject)

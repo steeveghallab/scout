@@ -81,3 +81,19 @@ def test_the_trial_counts_right_and_wrong_work_modes():
     assert (counts["ads"], counts["right"], counts["wrong work mode"], counts["missed"], counts["unreadable"]) == (6, 2, 2, 2, 1)
     assert [job["id"] for job, *_ in not_right] == [2, 3, 5, 6]
     assert not try_place_ai.modes_pass(counts) and try_place_ai.modes_pass({"ads": 172, "wrong work mode": 1})
+
+
+def test_the_trial_counts_jobs_judged_outside_the_search():
+    """S85.2: 8 jobs outside out of 10 found, at most 1 good one out of 100 judged outside."""
+    ads = [{"id": i, "title": "t", "description": "Buscamos cocinero.", "outside": i < 3} for i in range(5)]
+    no, bad = {"match": "no", "words": "Buscamos cocinero"}, {"match": "no", "words": "otra cosa"}
+    answers = {str(i): {**a, "units": 1, "seconds": 1} for i, a in enumerate(
+        (no, bad, {"match": None, "words": ""}, no, {"match": "yes", "words": "Buscamos cocinero"}))}
+    counts, wrong = try_place_ai.score_search(ads, answers)
+    assert (counts["outside"], counts["outside found"], counts["good"], counts["good judged outside"], counts["unreadable"]
+            ) == (3, 1, 2, 1, 1)
+    assert [job["id"] for job, *_ in wrong] == [1, 2, 3]
+    right = {"outside": 10, "outside found": 8, "good": 100, "good judged outside": 1}
+    assert try_place_ai.search_passes(right)
+    assert not try_place_ai.search_passes({**right, "good judged outside": 2})
+    assert not try_place_ai.search_passes({**right, "outside found": 7})
