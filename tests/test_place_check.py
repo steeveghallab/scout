@@ -1,6 +1,7 @@
 import pytest
 
-from discovery.place_check import Decision, decide, decide_mode
+from conftest import with_settings
+from discovery.place_check import SEARCH, Decision, decide, decide_mode, doubts
 
 PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 FRANCE_FIRST = {"locations": ["Paris, France", "Barcelona, Spain"], "nearby_km": 30}
@@ -79,3 +80,28 @@ def test_the_words_of_the_ad_say_its_work_mode(mode, words, expected):
     ad = "Trabajo en **remoto** desde nuestra oficina de Gavà.\nLocated Remotely?N\nEmpleo presencial.\nHorario flexible y "
     ad += "teletrabajo. Ofrecemos un día de teletrabajo. Atender consultas presenciales de clientes, principalmente en remoto."
     assert decide_mode({"title": "Técnico", "location": "Gavà", "description": ad}, mode, words) == expected
+
+
+@pytest.mark.parametrize("title, picked", [
+    ("Cocinero/a", True),                              # no word of the keywords
+    ("Contable", True),
+    ("Técnico/a de mantenimiento", True),              # only general words
+    ("Auxiliar de Clínica Dental", True),
+    ("Personal de limpieza", True),
+    ("Backend Engineer (m/f/d)", True),
+    ("Recepcionista", False),
+    ("Técnico/a de recursos humanos", False),
+    ("Administrativo/a", False),                       # the other gender, the plural
+    ("ADMINISTRATIVAS", False),
+    ("Secretario de dirección", False),
+    ("Gestor/a de nominas", False),                    # no accent
+])
+@pytest.mark.parametrize("remote", [0, 1])
+def test_a_title_outside_the_search_is_picked(title, picked, remote):
+    """S85.1: on-site or remote; a profile with no keyword picks none."""
+    profile = {**PROFILE, "keywords": ["administrativa", "secretaria", "recepcionista", "auxiliar administrativo",
+                                       "técnico de recursos humanos", "administrativo de personal", "gestión de nóminas"]}
+    general = with_settings()["search_check"]["general_words"]
+    job = {"title": title, "location": "Barcelona, Spain", "remote": remote}
+    assert any(d.subject == SEARCH for d in doubts(job, profile, general)) is picked
+    assert doubts(job, PROFILE, general) == []

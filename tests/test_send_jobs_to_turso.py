@@ -154,6 +154,7 @@ def run_main(tmp_path, monkeypatch, profile, records=(), *flags):
     write(tmp_path / "jobs_master.json", list(records))
     write(tmp_path / f"jobs_{date.today().isoformat()}.json", list(records))
     monkeypatch.setattr(sj, "load_config", lambda: {"turso": {"database": "test", "jobs_per_request": 2},
+                                                   "search_check": {"general_words": []},
                                                    "profiles": {"p": profile}})
     monkeypatch.setattr(sj, "raw_jobs_dir", lambda profile: tmp_path)
     monkeypatch.setattr(sj.turso_db, "connect", lambda config: turso(tmp_path))

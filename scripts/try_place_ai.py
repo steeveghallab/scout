@@ -185,7 +185,7 @@ def main() -> None:
     parser.add_argument("--service", help="Only this service of place_ai.services")
     parser.add_argument("--work-mode", action="store_true", help="Try the question about the work mode")
     parser.add_argument("--unchecked", action="store_true",
-                        help="Ask the first service, or --service, about the doubtful jobs no one has checked")
+                        help="Ask the first service, or --service, about the jobs whose place is doubtful and no one has checked")
     parser.add_argument("--folder", type=Path, default=Path(__file__).parent.parent / "data/analysis",
                         help="Folder of s83_hand_checked.json and of the answers (default data/analysis)")
     args = parser.parse_args()
@@ -221,7 +221,8 @@ def main() -> None:
     try:
         profile = searched_profile(conn, get_profile(config, args.profile))
         jobs = {job["id"]: job for job in db.jobs_to_check(conn, args.profile)}
-        doubtful = {i for i, reasons in doubtful_jobs(conn, profile, list(jobs.values())).items() if reasons}
+        doubtful = {i for i, reasons in doubtful_jobs(conn, profile, list(jobs.values()),
+                                                      config["search_check"]["general_words"]).items() if PLACE in reasons}
     finally:
         conn.close()
 
@@ -230,7 +231,7 @@ def main() -> None:
         ads = [jobs[i] for i in sorted(doubtful - {c["id"] for c in checked})]
         ask_missing(ads, services[0], config, file)
         answers = read_answers(file).get(model, {})
-        print(f"{model}: {len(ads):,} doubtful jobs no one has checked")
+        print(f"{model}: {len(ads):,} jobs whose place is doubtful and no one has checked")
         for job in ads:
             if str(job["id"]) in answers:
                 print_answer(job, answers[str(job["id"])], profile)

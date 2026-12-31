@@ -101,21 +101,21 @@ def print_counts(counts: dict, merges: list[dict]) -> None:
     print_merges(merges)
 
 
-def check(conn, profile: dict, sent_from: str, per_request: int) -> None:
+def check(conn, profile: dict, sent_from: str, per_request: int, general_words: list[str]) -> None:
     """Save the doubtful jobs among those sent since `sent_from`, all at once or none; among every saved job when the
     profile has none yet."""
     first = not db.has_checks(conn, profile["_name"])
     jobs = db.jobs_to_check(conn, profile["_name"], "" if first else sent_from)
-    checked = doubtful_jobs(conn, profile, jobs)
+    checked = doubtful_jobs(conn, profile, jobs, general_words)
     db.save_checks(conn, checked, per_request)
     conn.commit()
     print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} checked")
 
 
-def show_doubtful(conn, profile: dict) -> None:
+def show_doubtful(conn, profile: dict, general_words: list[str]) -> None:
     """Print each doubtful job among every saved job of the profile, with its reasons."""
     jobs = db.jobs_to_check(conn, profile["_name"])
-    checked = doubtful_jobs(conn, profile, jobs)
+    checked = doubtful_jobs(conn, profile, jobs, general_words)
     print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} saved")
     for job in jobs:
         for subject, reasons in checked[job["id"]].items():
@@ -141,14 +141,14 @@ def main() -> None:
             print(f"Rows the merge would merge: {sum(len(m['merged']) for m in merges):,}, into {len(merges):,} rows")
             print_merges(merges)
             if profile.get("check_places"):
-                show_doubtful(conn, profile)
+                show_doubtful(conn, profile, config["search_check"]["general_words"])
             return
         sent_from = datetime.now(timezone.utc).isoformat()
         counts = send(folder, args.profile, conn, date.today(), per_request)
         merges = merge(conn, args.profile, per_request)
         print_counts(counts, merges)
         if profile.get("check_places"):
-            check(conn, profile, sent_from, per_request)
+            check(conn, profile, sent_from, per_request, config["search_check"]["general_words"])
     finally:
         conn.close()
 

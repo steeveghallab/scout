@@ -74,8 +74,8 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
     changed_at TEXT NOT NULL
 );
 
--- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place", "work mode"): its reasons as
--- a JSON list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked:
+-- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place", "work mode", "search"): its
+-- reasons as a JSON list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked:
 -- result (place: Too far or Fine, work mode: Remote, Hybrid, On-site, Not clear or Not said, both: Unsure or To ask again),
 -- the town that decides and its distance, every town the ad gives (JSON list of [name, country]), the ad's words that say
 -- them or the work mode, the AI service that answered, and when it was asked

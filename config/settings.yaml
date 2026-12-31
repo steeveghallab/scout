@@ -137,6 +137,11 @@ place_ai:                             # Free AI services that read in an ad whic
       seconds_between_questions: 0
       questions_at_once: 1
 
+# ── SEARCH CHECK ────────────────────────────────────────────────────────────
+
+search_check:                         # Which saved jobs may be outside the profile's search (src/discovery/place_check.py)
+  general_words: [técnico, auxiliar, asistente, gestión, personal, de]   # Words of the keywords that other jobs' titles also hold: a title with only these is doubtful
+
 # ── VERCEL ──────────────────────────────────────────────────────────────────
 
 vercel:

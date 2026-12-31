@@ -119,12 +119,13 @@ def main() -> None:
         print("Its places are not checked: check_places is not true in config/profiles.yaml")
         return
     use_own_certificates()
+    general_words = config["search_check"]["general_words"]
     now = datetime.now(timezone.utc)
     seen_since = (now - timedelta(days=config["place_ai"]["seen_within_days"])).isoformat()
 
     def read(conn):
         jobs = db.jobs_to_check(conn, args.profile, seen_since, "Saved")
-        return (searched_profile(conn, profile), jobs, doubtful_jobs(conn, profile, jobs),
+        return (searched_profile(conn, profile), jobs, doubtful_jobs(conn, profile, jobs, general_words),
                 {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE)})
 
     searched, jobs, reasons, checks = _on_turso(config, read)
@@ -184,7 +185,7 @@ def main() -> None:
             if done:
                 mode = check_job(job, searched, config, asked, day, MODE)
                 results[MODE][mode] += 1
-                now_doubtful = reasons_of(job, searched, mode)
+                now_doubtful = reasons_of(job, searched, mode, general_words)
                 if now_doubtful != job_reasons:
                     job_reasons = now_doubtful
                     _on_turso(config, lambda conn: db.save_checks(conn, {job["id"]: job_reasons}, 1))

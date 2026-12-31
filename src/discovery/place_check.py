@@ -1,5 +1,6 @@
 """Which jobs are doubtful, before anything else checks them: the reasons, each with its subject, from the job's own
-words, with no AI and no request. Two subjects.
+words, with no AI and no request. Three subjects.
+"search": the title has no word of the profile's keywords, but for general ones (`_search_doubts`).
 "work mode": the ad has words of another work mode than its label, or its label is unknown and the ad has a word about one
 (`other_mode_words`).
 "place", for an on-site or hybrid job, by its checked work mode when it has one (`with_checked_mode`), that the keep filter keeps
@@ -40,6 +41,8 @@ _STREET = set("calle c carrer avenida avda av avinguda paseo passeig pg plaza pl
 _WORD = re.compile(r"[^\W_]+")
 # What may stand between two words of one name.
 _JOIN = re.compile(r"[ \t]+|[ \t]*[-'][ \t]*")
+# The gender and plural ending of a word (folded) of more than 3 letters ("administrativas", "auxiliares")
+_ENDING = re.compile(r"(?<=\w{3})[aeo]s?$")
 
 
 class Doubt(NamedTuple):
@@ -47,7 +50,7 @@ class Doubt(NamedTuple):
     reason: str
 
 
-PLACE, MODE = "place", "work mode"      # the subjects
+PLACE, MODE, SEARCH = "place", "work mode", "search"      # the subjects
 TOO_FAR, FINE, UNSURE = db.TOO_FAR, "Fine", "Unsure"
 # The results on MODE, with UNSURE; those of SHOWN_MODES replace the label on the jobs page (site/lib/jobs.ts)
 REMOTE, HYBRID, ON_SITE, NOT_CLEAR, NOT_SAID = "Remote", "Hybrid", "On-site", "Not clear", "Not said"
@@ -140,6 +143,18 @@ def _mode_doubts(job: dict) -> list[str]:
             other_mode_words(label, job.get("title"), job.get("location"), job.get("description"))]
 
 
+def _stems(text: str | None) -> set[str]:
+    """The words of the text, without accents, case and _ENDING."""
+    return {_ENDING.sub("", word) for word in _WORD.findall(_plain(text).lower())}
+
+
+def _search_doubts(job: dict, profile: dict, general_words: list[str]) -> list[str]:
+    """Why the job may be outside the profile's search: its title has no word of the keywords other than
+    `general_words`; [] when it has one, or when the keywords have none."""
+    words = _stems(" ".join(profile.get("keywords") or [])) - _stems(" ".join(general_words))
+    return ["its title has no word of the search"] if words and not words & _stems(job.get("title")) else []
+
+
 def with_checked_mode(job: dict, result: str | None) -> dict:
     """The job as remote, or not, by the result of the check of its work mode; as it is when the check does not say."""
     if result == REMOTE:
@@ -149,19 +164,21 @@ def with_checked_mode(job: dict, result: str | None) -> dict:
     return job
 
 
-def doubts(job: dict, profile: dict) -> list[Doubt]:
-    """The reasons the job is doubtful, each with its subject; [] when it is not."""
+def doubts(job: dict, profile: dict, general_words: list[str]) -> list[Doubt]:
+    """The reasons the job is doubtful, each with its subject; [] when it is not. `general_words`:
+    search_check.general_words of config/settings.yaml."""
     return ([Doubt(MODE, reason) for reason in _mode_doubts(job)]
-            + [Doubt(PLACE, reason) for reason in _place_doubts(job, profile)])
+            + [Doubt(PLACE, reason) for reason in _place_doubts(job, profile)]
+            + [Doubt(SEARCH, reason) for reason in _search_doubts(job, profile, general_words)])
 
 
-def reasons_of(job: dict, profile: dict, mode_result: str | None) -> dict[str, list[str]]:
+def reasons_of(job: dict, profile: dict, mode_result: str | None, general_words: list[str]) -> dict[str, list[str]]:
     """The reasons the job is doubtful, by subject, its place read with the result of the check of its work mode; a
     work mode no longer doubtful is the label's."""
     if _mode_doubts(job):
         job = with_checked_mode(job, mode_result)
     reasons = {}
-    for doubt in doubts(job, profile):
+    for doubt in doubts(job, profile, general_words):
         reasons.setdefault(doubt.subject, []).append(doubt.reason)
     return reasons
 
@@ -172,12 +189,12 @@ def searched_profile(conn, profile: dict) -> dict:
     return without_unknown_cities(apply_search(profile, search) if search else profile)[0]
 
 
-def doubtful_jobs(conn, profile: dict, jobs: list[dict]) -> dict[int, dict[str, list[str]]]:
+def doubtful_jobs(conn, profile: dict, jobs: list[dict], general_words: list[str]) -> dict[int, dict[str, list[str]]]:
     """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search
     (searched_profile) and the work modes already checked."""
     modes = db.get_checks(conn, profile["_name"], MODE)
     profile = searched_profile(conn, profile)
-    return {job["id"]: reasons_of(job, profile, (modes.get(job["id"]) or {}).get("result")) for job in jobs}
+    return {job["id"]: reasons_of(job, profile, (modes.get(job["id"]) or {}).get("result"), general_words) for job in jobs}
 
 
 def says(job: dict, words: str | None) -> bool:

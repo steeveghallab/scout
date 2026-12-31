@@ -180,7 +180,7 @@ def label(mode, description, title="Recepcionista", location="Barcelona, Spain")
 ])
 def test_a_doubtful_work_mode_is_picked(job, picked):
     """S84"""
-    assert any(d.subject == MODE for d in doubts(job, BARCELONA)) is picked
+    assert any(d.subject == MODE for d in doubts(job, BARCELONA, [])) is picked
 
 
 def results(conn, subject):
