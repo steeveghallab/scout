@@ -5,7 +5,9 @@ Personal Python tool for the user's job search, run once a day.
 ## How we work
 
 1. Propose the plan in plain words and wait for a yes. A direct instruction ("fix it") is the yes.
-2. Never use the user's accounts, API keys or paid quotas without an explicit yes.
+2. Never use the user's accounts, API keys or paid quotas without an explicit yes. Exception: a table or column of
+   `src/db.py` that a ticket's code needs is added to Turso prod (`python scripts/turso_init.py --prod`) without asking,
+   before the merge, and the report says so.
 3. Build only what was asked. Own ideas are proposed separately and marked as such.
 4. Before the user chooses between options, name what each one brings and what it stops doing.
    Recommend the most robust option, the one with the most value, never the smallest by default.
