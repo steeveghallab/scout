@@ -42,7 +42,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 | # | ID | Title | Status | Depends on |
 |---|---|---|---|---|
 |  | S85 | S85.1–S85.3, shared: A job that has nothing to do with the profile's search is in the list like any other | Open | S84, S85.3 |
-| S85.1 | S85.1 | shared (`place_check.py`): Nothing tells which jobs may be outside the search | Open | S84 |
+| S85.1 | S85.1 | shared (`place_check.py`): Nothing tells which jobs may be outside the search | Done | S84 |
 | S85.2 | S85.2 | shared (`place_ai.py`), `scripts/check_places.py`: Nothing says whether a doubtful job matches the search | Open | S85.1 |
 | S85.3 | S85.3 | `site/lib/jobs.ts`: The jobs page shows a job outside the search like any other | Open | S85.2 |
 
