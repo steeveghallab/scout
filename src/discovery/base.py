@@ -138,6 +138,10 @@ class BaseSource(ABC):
         self._profile: dict | None = None  # set by run(): the jobs of each ended search are kept-filtered
         self._max_jobs_announced = False  # the "stopped at max_jobs_per_source" line is printed once
         self._since_announced: set = set()  # fetch_since()'s lines printed: (search, day), each printed once
+        # A source with `requests_per_run` (config/sources.yaml): its searches read in full, and those asked at all;
+        # run_jobs.py records their day, so the next run asks the others first.
+        self.searches_done: list[str] = []
+        self.searches_tried: list[str] = []
         # What run() saw, for the run status: raw records received from the site, the earliest day asked for
         # (fetch_since; None when the site was asked for no date), each search with the raw records it
         # returned (None when its plugin gives run_search() no jobs_of), and each reason a record was dropped.
@@ -478,6 +482,11 @@ class BaseSource(ABC):
         (config/sources.yaml), else `waits.pause_between_requests_seconds` (config/settings.yaml)."""
         own = ((self.config.get("sources") or {}).get(self._src_name()) or {}).get("wait_seconds")
         return own if own is not None else self.config["waits"]["pause_between_requests_seconds"]
+
+    def requests_per_run(self) -> int | None:
+        """The most search requests one run sends to the site: the source's `requests_per_run`
+        (config/sources.yaml); None = no limit."""
+        return ((self.config.get("sources") or {}).get(self._src_name()) or {}).get("requests_per_run")
 
     @contextmanager
     def site_request(self, url: str):

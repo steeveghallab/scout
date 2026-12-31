@@ -81,6 +81,7 @@ How Scout and every passive plugin must work. Every backlog Requirement comes fr
 | Apify | Each profile's own account: $5 credit/month, blocked once used | One daily budget per profile for every source through Apify (`apify_daily_usd`, else `apify.daily_usd`); each source spends at most its share (`apify.shares`) and what is left of the day; each run's own cost logged with its source (`spend_log`): `quota_status.py` |
 | InfoJobs through Apify | $0.001 per search and $0.0008 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what InfoJobs may still spend today, each search at most `apify_jobs_per_search` jobs |
 | LinkedIn through Apify | $0.001 per search and $0.0004 per job returned | Each run searches the profile's keywords searched longest ago (`keyword_searches`), as many as fit in what LinkedIn may still spend today, each search at most `apify_jobs_per_search` jobs |
+| Workable | `config/sources.yaml` (`workable.limits.seen_in_runs`) | Each run sends its search at most `requests_per_run` requests, the searches (a keyword in a place) tried longest ago first (`keyword_searches`), each from the day it was last read in full; none after a 429 |
 | AI services that read an ad's town and work mode | Each service's `daily_questions` (`place_ai.services` of `config/settings.yaml`), every profile together | Questions counted per UTC day in `api_quota_usage`, added up over the test and prod databases: `quota_status.py`; a service at its maximum passes the ad to the next one; with none left, the jobs wait for a later run (`scripts/check_places.py`) |
 
 The rules of Adzuna and Apify are backlog lines L1 and L2.
@@ -99,7 +100,7 @@ The model to copy for a new plugin: `remote_es_list` (`src/discovery/sources/pas
   or profession list written in the plugin.
 - One search per keyword, every keyword. No `[:N]` slice; no keywords glued into one query unless
   the site's own syntax ORs them and that is checked live.
-- Exception: Adzuna and InfoJobs/Apify (section 4) — recorded as they are.
+- Exception: Adzuna, InfoJobs/Apify and Workable (section 4) — recorded as they are.
 - A site with no keyword search passes only if the plugin fetches everything the site lists.
 
 Fail examples: `"keywords": "product manager"`, `_SEARCH_URL = ".../product-manager..."`,

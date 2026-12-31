@@ -53,7 +53,7 @@ def test_every_source_is_in_sources_yaml():
     wrong = []
     for name, entry in sources.items():
         if set(entry) - {"enabled", "countries", "market", "languages", "sectors", "dated_cards_days",
-                         "whole_list_results", "whole_list_hours", "limits", "wait_seconds"}:
+                         "whole_list_results", "whole_list_hours", "limits", "wait_seconds", "requests_per_run"}:
             wrong.append((name, "unknown field"))
         enabled = entry.get("enabled")
         if not (isinstance(enabled, bool) or (isinstance(enabled, list) and enabled
@@ -64,6 +64,9 @@ def test_every_source_is_in_sources_yaml():
         wait = entry.get("wait_seconds")
         if wait is not None and not (isinstance(wait, (int, float)) and wait > 0):
             wrong.append((name, "wait_seconds"))
+        per_run = entry.get("requests_per_run")
+        if per_run is not None and not (isinstance(per_run, int) and per_run > 0):
+            wrong.append((name, "requests_per_run"))
         for fact_name, fact in source_facts(entry).items():
             if fact == "unknown":
                 continue

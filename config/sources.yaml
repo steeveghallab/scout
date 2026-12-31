@@ -21,6 +21,7 @@
 # whole_list_hours    the longest window, in hours, of a list the site sends whole (indeed_es)
 # wait_seconds  seconds between two requests of the source to the same host;
 #               absent = waits.pause_between_requests_seconds (config/settings.yaml)
+# requests_per_run  the most search requests a run sends to the source; its searches take turns; absent = no limit
 #
 # Each fact is `unknown`, or `value` + `proof`: a list of `quote` (the exact sentence) and where it is:
 # `url` (the site's page), `backlog` (docs/backlog/<ID>.md) or `commit` (git show <commit>).
@@ -1446,7 +1447,12 @@ sources:
           - https://jobs.workable.com/robots.txt
           - https://apply.workable.com/robots.txt
           - https://workable.readme.io/reference/rate-limits
-      seen_in_runs: unknown
+      seen_in_runs:
+        value: answers 10 requests to its search, then 429; about one more per 10 minutes
+        proof:
+          - backlog: P668
+            quote: "10 searches answered, then HTTP 429, at 2 and at 7 seconds apart"
+    requests_per_run: 10
   working_nomads:
     enabled: false
     countries: unknown

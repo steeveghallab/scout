@@ -23,6 +23,7 @@ with no shared helper yet is a backlog line.
 | Pages that need a browser | `fetch_rendered` (`browser.py`) |
 | Certificates the requests are checked with | `use_own_certificates` (`src/certificates.py`), called by each script that sends requests, before the first one |
 | Rate limit | `with site_request(url):` around each request (the wait counts from the end of the previous request to the same host); a request sent by a library: `wait_for_site` before it, `request_ended` after it; `site_wait_seconds`; after a 429: `retry_wait_seconds`, `max_throttled` (`base.py`); seconds between two requests of a source to the same host: its `wait_seconds` (`config/sources.yaml`), else `waits.pause_between_requests_seconds` (`config/settings.yaml`) |
+| A site that answers only so many requests per run: its searches take turns | `requests_per_run` (`config/sources.yaml`, `base.py`), the plugin's `search_names`, `searches_done`, `searches_tried` (`base.py`); the order: `_turns_plan` (`run_jobs.py`), days kept in `keyword_searches` |
 | A lost connection, sent once more | `send_retrying(url, send)` in place of `with site_request(url):`; a request that starts something billed or changed on the site: `resend=False` (sent again only when it never reached the site) (`base.py`) |
 | A wait a site's own docs ask for before reading an answer | `pause` (`base.py`) |
 | Page limit reached | `mark_page_limit_reached` (`base.py`) |

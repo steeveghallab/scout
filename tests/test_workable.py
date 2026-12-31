@@ -253,3 +253,56 @@ def test_no_company_board_is_written_in_the_code(tmp_path, monkeypatch):
     asked = _board_site(monkeypatch)
     make(tmp_path).fetch(PROFILE)
     assert asked == []
+
+
+def _limited(tmp_path, limit=10):
+    return make(tmp_path, workable={"tokens": {}}, sources={"workable": {"requests_per_run": limit}})
+
+
+def test_a_run_asks_at_most_its_requests_per_run_in_the_order_given(tmp_path, monkeypatch, capsys):
+    """P668 (R11): Workable answers 10 requests, then refuses for hours. A run asks 10 searches of the 12, in the
+    order run_jobs.py gives, each from its own day; the 2 others wait for a later run and are no error."""
+    calls = _search_site(monkeypatch)
+    profile = {"keywords": [f"k{n:02}" for n in range(12)], "locations": ["Remote"]}
+    names = list(WorkableSource.search_names(profile))
+    source = _limited(tmp_path)
+    five_days_ago = (date.today() - timedelta(days=5)).isoformat()
+    source.keywords_today = {names[11]: None, **dict.fromkeys(names[:11], five_days_ago)}
+    source.fetch(profile)
+
+    assert [c["query"] for c in calls] == ["k11"] + [f"k{n:02}" for n in range(9)]
+    assert [c["day_range"] for c in calls] == [31] + [6] * 9
+    assert source.searches_done == source.searches_tried == [names[11], *names[:9]]
+    assert source.searches_not_fetched == []
+    assert source.fetch_completed is False
+    assert f"2 searches wait for a later run: {names[9]}, {names[10]}" in capsys.readouterr().out
+
+
+def test_after_a_429_no_more_search_is_asked(tmp_path, monkeypatch):
+    """P668 (R11): a 429 (Retry-After: 0) is not asked again and ends the run's searches; the refused search keeps
+    its turn, the ones not asked are no error."""
+    calls = _search_site(monkeypatch, codes={"b": 429})
+    source = _limited(tmp_path)
+    records = source.fetch({"keywords": ["a", "b", "c"], "locations": ["Remote"]})
+
+    assert [c["query"] for c in calls] == ["a", "b"]
+    assert [r["id"] for r in records] == ["a-1"]
+    a, b, _ = WorkableSource.search_names({"keywords": ["a", "b", "c"], "locations": ["Remote"]})
+    assert source.searches_done == source.searches_tried == [a]
+    assert source.searches_not_fetched == [{"search": b, "reason": "error: 429 Client Error"}]
+
+
+def test_a_search_longer_than_the_requests_left_keeps_its_jobs_and_is_not_done(tmp_path, monkeypatch):
+    """P668: a search still going at the run's last request is listed as not fetched, the jobs of its pages kept;
+    it is tried, so the other searches go before it next time, and not done, so it keeps its day."""
+    pages = iter(range(100))
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: Resp(
+        200, {"jobs": [{"id": next(pages), "title": "a"}], "nextPageToken": "next"}))
+    source = _limited(tmp_path, limit=3)
+    records = source.fetch(PROFILE)
+
+    assert [r["id"] for r in records] == [0, 1, 2]
+    assert source.searches_done == []
+    assert source.searches_tried == ["'scrum' {'workplace': 'remote'}"]
+    assert [s["reason"] for s in source.searches_not_fetched] == [
+        "error: the run's 3 requests (requests_per_run) are used; its pages not read yet are not fetched"]

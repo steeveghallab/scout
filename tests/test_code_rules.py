@@ -198,7 +198,7 @@ KNOWN_OWN_COPIES = {
     "rate limit": {
         "ageelink.py": "own time.sleep between pages",
         "arbeitnow.py": "own time.sleep between pages and after a 429",
-        "workable.py": "own time.sleep after a timeout and after a 429",
+        "workable.py": "own time.sleep after a 5xx",
     },
     "keep filter": {},
     "language": {},

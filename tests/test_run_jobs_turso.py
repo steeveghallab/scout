@@ -11,6 +11,7 @@ import pytest
 import db
 from discovery import apify
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
+from discovery.sources.passive.workable import WorkableSource
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")
@@ -432,3 +433,24 @@ def test_a_search_with_no_city_stops_the_run(tmp_path, monkeypatch):
         rj._skip_unknown_cities(*rj._with_search(FILE_PROFILE))
     with pytest.raises(SystemExit, match="the search has no city"):
         rj._skip_unknown_cities({**FILE_PROFILE, "locations": []}, None)
+
+
+def test_the_searches_tried_longest_ago_go_first_and_all_are_done_in_three_runs(tmp_path, monkeypatch):
+    """P668: before, every run asked Workable the 24 searches in the same order and it refused the last 14 each time.
+    Each search keeps the day it was last done; one tried and not done keeps its day and still loses its turn."""
+    use_temp_dbs(tmp_path, monkeypatch)
+    profile = {"_name": "SG_test", "keywords": [f"k{n:02}" for n in range(12)], "locations": ["Barcelona, Spain", "Remote"]}
+    names = list(WorkableSource.search_names(profile))
+    assert len(names) == 24
+    asked = []
+    for _ in range(3):
+        turn = list(rj._turns_plan(profile, "workable", WorkableSource))[:10]
+        rj._record_searches(profile, "workable", {"searches_done": turn, "searches_tried": turn})
+        asked += turn
+    assert asked[:24] == names
+
+    other = {**profile, "_name": "other"}
+    rj._record_searches(other, "workable", {"searches_done": names[1:2], "searches_tried": names[:2]})
+    plan = rj._turns_plan(other, "workable", WorkableSource)
+    assert list(plan) == names[2:] + names[:2]
+    assert plan[names[0]] is None and plan[names[1]] == date.today().isoformat()

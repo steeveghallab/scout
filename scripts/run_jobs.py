@@ -127,6 +127,24 @@ def _record_keywords_searched(profile: dict, source: str, keywords: list[str]) -
         print(f"  WARN [{source}]: keywords searched not saved in Turso ({e})")
 
 
+def _turns_plan(profile: dict, name: str, cls) -> dict[str, str | None]:
+    """Every search of the profile on `name`, a source with `requests_per_run` (config/sources.yaml), in the order this
+    run asks them: never tried first, then tried longest ago, ties in the profile's order; each with the day it was
+    last read in full (None: never). Read in Turso; raises when it cannot be read (_on_turso)."""
+    done, tried = _on_turso(name, lambda conn: (db.get_keyword_searches(conn, profile["_name"], name),
+                                                db.get_keyword_searches(conn, profile["_name"], f"{name}:tried")))
+    order = sorted(cls.search_names(profile), key=lambda search: (search in tried, tried.get(search, "")))
+    return {search: done.get(search) for search in order}
+
+
+def _record_searches(profile: dict, name: str, outcome: dict) -> None:
+    """The searches of `name` tried and read in full in this run (source_outcome), for the next _turns_plan."""
+    if outcome["searches_tried"]:
+        _record_keywords_searched(profile, f"{name}:tried", outcome["searches_tried"])
+    if outcome["searches_done"]:
+        _record_keywords_searched(profile, name, outcome["searches_done"])
+
+
 def _record_adzuna_quota(config: dict, profile: dict, keywords: list[str], searched: bool) -> None:
     """Estimate this run's Adzuna call count for `keywords` and record it against the daily,
     weekly and monthly limits; when `searched` (every search fetched), record `keywords` as searched
@@ -547,13 +565,13 @@ def _load_plugin(source_name: str) -> tuple | None:
 def run_worker(source_name: str, config: dict, profile: dict, since: str | None, refresh: bool,
                result_path: Path, keywords: dict[str, str | None] | None = None) -> None:
     """Inside a source's own process: run that one source (Adzuna: on `keywords`, each with its day last searched;
-    InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
+    a source with `requests_per_run`: on `keywords`, its searches in order, each with its day last read in full; InfoJobs through Apify: on the `keywords` list) and write its outcome to `result_path`
     (jobs, fetch_completed, page_limit_reached, spend_events, adzuna_from_cache, searches_not_fetched,
-    received, asked_since, searches_run, empty_answers, dropped, job_pages, not_run, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
+    received, asked_since, searches_run, searches_done, searches_tried, empty_answers, dropped, job_pages, not_run, error). While it runs, the source writes the jobs of each ended search to partial_path(result_path).
     Writes nothing else."""
     result = {"jobs": None, "error": None, "fetch_completed": False, "page_limit_reached": False,
               "spend_events": [], "adzuna_from_cache": False, "searches_not_fetched": [],
-              "received": None, "asked_since": None, "searches_run": [], "empty_answers": [], "dropped": {},
+              "received": None, "asked_since": None, "searches_run": [], "searches_done": [], "searches_tried": [], "empty_answers": [], "dropped": {},
               "job_pages": {}, "not_run": None}
     plugin = _load_plugin(source_name)
     if plugin is None:
@@ -597,6 +615,8 @@ def run_worker(source_name: str, config: dict, profile: dict, since: str | None,
             asked_since = getattr(source, "asked_since", None)
             result["asked_since"] = asked_since.isoformat() if asked_since else None
             result["searches_run"] = list(getattr(source, "searches_run", []) or [])
+            result["searches_done"] = list(getattr(source, "searches_done", []) or [])
+            result["searches_tried"] = list(getattr(source, "searches_tried", []) or [])
             result["empty_answers"] = list(getattr(source, "empty_answers", []) or [])
             result["dropped"] = dict(getattr(source, "dropped", {}) or {})
             result["job_pages"] = {"opened": getattr(source, "_detail_loaded", 0),
@@ -623,7 +643,7 @@ def partial_path(result_path: Path) -> Path:
 def source_outcome(result_path: Path, returncode) -> dict:
     """What one source's process left: status (OK, EMPTY, PARTIAL, ERR, NOT RUN), jobs,
     searches_not_fetched ({"search", "reason"}), note, error (None when it ended without one), and its
-    result's fetch_completed, spend_events, adzuna_from_cache, received, dropped. A source with a search not
+    result's fetch_completed, spend_events, adzuna_from_cache, received, dropped, searches_done, searches_tried. A source with a search not
     fetched is PARTIAL with the jobs of its ended searches (for one crashed or ended in error: its partial file)
     when it has some, else ERR. With every search fetched: EMPTY when the site sent 0 records, else OK (0 jobs
     kept included); the note says what was received, kept and dropped (_status_note). A source that did not run
@@ -631,7 +651,8 @@ def source_outcome(result_path: Path, returncode) -> dict:
     result = _read_result(result_path)
     outcome = {"jobs": [], "searches_not_fetched": [], "error": None, "note": "", "fetch_completed": False,
                "spend_events": list((result or {}).get("spend_events") or []), "adzuna_from_cache": False,
-               "received": None, "dropped": {}}
+               "received": None, "dropped": {}, "searches_done": (result or {}).get("searches_done") or [],
+               "searches_tried": (result or {}).get("searches_tried") or []}
     if result is not None and not result.get("error") and result.get("not_run"):
         outcome.update(status="NOT RUN", note=result["not_run"])
         return outcome
@@ -909,6 +930,7 @@ def main() -> None:
     tasks: list[SourceTask] = []
     adzuna_keywords: dict[str, str | None] = {}   # the keywords Adzuna searches in this run: day last searched
     apify_keywords: dict[str, list[str]] = {}      # source -> the keywords it searches through Apify in this run
+    turns = {name for name, entry in (config.get("sources") or {}).items() if entry.get("requests_per_run")}
     for position, (mod, cls) in enumerate(all_plugins, start=1):
         name = source_name(mod, cls)
         needs_browser = getattr(mod, "NEEDS_BROWSER", False)
@@ -966,6 +988,15 @@ def main() -> None:
                 continue
             print(f"[{position}/{total}] {name} searches today: {', '.join(apify_keywords[name])}")
             cmd += ["--keywords", json.dumps(apify_keywords[name])]
+        if name in turns:
+            try:
+                plan = _turns_plan(profile, name, cls)
+            except (Exception, SystemExit) as e:
+                print(f"[{position}/{total}] ERR {name}: not run, searches done not read from Turso ({e})")
+                sources_failed += 1
+                record(name, "ERR", 0, 0.0, f"searches done not read from Turso: {e}")
+                continue
+            cmd += ["--keywords", json.dumps(plan)]
         tasks.append(SourceTask(name, position, cmd, result_path,
                                 work_dir / f"{name}.log", needs_browser,
                                 SAME_SITE.get(name)))
@@ -1002,6 +1033,7 @@ def main() -> None:
         else:
             sources_run += 1
         _store_outcome(profile_name, task.name, outcome)   # an ERR source may have spent money too
+        _record_searches(profile, task.name, outcome)
         if status == "ERR":
             record(task.name, status, 0, seconds, note, searches, outcome["received"], outcome["dropped"])
             return
@@ -1040,8 +1072,9 @@ def main() -> None:
 
         # Save now, not at the end of the run: merged with what is already collected today, so
         # a single-source run or a source that returns nothing never wipes earlier jobs; a partial
-        # fetch adds its jobs to the source's earlier ones.
-        final_count, _ = write_today(out_path, new_jobs, config["waits"], replace=status != "PARTIAL")
+        # fetch, or one of a source whose runs ask different searches, adds its jobs to the source's earlier ones.
+        final_count, _ = write_today(out_path, new_jobs, config["waits"],
+                                     replace=status != "PARTIAL" and task.name not in turns)
         record(task.name, status, count, seconds, note, searches, outcome["received"], outcome["dropped"])
         print(f"  saved: {final_count:,} jobs in today's file")
 
