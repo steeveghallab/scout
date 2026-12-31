@@ -35,7 +35,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P666 | dailyremote: Pay per hour or per month is saved as a yearly salary | Done |  |
 |  | P667 | dailyremote: Pay with no currency sign is saved in the job's location | Done |  |
 |  | V56 | Jobs page: The Salary column is empty for a pay per hour, day, week or month | Done |  |
-|  | P668 | workable: The site refuses 14 of colombiana's 24 searches in each daily run | Open |  |
+|  | P668 | workable: The site refuses 14 of colombiana's 24 searches in each daily run | Done |  |
 
 ## Release 1.5.3: Jobs checked against the search
 
