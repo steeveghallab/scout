@@ -6,7 +6,8 @@ A line whose # cell holds a label keeps it, and takes no number: a feature (`F1`
 (`S46.B2`) shown under its parent line when that line is above it in the same release, else as its own
 card. A line whose ID is `V<n>.<m>` is a subtask of `V<n>` the same way, grouped by the `### ` heading above
 its table, with no number.
-The page filters on the release. A V card copies `/build-item <ID>`, every other card `/fix-item <ID>`.
+The page filters on the release. A card whose Proposed fix starts with "Check only." copies `/grill <ID>`,
+each other V card `/build-item <ID>`, every other card `/fix-item <ID>`.
 
 Usage:
     python scripts/make_backlog_html.py   # then open docs/backlog.html in a browser
@@ -26,6 +27,13 @@ def md_inline(text):
     text = html.escape(text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
     return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+
+
+def command(iid, fix):
+    """The command a card copies."""
+    if fix.startswith("Check only."):
+        return f"/grill {iid}"
+    return f"/build-item {iid}" if iid.startswith("V") else f"/fix-item {iid}"
 
 
 LABEL = re.compile(r"|F\d+|S\d+\.[A-Z]?\d+")
@@ -49,7 +57,7 @@ for line in LINES:
         rank += 1
     n = cells[0] or ("" if above else str(rank))
     item = {"n": n, "id": iid, "plugin": plugin, "phase": phase, "rule": md_inline(rule), "bug": md_inline(bug),
-            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": ("/build-item " if iid.startswith("V") else "/fix-item ") + iid,
+            "fix": md_inline(fix), "check": md_inline(check), "data": md_inline(data), "unit": md_inline(unit), "cmd": command(iid, fix),
             "after": after, "done": state == "Done" or state.startswith(("Replaced by", "Not needed")), "tested": state == "To be tested", "state": state or "Open", "subs": []}
     if above:
         item["group"] = group

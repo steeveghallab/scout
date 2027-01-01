@@ -333,10 +333,12 @@ def test_build_item_reads_v_lines():
 
 
 def test_viewer_command_per_id(tmp_path):
-    """Each V card copies `/build-item <ID>`; every other card copies `/fix-item <ID>`."""
+    """A card whose Proposed fix starts with "Check only." copies `/grill <ID>`, each other V card
+    `/build-item <ID>`, every other card `/fix-item <ID>`."""
     _, rows = _page(tmp_path)
     for r in (r for row in rows for r in [row, *row["subs"]]):
-        skill = "/build-item " if r["id"].startswith("V") else "/fix-item "
+        skill = ("/grill " if r["fix"].startswith("Check only.") else
+                 "/build-item " if r["id"].startswith("V") else "/fix-item ")
         assert r["cmd"] == skill + r["id"], f"{r['id']} copies {r['cmd']}"
 
 
