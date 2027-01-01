@@ -15,7 +15,8 @@ fields:
 | **Depends on** | Lines that must be `Done` first |
 | **Status** | Open / To be tested (merged into `main`, its live test not yet run) / Done / Needs answer (the line holds a **Question** for the user; the answer is written in the line before the work starts) / To define (a V line not yet split into `V<n>.<m>` items) |
 
-Fix one line: `/fix-item <ID>` (e.g. `/fix-item P042`); a V line: `/build-item <ID>`. A new item: its file
+Fix one line: `/fix-item <ID>` (e.g. `/fix-item P042`); a V line: `/build-item <ID>`; a ticket whose Proposed fix
+starts with "Check only.": `/grill <ID>`. A new item: its file
 `docs/backlog/<ID>.md` (the table header, then its line with every field filled) and its index line (#, ID,
 title = Plugin: the start of Today, Status, Depends on) in its release, at the place its order gives it.
 
@@ -38,7 +39,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P668 | workable: The site refuses 14 of colombiana's 24 searches in each daily run | Done |  |
 |  | D143 | D143.1–D143.7: Scout is hard to understand, and work on it loses time and tokens | Open | D143.1, D143.2, D143.3, D143.4, D143.5, D143.6, D143.7 |
 |  | D143.1 | `.claude/skills/grill/SKILL.md`: No skill helps the user decide before the tickets are written | Done |  |
-|  | D144 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`, `docs/backlog/index.md`: The Copy button gives `/fix-item` for a ticket that only checks something | Open |  |
+|  | D144 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`, `docs/backlog/index.md`: The Copy button gives `/fix-item` for a ticket that only checks something | Done |  |
 |  | D143.2 | `CLAUDE.md`, `.claude/`: Tokens: each session and each ticket load more text than needed | Done | D143.1 |
 |  | D145 | `.claude/settings.json`: Connected tools and skills Scout does not use load in every session | Needs answer |  |
 |  | D146 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`: A ticket about one job website reads the settings of all 53 | Done |  |
