@@ -46,7 +46,7 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D143.4 | `CLAUDE.md`, `README.md`, `docs/`: Explanations: the project does not explain itself | Open | D143.1 |
 |  | D143.5 | `docs/backlog/`: Backlog: too many open tickets, and they are hard to read | Done | D143.1 |
 |  | D147 | `docs/backlog/`, `scripts/stage_backlog.py`, `scripts/make_backlog_html.py`, `CLAUDE.md`, `.claude/skills/`, `tests/`: Two tickets closed or added at the same time can conflict in the shared list | Open |  |
-|  | D148 | `docs/backlog/`: The tickets that remove wrong jobs from the page are not together at the top | Open | D147 |
+|  | D148 | `docs/backlog/`: The tickets that remove wrong jobs from the page are not together at the top | Done |  |
 |  | D149 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`: The page shows one card per ticket, about 10 for each switched-off website | Open | D147 |
 |  | D150 | `docs/backlog/index.md`, `scripts/make_backlog_html.py`, `.claude/skills/`, `tests/test_docs_consistency.py`: A ticket shows code names before its meaning, and does not say what it leaves out | Open | D149 |
 |  | D143.6 | `docs/`, `.claude/skills/build-item/SKILL.md`: Big features: they are cut into tickets with no general page | Open | D143.1 |
@@ -68,13 +68,11 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S86 | shared (`places.py`): 1,055 of Spain's 8,132 municipalities are missing from the place data | Open | S83 |
 |  | S87 | shared (`place_check.py`, `place_ai.py`): A remote job whose conditions are unclear is never checked by anything else | Open | S83, S83.10 |
 |  | S88 | shared (`place_check.py`), `config/profiles.yaml`: The doubtful places are checked for `colombiana` only | Open | S83, S83.10 |
-
-## Release 1.6: Remote boards A
-
-| # | ID | Title | Status | Depends on |
-|---|---|---|---|---|
+|  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | S81 | shared (`places.py`): An on-site job abroad is kept when its country is written in a form Scout does not know | Open |  |
 |  | S82 | shared (`places.py`): A hybrid job offered in two far cities is kept when they are joined by "or", "and" or "/" | Open |  |
+
+## Release 1.6: Remote boards A
 
 ### jobicy
 
@@ -637,7 +635,6 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | S47 | MVP Version 2.0 plugins: Not checked, for the MVP Version 2.0 plugins, whether the location of a remote job means where the person must live | Open | S3 |
 |  | S48 | MVP Version 2.0 plugins: The searches of the MVP Version 2.0 plugins have no time limit | Open | S18 |
 |  | S55 | every plugin: No plugin says why its answer held no job | Open | S54 |
-|  | S59 | shared (`work_mode.py`): An ad that says the job is at a client's site five days a week is saved as remote | Open |  |
 |  | S14.3 | frenchtech120, `active/_base.py` (company lists): Limits are written in the code | Open |  |
 |  | S14.4 | `scripts/export_jobs_xlsx.py`: A limit is written in the code | Open |  |
 
