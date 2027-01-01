@@ -36,6 +36,15 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | P667 | dailyremote: Pay with no currency sign is saved in the job's location | Done |  |
 |  | V56 | Jobs page: The Salary column is empty for a pay per hour, day, week or month | Done |  |
 |  | P668 | workable: The site refuses 14 of colombiana's 24 searches in each daily run | Done |  |
+|  | D143 | D143.1–D143.7: Scout is hard to understand, and work on it loses time and tokens | Open | D143.1, D143.2, D143.3, D143.4, D143.5, D143.6, D143.7 |
+|  | D143.1 | `.claude/skills/grill/SKILL.md`: No skill helps the user decide before the tickets are written | Open |  |
+|  | D144 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`, `docs/backlog/index.md`: The Copy button gives `/fix-item` for a ticket that only checks something | Open |  |
+|  | D143.2 | `CLAUDE.md`, `.claude/`: Tokens: each session and each ticket load more text than needed | Open | D143.1 |
+|  | D143.3 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`: Tests and checks: some run without a clear use | Open | D143.1 |
+|  | D143.4 | `CLAUDE.md`, `README.md`, `docs/`: Explanations: the project does not explain itself | Open | D143.1 |
+|  | D143.5 | `docs/backlog/`: Backlog: too many open tickets, and they are hard to read | Open | D143.1 |
+|  | D143.6 | `docs/`, `.claude/skills/build-item/SKILL.md`: Big features: they are cut into tickets with no general page | Open | D143.1 |
+|  | D143.7 | `src/`, `scripts/`, `tests/`: Code: big files, and no check on which part may use which | Open | D143.1 |
 
 ## Release 1.5.3: Jobs checked against the search
 
