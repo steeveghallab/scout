@@ -3,7 +3,7 @@ scripts/check_source_facts.py — check that each fact of config/sources.yaml is
 
 For each proof of each fact: its page is downloaded (waiting between two requests to the same host as
 the source's wait_seconds says, else waits.pause_between_requests_seconds), and loaded in the browser
-when the plain page lacks the quote; a backlog ID is read in docs/backlog/<ID>.md, a commit in
+when the plain page lacks the quote; a backlog ID is read in docs/backlog/<folder>/<ID>.md, a commit in
 `git show <commit>`. Prints each fact OK or NOT FOUND (spaces ignored). Exit code 1 when one is NOT FOUND.
 
 Usage:
@@ -59,8 +59,8 @@ class _Pages:
     def found(self, proof: dict, wait: float) -> bool:
         quote = proof["quote"]
         if proof.get("backlog"):
-            path = ROOT / "docs" / "backlog" / f"{proof['backlog']}.md"
-            return path.exists() and _has(quote, path.read_text(encoding="utf-8"))
+            return any(_has(quote, path.read_text(encoding="utf-8"))
+                       for path in (ROOT / "docs" / "backlog").glob(f"*/{proof['backlog']}.md"))
         if proof.get("commit"):
             shown = subprocess.run(["git", "show", proof["commit"]], cwd=ROOT, capture_output=True,
                                    text=True, encoding="utf-8", errors="replace")

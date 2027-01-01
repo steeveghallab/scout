@@ -10,7 +10,7 @@ paths:
 
 ## Every change
 
-1. **Backlog line first.** Every change starts from its backlog line (`docs/backlog/<ID>.md`):
+1. **Backlog line first.** Every change starts from its backlog line (`docs/backlog/<folder>/<ID>.md`):
    Requirement, Expected behavior, Test live, Unit test. A change with no line gets one first.
 2. **Unit test first.** Every change to a `.py` file of `src/` or `scripts/` comes with the line's pytest test,
    in the same commit; it fails before the change and passes after. This order is natural, not proven

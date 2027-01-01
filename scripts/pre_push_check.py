@@ -8,7 +8,7 @@ every branch. It refuses the push, with the reason, when:
   data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
 - the tests its changed files can affect, run side by side with `pytest -q` (SIDE_BY_SIDE) on a checkout of the
-  pushed commit, have a failure whose message names no open item of docs/backlog/index.md; a test file that
+  pushed commit, have a failure whose message names no open item of docs/backlog/; a test file that
   already passed on the same files (the commit's tree) on this laptop does not run again, and none run after every
   test passed on them
 Otherwise it lists the commits being pushed and the tests run.
@@ -61,7 +61,7 @@ CODE = re.compile(r"(src|scripts)/.+\.py")
 TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
 CODE_FOLDERS = ("src/", "scripts/", "tests/")
 SAMPLES = "tests/data/"
-INDEX = "docs/backlog/index.md"
+BACKLOG = "docs/backlog"
 RELEASE = "refs/heads/release"
 ID = re.compile(r"[A-Z]+\d+(\.[A-Z]*\d+)*")
 VERCEL_USAGE = "https://api.vercel.com/v1/usage-metrics/query"  # the query `vercel usage` sends (not in the REST API docs)
@@ -484,13 +484,13 @@ def failing_tests(folder: Path, targets: list[str]) -> dict[str, str]:
             for case in ET.parse(report).iter("testcase") for problem in case if problem.tag in ("failure", "error")}
 
 
-def open_items(index_text: str) -> set[str]:
-    """IDs of the items of docs/backlog/index.md whose status is not Done."""
+def open_items(backlog: Path) -> set[str]:
+    """IDs of the items of docs/backlog/ whose status is not Done."""
     found = set()
-    for line in index_text.splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if line.startswith("|") and len(cells) == 5 and re.fullmatch(r"[A-Z]+\d+", cells[1]) and cells[3] != "Done":
-            found.add(cells[1])
+    for path in backlog.glob("*/*.md"):
+        cells = [c.strip() for c in path.read_text(encoding="utf-8").splitlines()[-1].strip().strip("|").split("|")]
+        if re.fullmatch(r"[A-Z]+\d+", path.stem) and cells[-1] != "Done":
+            found.add(path.stem)
     return found
 
 
@@ -519,8 +519,7 @@ def tests_not_excused(local_sha: str, changed: list[str]) -> tuple[dict[str, str
             targets = tests_to_run(folder, changed)
             to_run = [target for target in targets if target not in passed]
             failures = failing_tests(folder, to_run) if to_run else {}
-            index = folder / INDEX
-            open_ids = open_items(index.read_text(encoding="utf-8")) if index.exists() else set()
+            open_ids = open_items(folder / BACKLOG)
         finally:
             git("worktree", "remove", "--force", str(folder))
     if targets and not to_run:
@@ -564,7 +563,7 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
                 "scripts/ and changes nothing in tests/:\n  " + "\n  ".join(untested)), commits, None
     failing, run = tests_not_excused(local_sha, changed_paths(head, commits, local_sha))
     if failing:
-        return ("Failing tests whose message names no open item of docs/backlog/index.md:\n"
+        return ("Failing tests whose message names no open item of docs/backlog/:\n"
                 + "\n".join(f"  {name}: {message.splitlines()[0] if message else ''}"
                             for name, message in failing.items())), commits, tests_run_line(run)
     return None, commits, tests_run_line(run)

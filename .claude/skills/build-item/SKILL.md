@@ -12,21 +12,21 @@ An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog
 
 Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 
-1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
-   the ID). Its ID starts with `V`; if not, stop and tell the user to use `/fix-item`.
-   For a subtask `V<n>.<m>` also its parent line `V<n>` (same grep).
-2. The item's line: `docs/backlog/$ARGUMENTS.md`.
-3. The index line of each item in its **Depends on** cell (same grep, one per ID).
+1. The item's file: `cat docs/backlog/*/$ARGUMENTS.md`. Its ID starts with `V`; if not, stop and tell the
+   user to use `/fix-item`.
+2. For a subtask `V<n>.<m>` its parent's file: `docs/backlog/*/V<n>.md`.
+3. The **Status** (last cell) of each item in its **Depends on** cell: `docs/backlog/*/<ID>.md`.
 4. The file(s) the line names, completely (those that exist).
    For a ticket about one or more plugins, a file of `config/` is read only for its header comment
    and the parts about those plugins. A ticket that changes the file's format, or names no plugin,
    reads it whole.
 5. The history of each file the line names that exists: `git log --oneline -15 -- <file>`, and the
    full message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
-6. The `Done` lines in `docs/backlog/index.md` that name the same files, and the
-   `docs/backlog/<ID>.md` of each one that touches the same behavior.
+6. The titles of the `Done` items that name the same files:
+   `grep -l "<file>.*| Done |$" docs/backlog/*/*.md | xargs head -qn1`, and the file of each one that
+   touches the same behavior.
 7. For a subtask: its `Done` sibling subtasks (same parent `V<n>`), first the ones that use the same
-   shared code. Their `docs/backlog/<ID>.md`, and in their files the lines that built it. Their
+   shared code. Their item files (`docs/backlog/*/<ID>.md`), and in their files the lines that built it. Their
    solution is the default for this item.
 8. The item(s) of section 6 of `docs/requirements.md` its Requirement cell names; R1–R13 only when it
    names them.
@@ -47,7 +47,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 1. If a line in **Depends on** is not `Done`, stop and tell the user.
 2. If **Status**, or a cell needed to work (**Files**, **Proposed fix**, **Test live**, **Unit test**),
    says `To define`: stop, name the cells and propose their content. After the user's yes, write it
-   in `docs/backlog/$ARGUMENTS.md` and its index line, in the main folder on `main` with the checks
+   in the item's file, in the main folder on `main` with the checks
    of `CLAUDE.md` rule 9, then continue.
 3. Present in plain words, then wait for the user's yes:
    - **Already done:** what Scout already does for this item, and which finished item did it, in
@@ -113,10 +113,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
     If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
     rebase and the branch's push of step 10 again.
 12. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
-    in `docs/backlog/$ARGUMENTS.md`, set
-    **Unit test** to the test's name (`—` when no code changed) and **Status** to `Done`; in its
-    index line, **Status** to `Done`, the line staying in its release (`/finish-release` moves it to
-    `## Done`); write each backlog line added while building, under its own ID; run
+    in the item's file, set
+    **Unit test** to the test's name (`—` when no code changed), **Release** to the number of the
+    release that lists its folder in `docs/backlog/index.md`, and **Status** to `Done`; write each
+    backlog line added while building, in its own file; run
     `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; stage with
     `python scripts/stage_backlog.py $ARGUMENTS <each ID added>`, commit with step 10's message,
     `git push`.

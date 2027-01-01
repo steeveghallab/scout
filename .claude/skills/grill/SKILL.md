@@ -7,9 +7,9 @@ disable-model-invocation: true
 Check backlog item $ARGUMENTS. Change nothing in Scout except `docs/backlog/`. No worktree, no branch.
 
 1. In the main folder, on `main`: `git pull`, `git status`.
-2. Read `docs/backlog/$ARGUMENTS.md`, then only the files and pages its questions need. Not
+2. Read `docs/backlog/*/$ARGUMENTS.md`, then only the files and pages its questions need. Not
    `.claude/rules/testing.md`, not a file's history, unless a question needs it. Search
-   `docs/backlog/index.md`, never read it whole.
+   `docs/backlog/` (`grep`), never read it whole.
    - **Proposed fix** does not start with "Check only.": stop, name `/fix-item` (`/build-item` for a V line).
    - A line in **Depends on** is not `Done`: stop, say which one.
 3. Do the check. Measure; what is not measured is said to be unknown.
@@ -26,8 +26,9 @@ Check backlog item $ARGUMENTS. Change nothing in Scout except `docs/backlog/`. N
    notice, and which one must come first. Each is useful alone and small enough for one chat. Name an
    existing ticket that already covers one. The user chooses; none is a valid choice.
 6. After the user's choice, write the chosen tickets as the header of `docs/backlog/index.md` says. In
-   `docs/backlog/$ARGUMENTS.md`, add at the end of **Proposed fix** each answer, with the choices
-   refused and why; set its **Status** to `Done`, there and in its index line. Run
+   the item's file, add at the end of **Proposed fix** each answer, with the choices
+   refused and why; set its **Status** to `Done` and its **Release** to the number of the
+   release that lists its folder in `docs/backlog/index.md`. Run
    `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`. Show the tickets
    written and the commit message (`$ARGUMENTS: Done.`, naming each new ID).
 7. After the user's OK: the checks of `CLAUDE.md` rule 9,

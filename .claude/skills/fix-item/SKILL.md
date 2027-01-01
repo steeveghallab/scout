@@ -12,22 +12,21 @@ An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog
 
 Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 
-1. The item's index line: `grep -n "| $ARGUMENTS |" docs/backlog/index.md` (the ID column holds
-   the ID).
-   For a subtask (`S46.B3`) also its parent line (same grep) and the subtask labels in the header of
-   `docs/backlog/index.md`.
-2. The item's line: `docs/backlog/$ARGUMENTS.md`.
-3. The index line of each item in its **Depends on** cell (same grep, one per ID).
+1. The item's file: `cat docs/backlog/*/$ARGUMENTS.md`.
+2. For a subtask (`S46.B3`) its parent's file (`docs/backlog/*/S46.md`) and the subtask labels in the header
+   of `docs/backlog/index.md`.
+3. The **Status** (last cell) of each item in its **Depends on** cell: `docs/backlog/*/<ID>.md`.
 4. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
    For a ticket about one or more plugins, a file of `config/` is read only for its header comment
    and the parts about those plugins. A ticket that changes the file's format, or names no plugin,
    reads it whole.
 5. The history of each file the line names: `git log --oneline -15 -- <file>`, and the full
    message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
-6. The `Done` lines of the same plugin in `docs/backlog/index.md` (title starting with the plugin's
-   name), and the `docs/backlog/<ID>.md` of each one that touches the same behavior.
+6. The titles of the `Done` items of the item's folder:
+   `grep -l "| Done |$" docs/backlog/<folder>/*.md | xargs head -qn1`, and the file of each one that
+   touches the same behavior.
 7. For a subtask: its `Done` sibling subtasks (same parent), first the ones whose plugin uses the
-   same route (the same shared code, e.g. Apify). Their `docs/backlog/<ID>.md`, and in their plugin
+   same route (the same shared code, e.g. Apify). Their files (`docs/backlog/*/<ID>.md`), and in their plugin
    file the lines that fixed it. Their solution is the default for this item.
 8. For a P, S, F or L line: the section of `docs/requirements.md` its Requirement cell names,
    the section "Requirements for every plugin" of `docs/requirements.md`, and `docs/architecture.md`.
@@ -59,8 +58,8 @@ the report when the item is not proven (step 8) follow this:
      the new on each job, listing each job that changes; no site called, no API key or quota used. A
      fetch from a site is proposed only when the database cannot show the case (a change to how a
      site is called or read). A line whose **Test live** names a fetch the database makes useless gets
-     its new cell proposed here; after the user's yes it is written in `docs/backlog/$ARGUMENTS.md`
-     and its index line, in the main folder on `main` with the checks of `CLAUDE.md` rule 9.
+     its new cell proposed here; after the user's yes it is written in the item's file, in the main
+     folder on `main` with the checks of `CLAUDE.md` rule 9.
    - **Side effects:** anything else that changes or can break, in words the user would notice
      without reading code (e.g. "you'll see fewer jobs from this website for this search, because …").
      `—` when there is none.
@@ -113,11 +112,11 @@ the report when the item is not proven (step 8) follow this:
     If `--ff-only` refuses because `main` moved: `git push origin --delete $ARGUMENTS`, then the
     rebase and the branch's push of step 9 again.
 11. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
-    in `docs/backlog/$ARGUMENTS.md`, set its
+    in the item's file, set its
     **Unit test** cell to the test's name (`—` only when no `.py` file of `src/` or `scripts/`
-    changed) and **Status** to `Done`; in its index line, **Status** to `Done`, the line staying in
-    its release (`/finish-release` moves it to `## Done`); write each backlog line added while
-    fixing, under its own ID; run `python scripts/make_backlog_html.py` and
+    changed), **Release** to the number of the release that lists its folder in
+    `docs/backlog/index.md`, and **Status** to `Done`; write each backlog line added while
+    fixing, in its own file; run `python scripts/make_backlog_html.py` and
     `pytest tests/test_docs_consistency.py`; stage with
     `python scripts/stage_backlog.py $ARGUMENTS <each ID added>`, commit with step 9's message,
     `git push`.

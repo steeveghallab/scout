@@ -15,11 +15,12 @@ ending, words joined by `_` (`www.jobteaser.com` → `jobteaser`). `<ID>` = the 
 Reads 1 to 4 first, then steps 1 and 2; the other reads only when neither stops.
 
 1. `docs/dead-sources.md`: `grep -n -i "<site>" docs/dead-sources.md`.
-2. The site's index line, if one exists: `grep -n -i "<site>" docs/backlog/index.md`. With no index
-   line: the header of `docs/backlog/index.md` (the fields of a line and where a new one goes).
-3. The item's line: `docs/backlog/<ID>.md`.
-4. The index line of each item in its **Depends on** cell (`grep -n "| <ID> |"`, one per ID).
-5. What already exists for the site: the `docs/backlog/<ID>.md` of each `Done` line read 2 found;
+2. The site's items, if any: `head -qn1 docs/backlog/<site>/*.md`, and
+   `grep -il "<site>" docs/backlog/*/*.md`. With none: the header of `docs/backlog/index.md` (the fields
+   of a line and where a new one goes).
+3. The item's file: `docs/backlog/*/<ID>.md`.
+4. The **Status** (last cell) of each item in its **Depends on** cell: `docs/backlog/*/<ID>.md`.
+5. What already exists for the site: the file of each `Done` item read 2 found;
    when `src/discovery/sources/passive/<site>.py` exists, the file completely, its history
    (`git log --oneline -15 -- <file>`) and the full message (`git show -s <hash>`) of each commit
    that touches the same behavior as the item.
@@ -53,13 +54,14 @@ Every message that presents the item (step 3 below) starts with this section:
    - **Side effects:** anything else that changes or can break.
    - With no backlog line for the site: the new line, every field filled as the `backlog`
      section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
-     `docs/backlog/P*.md` + 1; its index line under `## Features`. It is written in step 4, on
+     `docs/backlog/*/P*.md` + 1; its folder `<site>`, in the release the user
+     chooses. It is written in step 4, on
      `main`, before the worktree.
 4. **Worktree.** In the main folder, on `main`: the checks of `CLAUDE.md` rule 9 (`git pull`,
    `git status`). A new backlog line of step 3: write
-   `docs/backlog/<ID>.md` and its index line, run `python scripts/make_backlog_html.py` and
-   `pytest tests/test_docs_consistency.py`, stage with `python scripts/stage_backlog.py <ID>`,
-   commit (`<ID>: new line`), `git push`.
+   `docs/backlog/<site>/<ID>.md` and, for a new folder, its line in `docs/backlog/index.md`; run `python scripts/make_backlog_html.py` and
+   `pytest tests/test_docs_consistency.py`, stage with `python scripts/stage_backlog.py <ID>`
+   (and `docs/backlog/index.md` by name when it changed), commit (`<ID>: new line`), `git push`.
    Then, from `main`: `git worktree add .claude/worktrees/<ID> -b <ID>`, then copy
    `config/secrets.yaml` into `.claude/worktrees/<ID>/config/`. From here on, every read, edit
    and test happens inside `.claude/worktrees/<ID>`, with its `cd` in brackets. Every run of
@@ -112,9 +114,10 @@ Every message that presents the item (step 3 below) starts with this section:
     because `main` moved: `git push origin --delete <ID>`, then the rebase and the branch's push of
     step 11 again.
 13. **Done on `main`.** In the main folder, on `main`, with the checks of `CLAUDE.md` rule 9:
-    in `docs/backlog/<ID>.md`, set its
-    **Unit test** cell to the test's name and **Status** to `Done`; in its index line, **Status** to
-    `Done`; write each backlog line added while adding the site, under its own ID; run
+    in the item's file, set its
+    **Unit test** cell to the test's name, **Release** to the number of the release that lists its
+    folder in `docs/backlog/index.md`, and **Status** to `Done`; write each backlog line added while
+    adding the site, in its own file; run
     `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`; stage with
     `python scripts/stage_backlog.py <ID> <each ID added>`, commit with step 11's message,
     `git push`.

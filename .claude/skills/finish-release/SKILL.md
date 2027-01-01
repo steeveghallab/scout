@@ -19,7 +19,9 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
 
 ## Read only this
 
-1. The release's section of `docs/backlog/index.md`, and `docs/backlog/<ID>.md` of each of its lines.
+1. The release's section of `docs/backlog/index.md`, and its lines: each item whose **Release** cell is
+   $ARGUMENTS (`grep -lE "\| $ARGUMENTS \| [^|]+ \|$" docs/backlog/*/*.md`), and each item not closed of the
+   section's folders.
 2. Sections 1 to 5 of `docs/requirements.md`.
 3. `.claude/rules/testing.md`.
 4. The profiles `SG_test` and `prod_release` in `config/profiles.yaml`.
@@ -78,7 +80,8 @@ newest tag is `git describe --tags --abbrev=0 origin/release` (e.g. `v1.0.6`). T
    failure gets its own backlog line; with any failure the release stays open and the skill stops.
    Wait for the user's go.
 9. **Tag and close.** On go:
-   - On `main`: move the release's lines into `## Done`, remove its section, run
+   - On `main`, in `docs/backlog/index.md`: remove the release's section, its folders moved to `## Done`
+     (in alphabetical order); run
      `python scripts/make_backlog_html.py`.
    - Propose the commit message (starting with the ID of the release's first line, facts only, no `Co-Authored-By` or `Generated with`
      line). On the user's OK: commit the files by name, `git push` (its hook runs the tests its changed files can affect).

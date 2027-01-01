@@ -33,9 +33,9 @@ before any request to it (steps 3 and 5).
 7. **Report** in plain words: the error line; the rerun's result (same error, another one, or OK);
    what the payload shows; whether the site is open; what its docs say; the cause (our code or the
    site) with its evidence. When our code needs a change: the proposed fix as a new backlog line
-   (`docs/backlog/`), every field the header lists filled; ask the user its Issue ID, Plugin cell
-   and release (a `## ` section of `docs/backlog/index.md`). When
+   (`docs/backlog/`), every field the header lists filled; ask the user its Issue ID and Plugin cell,
+   and, when its folder is under `## Done` or not in `docs/backlog/index.md`, the release that takes the folder. When
    the site failed once and the rerun is OK: no line; say so.
-8. **On the user's yes**, write `docs/backlog/<ID>.md` (the table header, then the line)
-   and its index line in its release of `docs/backlog/index.md`, then run
+8. **On the user's yes**, write `docs/backlog/<folder>/<ID>.md` as the header of
+   `docs/backlog/index.md` says (and the folder's line in `index.md` when it is new or moves), then run
    `python scripts/make_backlog_html.py`. The fix itself is not made.

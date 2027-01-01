@@ -31,8 +31,8 @@ Personal Python tool for the user's job search, run once a day.
    `scripts/make_backlog_html.py` on each laptop and never committed.
    Before any change in the main folder on `main` (a backlog edit, a merge): `git pull`, then
    `git status`. A backlog commit is staged with `python scripts/stage_backlog.py <ID>…` (the
-   ticket's ID and each ID it added): another ticket's uncommitted lines of `docs/backlog/` stay out
-   of it. A file outside `docs/backlog/` that the change touches and that already holds changes not
+   ticket's ID and each ID it added): another ticket's uncommitted files of `docs/backlog/` stay out
+   of it; `docs/backlog/index.md` changes only to add or move a folder, and is then staged by name. A file outside `docs/backlog/` that the change touches and that already holds changes not
    made by this ticket stops the step, and the user is asked; so does a line of this ticket that
    already holds another ticket's change. Before each commit on `main`: `git diff --cached`; a line
    not changed by this ticket stops the commit, and the user is asked.
@@ -52,7 +52,7 @@ Personal Python tool for the user's job search, run once a day.
 |---|---|
 | How Scout and every plugin must work | `docs/requirements.md` |
 | How the code is built (shared code every plugin uses) | `docs/architecture.md` |
-| Bugs and features | `docs/backlog/`: `index.md` (one line per item) and one `<ID>.md` per item; reordering changes only `index.md`, a new item adds its own file, no other item is renumbered |
+| Bugs and features | `docs/backlog/`: one file per item, `<folder>/<ID>.md`, in the folder of its website or subject; `index.md`: the fields of an item, the order of the releases and of their folders |
 | How to test | `.claude/rules/testing.md` |
 | Technical settings (waits, limits, saved results, source lists), same on every laptop | `config/settings.yaml` |
 | Each source's countries, market, languages, dated cards, whole list size, limits and wait | `config/sources.yaml` |

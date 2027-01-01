@@ -22,7 +22,7 @@ spec.loader.exec_module(ppc)
 # D140.2: this file writes docs/backlog in sample repositories only; tests/conftest.py checks it.
 pytestmark = pytest.mark.reads_no("docs/backlog")
 
-INDEX = "|  | P1 | p: open item | Open |  |\n|  | P2 | p: done item | Done |  |\n"
+ITEMS = {"P1": "# p: open item\n\n|  | P1 | p |  | Open |\n", "P2": "# p: done item\n\n|  | P2 | p | 1.0 | Done |\n"}
 
 
 def git(cwd, *args):
@@ -47,7 +47,8 @@ def repo(tmp_path, monkeypatch):
     work = tmp_path / "work"
     work.mkdir()
     git(work, "init", "-q", "-b", "main")
-    commit(work, "docs/backlog/index.md", INDEX)
+    for issue, text in ITEMS.items():
+        commit(work, f"docs/backlog/p/{issue}.md", text)
     git(work, "remote", "add", "origin", str(tmp_path / "remote.git"))
     git(work, "push", "-q", "origin", "main")
     monkeypatch.chdir(work)
@@ -406,10 +407,10 @@ def test_a_change_runs_only_the_tests_that_read_its_folder(tmp_path, changed, ru
 
 
 def test_a_done_ticket_runs_only_the_tests_of_the_backlog():
-    """D140.2: a ticket's Done changes its item file and docs/backlog/index.md: only the test file that reads the
+    """D140.2: a ticket's Done changes its item file: only the test file that reads the
     repository's backlog runs."""
     root = Path(__file__).parent.parent
-    assert ppc.tests_to_run(root, ["docs/backlog/D140.md", "docs/backlog/index.md"]) == ["tests/test_docs_consistency.py"]
+    assert ppc.tests_to_run(root, ["docs/backlog/how-we-work/D140.md"]) == ["tests/test_docs_consistency.py"]
 
 
 def test_a_test_that_reads_a_path_it_marks_reads_no_fails(tmp_path):
