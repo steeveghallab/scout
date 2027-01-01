@@ -39,3 +39,6 @@ wf_*.html
 
 # Over the 100 MB limit of GitHub
 data/raw_jobs/SG/jobs_2026-09-29.json
+
+# Personal files, on each laptop only
+docs/personal/
