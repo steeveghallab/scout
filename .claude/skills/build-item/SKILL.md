@@ -10,6 +10,10 @@ An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog
 
 ## Read only this
 
+Search `docs/backlog/` (`grep`), never read it whole: only the searches written in this skill, and
+`docs/backlog/index.md` only where a line of this skill names it. Only a ticket about the backlog itself
+searches it further, printing counts or IDs.
+
 Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 
 1. The item's file: `cat docs/backlog/*/$ARGUMENTS.md`. Its ID starts with `V`; if not, stop and tell the
@@ -22,8 +26,10 @@ Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
    reads it whole.
 5. The history of each file the line names that exists: `git log --oneline -15 -- <file>`, and the
    full message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
-6. The titles of the `Done` items that name the same files:
-   `grep -l "<file>.*| Done |$" docs/backlog/*/*.md | xargs head -qn1`, and the file of each one that
+6. The `Done` items that name the function, setting or file the item is about:
+   `grep -lE "<name>|<name>" docs/backlog/*/*.md | xargs -r grep -lE "\| Done \|\s*$" | xargs -r grep -m1 -H "^# " | cut -c1-200 | head -10`,
+   the path and title of 10 at most.
+   When 10 are shown, search again with more precise names. Open only the file of each one that
    touches the same behavior.
 7. For a subtask: its `Done` sibling subtasks (same parent `V<n>`), first the ones that use the same
    shared code. Their item files (`docs/backlog/*/<ID>.md`), and in their files the lines that built it. Their
@@ -92,6 +98,10 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
 8. Make the change, then the cleanup of step 3. Both go in the item's commit. A new key goes in
    `config/secrets.yaml` and its empty field in `config/secrets.example.yaml`; GitHub and Vercel
    keys in their own settings; never committed.
+   Then list the open tickets that name a changed file, by ID only, once per file:
+   `grep -lF "$(basename <changed file>)" docs/backlog/*/*.md | xargs -r grep -LE "\| (Done|Replaced by[^|]*|Not needed[^|]*) \|\s*$" | xargs -rn1 basename -s .md`.
+   In each one the change may make wrong, read only the lines that name the file (`grep -n`); a text
+   made wrong is corrected on `main` in step 12, its ID added to the staged ones.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
    the After of **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
    Each point of **Finished when** is checked, and the report gives the result of each.

@@ -10,6 +10,10 @@ An issue seen while working follows `CLAUDE.md` rule 10: proven, its own backlog
 
 ## Read only this
 
+Search `docs/backlog/` (`grep`), never read it whole: only the searches written in this skill, and
+`docs/backlog/index.md` only where a line of this skill names it. Only a ticket about the backlog itself
+searches it further, printing counts or IDs.
+
 Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 
 1. The item's file: `cat docs/backlog/*/$ARGUMENTS.md`.
@@ -22,8 +26,10 @@ Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
    reads it whole.
 5. The history of each file the line names: `git log --oneline -15 -- <file>`, and the full
    message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
-6. The titles of the `Done` items of the item's folder:
-   `grep -l "| Done |$" docs/backlog/<folder>/*.md | xargs head -qn1`, and the file of each one that
+6. The `Done` items of the item's folder that name the function, setting or file the item is about:
+   `grep -lE "<name>|<name>" docs/backlog/<folder>/*.md | xargs -r grep -lE "\| Done \|\s*$" | xargs -r grep -m1 -H "^# " | cut -c1-200 | head -10`,
+   the path and title of 10 at most.
+   When 10 are shown, search again with more precise names. Open only the file of each one that
    touches the same behavior.
 7. For a subtask: its `Done` sibling subtasks (same parent), first the ones whose plugin uses the
    same route (the same shared code, e.g. Apify). Their files (`docs/backlog/*/<ID>.md`), and in their plugin
@@ -87,6 +93,10 @@ the report when the item is not proven (step 8) follow this:
    test as `testing.md` 1 says: the one the line names, or the one of step 2.
 6. A database check (step 2) runs once, in step 8. If the line names a fetch from a site, run it as `testing.md` says and keep the result: this is "before".
 7. Make the change, then the cleanup of step 2. Both go in the item's commit.
+   Then list the open tickets that name a changed file, by ID only, once per file:
+   `grep -lF "$(basename <changed file>)" docs/backlog/*/*.md | xargs -r grep -LE "\| (Done|Replaced by[^|]*|Not needed[^|]*) \|\s*$" | xargs -rn1 basename -s .md`.
+   In each one the change may make wrong, read only the lines that name the file (`grep -n`); a text
+   made wrong is corrected on `main` in step 11, its ID added to the staged ones.
 8. Test. `Done` = the unit test of step 5 passes, and the live test the line names, run again, has
    its "after" matching the After of Expected behavior.
    Each point of **Finished when** is checked, and the report gives the result of each.

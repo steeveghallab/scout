@@ -304,6 +304,18 @@ def test_item_skills_read_the_ticket(name):
     assert "`python scripts/make_backlog_html.py`" in skill, "the skill does not rebuild docs/backlog.html"
 
 
+@pytest.mark.parametrize("name", ["fix-item", "build-item", "add-source"])
+def test_item_skills_search_the_backlog(name):
+    """/fix-item, /build-item and /add-source search the backlog and never read it whole: each search that prints
+    titles shows 10 at most, and the open tickets that name a changed file are listed by ID only."""
+    skill = (ROOT / f".claude/skills/{name}/SKILL.md").read_text(encoding="utf-8")
+    assert "Search `docs/backlog/` (`grep`), never read it whole" in skill, "the skill may read the whole backlog"
+    commands = [c for c in re.findall(r"`([^`]+)`", skill) if "docs/backlog/" in c and "|" in c]
+    titles = [c for c in commands if '"^# "' in c or "head -qn1" in c]
+    assert titles and all(c.endswith("| head -10") for c in titles), f"titles shown with no limit: {titles}"
+    assert any("grep -LE" in c and "basename" in c for c in commands), "no search of the tickets naming a changed file"
+
+
 def test_viewer_command_per_id(tmp_path):
     """A card whose Proposed fix starts with "Check only." copies `/grill <ID>`, each other V card
     `/build-item <ID>`, every other card `/fix-item <ID>`."""

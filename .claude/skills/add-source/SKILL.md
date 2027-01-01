@@ -12,15 +12,22 @@ ending, words joined by `_` (`www.jobteaser.com` → `jobteaser`). `<ID>` = the 
 
 ## Read only this
 
+Search `docs/backlog/` (`grep`), never read it whole: only the searches written in this skill, and
+`docs/backlog/index.md` only where a line of this skill names it. Only a ticket about the backlog itself
+searches it further, printing counts or IDs.
+
 Reads 1 to 4 first, then steps 1 and 2; the other reads only when neither stops.
 
 1. `docs/dead-sources.md`: `grep -n -i "<site>" docs/dead-sources.md`.
-2. The site's items, if any: `head -qn1 docs/backlog/<site>/*.md`, and
-   `grep -il "<site>" docs/backlog/*/*.md`. With none: the header of `docs/backlog/index.md` (the fields
+2. The site's items, if any, each search showing the path and title of 10 at most: those of its folder,
+   `grep -m1 -H "^# " docs/backlog/<site>/*.md | cut -c1-200 | head -10`, and those of the other folders,
+   `grep -il "<site>" docs/backlog/*/*.md | grep -v "/<site>/" | xargs -r grep -m1 -H "^# " | cut -c1-200 | head -10`.
+   When 10 are shown, search again with more precise names. With none: the header of `docs/backlog/index.md` (the fields
    of a line and where a new one goes).
 3. The item's file: `docs/backlog/*/<ID>.md`.
 4. The **Status** (last cell) of each item in its **Depends on** cell: `docs/backlog/*/<ID>.md`.
-5. What already exists for the site: the file of each `Done` item read 2 found;
+5. What already exists for the site: the file of each `Done` item read 2 found that touches the
+   same behavior as the item;
    when `src/discovery/sources/passive/<site>.py` exists, the file completely, its history
    (`git log --oneline -15 -- <file>`) and the full message (`git show -s <hash>`) of each commit
    that touches the same behavior as the item.
@@ -93,6 +100,10 @@ Every message that presents the item (step 3 below) starts with this section:
 9. Write the unit test at `tests/test_<site>.py`, fake site, no network, as `testing.md` rule 2 says:
    the case of the item's **Unit test** cell, plus one test per requirement of step 6 that could fail
    silently (each keyword searched, paging, the date filter, a failed request, the rate-limit wait).
+   Then list the open tickets that name a changed file, by ID only, once per file:
+   `grep -lF "$(basename <changed file>)" docs/backlog/*/*.md | xargs -r grep -LE "\| (Done|Replaced by[^|]*|Not needed[^|]*) \|\s*$" | xargs -rn1 basename -s .md`.
+   In each one the change may make wrong, read only the lines that name the file (`grep -n`); a text
+   made wrong is corrected on `main` in step 13, its ID added to the staged ones.
 10. Test. `Done` = the unit test passes, and the live test (the item's **Test live** cell, run on
    `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches the After of **Expected behavior**; 2–3 saved jobs checked against the live page
