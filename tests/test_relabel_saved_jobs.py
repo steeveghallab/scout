@@ -91,9 +91,17 @@ def test_a_profiles_own_hash_and_a_hash_apart_for_its_place_are_made_again_the_s
     assert rows(conn)[apart]["dedup_hash"] == place_hash(profile_hash(new, "SG"), "Vigo, Spain")
 
 
+def _plugin_code(path):
+    """A plugin's code, with the code it shares with the other website of its pair."""
+    code = path.read_text(encoding="utf-8")
+    shared = re.findall(r"^from discovery\.(devjobs|jobcloud) import", code, re.M)
+    return "\n".join([code] + [(PLUGINS.parents[1] / f"{name}.py").read_text(encoding="utf-8") for name in shared])
+
+
 def test_the_sources_whose_ads_words_decide_are_the_plugins_that_read_them_first():
-    """ashby's work type and tecnoempleo's card come before the ad's words."""
+    """ashby's work type and tecnoempleo's card come before the ad's words. jobs_ch reads them first, as jobup_ch does,
+    and is not in WORDS_FIRST."""
     reads = {f.stem for f in PLUGINS.glob("*.py")
-             if re.search(r"^\s+mode(?:, \w+)? = \(?_?work_mode\(", f.read_text(encoding="utf-8"), re.M)}
-    assert WORDS_FIRST | WORDS_ONLY == reads - {"ashby", "tecnoempleo"}
+             if re.search(r"^\s+mode(?:, \w+)? = \(?_?work_mode\(", _plugin_code(f), re.M)}
+    assert WORDS_FIRST | WORDS_ONLY == reads - {"ashby", "tecnoempleo", "jobs_ch"}
     assert not WORDS_FIRST & WORDS_ONLY

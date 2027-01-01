@@ -277,8 +277,7 @@ SOURCES = {
     "jobfluent": (jobfluent, jobfluent.JobfluentSource, None, None, _jobfluent_page),
     "jobicy": (jobicy, jobicy.JobicySource, None, None, _jobicy_page),
     "jobup_ch": (jobup_ch, jobup_ch.JobupChSource, None, None, _jobup_ch_page),
-    # jobs_ch is jobup_ch's class: jobup_ch's requests are faked
-    "jobs_ch": (jobup_ch, jobs_ch.JobsChSource, None, None, _jobup_ch_page),
+    "jobs_ch": (jobs_ch, jobs_ch.JobsChSource, None, None, _jobup_ch_page),
     "landing_jobs": (landing_jobs, landing_jobs.LandingJobsSource, None, None, _landing_jobs_page),
     # a browser source: 1 profession of 3 pages
     "pagepersonnel_fr": (pagepersonnel_fr, pagepersonnel_fr.PagepersonnelFrSource, "_PROFESSIONS", ["chef-de-produit"],

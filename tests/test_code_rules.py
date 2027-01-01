@@ -13,6 +13,9 @@ from test_raw_data_complete import SOURCES as REPLAYED
 ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src/discovery/sources/passive"
 SCRIPTS = ROOT / "scripts"
+# The code of job websites that run on the same software: the rules of a plugin's code hold for it too.
+SHARED_BY_PLUGINS = [ROOT / "src/discovery" / name for name in ("devjobs.py", "jobcloud.py")]
+PLUGIN_CODE = sorted(PLUGINS.glob("*.py")) + SHARED_BY_PLUGINS
 
 # The scripts are read as code: the backlog's files some of them name are not opened.
 pytestmark = pytest.mark.reads_no("docs/backlog")
@@ -55,9 +58,8 @@ KNOWN_TRIMS = {}
 
 # R10: plugins with an `except Exception` that prints no reason today, each with what it hides. Remove a plugin once fixed.
 KNOWN_SILENT = {
+    "devjobs.py": "an unreadable LD+JSON block on a results page is skipped",
     "fourday_week.py": "invalid JSON on a page is logged, not printed, and paging stops",
-    "germantechjobs_de.py": "an unreadable LD+JSON block on a results page is skipped",
-    "swissdevjobs_ch.py": "an unreadable LD+JSON block on a results page is skipped",
 }
 
 # R1: plugins that search only part of the profile's keywords today, each with what they search. Remove a plugin once fixed.
@@ -127,6 +129,7 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
+    "src/discovery/devjobs.py": {"_REPUBLISHED_AFTER_DAYS = 7": "S14.2"},
     "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14.3"},
     "src/discovery/sources/active/frenchtech120.py": {
         "_MAX_PAGES = 20": "S14.3",
@@ -143,10 +146,7 @@ KNOWN_HARDCODED = {
     "src/discovery/sources/passive/smartrecruiters.py": {
         "_PAGE_SIZE = 100": "P221",
     },
-    "src/discovery/sources/passive/swissdevjobs_ch.py": {
-        "_REPUBLISHED_AFTER_DAYS = 7": "S14.2",
-        "timeout=25000": "S49.4",
-    },
+    "src/discovery/sources/passive/swissdevjobs_ch.py": {"timeout=25000": "S49.4"},
     "scripts/export_jobs_xlsx.py": {"autosize(cap=60)": "S14.4"},
 }
 
@@ -165,9 +165,10 @@ KNOWN_OWN_COPIES = {
     "work mode": {
         "ageelink.py": "own _FULL_REMOTE_RE",
         "collective_work.py": "own _REMOTE_RE (télétravail, à distance, remote)",
+        "devjobs.py": '"remote" in a "+" tag',
         "findwork.py": '"remote" in the title and location, and in a badge link',
         "france_travail.py": '"télétravail", "teletravail", "remote", "full remote" in the description',
-        "germantechjobs_de.py": '"remote" in a "+" tag; own regex on the title and slug',
+        "germantechjobs_de.py": "own REMOTE_RE on the title and slug",
         "glassdoor.py": "own _REMOTE_RE (remote, teletrabajo, télétravail, distancia)",
         "greenhouse.py": '"remote" in the location',
         "hellowork.py": '"télétravail" in a card line',
@@ -177,16 +178,15 @@ KNOWN_OWN_COPIES = {
         "lever.py": '"remote" in the location',
         "pagepersonnel_fr.py": "own _REMOTE_RE (télétravail)",
         "personio.py": '"remote" in the office name',
-        "swissdevjobs_ch.py": '"remote" in a "+" tag; own regex on the title and slug',
+        "swissdevjobs_ch.py": "own REMOTE_RE on the title and slug",
         "talent_com_fr.py": "own regex on the location, passed to work_mode as the site's flag",
         "teamtailor.py": '"remote", "telecommute", "anywhere" in the title and location',
         "themuse.py": '"remote" in the location and job name',
     },
     "job pages": {
+        "devjobs.py": "own _fetch_description_uncached",
         "findwork.py": "own _fetch_description_uncached",
-        "germantechjobs_de.py": "own _fetch_description_uncached",
         "reed.py": "own _fetch_description_uncached",
-        "swissdevjobs_ch.py": "own _fetch_description_uncached",
     },
     "browser": {
         "pagepersonnel_fr.py": "starts Playwright itself (fetch)",
@@ -262,7 +262,7 @@ def _trims(source):
 
 
 def test_raw_data_not_trimmed():
-    found = {p.name: _trims(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))
+    found = {p.name: _trims(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE
              if p.stem not in REPLAYED}
     found = {name: trims for name, trims in found.items() if trims}
     new = [f"{name}:{t}" for name, trims in found.items() if name not in KNOWN_TRIMS for t in trims]
@@ -296,7 +296,7 @@ def _silent_excepts(source):
 
 
 def test_r10_no_silent_except():
-    found = {p.name: _silent_excepts(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _silent_excepts(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE}
     found = {name: silent for name, silent in found.items() if silent}
     new = [f"{name}:{s}" for name, silent in found.items() if name not in KNOWN_SILENT for s in silent]
     assert not new, "except Exception with no printed reason (requirements.md R10):\n" + "\n".join(new)
@@ -329,7 +329,7 @@ def _keyword_cuts(source):
 
 
 def test_r1_no_keyword_slice():
-    found = {p.name: _keyword_cuts(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _keyword_cuts(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE}
     found = {name: cuts for name, cuts in found.items() if cuts}
     allowed = set(KNOWN_KEYWORD_CUTS) | set(KEYWORD_CUT_EXCEPTIONS)
     new = [f"{name}:{c}" for name, cuts in found.items() if name not in allowed for c in cuts]
@@ -371,7 +371,7 @@ def _written_job_titles(source):
 def test_r1_no_written_job_title():
     """R1: no search term, category, tag, role slug or profession list written in the plugin. Fails until every
     plugin of JOB_TITLE_FIXES is fixed: each line names the plugin, the job title in its code and its fix item."""
-    found = {p.name: _written_job_titles(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _written_job_titles(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE}
     found = {name: titles for name, titles in found.items() if titles}
     written = [f"{name} ({JOB_TITLE_FIXES.get(name, 'no fix item')}): {t}" for name, titles in found.items() for t in titles]
     written += [f"{name}: no job title left, remove it from JOB_TITLE_FIXES"
@@ -450,7 +450,7 @@ def _result_caps(source):
 
 
 def test_r6_no_result_cap():
-    found = {p.name: _result_caps(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _result_caps(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE}
     found = {name: caps for name, caps in found.items() if caps}
     allowed = set(KNOWN_RESULT_CAPS) | set(RESULT_CAP_EXCEPTIONS)
     new = [f"{name}:{c}" for name, caps in found.items() if name not in allowed for c in caps]
@@ -763,7 +763,7 @@ def _own_copies(source):
 
 
 def test_uses_shared_helpers():
-    found = {p.name: _own_copies(p.read_text(encoding="utf-8")) for p in sorted(PLUGINS.glob("*.py"))}
+    found = {p.name: _own_copies(p.read_text(encoding="utf-8")) for p in PLUGIN_CODE}
     new, fixed = [], []
     for need, known in KNOWN_OWN_COPIES.items():
         has = {name for name, copies in found.items() if copies[need]}
@@ -798,7 +798,7 @@ def _bare_waits(source):
 def test_each_request_is_wrapped_by_site_request():
     """S25 (R11): a plugin sends each request inside `with self.site_request(url):`, so the next wait to the
     same site counts from the end of that request."""
-    found = {(p.name, func): line for p in sorted(PLUGINS.glob("*.py"))
+    found = {(p.name, func): line for p in PLUGIN_CODE
              for func, line in _bare_waits(p.read_text(encoding="utf-8"))}
     new = [f"{name}:{line} in {func}()" for (name, func), line in found.items() if (name, func) not in KNOWN_BARE_WAITS]
     fixed = [key for key in KNOWN_BARE_WAITS if key not in found]
@@ -809,6 +809,57 @@ def test_each_request_is_wrapped_by_site_request():
 def test_a_bare_wait_is_found():
     assert _bare_waits("def read(self):\n    self.wait_for_site(url)\n    get(url)\n") == [("read", 2)]
     assert _bare_waits("def read(self):\n    with self.site_request(url):\n        get(url)\n") == []
+
+
+def _plugins_used(source, own_name):
+    """The line and name of each other plugin a plugin's code imports, in any form: `import a.b`, `from a import b`,
+    a relative import, import_module("a.b")."""
+    plugins = {p.stem for p in PLUGINS.glob("*.py")} - {"__init__", own_name}
+    package = "discovery.sources.passive"
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            parts = package.split(".")
+            start = parts[:len(parts) - node.level + 1] if node.level else []
+            module = ".".join(start + ([node.module] if node.module else []))
+            names = [module] + [f"{module}.{a.name}" for a in node.names]
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+            if name in ("import_module", "__import__"):
+                text = str(node.args[0].value)
+                names = [package + text if text.startswith(".") else text]
+        for name in names:
+            head, _, rest = name.partition(package + ".")
+            if rest and head in ("", "src.") and rest.split(".")[0] in plugins:
+                found.append((node.lineno, rest.split(".")[0]))
+    return sorted(set(found))
+
+
+def test_no_plugin_uses_another():
+    """D151: a fix to one job website never changes another; code two of them need is in a file of src/discovery/."""
+    links = [f"{p.name}:{line} uses {other}.py" for p in sorted(PLUGINS.glob("*.py"))
+             for line, other in _plugins_used(p.read_text(encoding="utf-8"), p.stem)]
+    assert not links, "a plugin that uses another plugin (move the common code to src/discovery/):\n" + "\n".join(links)
+
+
+@pytest.mark.parametrize("line", [
+    "import discovery.sources.passive.reed",
+    "import discovery.sources.passive.reed as r",
+    "from discovery.sources.passive import reed",
+    "from discovery.sources.passive.reed import ReedSource",
+    "from . import reed",
+    "from .reed import ReedSource",
+    "from ..passive import reed",
+    "importlib.import_module('discovery.sources.passive.reed')",
+    "importlib.import_module('.reed', __package__)",
+])
+def test_a_plugin_that_uses_another_is_found(line):
+    assert _plugins_used(line, "adzuna") == [(1, "reed")]
+    assert _plugins_used(line, "reed") == []
+    assert _plugins_used("from discovery.apify import ApifySource", "adzuna") == []
 
 
 def _run_line(source, name):
