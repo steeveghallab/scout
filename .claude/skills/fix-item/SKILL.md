@@ -19,6 +19,9 @@ Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
 2. The item's line: `docs/backlog/$ARGUMENTS.md`.
 3. The index line of each item in its **Depends on** cell (same grep, one per ID).
 4. The file(s) the line names, completely (for a plugin: `src/discovery/sources/passive/<plugin>.py`).
+   For a ticket about one or more plugins, a file of `config/` is read only for its header comment
+   and the parts about those plugins. A ticket that changes the file's format, or names no plugin,
+   reads it whole.
 5. The history of each file the line names: `git log --oneline -15 -- <file>`, and the full
    message (`git show -s <hash>`) of each commit that touches the same behavior as the item.
 6. The `Done` lines of the same plugin in `docs/backlog/index.md` (title starting with the plugin's
