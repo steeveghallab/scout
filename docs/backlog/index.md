@@ -44,7 +44,11 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D146 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`: A ticket about one job website reads the settings of all 53 | Done |  |
 |  | D143.3 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`: Tests and checks: some run without a clear use | Open | D143.1 |
 |  | D143.4 | `CLAUDE.md`, `README.md`, `docs/`: Explanations: the project does not explain itself | Open | D143.1 |
-|  | D143.5 | `docs/backlog/`: Backlog: too many open tickets, and they are hard to read | Open | D143.1 |
+|  | D143.5 | `docs/backlog/`: Backlog: too many open tickets, and they are hard to read | Done | D143.1 |
+|  | D147 | `docs/backlog/`, `scripts/stage_backlog.py`, `scripts/make_backlog_html.py`, `CLAUDE.md`, `.claude/skills/`, `tests/`: Two tickets closed or added at the same time can conflict in the shared list | Open |  |
+|  | D148 | `docs/backlog/`: The tickets that remove wrong jobs from the page are not together at the top | Open | D147 |
+|  | D149 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`: The page shows one card per ticket, about 10 for each switched-off website | Open | D147 |
+|  | D150 | `docs/backlog/index.md`, `scripts/make_backlog_html.py`, `.claude/skills/`, `tests/test_docs_consistency.py`: A ticket shows code names before its meaning, and does not say what it leaves out | Open | D149 |
 |  | D143.6 | `docs/`, `.claude/skills/build-item/SKILL.md`: Big features: they are cut into tickets with no general page | Open | D143.1 |
 |  | D143.7 | `src/`, `scripts/`, `tests/`: Code: big files, and no check on which part may use which | Open | D143.1 |
 
