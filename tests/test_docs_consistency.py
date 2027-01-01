@@ -367,3 +367,17 @@ def test_backlog_lines_name_their_requirement():
     assert not wrong, f"{len(wrong)} lines name no existing section: {wrong}"
     skill = (ROOT / ".claude/skills/fix-item/SKILL.md").read_text(encoding="utf-8")
     assert "docs/requirements.md" in skill and "docs/architecture.md" in skill, "/fix-item does not read the rule"
+
+
+def test_every_message_follows_the_simple_english_skill():
+    """CLAUDE.md asks for the simple-english skill in every message to the user, with a Scout example for each technical
+    word and a new explanation when the user does not understand. The skill is installed in the project."""
+    rules = " ".join((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
+    for rule in ("Every message to the user follows", "`.claude/skills/simple-english/SKILL.md`", "answer first",
+                 "short sentences", "everyday words", "with a Scout example before it is used",
+                 "explains again, with an example"):
+        assert rule in rules, f"CLAUDE.md does not say: {rule}"
+    skill = (ROOT / ".claude/skills/simple-english/SKILL.md").read_text(encoding="utf-8")
+    assert "## The Reply" in skill, "the skill has no rules for a message"
+    lock = json.loads((ROOT / "skills-lock.json").read_text(encoding="utf-8"))
+    assert lock["skills"]["simple-english"]["source"] == "AminBlg/SimpleEnglish", "the skill cannot be updated"

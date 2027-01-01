@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "simple-english": {
+      "source": "AminBlg/SimpleEnglish",
+      "sourceType": "github",
+      "skillPath": "skills/simple-english/SKILL.md",
+      "computedHash": "ba221ab60d89fb9da51d4ff59c4e7d2c5fd9f1ce508152b115298ffda8480e12"
+    }
+  }
+}

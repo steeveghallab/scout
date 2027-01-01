@@ -45,6 +45,10 @@ Personal Python tool for the user's job search, run once a day.
     own backlog line: existing items checked first. It is not fixed in the current ticket.
 11. Never raise a site's terms or bot rules, and never call Scout a bot. Never use the user's own
     login or session on a site.
+12. Every message to the user follows "The Reply" of `.claude/skills/simple-english/SKILL.md`, read before the
+    first message of a session: the answer first, short sentences, everyday words. Each technical word is
+    explained with a Scout example before it is used. When the user does not understand, Claude explains
+    again, with an example. The bold titles a Scout skill asks for stay.
 
 ## Where things are
 
@@ -59,5 +63,6 @@ Personal Python tool for the user's job search, run once a day.
 | Search profiles (keywords, places, languages) | `config/profiles.yaml` |
 | API keys, each profile's name and email: never committed; a new one also goes in the template | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
 | Source plugins | `src/discovery/sources/passive/` |
+| Simple English skill, from `AminBlg/SimpleEnglish` | `.claude/skills/simple-english/`, never edited by hand; updated with `npx skills add AminBlg/SimpleEnglish --skill simple-english --agent claude-code --copy -y` |
 | Scripts | `scripts/` (each script's docstring) |
 | Database schema | `src/storage/db.py` |
