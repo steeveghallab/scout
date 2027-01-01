@@ -39,7 +39,9 @@ Subtask labels of S4 and S46 (R7 dates since last run):
 |  | D143 | D143.1–D143.7: Scout is hard to understand, and work on it loses time and tokens | Open | D143.1, D143.2, D143.3, D143.4, D143.5, D143.6, D143.7 |
 |  | D143.1 | `.claude/skills/grill/SKILL.md`: No skill helps the user decide before the tickets are written | Done |  |
 |  | D144 | `scripts/make_backlog_html.py`, `tests/test_docs_consistency.py`, `docs/backlog/index.md`: The Copy button gives `/fix-item` for a ticket that only checks something | Open |  |
-|  | D143.2 | `CLAUDE.md`, `.claude/`: Tokens: each session and each ticket load more text than needed | Open | D143.1 |
+|  | D143.2 | `CLAUDE.md`, `.claude/`: Tokens: each session and each ticket load more text than needed | Done | D143.1 |
+|  | D145 | `.claude/settings.json`: Connected tools and skills Scout does not use load in every session | Needs answer |  |
+|  | D146 | `.claude/skills/fix-item/SKILL.md`, `.claude/skills/build-item/SKILL.md`: A ticket about one job website reads the settings of all 53 | Open |  |
 |  | D143.3 | `scripts/pre_push_check.py`, `.claude/rules/testing.md`, `.claude/skills/fix-item/SKILL.md`: Tests and checks: some run without a clear use | Open | D143.1 |
 |  | D143.4 | `CLAUDE.md`, `README.md`, `docs/`: Explanations: the project does not explain itself | Open | D143.1 |
 |  | D143.5 | `docs/backlog/`: Backlog: too many open tickets, and they are hard to read | Open | D143.1 |
