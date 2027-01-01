@@ -12,9 +12,9 @@ is tagged "(hybrid)" on its location and "hybrid" in its tags, kept like an on-s
 import requests
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import date_value
-from discovery.work_mode import work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import date_value
+from offer.work_mode import work_mode
 
 SOURCE_NAME = "greenhouse"
 NEEDS_BROWSER = False

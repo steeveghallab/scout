@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.working_nomads as wn
 from discovery.sources.passive.working_nomads import WorkingNomadsSource
 

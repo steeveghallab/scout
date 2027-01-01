@@ -19,7 +19,7 @@ CONFIG = {"test_rotation_sources": LISTED}
 
 @pytest.fixture
 def turso(tmp_path, monkeypatch):
-    """A local database with the tables of src/db.py, standing in for Turso: a new connection per call."""
+    """A local database with the tables of src/storage/db.py, standing in for Turso: a new connection per call."""
     path = tmp_path / "turso.db"
     conn = sqlite3.connect(path)
     conn.executescript(rj.db.SCHEMA)

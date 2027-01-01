@@ -9,7 +9,7 @@ import re
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "remoteok"
 NEEDS_BROWSER = False

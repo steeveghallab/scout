@@ -1,5 +1,5 @@
 """
-scripts/try_place_ai.py — how often the AI (src/place_ai.py) finds the town an ad's work is in, on doubtful on-site and
+scripts/try_place_ai.py — how often the AI (src/ai/place_ai.py) finds the town an ad's work is in, on doubtful on-site and
 hybrid jobs of a profile saved in the prod Turso database, which it only reads.
 
 Without --unchecked: each service of `place_ai.services` (config/settings.yaml), or only --service, is asked about the same
@@ -34,14 +34,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.place_check import (FINE, MODE, NOT_SAID, OUTSIDE, PLACE, SEARCH, TOO_FAR, UNSURE, Decision, decide,  # noqa: E402
-                                   decide_mode, decide_search, doubtful_jobs, searched_profile, without_hybrid_mark)
-from discovery.places import same_place  # noqa: E402
-from place_ai import ask  # noqa: E402
+from offer.place_check import (FINE, MODE, NOT_SAID, OUTSIDE, PLACE, SEARCH, TOO_FAR, UNSURE, Decision, decide,  # noqa: E402
+                               decide_mode, decide_search, doubtful_jobs, searched_profile, without_hybrid_mark)
+from offer.places import same_place  # noqa: E402
+from ai.place_ai import ask  # noqa: E402
 
 _ADS = 200
 # The groups of the hand-checked file whose far ads are asked: on-site and hybrid, the far town not named only in passing.
@@ -264,7 +264,8 @@ def main() -> None:
     if args.search:
         conn = turso_db.connect(config, target="prod")
         try:
-            searches = searched_profile(conn, get_profile(config, args.profile))["keywords"]
+            searches = searched_profile(get_profile(config, args.profile),
+                                        db.get_profile_search(conn, args.profile))["keywords"]
             jobs = {job["id"]: job for job in db.jobs_to_check(conn, args.profile)}
         finally:
             conn.close()
@@ -282,9 +283,9 @@ def main() -> None:
     file = args.folder / "place_ai_answers.json"
     conn = turso_db.connect(config, target="prod")
     try:
-        profile = searched_profile(conn, get_profile(config, args.profile))
+        profile = searched_profile(get_profile(config, args.profile), db.get_profile_search(conn, args.profile))
         jobs = {job["id"]: job for job in db.jobs_to_check(conn, args.profile)}
-        doubtful = {i for i, reasons in doubtful_jobs(conn, profile, list(jobs.values()),
+        doubtful = {i for i, reasons in doubtful_jobs(profile, list(jobs.values()), db.get_checks(conn, args.profile, MODE),
                                                       config["search_check"]["general_words"]).items() if PLACE in reasons}
     finally:
         conn.close()

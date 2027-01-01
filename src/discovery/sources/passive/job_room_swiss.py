@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "job_room_swiss"
 NEEDS_BROWSER = False

@@ -1,7 +1,7 @@
 // The jobs of one profile, read on the server: the columns of the jobs page plus `last_seen_at`, and
-// the description button and work modes saved with each job (listing_values of src/db.py); each description is
+// the description button and work modes saved with each job (listing_values of src/storage/db.py); each description is
 // read on its own, when it is opened; a job's stage is saved with its row of pipeline_history. The tables are in
-// SCHEMA of src/db.py.
+// SCHEMA of src/storage/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql, type Generated } from "kysely";
 import { siteSettings } from "./auth";
@@ -37,7 +37,7 @@ export type JobsDb = { jobs: JobRow; pipeline_history: HistoryRow; profile_searc
 /** A source's link to a job. */
 export type Link = { source: string; url: string };
 
-/** The results of the check of a job's work mode that replace its label (SHOWN_MODES of src/discovery/place_check.py). */
+/** The results of the check of a job's work mode that replace its label (SHOWN_MODES of src/offer/place_check.py). */
 const CHECKED_MODES: Record<string, string> = {
   "Remote": "remote", "Hybrid": "hybrid", "On-site": "onsite", "Not clear": "unclear",
 };
@@ -141,7 +141,7 @@ export async function searchJobs(
 }
 
 /** Sets job `id` to `stage` and adds its pipeline_history row, both or neither, when its profile is in `profiles`;
- * else, or for a stage not in STAGES, refused. The time is written as src/db.py writes it. */
+ * else, or for a stage not in STAGES, refused. The time is written as src/storage/db.py writes it. */
 export async function setStage(database: Kysely<JobsDb>, profiles: string[], id: number, stage: string): Promise<void> {
   if (!STAGES.includes(stage)) throw new Error(`${stage} is not a stage.`);
   await database.transaction().execute(async (trx) => {

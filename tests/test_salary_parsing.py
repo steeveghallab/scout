@@ -1,6 +1,6 @@
 import pytest
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 
 @pytest.mark.parametrize(

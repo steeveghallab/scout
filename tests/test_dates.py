@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 import pytest
 
-from discovery.dates import page_description, page_salary, relative_date
+from offer.dates import page_description, page_salary, relative_date
 
 TODAY = date(2026, 9, 29)
 

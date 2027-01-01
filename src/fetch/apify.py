@@ -12,7 +12,7 @@ own `usageTotalUsd`, read once the run's cost is stable; a run whose cost cannot
 
 import requests
 
-from discovery.base import NO_JOB_LIST, BaseSource
+from fetch.base import NO_JOB_LIST, BaseSource
 
 _RUNS_URL = "https://api.apify.com/v2/acts/{actor}/runs"
 _RUN_URL = "https://api.apify.com/v2/actor-runs/{id}"

@@ -1,6 +1,6 @@
-"""jobs_ch — jobs.ch (Switzerland) via the site's own search service. How it is read: `discovery/jobcloud.py`."""
+"""jobs_ch — jobs.ch (Switzerland) via the site's own search service. How it is read: `fetch/jobcloud.py`."""
 
-from discovery.jobcloud import JobCloud
+from fetch.jobcloud import JobCloud
 
 SOURCE_NAME = "jobs_ch"
 NEEDS_BROWSER = False

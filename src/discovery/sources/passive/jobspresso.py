@@ -13,7 +13,7 @@ import requests
 from datetime import date, datetime, timedelta
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "jobspresso"
 NEEDS_BROWSER = False

@@ -1,5 +1,5 @@
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.paradigma_digital as pd
 from discovery.sources.passive.paradigma_digital import ParadigmaDigitalSource
 

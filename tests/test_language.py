@@ -4,8 +4,8 @@ asked. Fake source, no network."""
 import pytest
 
 from conftest import DummySource, with_settings
-from discovery.base import OTHER_LANGUAGE_ASKED, BaseSource
-from discovery.language import asked_languages, detect_language, spoken_languages
+from fetch.base import OTHER_LANGUAGE_ASKED, BaseSource
+from offer.language import asked_languages, detect_language, spoken_languages
 
 COLOMBIANA = {"_name": "colombiana_test", "languages": ["es"], "spoken_languages": ["es"]}
 SG = {"_name": "SG_test", "languages": ["en", "fr", "es"], "spoken_languages": ["en", "fr", "es"]}

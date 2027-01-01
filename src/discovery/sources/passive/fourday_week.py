@@ -13,7 +13,7 @@ from datetime import date, datetime, timezone
 
 import requests
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "fourday_week"
 NEEDS_BROWSER = False

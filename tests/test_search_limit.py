@@ -1,7 +1,7 @@
 """R12: each search (one keyword in one place) finishes within limits.stop_search_after_seconds (S18)."""
 from conftest import with_settings
-import discovery.base as base
-from discovery.base import BaseSource
+import fetch.base as base
+from fetch.base import BaseSource
 
 SITE = "https://site.com/search"
 

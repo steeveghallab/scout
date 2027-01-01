@@ -16,8 +16,8 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.dates import relative_date
+from fetch.base import BaseSource
+from offer.dates import relative_date
 
 SOURCE_NAME = "france_travail"
 NEEDS_BROWSER = False

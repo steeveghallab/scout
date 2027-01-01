@@ -1,7 +1,7 @@
 import pytest
 
-import db
-from discovery.work_mode import shown_work_mode, work_mode
+from storage import db
+from offer.work_mode import shown_work_mode, work_mode
 
 
 @pytest.mark.parametrize("title, text, site_says_remote, expected", [

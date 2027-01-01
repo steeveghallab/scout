@@ -7,7 +7,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-import db
+from storage import db
 
 _SPEC = importlib.util.spec_from_file_location(
     "send_jobs_to_turso", Path(__file__).parent.parent / "scripts/send_jobs_to_turso.py")
@@ -18,7 +18,7 @@ TODAY = date(2026, 10, 9)
 
 
 def turso(tmp_path):
-    """A local SQLite database with the tables of src/db.py, as Turso holds them."""
+    """A local SQLite database with the tables of src/storage/db.py, as Turso holds them."""
     conn = sqlite3.connect(tmp_path / "turso.db")
     conn.executescript(db.SCHEMA)
     return conn

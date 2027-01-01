@@ -15,7 +15,7 @@ import json
 import urllib.request
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
+from fetch.base import NO_JOB_LIST, BaseSource
 
 SOURCE_NAME = "manfred"
 NEEDS_BROWSER = False

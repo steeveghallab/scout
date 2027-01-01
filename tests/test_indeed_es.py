@@ -4,7 +4,7 @@ import pytest
 import jobspy
 
 from conftest import with_settings
-import db
+from storage import db
 from discovery.sources.passive.indeed_es import IndeedEsSource
 
 PROFILE = {"keywords": ["administrativa", "recursos humanos", "auxiliar administrativo"],

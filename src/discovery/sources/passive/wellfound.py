@@ -34,11 +34,11 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.browser import fetch_rendered
-from discovery.dates import date_value
-from discovery.places import _cities, country_name
-from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from fetch.browser import fetch_rendered
+from offer.dates import date_value
+from offer.places import _cities, country_name
+from offer.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "wellfound"
 NEEDS_BROWSER = True

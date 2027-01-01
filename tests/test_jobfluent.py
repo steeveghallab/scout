@@ -5,9 +5,9 @@ import pytest
 import requests
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.jobfluent as jf
-from discovery.dates import relative_date
+from offer.dates import relative_date
 from discovery.sources.passive.jobfluent import JobfluentSource
 
 KW = ["Product Owner"]

@@ -1,7 +1,7 @@
 import json
 
 from conftest import with_settings
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 
 class Dummy(BaseSource):
@@ -104,7 +104,7 @@ class FakeResponse:
 def throttled_source(monkeypatch, statuses):
     """A BaseSource whose detail requests answer `statuses` in turn (last one repeats)."""
     import requests
-    import discovery.base as base
+    import fetch.base as base
     calls = []
 
     def fake_get(url, **kwargs):

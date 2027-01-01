@@ -4,7 +4,7 @@ import time
 import requests
 from datetime import date, datetime
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "arbeitnow"
 NEEDS_BROWSER = False

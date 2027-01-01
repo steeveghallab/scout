@@ -26,7 +26,7 @@ paths:
 3. **All unit tests pass.** While code is being changed, only the tests of the changed files run. When
    all code changes are done, before the commit, `npm test` (in the root: `site/`'s tests) runs once
    when the change touches `site/`, or a file outside it that the site's code or tests read:
-   `src/db.py`, `config/profiles.yaml`. The pytest tests its changed files can affect run once, in the
+   `src/storage/db.py`, `config/profiles.yaml`. The pytest tests its changed files can affect run once, in the
    hook of the branch's push (`scripts/pre_push_check.py`, its docstring); the whole suite runs by hand
    only in finish-release step 5. Neither uses the network or an online database, and neither has a
    failure other than one that names its open backlog item.

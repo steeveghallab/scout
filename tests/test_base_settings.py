@@ -6,7 +6,7 @@ import pytest
 import requests
 
 from conftest import DummySource, with_settings
-from discovery.base import BASE_SETTINGS, check_settings
+from fetch.base import BASE_SETTINGS, check_settings
 
 ROOT = Path(__file__).parent.parent
 

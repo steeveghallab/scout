@@ -1,7 +1,7 @@
 """
-scripts/turso_init.py — create the tables of src/db.py (SCHEMA) in one Turso database, then print each
+scripts/turso_init.py — create the tables of src/storage/db.py (SCHEMA) in one Turso database, then print each
 table's row count. Safe to run again: every table is created only when missing; a column of SCHEMA missing
-from an older table is added, and each job's LISTING_FIELDS (src/db.py) are worked out again and written
+from an older table is added, and each job's LISTING_FIELDS (src/storage/db.py) are worked out again and written
 when they change, `turso.jobs_per_request` jobs per request (config/settings.yaml).
 
 The database is `turso.test_url` / `turso.test_token` (--test) or `turso.prod_url` / `turso.prod_token`
@@ -19,8 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from config import load_config  # noqa: E402
 
 
@@ -59,7 +59,7 @@ def row_counts(conn) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create the tables of src/db.py in a Turso database.")
+    parser = argparse.ArgumentParser(description="Create the tables of src/storage/db.py in a Turso database.")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--test", action="store_const", const="test", dest="target")
     target.add_argument("--prod", action="store_const", const="prod", dest="target")

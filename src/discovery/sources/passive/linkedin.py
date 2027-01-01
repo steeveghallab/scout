@@ -1,6 +1,6 @@
 """linkedin — LinkedIn's job search, read through an Apify actor (no login, no cookies).
 
-The route every source through Apify shares (key, use_apify, keywords of the day, runs, spend): discovery/apify.py.
+The route every source through Apify shares (key, use_apify, keywords of the day, runs, spend): fetch/apify.py.
 One search per keyword and per profile city; when the profile's locations include `Remote`, one more search per
 keyword: "<keyword> remote" in the profile's country (the last part of its first city), then in each of its
 `remote_countries` (places.py). The actor's own remote setting is ignored by LinkedIn (a "remote" search in Spain
@@ -17,10 +17,10 @@ per job returned (free plan). A search whose run does not succeed is listed not 
 
 from datetime import date
 
-from discovery import apify
-from discovery.dates import date_value
-from discovery.places import country_name, remote_countries
-from discovery.work_mode import wants_remote, work_mode
+from fetch import apify
+from offer.dates import date_value
+from offer.places import country_name, remote_countries
+from offer.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "linkedin"
 NEEDS_BROWSER = False

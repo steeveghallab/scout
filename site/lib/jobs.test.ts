@@ -12,9 +12,9 @@ let dir: string;
 let file: DatabaseSync;
 let db: Kysely<JobsDb>;
 
-/** The tables of the Turso database: SCHEMA of src/db.py. */
+/** The tables of the Turso database: SCHEMA of src/storage/db.py. */
 function schema(): string {
-  const text = readFileSync(resolve(process.cwd(), "..", "src", "db.py"), "utf8");
+  const text = readFileSync(resolve(process.cwd(), "..", "src", "storage", "db.py"), "utf8");
   return text.split('SCHEMA = """')[1].split('"""')[0];
 }
 
@@ -157,8 +157,8 @@ describe("jobs", () => {
     await expect(searchJobs(db, HER, "SG", "kanban")).rejects.toThrow("not allowed");
   });
 
-  it("the stages are those of src/db.py", () => {
-    const text = readFileSync(resolve(process.cwd(), "..", "src", "db.py"), "utf8");
+  it("the stages are those of src/storage/db.py", () => {
+    const text = readFileSync(resolve(process.cwd(), "..", "src", "storage", "db.py"), "utf8");
     expect(STAGES).toEqual(JSON.parse(text.split("STAGES = ")[1].split("\n")[0]));
   });
 

@@ -33,8 +33,8 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
-from discovery.dates import relative_date
+from fetch.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
+from offer.dates import relative_date
 
 SOURCE_NAME = "dailyremote"
 NEEDS_BROWSER = False

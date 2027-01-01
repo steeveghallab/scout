@@ -38,10 +38,10 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import relative_date
-from discovery.places import city_countries, city_name
-from discovery.work_mode import _fold, wants_remote, work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import relative_date
+from offer.places import city_countries, city_name
+from offer.work_mode import _fold, wants_remote, work_mode
 
 SOURCE_NAME = "jobfluent"
 NEEDS_BROWSER = False

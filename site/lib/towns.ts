@@ -1,5 +1,5 @@
 // A place added to a search, checked against the town list (lib/towns.tsv.gz, written by scripts/make_town_list.py:
-// the towns over 1,000 people of the run's place data) with the run's rules (src/discovery/places.py _point): the
+// the towns over 1,000 people of the run's place data) with the run's rules (src/offer/places.py _point): the
 // name, narrowed by the regions and countries its other parts name, places within SAME_PLACE_KM one place.
 // next.config.ts ships the file to Vercel.
 import { readFileSync } from "node:fs";

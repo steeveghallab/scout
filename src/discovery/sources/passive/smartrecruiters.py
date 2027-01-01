@@ -28,8 +28,8 @@ posting: "Fluency in Greek"; "Vienna, Vienna, Austria": Foodora Austria GmbH): R
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
-from discovery.work_mode import work_mode
+from fetch.base import BaseSource
+from offer.work_mode import work_mode
 
 SOURCE_NAME = "smartrecruiters"
 NEEDS_BROWSER = False

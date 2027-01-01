@@ -6,7 +6,7 @@ page, `numPages`), one search per profile keyword, deduped by job id. The site h
 filter (`onlyremote=true` changes nothing).
 Each job's page (`JOB_URL`) carries a schema.org `JobPosting` JSON-LD: full description, `jobBenefits`,
 `baseSalary`, `employmentType`, `datePosted`, `jobLocationType`. Work mode from the ad's own words
-(`discovery/work_mode.py`): full remote ("Remote" in the title, "fully remote", "100% remote"…, else
+(`offer/work_mode.py`): full remote ("Remote" in the title, "fully remote", "100% remote"…, else
 `jobLocationType` TELECOMMUTE) → `remote: True`; hybrid work or a split of office and home days
 ("hybrid", "2 Tage Homeoffice"…) → tag "hybrid", location "<city>, Switzerland (hybrid)",
 `remote: False`, kept like an on-site job; anything else is an on-site Swiss job, dropped by the keep
@@ -23,9 +23,9 @@ from urllib.parse import quote, urlencode
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.dates import page_salary
-from discovery.work_mode import work_mode
+from fetch.base import BaseSource
+from offer.dates import page_salary
+from offer.work_mode import work_mode
 
 _HEADERS = {
     "User-Agent": (

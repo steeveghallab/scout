@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from conftest import with_settings
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")

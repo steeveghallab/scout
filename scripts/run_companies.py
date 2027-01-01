@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from discovery.base import check_settings  # noqa: E402
+from fetch.base import check_settings  # noqa: E402
 from discovery.sources.active._base import norm_domain, norm_name  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, load_config  # noqa: E402

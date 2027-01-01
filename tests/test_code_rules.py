@@ -14,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 PLUGINS = ROOT / "src/discovery/sources/passive"
 SCRIPTS = ROOT / "scripts"
 # The code of job websites that run on the same software: the rules of a plugin's code hold for it too.
-SHARED_BY_PLUGINS = [ROOT / "src/discovery" / name for name in ("devjobs.py", "jobcloud.py")]
+SHARED_BY_PLUGINS = [ROOT / "src/fetch" / name for name in ("devjobs.py", "jobcloud.py")]
 PLUGIN_CODE = sorted(PLUGINS.glob("*.py")) + SHARED_BY_PLUGINS
 
 # The scripts are read as code: the backlog's files some of them name are not opened.
@@ -39,7 +39,7 @@ KNOWN_MISSING_KEYS = {
 USED_OUTSIDE = {
     "scripts/export_jobs_xlsx.py": {name: "openpyxl writes it to the Excel file"
                                     for name in ("fill", "font", "freeze_panes", "width")},
-    "src/turso_db.py": {"row_factory": "turso_serverless reads it to build each row"},
+    "src/storage/turso_db.py": {"row_factory": "turso_serverless reads it to build each row"},
 }
 
 # Settings no code of src/, scripts/ or site/ reads by name, each with what it is. Remove a setting once read or deleted.
@@ -113,7 +113,7 @@ SITE_LIMITS = {
     },
     "src/discovery/sources/passive/jobicy.py": {"_PAGE_SIZE = 100": "github.com/Jobicy/remote-jobs-api"},
     "src/discovery/sources/passive/reed.py": {"_PAGE_SIZE = 25": "reed.co.uk/jobs"},
-    "src/discovery/apify.py": {
+    "src/fetch/apify.py": {
         "_WAIT_PER_CALL = 60": "docs.apify.com/api/v2/act-runs-post",
         "_COST_SETTLE_SECONDS = 10": "docs.apify.com/api/v2/actor-run-get",
     },
@@ -129,7 +129,7 @@ NOT_RUN_BY_HAND = {
 # architecture.md "No hardcoded values": typed-in values in src/ and scripts/ today, per file, each with the ticket
 # that removes or explains it. Remove a value once fixed.
 KNOWN_HARDCODED = {
-    "src/discovery/devjobs.py": {"_REPUBLISHED_AFTER_DAYS = 7": "S14.2"},
+    "src/fetch/devjobs.py": {"_REPUBLISHED_AFTER_DAYS = 7": "S14.2"},
     "src/discovery/sources/active/_base.py": {"load_cache(max_age_days=7)": "S14.3"},
     "src/discovery/sources/active/frenchtech120.py": {
         "_MAX_PAGES = 20": "S14.3",
@@ -664,7 +664,7 @@ def test_a_site_limit_names_the_page_that_sets_it():
     assert not unsourced, "a site limit in the code without the page that sets it in its comment:\n" + "\n".join(unsourced)
 
 
-_BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src/discovery/base.py").read_text(encoding="utf-8")))
+_BASE_METHODS = {n.name for n in ast.walk(ast.parse((ROOT / "src/fetch/base.py").read_text(encoding="utf-8")))
                  if isinstance(n, ast.FunctionDef)}
 # What dates.py's date_value and relative_date do: RFC 2822, format strings, Unix time.
 _DATE_CALLS = {"strptime", "parsedate_to_datetime", "fromtimestamp", "utcfromtimestamp"}
@@ -839,10 +839,10 @@ def _plugins_used(source, own_name):
 
 
 def test_no_plugin_uses_another():
-    """D151: a fix to one job website never changes another; code two of them need is in a file of src/discovery/."""
+    """D151: a fix to one job website never changes another; code two of them need is in a file of src/fetch/."""
     links = [f"{p.name}:{line} uses {other}.py" for p in sorted(PLUGINS.glob("*.py"))
              for line, other in _plugins_used(p.read_text(encoding="utf-8"), p.stem)]
-    assert not links, "a plugin that uses another plugin (move the common code to src/discovery/):\n" + "\n".join(links)
+    assert not links, "a plugin that uses another plugin (move the common code to src/fetch/):\n" + "\n".join(links)
 
 
 @pytest.mark.parametrize("line", [
@@ -859,7 +859,44 @@ def test_no_plugin_uses_another():
 def test_a_plugin_that_uses_another_is_found(line):
     assert _plugins_used(line, "adzuna") == [(1, "reed")]
     assert _plugins_used(line, "reed") == []
-    assert _plugins_used("from discovery.apify import ApifySource", "adzuna") == []
+    assert _plugins_used("from fetch.apify import ApifySource", "adzuna") == []
+
+
+def _storage_imports(source):
+    """The lines of a file of src/offer/ that import src/storage/, in any form."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""] + [f"{node.module or ''}.{a.name}".strip(".") for a in node.names]
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
+            names = [str(node.args[0].value)] if name in ("import_module", "__import__") else []
+        else:
+            names = []
+        if any(name.removeprefix("src.").split(".")[0] == "storage" for name in names):
+            found.append(node.lineno)
+    return sorted(found)
+
+
+def test_offer_does_not_use_the_database():
+    """D152: understanding an offer never reads the database; the caller gives what was read there."""
+    links = [f"{p.name}:{line}" for p in sorted((ROOT / "src/offer").glob("*.py"))
+             for line in _storage_imports(p.read_text(encoding="utf-8"))]
+    assert not links, "a file of src/offer/ that imports src/storage/:\n" + "\n".join(links)
+
+
+@pytest.mark.parametrize("line", [
+    "import storage.db",
+    "from storage import db",
+    "from storage.db import get_checks",
+    "from src.storage import db",
+    "importlib.import_module('storage.db')",
+])
+def test_an_offer_file_that_uses_the_database_is_found(line):
+    assert _storage_imports(line) == [1]
+    assert _storage_imports("from offer.places import distance_km") == []
 
 
 def _run_line(source, name):

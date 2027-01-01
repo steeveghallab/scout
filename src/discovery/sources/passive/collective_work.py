@@ -17,8 +17,8 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
+from fetch.base import BaseSource
+from fetch.browser import fetch_rendered, BrowserNotAvailableError
 
 SOURCE_NAME = "collective_work"
 NEEDS_BROWSER = True

@@ -1,10 +1,10 @@
 import pytest
 import requests
 
-import discovery.base as base
-from discovery.dates import _job_postings, page_work_place
+import fetch.base as base
+from offer.dates import _job_postings, page_work_place
 from conftest import with_settings
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 CONFIG = with_settings({"cache_dir": "unused", "sources": {"listed": {"wait_seconds": 0}},
                         "waits": {"pause_between_requests_seconds": 0, "after_429_seconds": 7},

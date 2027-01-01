@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.dynamite_jobs as dj
 from discovery.sources.passive.dynamite_jobs import DynamiteJobsSource
 

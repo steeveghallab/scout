@@ -33,8 +33,8 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import page_salary, relative_date
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import page_salary, relative_date
 
 SOURCE_NAME = "remote_es_list"
 NEEDS_BROWSER = False

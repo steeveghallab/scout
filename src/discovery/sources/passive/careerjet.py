@@ -14,10 +14,10 @@ import re
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
-from discovery.dates import date_value
-from discovery.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
-from discovery.work_mode import wants_remote, work_mode
+from fetch.base import BaseSource
+from offer.dates import date_value
+from offer.places import DEFAULT_NEARBY_KM, city_countries, reach_countries
+from offer.work_mode import wants_remote, work_mode
 
 SOURCE_NAME = "careerjet"
 NEEDS_BROWSER = False

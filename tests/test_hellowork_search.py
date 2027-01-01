@@ -108,7 +108,7 @@ def test_hellowork_saves_only_a_complete_fetch(tmp_path, monkeypatch):
 def test_hellowork_sends_a_list_page_once_more_after_a_lost_connection(tmp_path, monkeypatch, capsys):
     """A lost connection on a list page is sent once more through send_retrying, after the site's wait, with
     the shared message; the page's jobs are kept."""
-    import discovery.base as base
+    import fetch.base as base
     waits, calls = [], []
     monkeypatch.setattr(base.time, "sleep", waits.append)
 

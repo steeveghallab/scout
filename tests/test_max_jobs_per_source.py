@@ -2,7 +2,7 @@
 list text is in a language the profile does not list is not counted and its job page is not opened. Fake
 source, no network."""
 from conftest import with_settings
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 
 class _Pages(BaseSource):

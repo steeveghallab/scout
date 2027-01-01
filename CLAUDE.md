@@ -6,7 +6,7 @@ Personal Python tool for the user's job search, run once a day.
 
 1. Propose the plan in plain words and wait for a yes. A direct instruction ("fix it") is the yes.
 2. Never use the user's accounts, API keys or paid quotas without an explicit yes. Exception: a table or column of
-   `src/db.py` that a ticket's code needs is added to Turso prod (`python scripts/turso_init.py --prod`) without asking,
+   `src/storage/db.py` that a ticket's code needs is added to Turso prod (`python scripts/turso_init.py --prod`) without asking,
    before the merge, and the report says so.
 3. Build only what was asked. Own ideas are proposed separately and marked as such.
 4. Before the user chooses between options, name what each one brings and what it stops doing.
@@ -60,4 +60,4 @@ Personal Python tool for the user's job search, run once a day.
 | API keys, each profile's name and email: never committed; a new one also goes in the template | `config/secrets.yaml` (template: `config/secrets.example.yaml`) |
 | Source plugins | `src/discovery/sources/passive/` |
 | Scripts | `scripts/` (each script's docstring) |
-| Database schema | `src/db.py` |
+| Database schema | `src/storage/db.py` |

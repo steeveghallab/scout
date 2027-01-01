@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 
 from conftest import with_settings
-from place_ai import Answer, Found
+from ai.place_ai import Answer, Found
 
 _SPEC = importlib.util.spec_from_file_location("try_place_ai", Path(__file__).parent.parent / "scripts/try_place_ai.py")
 try_place_ai = importlib.util.module_from_spec(_SPEC)

@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from discovery import places
-from discovery.language import _LANGS
+from offer import places
+from offer.language import _LANGS
 
 ROOT = Path(__file__).parent.parent
 PROFILES = yaml.safe_load((ROOT / "config/profiles.yaml").read_text(encoding="utf-8"))["profiles"]

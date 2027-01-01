@@ -5,15 +5,15 @@ import time
 import pytest
 
 from conftest import with_settings
-from discovery import places
-from discovery.places import (city_name, distance_km, profile_cities, provinces_within_reach, residence,
-                              without_unknown_cities)
+from offer import places
+from offer.places import (city_name, distance_km, profile_cities, provinces_within_reach, residence,
+                          without_unknown_cities)
 from discovery.sources.passive.indeed_es import IndeedEsSource
 from discovery.sources.passive.indeed_fr import IndeedFrSource
 from discovery.sources.passive.jobup_ch import JobupChSource
 from discovery.sources.passive.talent_com_fr import TalentComFrSource
 from discovery.sources.passive.tecnoempleo import TecnoempleoSource
-from discovery.work_mode import names_place
+from offer.work_mode import names_place
 
 SG = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 PARIS = {"locations": ["Paris, France"], "nearby_km": 30}

@@ -1,5 +1,5 @@
 """
-src/discovery/offers.py — one job per offer in a profile's jobs_master.json. A record is one source's sighting of
+src/offer/offers.py — one job per offer in a profile's jobs_master.json. A record is one source's sighting of
 an offer (its key: record_key); the records of the same offer are one job (one_job_per_offer): its own record with
 "sources" (every source that found it) and "also_found" (the other records, whole).
 """
@@ -9,8 +9,8 @@ import hashlib
 import re
 from collections import defaultdict
 
-from discovery.places import has_place, place_countries, same_place, says_remote
-from discovery.work_mode import HYBRID_PLACE
+from offer.places import has_place, place_countries, same_place, says_remote
+from offer.work_mode import HYBRID_PLACE
 
 # A legal form at the end of a company name, after a space, a dot or a comma ("pubGENIUS.inc", "Acme S.L.")
 LEGAL_FORM = re.compile(r"(?<=\w)[\s.,]+(?:inc|llc|ltd|gmbh|s\.?\s?a\.?\s?s|s\.?\s?l|s\.?\s?a|b\.?\s?v)\.?$")

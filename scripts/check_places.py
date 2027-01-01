@@ -1,12 +1,12 @@
 """
-scripts/check_places.py — ask an AI (src/place_ai.py) the work mode of each job of a profile whose label is doubtful, then in
+scripts/check_places.py — ask an AI (src/ai/place_ai.py) the work mode of each job of a profile whose label is doubtful, then in
 which town the work of each on-site or hybrid job whose place is doubtful is, then whether each job whose title is doubtful
-matches the profile's search, and save in job_checks (src/db.py) the work mode, whether the job is too far and whether it is
+matches the profile's search, and save in job_checks (src/storage/db.py) the work mode, whether the job is too far and whether it is
 outside the search. For a profile with `check_places: true` (config/profiles.yaml), on
-the Turso database the run uses (src/turso_db.py). No job is changed or deleted.
+the Turso database the run uses (src/storage/turso_db.py). No job is changed or deleted.
 
 The jobs: at stage Saved, seen in the last `place_ai.seen_within_days` days (config/settings.yaml), doubtful
-(doubtful_jobs of src/discovery/place_check.py), with no result or "To ask again"; newest first. Each answer is saved as
+(doubtful_jobs of src/offer/place_check.py), with no result or "To ask again"; newest first. Each answer is saved as
 it comes: the result, the town that decides and its distance, every town of the ad, its words, the service, the date.
 With no answer: "To ask again". The work mode found decides whether the place is checked: a remote job has no result on its
 place; a job kept as remote, found on-site or hybrid and placed far is too far with no question. A job whose towns are known is decided again with no question, with the profile's
@@ -34,14 +34,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.place_check import (FINE, MODE, NOT_SAID, OUTSIDE, PLACE, PLACED_FAR, SEARCH, SHOWN_MODES, TOO_FAR,  # noqa: E402
-                                   UNSURE, decide, decide_mode, decide_search, doubtful_jobs, placed_towns, reasons_of,
-                                   says, searched_profile, without_hybrid_mark)
-from place_ai import ask, why_none  # noqa: E402
+from offer.place_check import (FINE, MODE, NOT_SAID, OUTSIDE, PLACE, PLACED_FAR, SEARCH, SHOWN_MODES, TOO_FAR,  # noqa: E402
+                               UNSURE, decide, decide_mode, decide_search, doubtful_jobs, placed_towns, reasons_of,
+                               says, searched_profile, without_hybrid_mark)
+from ai.place_ai import ask, why_none  # noqa: E402
 
 
 def _on_turso(config: dict, send, target: str | None = None):
@@ -148,8 +148,9 @@ def main() -> None:
 
     def read(conn):
         jobs = db.jobs_to_check(conn, args.profile, seen_since, "Saved")
-        return (searched_profile(conn, profile), jobs, doubtful_jobs(conn, profile, jobs, general_words),
-                {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE, SEARCH)})
+        checks = {subject: db.get_checks(conn, args.profile, subject) for subject in (MODE, PLACE, SEARCH)}
+        searched = searched_profile(profile, db.get_profile_search(conn, args.profile))
+        return searched, jobs, doubtful_jobs(searched, jobs, checks[MODE], general_words), checks
 
     searched, jobs, reasons, checks = _on_turso(config, read)
     doubtful = {i: r for i, r in reasons.items() if r}

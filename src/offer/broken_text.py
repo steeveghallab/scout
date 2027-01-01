@@ -1,5 +1,5 @@
 """
-src/discovery/broken_text.py — text a site sends with broken accents ("TÃ‰CNICO", "decisi&Atilde;&sup3;n"): UTF-8
+src/offer/broken_text.py — text a site sends with broken accents ("TÃ‰CNICO", "decisi&Atilde;&sup3;n"): UTF-8
 read as cp1252, some letters with their second character lost ("asesorÃa", "mecÃ nica", "BÃ\ufffdSICA").
 """
 

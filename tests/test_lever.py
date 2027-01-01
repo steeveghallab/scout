@@ -17,8 +17,8 @@ import json
 from pathlib import Path
 
 from conftest import with_settings
-import db
-import discovery.base as base
+from storage import db
+import fetch.base as base
 from discovery.sources.passive import lever
 
 TOKENS = {"a": "A", "b": "B", "c": "C"}

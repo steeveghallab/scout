@@ -1,14 +1,14 @@
 """Asks free AI services what an ad says, one after the other until one answers: one request per ad and subject.
 "place": the towns the work is in; "work mode": remote, hybrid, on-site, not clear or not said; "search": whether the job is
 one the profile searches for. Each with the ad's words that say it, what `decide`, `decide_mode` and `decide_search`
-(src/discovery/place_check.py) read. A service is asked only about its `subjects`,
+(src/offer/place_check.py) read. A service is asked only about its `subjects`,
 those its model passed its trial on (scripts/try_place_ai.py).
 
 The services, their order, model and daily maximum: `place_ai.services` of config/settings.yaml; their keys:
 config/secrets.yaml. Each answers in OpenAI's form:
 - cloudflare: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/
 - groq: https://console.groq.com/docs/openai
-- github_machine: a small AI on the machine of the daily run (src/local_ai.py)
+- github_machine: a small AI on the machine of the daily run (src/ai/local_ai.py)
 
 They get the job's title, place and text, emails and phone numbers removed; for "search", also the profile's keywords (the job's
 "searches"), and nothing else of the profile."""
@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import requests
 
-import local_ai
+from ai import local_ai
 
 _EMAIL = re.compile(r"(?<![\w.+\\-])[\w.+\\-]+@[\w-]+(?:\.[\w-]+)+")
 # 9 to 15 digits, with at most 3 marks or spaces between two of them. A long salary range is removed too.

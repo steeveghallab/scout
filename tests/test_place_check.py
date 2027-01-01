@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import with_settings
-from discovery.place_check import SEARCH, Decision, decide, decide_mode, doubts
+from offer.place_check import SEARCH, Decision, decide, decide_mode, doubts
 
 PROFILE = {"locations": ["Barcelona, Spain", "Remote"], "nearby_km": 30}
 FRANCE_FIRST = {"locations": ["Paris, France", "Barcelona, Spain"], "nearby_km": 30}

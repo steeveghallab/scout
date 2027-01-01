@@ -1,4 +1,4 @@
-"""GermanTechJobs — Playwright browser plugin. Listing, cards and job pages: `discovery/devjobs.py`.
+"""GermanTechJobs — Playwright browser plugin. Listing, cards and job pages: `fetch/devjobs.py`.
 
 The LD+JSON ItemList holds 15 jobs per page.
 URL format: /jobs/CompanyName-Job-Title-slug
@@ -7,8 +7,8 @@ Pagination: /jobs/all/all?page=N
 
 import re
 
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
-from discovery.devjobs import DevJobs, listing_records
+from fetch.browser import fetch_rendered, BrowserNotAvailableError
+from fetch.devjobs import DevJobs, listing_records
 
 SOURCE_NAME = "germantechjobs_de"
 NEEDS_BROWSER = True

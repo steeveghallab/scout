@@ -11,8 +11,8 @@ import html
 import json
 
 from conftest import with_settings
-import db
-from discovery import base
+from storage import db
+from fetch import base
 from discovery.sources.passive import recruitee
 
 

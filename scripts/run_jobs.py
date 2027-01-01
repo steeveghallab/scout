@@ -52,17 +52,17 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from certificates import use_own_certificates  # noqa: E402
 from config import add_profile_argument, apply_search, get_profile, load_config  # noqa: E402
-from discovery import apify  # noqa: E402
-from discovery.base import check_settings, profile_slug  # noqa: E402
-from discovery.language import profile_languages  # noqa: E402
+from fetch import apify  # noqa: E402
+from fetch.base import check_settings, profile_slug  # noqa: E402
+from offer.language import profile_languages  # noqa: E402
 from discovery.sources.passive.adzuna import (keywords_to_search, no_keyword_reason, page_limit as adzuna_page_limit,  # noqa: E402
                                               searches as adzuna_searches)
-from discovery.offers import places_fit, profile_hash  # noqa: E402
-from discovery.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
-from discovery.work_mode import wants_remote  # noqa: E402
+from offer.offers import places_fit, profile_hash  # noqa: E402
+from offer.places import city_countries, residence, update_places, without_unknown_cities  # noqa: E402
+from offer.work_mode import wants_remote  # noqa: E402
 from paths import RAW_JOBS_ROOT, raw_jobs_dir  # noqa: E402
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PASSIVE_DIR = PROJECT_ROOT / "src" / "discovery" / "sources" / "passive"
@@ -412,7 +412,7 @@ def merge_with_today(existing: list[dict], new: list[dict], replace: bool = True
     profile; other profiles' jobs, sources that didn't run, failed, or returned nothing keep what
     they collected earlier today. A partial fetch (`replace` False) replaces none: its jobs are added,
     a job it found again takes its new version. Duplicates (same dedup_hash and places that fit, places_fit of
-    src/discovery/offers.py, even across profiles) are dropped, keeping the first: the same dedup_hash in another
+    src/offer/offers.py, even across profiles) are dropped, keeping the first: the same dedup_hash in another
     place is another job. Returns (jobs, kept_count)."""
     def same_job(job, others):
         return bool(job.get("dedup_hash")) and any(

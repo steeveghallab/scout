@@ -7,7 +7,7 @@ Category-based search (no keyword search). No salary data.
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "themuse"
 NEEDS_BROWSER = False

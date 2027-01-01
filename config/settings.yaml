@@ -100,7 +100,7 @@ turso:
 
 # ── PLACE AI ────────────────────────────────────────────────────────────────
 
-place_ai:                             # Free AI services that read in an ad which town the work is in, its work mode and whether it matches the profile's search (src/place_ai.py)
+place_ai:                             # Free AI services that read in an ad which town the work is in, its work mode and whether it matches the profile's search (src/ai/place_ai.py)
   seen_within_days: 14                # Only jobs seen in the last days are checked (scripts/check_places.py), as the jobs page lists them
   minutes: 10                         # A check asks about no other ad after these minutes; the ads left are asked by the next run
   last_ad_minutes: 2                  # Then the daily run waits this long for the last ad, and cuts the check off (scripts/daily.py)
@@ -121,7 +121,7 @@ place_ai:                             # Free AI services that read in an ad whic
       timeout_seconds: 30
       seconds_between_questions: 11   # 8,000 tokens a minute, about 1,100 an ad
       questions_at_once: 1
-    - name: github_machine            # llama.cpp on the machine of the daily run, started only when it is asked (src/local_ai.py)
+    - name: github_machine            # llama.cpp on the machine of the daily run, started only when it is asked (src/ai/local_ai.py)
       subjects: [place]
       model: gemma-4-E2B-it-Q4_K_M
       program_url: https://github.com/ggml-org/llama.cpp/releases/download/b13714/llama-b13714-bin-ubuntu-x64.tar.gz
@@ -139,7 +139,7 @@ place_ai:                             # Free AI services that read in an ad whic
 
 # ── SEARCH CHECK ────────────────────────────────────────────────────────────
 
-search_check:                         # Which saved jobs may be outside the profile's search (src/discovery/place_check.py)
+search_check:                         # Which saved jobs may be outside the profile's search (src/offer/place_check.py)
   general_words: [técnico, auxiliar, asistente, gestión, personal, de]   # Words of the keywords that other jobs' titles also hold: a title with only these is doubtful
 
 # ── VERCEL ──────────────────────────────────────────────────────────────────

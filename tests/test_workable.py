@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import requests
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 from discovery.sources.passive.workable import WorkableSource
 
 

@@ -7,7 +7,7 @@ import requests
 import xml.etree.ElementTree as ET
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "personio"
 NEEDS_BROWSER = False

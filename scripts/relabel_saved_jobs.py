@@ -1,6 +1,6 @@
 """
 scripts/relabel_saved_jobs.py: read every job saved in one Turso database again with the current rules (work mode, text
-sent with broken accents: relabel_jobs of src/db.py) and print each one that changes, before and after.
+sent with broken accents: relabel_jobs of src/storage/db.py) and print each one that changes, before and after.
 
 Nothing is written without --write; with it, all changes are written at once, or none. No job is deleted; stages, notes
 and dates stay. Run it on prod with --write only when branch `release` holds the current rules: the daily fetch runs it.
@@ -21,10 +21,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from config import load_config  # noqa: E402
-from discovery.work_mode import saved_label  # noqa: E402
+from offer.work_mode import saved_label  # noqa: E402
 
 
 def _saved_mode(row: dict) -> str:

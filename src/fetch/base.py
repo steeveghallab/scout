@@ -11,12 +11,13 @@ from urllib.parse import urlparse
 import requests
 from urllib3.exceptions import NewConnectionError
 
-from discovery.dates import page_description, page_job_data, page_posted_date
-from discovery.language import ad_language, asked_languages, detect_language, profile_languages, spoken_languages
-from discovery.offers import dedup_hash, norm, records_of
-from discovery.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
-                              remote_open_to, within_reach)
-from discovery.work_mode import names_place, wants_remote
+from offer.dates import page_description, page_job_data, page_posted_date
+from offer.language import ad_language, asked_languages, detect_language, profile_languages, spoken_languages
+from offer.offers import dedup_hash, norm, records_of
+from offer.places import (city_name, outside_country, profile_cities, remote_countries, remote_only,
+                          remote_open_to, within_reach)
+from offer.work_mode import names_place, wants_remote
+from paths import profile_slug
 
 
 # The config/settings.yaml settings the plugins, run_jobs.py and run_companies.py read, as "section.key"; all
@@ -44,11 +45,6 @@ def check_settings(config: dict) -> None:
         value = where[key]
         if name != "identify_as" and (isinstance(value, bool) or not isinstance(value, (int, float))):
             raise ValueError(f"config/settings.yaml: {name} is not a number: {value!r}")
-
-
-def profile_slug(name: str) -> str:
-    """A profile name made safe for a file name."""
-    return re.sub(r"[^A-Za-z0-9_-]+", "_", str(name)).strip("_") or "profile"
 
 
 # Reasons run() counts a raw record as dropped (BaseSource.dropped).
@@ -933,7 +929,7 @@ class BaseSource(ABC):
 
     def _detect_language(self, text: str) -> str | None:
         """en / es / fr / de / ca / pt / nl from the text's own words, None when too short to tell
-        (see discovery/language.py)."""
+        (see offer/language.py)."""
         return detect_language(text, self.config["limits"]["language_min_words"])
 
     def _matches_profile(self, normalized: dict, profile: dict) -> bool:

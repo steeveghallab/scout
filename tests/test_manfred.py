@@ -18,7 +18,7 @@ import pytest
 import requests
 
 from conftest import with_settings
-from discovery import base
+from fetch import base
 from discovery.sources.passive import manfred
 
 ENGLISH_AD = ("Oferta sólo disponible en Inglés. We are looking for a Product Manager to join our team. "

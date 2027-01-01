@@ -15,8 +15,8 @@ import requests
 from bs4 import BeautifulSoup
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.work_mode import LOOSE_REMOTE, work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "recruitee"
 NEEDS_BROWSER = False

@@ -8,8 +8,8 @@ A remote job whose API record has no location gets its countries from the job pa
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
-from discovery.dates import page_work_place
+from fetch.base import BaseSource
+from offer.dates import page_work_place
 
 SOURCE_NAME = "landing_jobs"
 NEEDS_BROWSER = False

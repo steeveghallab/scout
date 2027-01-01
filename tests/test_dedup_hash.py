@@ -1,6 +1,6 @@
 import hashlib
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 
 def test_dedup_hash_is_sha256_of_normalized_title_and_key(source):

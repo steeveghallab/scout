@@ -95,7 +95,7 @@ def test_weworkremotely_runs_each_keyword_as_its_own_time_limited_search(tmp_pat
     """P427 (R12): each keyword is one search through the shared time-limited step: a keyword still running past
     limits.stop_search_after_seconds is stopped and printed, the next keywords run, and the fetch is not complete."""
     clock = iter([0])   # the first search starts at 0; its request comes at 100, past its limit
-    monkeypatch.setattr("discovery.base.time.monotonic", lambda: float(next(clock, 100)))
+    monkeypatch.setattr("fetch.base.time.monotonic", lambda: float(next(clock, 100)))
     monkeypatch.setattr(wwr.requests, "get", lambda url, params=None, **kwargs: page(card(params["term"].replace(" ", "-"))))
     whats = []
     original = WeworkremotelySource.run_search
@@ -191,7 +191,7 @@ def test_a_weworkremotely_search_with_no_job_says_why(tmp_path, monkeypatch):
     """P606 (R10): an answer with no job card is named from the site's own marks: its "no results" text, a page
     with no job card, or Cloudflare's check page (header cf-mitigated: challenge, sent with a 403); the last two
     are listed not fetched. A search with jobs is named nothing."""
-    from discovery import base
+    from fetch import base
     no_results = Resp('<html><p>There aren&rsquo;t any jobs that match your search.</p></html>')
     check_page = Resp("<html><title>Just a moment...</title></html>", status_code=403)
     check_page.headers = {"cf-mitigated": "challenge"}

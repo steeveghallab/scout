@@ -11,8 +11,8 @@ import requests
 from datetime import date
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.dates import page_posted_date
+from fetch.base import BaseSource
+from offer.dates import page_posted_date
 
 SOURCE_NAME = "ageelink"
 NEEDS_BROWSER = False

@@ -1,5 +1,5 @@
 """Build site/lib/towns.tsv.gz, the town list the jobs page checks a new place against (site/lib/towns.ts),
-from the place data of src/discovery/places.py (`cache/places/`, or SCOUT_PLACES_DB). Run by hand after the
+from the place data of src/offer/places.py (`cache/places/`, or SCOUT_PLACES_DB). Run by hand after the
 place data is rebuilt; the file is committed.
 
 One line per row, tab-separated, sorted, each line once:
@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import load_config  # noqa: E402
-from discovery.places import PLACES_DB  # noqa: E402
+from offer.places import PLACES_DB  # noqa: E402
 
 OUT = Path(__file__).parent.parent / "site" / "lib" / "towns.tsv.gz"
 

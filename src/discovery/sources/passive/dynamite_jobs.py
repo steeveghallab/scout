@@ -29,8 +29,8 @@ from datetime import date, datetime, timezone
 
 import requests
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import date_value
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import date_value
 
 SOURCE_NAME = "dynamite_jobs"
 

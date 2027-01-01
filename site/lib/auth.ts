@@ -1,5 +1,5 @@
 // Better Auth on Turso: email and password, no sign-up, the admin plugin, one `profile` per user.
-// Its tables are in SCHEMA of src/db.py, created by scripts/turso_init.py.
+// Its tables are in SCHEMA of src/storage/db.py, created by scripts/turso_init.py.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { LibsqlDialect } from "@libsql/kysely-libsql";

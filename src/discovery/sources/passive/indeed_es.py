@@ -18,7 +18,7 @@ requests to Indeed waits for it as `site_wait_seconds` says (site_request). One 
 one search (run_search): a search over `limits.stop_search_after_seconds` stops at its next request,
 its jobs dropped; a JobSpy error stops it, the jobs of its pieces read kept; either is printed, and the
 next search runs. The fetch is complete when every search ran to its end: not after a stopped search,
-at the page limit, or when one hour alone is still too large. Work mode from the ad's own words (`discovery/work_mode.py`) — full remote →
+at the page limit, or when one hour alone is still too large. Work mode from the ad's own words (`offer/work_mode.py`) — full remote →
 `remote: True`; hybrid work or a split of office and home days → tag "hybrid", "(hybrid)" after the location, `remote: False`, kept
 like an on-site job; else Indeed's own remote flag (JobSpy's `is_remote`: the attribute "Teletrabajo", also on
 part-time and optional telework, tag LOOSE_REMOTE).
@@ -31,11 +31,11 @@ import math
 from datetime import date
 from urllib.parse import urlsplit
 
-from discovery.base import BaseSource
-from discovery.broken_text import repair_texts
-from discovery.dates import date_value
-from discovery.places import city_name, remote_country_codes, remote_only
-from discovery.work_mode import LOOSE_REMOTE, wants_remote, work_mode
+from fetch.base import BaseSource
+from offer.broken_text import repair_texts
+from offer.dates import date_value
+from offer.places import city_name, remote_country_codes, remote_only
+from offer.work_mode import LOOSE_REMOTE, wants_remote, work_mode
 
 SOURCE_NAME = "indeed_es"
 NEEDS_BROWSER = False

@@ -24,9 +24,9 @@ writeFileSync(path, [
   "    viewer_language: fr",
 ].join("\n"));
 
-/** A database with the tables of SCHEMA of src/db.py and one saved search, SG's. */
+/** A database with the tables of SCHEMA of src/storage/db.py and one saved search, SG's. */
 const file = new DatabaseSync(join(dir, "scout.db"));
-file.exec(readFileSync(resolve(process.cwd(), "..", "src", "db.py"), "utf8").split('SCHEMA = """')[1].split('"""')[0]);
+file.exec(readFileSync(resolve(process.cwd(), "..", "src", "storage", "db.py"), "utf8").split('SCHEMA = """')[1].split('"""')[0]);
 file.exec("INSERT INTO profile_search (profile, keywords, locations, nearby_km, languages, not_found) VALUES"
   + " ('SG', '[\"Product Owner\"]', '[\"Madridd, Spain\", \"Madrid, Spain\"]', NULL, '[\"en\", \"fr\"]', '[\"Madridd, Spain\"]')");
 const db = new Kysely<JobsDb>({ dialect: new NodeSqliteDialect({ database: file }) });

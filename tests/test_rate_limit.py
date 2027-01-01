@@ -1,7 +1,7 @@
 """R11: two requests of a source to the same host are spaced as its `wait_seconds` (config/sources.yaml) says."""
 from conftest import with_settings
-import discovery.base as base
-from discovery.base import BaseSource
+import fetch.base as base
+from fetch.base import BaseSource
 
 CONFIG = with_settings({"cache_dir": "unused", "sources": {"listed": {"wait_seconds": 5}},
                         "waits": {"pause_between_requests_seconds": 2, "after_429_seconds": 10},

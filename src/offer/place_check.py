@@ -16,11 +16,10 @@ import re
 import unicodedata
 from typing import NamedTuple
 
-import db
 from config import apply_search
-from discovery.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
-                              remote_only, starts_near_town, town_km, within_reach, without_unknown_cities)
-from discovery.work_mode import HYBRID_PLACE, modes_named, other_mode_words
+from offer.places import (DEFAULT_NEARBY_KM, distance_km, names_town, outside_country, profile_cities, profile_country,
+                          remote_only, starts_near_town, town_km, within_reach, without_unknown_cities)
+from offer.work_mode import HYBRID_PLACE, modes_named, other_mode_words
 
 # Words (folded) after which an ad names where the work is.
 _WORKPLACE = re.compile(r"(?<!\w)(?:" + "|".join([
@@ -51,7 +50,7 @@ class Doubt(NamedTuple):
 
 
 PLACE, MODE, SEARCH = "place", "work mode", "search"      # the subjects
-TOO_FAR, FINE, UNSURE = db.TOO_FAR, "Fine", "Unsure"
+TOO_FAR, FINE, UNSURE = "Too far", "Fine", "Unsure"
 OUTSIDE = "Outside the search"      # a result on SEARCH, with FINE and UNSURE
 # The results on MODE, with UNSURE; those of SHOWN_MODES replace the label on the jobs page (site/lib/jobs.ts)
 REMOTE, HYBRID, ON_SITE, NOT_CLEAR, NOT_SAID = "Remote", "Hybrid", "On-site", "Not clear", "Not said"
@@ -184,17 +183,15 @@ def reasons_of(job: dict, profile: dict, mode_result: str | None, general_words:
     return reasons
 
 
-def searched_profile(conn, profile: dict) -> dict:
-    """The profile with its search saved in Turso (else config/profiles.yaml's), its unknown cities left out."""
-    search = db.get_profile_search(conn, profile["_name"])
+def searched_profile(profile: dict, search: dict | None) -> dict:
+    """The profile with `search`, its search saved in Turso (None: config/profiles.yaml's), its unknown cities left out."""
     return without_unknown_cities(apply_search(profile, search) if search else profile)[0]
 
 
-def doubtful_jobs(conn, profile: dict, jobs: list[dict], general_words: list[str]) -> dict[int, dict[str, list[str]]]:
-    """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile's search
-    (searched_profile) and the work modes already checked."""
-    modes = db.get_checks(conn, profile["_name"], MODE)
-    profile = searched_profile(conn, profile)
+def doubtful_jobs(profile: dict, jobs: list[dict], modes: dict[int, dict],
+                  general_words: list[str]) -> dict[int, dict[str, list[str]]]:
+    """The reasons each of `jobs` is doubtful, by job id then subject ({} when it is not), for the profile with its
+    search (searched_profile) and `modes`, the checks of the work modes already made, by job id."""
     return {job["id"]: reasons_of(job, profile, (modes.get(job["id"]) or {}).get("result"), general_words) for job in jobs}
 
 

@@ -1,4 +1,4 @@
-"""Tests for scripts/turso_init.py: the tables of src/db.py, created empty."""
+"""Tests for scripts/turso_init.py: the tables of src/storage/db.py, created empty."""
 
 import sqlite3
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-import db  # noqa: E402
+from storage import db  # noqa: E402
 import turso_init  # noqa: E402
 
 

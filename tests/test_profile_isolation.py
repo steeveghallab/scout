@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from conftest import with_settings
-from discovery.base import BaseSource, profile_slug
+from fetch.base import BaseSource, profile_slug
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")

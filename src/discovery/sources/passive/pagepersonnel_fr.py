@@ -22,8 +22,8 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.browser import BrowserNotAvailableError
+from fetch.base import BaseSource
+from fetch.browser import BrowserNotAvailableError
 
 SOURCE_NAME = "pagepersonnel_fr"
 NEEDS_BROWSER = True

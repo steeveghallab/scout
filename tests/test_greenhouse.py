@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 from discovery.sources.passive import greenhouse
 
 BOARDS = {"a": "A", "b": "B", "c": "C"}

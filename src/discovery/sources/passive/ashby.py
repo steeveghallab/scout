@@ -17,9 +17,9 @@ The board is asked with its pay (includeCompensation=true): the job's Salary of 
 import requests
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.places import with_country
-from discovery.work_mode import LOOSE_REMOTE, work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.places import with_country
+from offer.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "ashby"
 NEEDS_BROWSER = False

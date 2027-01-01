@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-import db
+from storage import db
 import paths
-import turso_db
+from storage import turso_db
 
 
 def load_script(name):

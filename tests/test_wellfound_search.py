@@ -6,8 +6,8 @@ import pytest
 import requests
 
 from conftest import with_settings
-import db
-import discovery.base as base
+from storage import db
+import fetch.base as base
 import discovery.sources.passive.wellfound as wf
 from discovery.sources.passive.wellfound import WellfoundSource
 

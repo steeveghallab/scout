@@ -12,7 +12,7 @@ Add slugs to config/settings.yaml under teamtailor.companies.
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "teamtailor"
 NEEDS_BROWSER = False

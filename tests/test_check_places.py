@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-import db
+from storage import db
 from conftest import with_settings
-from discovery.place_check import MODE, doubts
-from place_ai import Answer, Found, Match, Mode
+from offer.place_check import MODE, doubts
+from ai.place_ai import Answer, Found, Match, Mode
 
 _SPEC = importlib.util.spec_from_file_location("check_places", Path(__file__).parent.parent / "scripts/check_places.py")
 cp = importlib.util.module_from_spec(_SPEC)

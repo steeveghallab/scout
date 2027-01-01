@@ -6,8 +6,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-import db
-import turso_db
+from storage import db
+from storage import turso_db
 
 ROOT = Path(__file__).parent.parent
 

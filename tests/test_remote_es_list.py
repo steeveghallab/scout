@@ -6,7 +6,7 @@ import pytest
 import requests
 
 from conftest import with_settings
-from discovery import base
+from fetch import base
 from discovery.sources.passive import remote_es_list
 
 
@@ -217,7 +217,7 @@ def test_a_failed_search_is_reported_and_not_cached(monkeypatch, tmp_path, capsy
 def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(monkeypatch, tmp_path, capsys):
     """P415 (R12): a search still being read after limits.stop_search_after_seconds stops at its next page,
     is printed and listed as not fetched, its jobs dropped; the next search runs."""
-    from discovery import base
+    from fetch import base
     now = [1000.0]
     monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
     answers = {("slow", 1): _page([1], True), ("b", 1): _page([2], False)}
@@ -239,7 +239,7 @@ def test_a_search_over_its_time_limit_is_stopped_and_the_next_one_runs(monkeypat
 def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
     """P204 (R11): the list pages, then each job page, on the same host: each request waits the source's
     wait_seconds, counted from the end of the previous request."""
-    from discovery import base
+    from fetch import base
     now = [1000.0]
     monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))

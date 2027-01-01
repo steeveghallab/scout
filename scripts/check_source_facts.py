@@ -27,8 +27,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from certificates import use_own_certificates  # noqa: E402
 from config import load_config, source_facts  # noqa: E402
-from discovery.base import check_settings  # noqa: E402
-from discovery.browser import fetch_rendered  # noqa: E402
+from fetch.base import check_settings  # noqa: E402
+from fetch.browser import fetch_rendered  # noqa: E402
 
 
 def _squeeze(text: str) -> str:

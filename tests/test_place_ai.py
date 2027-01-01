@@ -4,7 +4,7 @@ import tarfile
 import pytest
 import requests
 
-import place_ai
+from ai import place_ai
 from conftest import with_settings
 
 TOKEN = "secret-token"

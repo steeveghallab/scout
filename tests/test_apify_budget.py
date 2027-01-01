@@ -4,8 +4,8 @@ from pathlib import Path
 
 import yaml
 
-import db
-from discovery import apify
+from storage import db
+from fetch import apify
 
 ROOT = Path(__file__).parent.parent
 

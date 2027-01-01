@@ -40,7 +40,7 @@ import zipfile
 from functools import lru_cache
 from pathlib import Path
 
-from discovery.language import _LANGS
+from offer.language import _LANGS
 
 PLACES_DB = Path(os.environ.get("SCOUT_PLACES_DB")
                  or Path(__file__).resolve().parents[2] / "cache" / "places" / "places.sqlite")

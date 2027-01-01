@@ -32,8 +32,8 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import page_description, page_posted_date, page_work_place
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import page_description, page_posted_date, page_work_place
 
 SOURCE_NAME = "paradigma_digital"
 NEEDS_BROWSER = False

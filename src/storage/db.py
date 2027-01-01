@@ -1,18 +1,19 @@
 """
-src/db.py — the tables of the Turso database (`SCHEMA`) and the functions that read and write them,
-each taking a connection (src/turso_db.py).
+src/storage/db.py — the tables of the Turso database (`SCHEMA`) and the functions that read and write them,
+each taking a connection (src/storage/turso_db.py).
 """
 
 import json
 import sqlite3
 from datetime import datetime, timezone
 
-from discovery.broken_text import repair_texts
-from discovery.offers import company, hash_made_again, latest_date, norm, records_of, same_offers
-from discovery.work_mode import HYBRID_PLACE, ONSITE, saved_label, saved_work_mode, shown_work_mode
+from offer.broken_text import repair_texts
+from offer.offers import company, hash_made_again, latest_date, norm, records_of, same_offers
+from offer.place_check import TOO_FAR
+from offer.work_mode import HYBRID_PLACE, ONSITE, saved_label, saved_work_mode, shown_work_mode
 
-# Results of a check (job_checks) that this file reads; the others: src/discovery/place_check.py
-TOO_FAR, TO_ASK_AGAIN = "Too far", "To ask again"
+# A result of a check (job_checks); the others: src/offer/place_check.py
+TO_ASK_AGAIN = "To ask again"
 
 STAGES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
@@ -74,7 +75,7 @@ CREATE TABLE IF NOT EXISTS pipeline_history (
     changed_at TEXT NOT NULL
 );
 
--- Each doubtful job (doubts of src/discovery/place_check.py), one row per subject ("place", "work mode", "search"): its
+-- Each doubtful job (doubts of src/offer/place_check.py), one row per subject ("place", "work mode", "search"): its
 -- reasons as a JSON list, and when it was first picked. Then what the check found (scripts/check_places.py), empty when never asked:
 -- result (place: Too far or Fine, work mode: Remote, Hybrid, On-site, Not clear or Not said, search: Outside the search or
 -- Fine, each: Unsure or To ask again),
@@ -212,7 +213,7 @@ def _now() -> str:
 
 
 # The jobs page's description button and work mode (jobsFor of site/lib/jobs.ts), worked out on save: one
-# work mode per job, the fetch's (`shown_work_mode` of src/discovery/work_mode.py).
+# work mode per job, the fetch's (`shown_work_mode` of src/offer/work_mode.py).
 LISTING_FIELDS = ["has_description", "work_modes"]
 
 
@@ -385,7 +386,7 @@ def upsert_jobs(conn: sqlite3.Connection, jobs: list[dict], per_request: int) ->
 
 
 # The columns of a row merge_same_offers reads; title, company_name, location, description and source are compared as
-# the records of jobs_master.json are (same_offers of src/discovery/offers.py)
+# the records of jobs_master.json are (same_offers of src/offer/offers.py)
 _MERGE_COLUMNS = ["id", "dedup_hash", "source", "links", "url", "title", "company_name", "location", "description",
                   "date_posted", "stage", "stage_updated_at", "notes", "first_seen_at", "last_seen_at"]
 
@@ -449,7 +450,7 @@ def merge_same_offers(conn: sqlite3.Connection, profile: str, per_request: int, 
     return merges
 
 
-# What doubts (src/discovery/place_check.py) reads of a job, and what is printed of it
+# What doubts (src/offer/place_check.py) reads of a job, and what is printed of it
 _CHECKED_COLUMNS = ["id", "title", "company_name", "location", "remote", "description", "source", "work_modes"]
 # What a check found, in job_checks
 RESULT_COLUMNS = ["result", "town", "km", "towns", "words", "service", "checked_at", "keywords"]

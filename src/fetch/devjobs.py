@@ -12,8 +12,8 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.dates import date_value, page_posted_date
+from fetch.base import BaseSource
+from offer.dates import date_value, page_posted_date
 
 _UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")

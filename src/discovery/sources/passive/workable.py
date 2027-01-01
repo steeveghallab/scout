@@ -39,9 +39,9 @@ from urllib.parse import urlparse
 
 import requests
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.places import city_name
-from discovery.work_mode import work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.places import city_name
+from offer.work_mode import work_mode
 
 SOURCE_NAME = "workable"
 NEEDS_BROWSER = False

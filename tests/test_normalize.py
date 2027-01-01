@@ -1,8 +1,8 @@
 import pytest
 
 from conftest import with_settings
-from discovery.base import BaseSource
-from discovery.language import language_hits
+from fetch.base import BaseSource
+from offer.language import language_hits
 
 
 def test_lowercases():

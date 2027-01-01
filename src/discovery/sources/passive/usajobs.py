@@ -11,7 +11,7 @@ No API key, no cookie, no CSRF token required — only a realistic browser User-
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "usajobs"
 NEEDS_BROWSER = False

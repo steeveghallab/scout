@@ -1,4 +1,4 @@
-"""SwissDevJobs — Playwright browser plugin. Listing, cards and job pages: `discovery/devjobs.py`.
+"""SwissDevJobs — Playwright browser plugin. Listing, cards and job pages: `fetch/devjobs.py`.
 
 Reads the remote-only listing `/jobs/all/remote`, which shows every current remote job on one
 page (no paging, nothing more loads on scroll). The all-jobs listing `/jobs` ignores `?page=N`
@@ -8,8 +8,8 @@ The listing also holds a "Job Alert" advert card, which is skipped.
 
 import re
 
-from discovery.browser import fetch_rendered, BrowserNotAvailableError
-from discovery.devjobs import DevJobs, listing_records
+from fetch.browser import fetch_rendered, BrowserNotAvailableError
+from fetch.devjobs import DevJobs, listing_records
 
 SOURCE_NAME = "swissdevjobs_ch"
 NEEDS_BROWSER = True

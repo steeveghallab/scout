@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import db
-from discovery import apify
+from storage import db
+from fetch import apify
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 from discovery.sources.passive.workable import WorkableSource
 

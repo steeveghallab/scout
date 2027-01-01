@@ -1,8 +1,8 @@
 from datetime import date, timedelta
 
 from conftest import with_settings
-import db
-import discovery.base as base
+from storage import db
+import fetch.base as base
 import discovery.sources.passive.smartrecruiters as sr
 from discovery.sources.passive.smartrecruiters import SmartRecruitersSource
 

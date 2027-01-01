@@ -23,8 +23,8 @@ from datetime import date, timedelta
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
-from discovery.dates import page_job_data, page_work_place
+from fetch.base import BaseSource
+from offer.dates import page_job_data, page_work_place
 
 SOURCE_NAME = "findwork"
 NEEDS_BROWSER = False

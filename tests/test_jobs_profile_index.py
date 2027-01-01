@@ -1,6 +1,6 @@
 import sqlite3
 
-import db
+from storage import db
 
 # The queries of jobsFor (site/lib/jobs.ts): the recent jobs of one profile, and all of them (withOld).
 RECENT = (

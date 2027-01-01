@@ -19,7 +19,7 @@ from requests.structures import CaseInsensitiveDict
 from requests.utils import get_encoding_from_headers
 
 from conftest import with_settings
-from discovery.dates import page_job_data
+from offer.dates import page_job_data
 
 ROOT = Path(__file__).parent.parent
 SAVED = Path(__file__).parent / "data/raw_complete"

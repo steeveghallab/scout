@@ -2,7 +2,7 @@
 
 import pytest
 
-import turso_db
+from storage import turso_db
 
 class Conn:
     row_factory = None

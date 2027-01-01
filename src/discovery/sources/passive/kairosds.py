@@ -21,9 +21,9 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
-from discovery.dates import date_value, relative_date
-from discovery.work_mode import work_mode
+from fetch.base import NO_JOB_LIST, REFUSAL_PAGE, BaseSource
+from offer.dates import date_value, relative_date
+from offer.work_mode import work_mode
 
 SOURCE_NAME = "kairosds"
 NEEDS_BROWSER = False

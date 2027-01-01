@@ -5,12 +5,12 @@ data/raw_jobs/<profile>/archived/<date>/. Each profile has its own folder and it
 this script only ever touches the folder of the profile it is given.
 
 - The merge starts from the existing jobs_master.json and adds the daily files still in the
-  profile's folder. A record found again (sighting_of of src/discovery/offers.py: the same source +
+  profile's folder. A record found again (sighting_of of src/offer/offers.py: the same source +
   external_id, in the same place) takes the new record's fields, except its date_found (the first
   sighting's), its date_posted (the latest publication date seen) and its "republished" tag. The same
   source + external_id in another place is a job of its own, with its own dedup_hash (_apart).
 - The records of the same offer found by several sources are one job (one_job_per_offer of
-  src/discovery/offers.py), holding every source that found it.
+  src/offer/offers.py), holding every source that found it.
 - Today's file stays in place — a later run today still adds to it — and is archived on the
   first merge after today.
 - jobs_master.json is written to a temp file first and swapped in, so a crash never leaves a
@@ -35,7 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from config import add_profile_argument  # noqa: E402
-from discovery.offers import one_job_per_offer, place_hash, record_key, records_of, sighting_of  # noqa: E402
+from offer.offers import one_job_per_offer, place_hash, record_key, records_of, sighting_of  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 DATE_PATTERN = re.compile(r"^jobs_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.json$")

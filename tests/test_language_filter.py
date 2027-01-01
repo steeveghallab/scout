@@ -4,8 +4,8 @@ network."""
 import pytest
 
 from conftest import with_settings
-from discovery.base import BaseSource
-from discovery.language import profile_languages
+from fetch.base import BaseSource
+from offer.language import profile_languages
 
 ADS = {
     "German": "Wir suchen einen Scrum Master für unser Team. Du arbeitest mit den Entwicklern und bist "

@@ -32,10 +32,10 @@ import re
 import requests
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import date_value
-from discovery.places import DEFAULT_NEARBY_KM, city_countries, description_open_to, remote_countries, with_country
-from discovery.work_mode import work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import date_value
+from offer.places import DEFAULT_NEARBY_KM, city_countries, description_open_to, remote_countries, with_country
+from offer.work_mode import work_mode
 
 SOURCE_NAME = "adzuna"
 NEEDS_BROWSER = False

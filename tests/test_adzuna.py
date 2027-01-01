@@ -5,8 +5,9 @@ import pytest
 import requests
 
 from conftest import with_settings
-import db
-from discovery import base, dates
+from storage import db
+from fetch import base
+from offer import dates
 from discovery.sources.passive import adzuna
 from discovery.sources.passive.adzuna import AdzunaSource
 

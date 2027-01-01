@@ -26,8 +26,8 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import relative_date
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import relative_date
 
 SOURCE_NAME = "weworkremotely"
 NEEDS_BROWSER = False

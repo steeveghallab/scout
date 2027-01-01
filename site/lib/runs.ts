@@ -1,5 +1,5 @@
 // The last-run panel, admin only: each source's newest result of each profile, as run_jobs.py saves it
-// (record_run_result of src/db.py). The table is in SCHEMA of src/db.py.
+// (record_run_result of src/storage/db.py). The table is in SCHEMA of src/storage/db.py.
 import { LibsqlDialect } from "@libsql/kysely-libsql";
 import { Kysely, sql } from "kysely";
 import { siteSettings } from "./auth";

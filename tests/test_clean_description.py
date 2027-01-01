@@ -2,7 +2,7 @@
 (BaseSource._clean_description, base.py). No network."""
 import pytest
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 
 @pytest.mark.parametrize("html, text", [

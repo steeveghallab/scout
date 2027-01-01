@@ -24,7 +24,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "reed"
 NEEDS_BROWSER = False

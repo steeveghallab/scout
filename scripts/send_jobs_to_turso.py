@@ -3,15 +3,15 @@ scripts/send_jobs_to_turso.py — send one profile's jobs found today to the Tur
 (turso_db.database: `SCOUT_TURSO_DATABASE`, else `turso.database` of config/settings.yaml).
 
 Each job of today's files data/raw_jobs/<profile>/jobs_<today>*.json is found in jobs_master.json by
-source + external_id and place (sighting_of of src/discovery/offers.py, of each source's record of a master job), and those
+source + external_id and place (sighting_of of src/offer/offers.py, of each source's record of a master job), and those
 master jobs are stored once each by upsert_jobs of
-src/db.py, `turso.jobs_per_request` jobs per request (config/settings.yaml): a new job gets stage Saved and
+src/storage/db.py, `turso.jobs_per_request` jobs per request (config/settings.yaml): a new job gets stage Saved and
 today as first-seen and last-seen date; a job already there gets its fields and last-seen date refreshed.
 `profile` is set when empty. A job with no dedup_hash, or not in the master, is skipped. Then the profile's rows that
-are one offer, whatever the day each was saved, are merged into one (merge_same_offers of src/db.py) and printed.
+are one offer, whatever the day each was saved, are merged into one (merge_same_offers of src/storage/db.py) and printed.
 Then, for a profile with `check_places: true` (config/profiles.yaml), each job just sent is checked (doubts of
-src/discovery/place_check.py, with the profile's search saved in Turso), every saved job when the profile has no row
-in job_checks: the doubtful ones are saved there with their reasons (save_checks of src/db.py), and their number printed.
+src/offer/place_check.py, with the profile's search saved in Turso), every saved job when the profile has no row
+in job_checks: the doubtful ones are saved there with their reasons (save_checks of src/storage/db.py), and their number printed.
 All jobs are saved at once, or none; then all merges at once, or none; then all checks. Run it after
 scripts/consolidate_jobs.py.
 
@@ -32,11 +32,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from config import add_profile_argument, get_profile, load_config  # noqa: E402
-from discovery.offers import record_key, records_of, sighting_of  # noqa: E402
-from discovery.place_check import doubtful_jobs  # noqa: E402
+from offer.offers import record_key, records_of, sighting_of  # noqa: E402
+from offer.place_check import MODE, doubtful_jobs, searched_profile  # noqa: E402
 from paths import raw_jobs_dir  # noqa: E402
 
 
@@ -69,7 +69,7 @@ def send(folder: Path, profile: str, conn, today: date, per_request: int) -> dic
 
 
 def merge(conn, profile: str, per_request: int) -> list[dict]:
-    """Merge the profile's rows of one offer (merge_same_offers of src/db.py), all at once or none; return the merges."""
+    """Merge the profile's rows of one offer (merge_same_offers of src/storage/db.py), all at once or none; return the merges."""
     merges = db.merge_same_offers(conn, profile, per_request)
     conn.commit()
     return merges
@@ -101,12 +101,19 @@ def print_counts(counts: dict, merges: list[dict]) -> None:
     print_merges(merges)
 
 
+def _doubtful(conn, profile: dict, jobs: list[dict], general_words: list[str]) -> dict[int, dict[str, list[str]]]:
+    """doubtful_jobs for the profile's search and the checked work modes saved in Turso."""
+    name = profile["_name"]
+    return doubtful_jobs(searched_profile(profile, db.get_profile_search(conn, name)), jobs,
+                         db.get_checks(conn, name, MODE), general_words)
+
+
 def check(conn, profile: dict, sent_from: str, per_request: int, general_words: list[str]) -> None:
     """Save the doubtful jobs among those sent since `sent_from`, all at once or none; among every saved job when the
     profile has none yet."""
     first = not db.has_checks(conn, profile["_name"])
     jobs = db.jobs_to_check(conn, profile["_name"], "" if first else sent_from)
-    checked = doubtful_jobs(conn, profile, jobs, general_words)
+    checked = _doubtful(conn, profile, jobs, general_words)
     db.save_checks(conn, checked, per_request)
     conn.commit()
     print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} checked")
@@ -115,7 +122,7 @@ def check(conn, profile: dict, sent_from: str, per_request: int, general_words: 
 def show_doubtful(conn, profile: dict, general_words: list[str]) -> None:
     """Print each doubtful job among every saved job of the profile, with its reasons."""
     jobs = db.jobs_to_check(conn, profile["_name"])
-    checked = doubtful_jobs(conn, profile, jobs, general_words)
+    checked = _doubtful(conn, profile, jobs, general_words)
     print(f"Doubtful jobs: {sum(map(bool, checked.values())):,} of {len(jobs):,} saved")
     for job in jobs:
         for subject, reasons in checked[job["id"]].items():

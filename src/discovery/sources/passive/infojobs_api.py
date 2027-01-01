@@ -1,6 +1,6 @@
 """InfoJobs — Spain's largest job board, read through an Apify actor.
 
-The route every source through Apify shares (key, use_apify, keywords of the day, runs, spend): discovery/apify.py.
+The route every source through Apify shares (key, use_apify, keywords of the day, runs, spend): fetch/apify.py.
 Spends Apify credit (free plan: $5/month, no card, runs are blocked when it is used up). Each keyword is searched in
 every InfoJobs province holding a town within the profile's `nearby_km` of one of its cities, and, when the profile's
 locations include Remote, once in all of Spain for fully remote jobs (the actor's `teleworking` "remote-only"). Each search returns at most
@@ -28,10 +28,10 @@ kept like an on-site job (`BaseSource._matches_profile`). An on-site job is tagg
 import re
 from datetime import date
 
-from discovery import apify
-from discovery.dates import date_value
-from discovery.places import DEFAULT_NEARBY_KM, provinces_within_reach
-from discovery.work_mode import LOOSE_REMOTE, ONSITE, wants_remote, work_mode
+from fetch import apify
+from offer.dates import date_value
+from offer.places import DEFAULT_NEARBY_KM, provinces_within_reach
+from offer.work_mode import LOOSE_REMOTE, ONSITE, wants_remote, work_mode
 
 SOURCE_NAME = "infojobs_api"
 NEEDS_BROWSER = False

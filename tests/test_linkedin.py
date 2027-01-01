@@ -4,8 +4,8 @@ import pytest
 import requests
 
 from conftest import with_settings
-import discovery.base as base
-from discovery import apify
+import fetch.base as base
+from fetch import apify
 from discovery.sources.passive.linkedin import LinkedInSource
 
 PROFILE = {"_name": "SG_test", "keywords": ["Product Ops", "Agile Coach"], "locations": ["Barcelona, Spain", "Remote"],

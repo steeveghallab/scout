@@ -4,10 +4,10 @@ import json
 import pytest
 import requests
 
-import discovery.base as base
+import fetch.base as base
 import scripts.run_jobs as rj
 from conftest import with_settings
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 from discovery.sources.passive.landing_jobs import LandingJobsSource
 from discovery.sources.passive.paradigma_digital import ParadigmaDigitalSource
 from discovery.sources.passive.smartrecruiters import SmartRecruitersSource

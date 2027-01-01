@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import db
+from storage import db
 
 
 def _script(name):

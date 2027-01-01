@@ -8,7 +8,7 @@ import requests
 from playwright import sync_api
 
 from conftest import with_settings
-from discovery import apify, browser
+from fetch import apify, browser
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 from discovery.sources.passive.linkedin import LinkedInSource
 

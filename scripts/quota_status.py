@@ -1,7 +1,7 @@
 """
 scripts/quota_status.py — show recorded API call usage per source/period, added up over every Turso
-database (src/turso_db.py DATABASES: test and prod runs use the same API accounts), and the money spent
-read from the database the run uses, with each profile's Apify spend today against its Apify day (discovery/apify.py).
+database (src/storage/turso_db.py DATABASES: test and prod runs use the same API accounts), and the money spent
+read from the database the run uses, with each profile's Apify spend today against its Apify day (fetch/apify.py).
 
 This is a best-effort estimate based on each source's documented request
 pattern (see the call recorded in scripts/run_jobs.py for adzuna), not exact
@@ -19,10 +19,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-import db  # noqa: E402
-import turso_db  # noqa: E402
+from storage import db  # noqa: E402
+from storage import turso_db  # noqa: E402
 from config import load_config  # noqa: E402
-from discovery import apify  # noqa: E402
+from fetch import apify  # noqa: E402
 
 
 def _print_spend(conn, config: dict | None = None) -> None:

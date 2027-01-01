@@ -3,7 +3,7 @@ import json
 import pytest
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.dailyremote as dr
 from discovery.sources.passive.dailyremote import DailyremoteSource
 

@@ -9,7 +9,7 @@ title, description and company, `min_score` 2, newest first; only jobs published
 import requests
 from datetime import date
 
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "working_nomads"
 NEEDS_BROWSER = False

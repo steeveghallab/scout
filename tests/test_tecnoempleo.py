@@ -88,7 +88,7 @@ def test_a_failed_tecnoempleo_search_is_listed_and_not_cached(monkeypatch, tmp_p
 def test_a_tecnoempleo_search_over_its_time_limit_is_stopped_and_the_next_one_runs(monkeypatch, tmp_path, capsys):
     """P423 (R12): a keyword still being read after limits.stop_search_after_seconds stops at its next page,
     is printed and listed as not fetched, its jobs dropped; the next keyword runs."""
-    from discovery import base
+    from fetch import base
     now = [1000.0]
     monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
     answers = {("slow", 1): _page(["5a1"]), ("b", 1): _page(["b1"]), ("b", 2): _page([])}
@@ -266,7 +266,7 @@ def test_a_job_page_is_loaded_by_the_shared_loader(monkeypatch, tmp_path):
     """P247 (shared code): the job page is loaded by the shared loader: a 429 is waited for and the page loaded once
     more, its description and place read; a page with no JSON-LD block is loaded once, its text read from the site's
     container."""
-    from discovery import base
+    from fetch import base
     monkeypatch.setattr(base.time, "sleep", lambda seconds: None)
     throttled, plain = "https://www.tecnoempleo.com/job/rf-a1", "https://www.tecnoempleo.com/job/rf-b2"
     text = "Texto completo de la oferta, con las tareas y el salario."
@@ -352,7 +352,7 @@ def test_a_card_listed_under_the_country_alone_keeps_its_place_date_and_salary(m
 def test_the_list_and_job_pages_are_spaced_as_the_wait_list_says(monkeypatch, tmp_path):
     """P246 (R11): the list pages, then each job page, on the same host: each request waits the source's
     wait_seconds."""
-    from discovery import base
+    from fetch import base
     now = [1000.0]
     monkeypatch.setattr(base.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(base.time, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
@@ -409,7 +409,7 @@ def test_a_job_listed_under_several_places_keeps_every_one(monkeypatch, tmp_path
 def test_a_tecnoempleo_search_with_no_job_says_why(monkeypatch, tmp_path):
     """P602 (R10): a first page with no job card is named from the site's own marks: its "no results" text,
     or a page with no job card box (its search listed as not fetched); a search with jobs is named nothing."""
-    from discovery import base
+    from fetch import base
     no_results = ('<html><h3 class="h4">No hemos encontrado ofertas de empleo para '
                   '<span class="text-danger">zqxwvjkp</span></h3></html>')
     with_jobs = ('<html><div class="p-3 border rounded mb-3 bg-white">'

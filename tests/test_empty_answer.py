@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from conftest import DummySource, with_settings
-from discovery.base import EMPTY_DATA_LIST, NO_JOB_LIST, REFUSAL_PAGE, SITE_NO_RESULTS
+from fetch.base import EMPTY_DATA_LIST, NO_JOB_LIST, REFUSAL_PAGE, SITE_NO_RESULTS
 
 _SPEC = importlib.util.spec_from_file_location(
     "run_jobs", Path(__file__).parent.parent / "scripts/run_jobs.py")

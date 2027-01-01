@@ -15,10 +15,10 @@ in its tags, kept like an on-site job (`BaseSource._matches_profile`).
 import requests
 from datetime import date
 
-from discovery.base import NO_JOB_LIST, BaseSource
-from discovery.dates import date_value
-from discovery.places import with_country
-from discovery.work_mode import LOOSE_REMOTE, work_mode
+from fetch.base import NO_JOB_LIST, BaseSource
+from offer.dates import date_value
+from offer.places import with_country
+from offer.work_mode import LOOSE_REMOTE, work_mode
 
 SOURCE_NAME = "lever"
 NEEDS_BROWSER = False

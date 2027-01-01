@@ -10,7 +10,7 @@ import requests
 from datetime import date
 
 from bs4 import BeautifulSoup
-from discovery.base import BaseSource
+from fetch.base import BaseSource
 
 SOURCE_NAME = "remotefr"
 NEEDS_BROWSER = False

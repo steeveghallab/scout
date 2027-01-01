@@ -4,9 +4,9 @@ import pytest
 import requests
 
 from conftest import with_settings
-import discovery.base as base
+import fetch.base as base
 import discovery.sources.passive.careerjet as cj
-from discovery.places import DEFAULT_NEARBY_KM
+from offer.places import DEFAULT_NEARBY_KM
 from discovery.sources.passive.careerjet import CareerjetSource
 
 

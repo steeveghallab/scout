@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from conftest import with_settings
-from discovery import base
+from fetch import base
 import discovery.sources.passive.kairosds as kd
 from discovery.sources.passive.kairosds import KairosDsSource
 

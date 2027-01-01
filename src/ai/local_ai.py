@@ -14,7 +14,7 @@ from pathlib import Path
 
 import requests
 
-_FOLDER = Path(__file__).parent.parent / "cache/local_ai"
+_FOLDER = Path(__file__).parents[2] / "cache/local_ai"
 ONLY_THERE = "runs only on the GitHub machine"
 _FIRST_PORT = 8093    # each model started takes the next one
 _lock = threading.Lock()

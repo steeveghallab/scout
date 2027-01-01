@@ -6,11 +6,11 @@ import requests
 import urllib3
 
 from conftest import with_settings
-import db
-import discovery.base as base
-from discovery import apify
+from storage import db
+import fetch.base as base
+from fetch import apify
 import discovery.sources.passive.infojobs_api as ij
-from discovery.work_mode import LOOSE_REMOTE
+from offer.work_mode import LOOSE_REMOTE
 from discovery.sources.passive.infojobs_api import InfoJobsApiSource
 
 @pytest.fixture(autouse=True)
