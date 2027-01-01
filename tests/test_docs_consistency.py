@@ -18,22 +18,32 @@ def _claude_docs():
     return sorted(p for p in (ROOT / ".claude").rglob("*.md") if worktrees not in p.parents)
 
 
+def _build_page(tmp_path):
+    """The page make_backlog_html.py builds from tmp_path/docs/backlog/, and its cards: one per folder of a release."""
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    shutil.copy(ROOT / "scripts/make_backlog_html.py", scripts)
+    run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py")], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-300:]
+    page = (tmp_path / "docs/backlog.html").read_text(encoding="utf-8")
+    return page, json.loads(re.search(r"const GROUPS=(.*);\n", page).group(1))
+
+
+def _rows(groups):
+    """The tickets of the cards, in the order of the page, each with its subtasks in `subs`."""
+    return [row for group in groups for row in group["rows"]]
+
+
 def _sample_page(tmp_path, index, items):
-    """The page make_backlog_html.py builds from a sample backlog, and its rows. `items`: the file
-    `<folder>/<ID>` -> (# cell, Release, Status)."""
-    docs, scripts = tmp_path / "docs", tmp_path / "scripts"
+    """The page of a sample backlog, and its cards. `items`: the file `<folder>/<ID>` -> (# cell, Release, Status)."""
+    docs = tmp_path / "docs"
     for name, (n, release, state) in items.items():
         path = docs / "backlog" / f"{name}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"# p: b\n\n| {n} | {path.stem} | p | r | b | f | c | d | u |  | {release} | {state} |\n",
                         encoding="utf-8")
     (docs / "backlog" / "index.md").write_text(index, encoding="utf-8")
-    scripts.mkdir()
-    shutil.copy(ROOT / "scripts/make_backlog_html.py", scripts)
-    run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py")], capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr[-300:]
-    page = (docs / "backlog.html").read_text(encoding="utf-8")
-    return page, json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
+    return _build_page(tmp_path)
 
 
 ONE = ("## Release 1: a\n\n- `x`\n\n## Done\n", {"x/D1": ("", "", "Open")})
@@ -63,17 +73,35 @@ def test_viewer_filters_kept_in_url(tmp_path):
 def test_viewer_order_and_subtasks(tmp_path):
     """A ticket is under the release its Release cell names, else under its folder's; the releases of index.md come
     first, then the finished ones, newest first, then Done. A subtask is under its parent when both are in the
-    same release, else its own card with its label. In a folder, the tickets follow their number."""
-    _, rows = _sample_page(
+    same release and folder, else its own line with its label. In a folder, the tickets follow their number."""
+    _, groups = _sample_page(
         tmp_path, "## Release 1.10: now\n\n- `b`\n- `a`\n\n## Release 2.0: next\n\n- `c`\n\n## Done\n\n- `d`\n",
         {"a/D10": ("", "", "Open"), "a/D9": ("", "1.10", "Done"), "b/S4": ("", "", "Open"), "b/P1": ("S4.A1", "", "Open"),
          "c/P2": ("S4.A2", "", "Open"), "c/V8": ("", "", "Open"), "c/V8.1": ("", "", "Open"), "c/V7.1": ("", "", "Open"),
          "d/D1": ("", "1.2", "Done"), "d/D2": ("", "1.9", "Done"), "d/D3": ("", "", "Replaced by D1")})
-    assert [(r["n"], r["id"], r["phase"], [s["id"] for s in r["subs"]]) for r in rows] == [
+    assert [(r["n"], r["id"], r["phase"], [s["id"] for s in r["subs"]]) for r in _rows(groups)] == [
         ("1", "S4", "Release 1.10: now", ["P1"]), ("2", "D9", "Release 1.10: now", []),
         ("3", "D10", "Release 1.10: now", []), ("S4.A2", "P2", "Release 2.0: next", []),
         ("4", "V7.1", "Release 2.0: next", []), ("5", "V8", "Release 2.0: next", ["V8.1"]),
         ("6", "D2", "Release 1.9", []), ("7", "D1", "Release 1.2", []), ("8", "D3", "Done", [])]
+
+
+def test_viewer_one_card_per_folder(tmp_path):
+    """The page shows one closed card per folder of a release, in the order of index.md: its name, the number of its
+    tickets left and closed, subtasks counted, and its tickets inside. A subtask of another folder's ticket is in its
+    own folder's card. A search opens the cards it shows."""
+    page, groups = _sample_page(
+        tmp_path, "## Release 1.7: b\n\n- `working_nomads`\n- `all-websites`\n\n## Release 1.8: c\n\n- `reed`\n\n## Done\n",
+        {"working_nomads/P2": ("", "", "Open"), "working_nomads/P10": ("", "", "To be tested"),
+         "working_nomads/P3": ("", "1.7", "Done"), "working_nomads/P4": ("", "1.0", "Done"),
+         "working_nomads/P5": ("S4.A1", "", "Open"), "all-websites/S4": ("", "", "Open"),
+         "all-websites/P6": ("S4.A2", "", "Needs answer"), "reed/P7": ("", "", "Open")})
+    assert [(g["phase"], g["label"], [(r["id"], [s["id"] for s in r["subs"]]) for r in g["rows"]]) for g in groups] == [
+        ("Release 1.7: b", "Working nomads: 3 tickets left, 1 closed", [("P2", []), ("P3", []), ("P5", []), ("P10", [])]),
+        ("Release 1.7: b", "All websites: 2 tickets left", [("S4", ["P6"])]),
+        ("Release 1.8: c", "Reed: 1 ticket left", [("P7", [])]),
+        ("Release 1.0", "Working nomads: 0 tickets left, 1 closed", [("P4", [])])]
+    assert """'<details class="group"'+(t?' open':'')+'><summary>'+g.label+'</summary>'""" in page
 
 
 LABEL = re.compile(r"|F\d+|S\d+\.[A-Z]?\d+")
@@ -169,8 +197,8 @@ def test_no_order_number_is_written():
 
 def test_backlog_viewer_filters_lines_to_be_tested(tmp_path):
     """A line whose Status is `To be tested` is marked in the page and has its own filter, apart from Open and Done."""
-    page, rows = _sample_page(tmp_path, ONE[0], {"x/D1": ("", "", "To be tested"), "x/D2": ("", "", ""), "x/D3": ("", "1", "Done")})
-    assert {r["id"]: (r["tested"], r["done"]) for r in rows} == {"D1": (True, False), "D2": (False, False), "D3": (False, True)}
+    page, groups = _sample_page(tmp_path, ONE[0], {"x/D1": ("", "", "To be tested"), "x/D2": ("", "", ""), "x/D3": ("", "1", "Done")})
+    assert {r["id"]: (r["tested"], r["done"]) for r in _rows(groups)} == {"D1": (True, False), "D2": (False, False), "D3": (False, True)}
     assert '<option value="testing">To be tested</option>' in page
     assert "st.value==='open'&&(r.done||r.tested)" in page and "st.value==='testing'&&!r.tested" in page
 
@@ -183,16 +211,9 @@ def _plain(text, page):
 
 
 def _page(tmp_path):
-    """The page make_backlog_html.py builds from a copy of docs/backlog/, and its rows with their subtasks."""
-    docs, scripts = tmp_path / "docs", tmp_path / "scripts"
-    scripts.mkdir()
-    shutil.copytree(ROOT / "docs/backlog", docs / "backlog")
-    (scripts / "make_backlog_html.py").write_text(
-        (ROOT / "scripts/make_backlog_html.py").read_text(encoding="utf-8"), encoding="utf-8")
-    run = subprocess.run([sys.executable, str(scripts / "make_backlog_html.py")], capture_output=True, text=True)
-    assert run.returncode == 0, run.stderr[-300:]
-    page = (docs / "backlog.html").read_text(encoding="utf-8")
-    return page, json.loads(re.search(r"const ROWS=(.*);\n", page).group(1))
+    """The page of a copy of docs/backlog/, and its cards."""
+    shutil.copytree(ROOT / "docs/backlog", tmp_path / "docs/backlog")
+    return _build_page(tmp_path)
 
 
 def test_viewer_reads_split_backlog(tmp_path):
@@ -202,9 +223,9 @@ def test_viewer_reads_split_backlog(tmp_path):
     named = {h.split(":")[0]: h for h in section.values()}
     expected = [(path.stem, c[2], named.get(f"Release {c[10]}", f"Release {c[10]}") if c[10] else section[path.parent.name],
                  *(_plain(x, False) for x in c[3:9]), c[9], c[11] or "Open") for path, c in _items().items()]
-    _, rows = _page(tmp_path)
+    _, groups = _page(tmp_path)
     shown = [(r["id"], r["plugin"], r["phase"], *(_plain(r[f], True) for f in fields), r["after"], r["state"])
-             for row in rows for r in [row, *row["subs"]]]
+             for row in _rows(groups) for r in [row, *row["subs"]]]
     assert expected, "no tickets in the backlog"
     assert sorted(shown) == sorted(expected), "backlog.html does not hold the tickets of the backlog"
 
@@ -212,7 +233,8 @@ def test_viewer_reads_split_backlog(tmp_path):
 def test_viewer_filters_by_release(tmp_path):
     """The page's release select lists each release that holds tickets, those of index.md first, in order, and a
     subtask is shown under its parent only when both are in the same release."""
-    page, rows = _page(tmp_path)
+    page, groups = _page(tmp_path)
+    rows = _rows(groups)
     heads = [line[3:].strip() for line in _lines() if line.startswith("## Release")]
     shown = list(dict.fromkeys(r["phase"] for r in rows))
     listed = [h for h in heads if h in shown]
@@ -233,8 +255,8 @@ def test_item_skills_read_the_ticket(name):
 def test_viewer_command_per_id(tmp_path):
     """A card whose Proposed fix starts with "Check only." copies `/grill <ID>`, each other V card
     `/build-item <ID>`, every other card `/fix-item <ID>`."""
-    _, rows = _page(tmp_path)
-    for r in (r for row in rows for r in [row, *row["subs"]]):
+    _, groups = _page(tmp_path)
+    for r in (r for row in _rows(groups) for r in [row, *row["subs"]]):
         skill = ("/grill " if r["fix"].startswith("Check only.") else
                  "/build-item " if r["id"].startswith("V") else "/fix-item ")
         assert r["cmd"] == skill + r["id"], f"{r['id']} copies {r['cmd']}"
