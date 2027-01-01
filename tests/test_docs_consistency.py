@@ -316,6 +316,19 @@ def test_item_skills_search_the_backlog(name):
     assert any("grep -LE" in c and "basename" in c for c in commands), "no search of the tickets naming a changed file"
 
 
+@pytest.mark.parametrize("name", ["fix-item", "build-item"])
+def test_item_skills_read_part_of_a_large_file(name):
+    """/fix-item and /build-item read a code file whole up to 15,000 characters; in a larger one, its list of functions,
+    the ones the ticket touches and each use of them. The plan says when a large file was read whole."""
+    skill = (ROOT / f".claude/skills/{name}/SKILL.md").read_text(encoding="utf-8")
+    read = re.search(r"^4\. The file\(s\) the line names.*?(?=^5\. )", skill, re.M | re.S).group()
+    assert "completely" not in read, "the skill reads every code file whole"
+    for rule in ("`wc -c <file>`", "15,000 characters or less: whole", "`grep -nE ", "each function the item touches",
+                 '`grep -rnwE "<function>|<function>" src scripts tests', "Read whole only when"):
+        assert rule in read, f"read 4 does not say: {rule}"
+    assert "**Large file read whole:**" in skill, "the plan does not say when a large file was read whole"
+
+
 def test_viewer_command_per_id(tmp_path):
     """A card whose Proposed fix starts with "Check only." copies `/grill <ID>`, each other V card
     `/build-item <ID>`, every other card `/fix-item <ID>`."""

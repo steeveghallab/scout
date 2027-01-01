@@ -20,7 +20,15 @@ Reads 1 to 3 first, then step 1; the other reads only when step 1 does not stop.
    user to use `/fix-item`.
 2. For a subtask `V<n>.<m>` its parent's file: `docs/backlog/*/V<n>.md`.
 3. The **Status** (last cell) of each item in its **Depends on** cell: `docs/backlog/*/<ID>.md`.
-4. The file(s) the line names, completely (those that exist).
+4. The file(s) the line names (those that exist), by size (`wc -c <file>`):
+   - A code file of 15,000 characters or less: whole.
+   - A larger one, shared code included: its functions and settings with their line numbers,
+     `grep -nE "^ *(async def|def|class|export|function) |^[A-Za-z_]+(:.*)? = " <file>`; then
+     each function the item touches, the ones it calls in the file, and the settings they use (`sed -n`);
+     then each use of the touched functions,
+     `grep -rnwE "<function>|<function>" src scripts tests site --include=*.py --include=*.ts --include=*.tsx --exclude-dir=node_modules | cut -c1-200`,
+     read with the function it is in. Read whole only when the item changes the file's structure, or when
+     these reads do not explain the problem.
    For a ticket about one or more plugins, a file of `config/` is read only for its header comment
    and the parts about those plugins. A ticket that changes the file's format, or names no plugin,
    reads it whole.
@@ -70,6 +78,8 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    - **Finished when** and **Not included**: the line's cells. An older line without them: both cells and a
      plain title proposed here; after the user's yes they are written in the item's file, in the main folder on
      `main` with the checks of `CLAUDE.md` rule 9.
+   - **Large file read whole:** each code file over 15,000 characters that was read whole, and why. `—`
+     when there is none.
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
