@@ -61,6 +61,9 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
      fetch from a site is proposed only when the database cannot show the case (a change to how a
      site is called or read). A line whose **Test live** names a fetch the database makes useless gets
      its new cell proposed, then written as step 2 says.
+   - **Finished when** and **Not included**: the line's cells. An older line without them: both cells and a
+     plain title proposed here; after the user's yes they are written in the item's file, in the main folder on
+     `main` with the checks of `CLAUDE.md` rule 9.
    - **Side effects:** anything else that changes or can break.
    - **Cleanup:** code the change makes useless anywhere (unused imports, duplicated or dead
      lines), and dead or duplicated code in the files the change touches. Part of this item, not a
@@ -91,6 +94,7 @@ Every message that presents the item (steps 2, 3 and 4) starts with this section
    keys in their own settings; never committed.
 9. Test. `Done` = the test of step 6 passes, and the live test, run again, has its "after" matching
    the After of **Expected behavior**; then check the Turso prod database got no test write (`testing.md` rule 7).
+   Each point of **Finished when** is checked, and the report gives the result of each.
    When **Test live** and **Unit test** are both `—`: show the changed text; `Done` = the user's OK.
    Not proven = not done: leave the item open.
 10. **Report and push.** Report in plain words, facts only: what Scout now does differently, then

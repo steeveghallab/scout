@@ -5,6 +5,8 @@ A ticket is under the release its **Release** cell names, else under the one tha
 release, no longer in index.md, comes after the others, newest first, then `Done`: the closed tickets with no
 release. In a release: one closed card per folder, in the order of index.md, with the number of its tickets left and
 closed, subtasks counted; inside, the tickets by ID. A search opens the cards it shows.
+An opened ticket shows its title, what is wrong (the Before of Expected behavior), what will change (its After), when
+it is finished and what is not included, an empty part hidden; its other fields are in a closed "Technical details".
 The # shown is the position of the ticket, counted here: no order number is written down.
 A ticket whose # cell holds a label keeps it, and takes no number: a feature (`F1`), or a subtask (`S46.B2`),
 shown under its parent when both are in the same release and folder, else on its own. A ticket whose ID is `V<n>.<m>` is a
@@ -38,6 +40,16 @@ def command(iid, fix):
     return f"/build-item {iid}" if iid.startswith("V") else f"/fix-item {iid}"
 
 
+def cells_of(line):
+    """The cells of a line of a table."""
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def points(text):
+    """The points of a cell, separated by `<br>`."""
+    return [md_inline(point.strip()) for point in text.split("<br>") if point.strip()]
+
+
 def number_key(text):
     """Sorts `D9` before `D10`, and `S85` before `S85.1`."""
     return [(part.isdigit(), int(part) if part.isdigit() else 0, part) for part in re.findall(r"\d+|\D+", text)]
@@ -55,11 +67,20 @@ def folders_by_release():
 
 
 def read_item(path, section):
-    """A ticket's card, from the last line of its file."""
-    row = path.read_text(encoding="utf-8").splitlines()[-1]
-    n, iid, plugin, rule, bug, fix, check, data, unit, after, release, state = [
-        c.strip() for c in row.strip().strip("|").split("|")]
-    return {"n": n, "id": iid, "plugin": plugin, "folder": path.parent.name,
+    """A ticket's card, from its file: its title, then its line, the last, read with the table's header."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    cell = dict(zip(cells_of(lines[2]), cells_of(lines[-1]), strict=True))
+    n, iid, plugin, rule, bug, fix, check, data, unit, after, release, state = [cell[name] for name in (
+        "#", "Issue", "Plugin", "Requirement", "Today", "Proposed fix", "Expected behavior", "Test live", "Unit test",
+        "Depends on", "Release", "Status")]
+    title = lines[0].removeprefix("# ")
+    if "`" in plugin:  # file names: shown in the technical details
+        title = title.removeprefix(f"{plugin}: ")
+    told = re.fullmatch(r"\*\*Before\*\*:?\s*(.+?)\s*\*\*After\*\*:?\s*(.+)", check)
+    wrong, change = told.groups() if told else (bug, check)
+    return {"n": n, "id": iid, "title": md_inline(title), "wrong": md_inline(wrong), "change": md_inline(change),
+            "finished": points(cell.get("Finished when", "")), "excluded": points(cell.get("Not included", "")),
+            "plugin": plugin, "folder": path.parent.name,
             "phase": NAMED.get(release, f"Release {release}") if release else section,
             "rule": md_inline(rule), "bug": md_inline(bug), "fix": md_inline(fix), "check": md_inline(check),
             "data": md_inline(data), "unit": md_inline(unit), "cmd": command(iid, fix), "after": after,
@@ -118,7 +139,7 @@ main{max-width:1000px;margin:0 auto;padding:8px 16px 40px}h2{font-size:15px;marg
 .row{margin-top:6px}.row b.k{display:inline-block;min-width:92px;color:var(--muted);font-weight:600}
 code{background:var(--code);padding:1px 4px;border-radius:4px;font-size:13px;word-break:break-word}
 .cmd{display:flex;gap:6px;margin-top:8px}.cmd code{flex:1;padding:6px 8px}
-summary{cursor:pointer;font-weight:600}details.subs{margin-top:10px}.card.sub{margin-left:12px}
+summary{cursor:pointer;font-weight:600}details.subs,details.tech{margin-top:10px}.part{margin-top:8px}.part b.k{display:block}.card.sub{margin-left:12px}
 .group{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
 button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
 </style></head><body>
@@ -137,15 +158,17 @@ function copyCmd(btn){const code=btn.previousElementSibling,c=code.textContent;
 const show=ok=>{btn.textContent=ok?'Copied':'Select + Ctrl+C';setTimeout(()=>btn.textContent='Copy',2000)};
 const fallback=()=>show(copyOld(code));
 if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(c).then(()=>show(true),fallback);else fallback()}
-function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+(r.tested?' tested':'')+'"><div class="top">'+(r.n?'<span class="num">#'+r.n+'</span>':'')+'<span class="id">'+r.id+'</span><span class="pl">'+r.plugin+'</span><span class="badge">'+r.state+'</span></div>'
-+(sub?'':'<div class="row"><b class="k">Requirement</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Expected</b> '+r.check+'</div><div class="row"><b class="k">Test live</b> '+r.data+'</div>'+(r.unit?'<div class="row"><b class="k">Unit test</b> '+r.unit+'</div>':'')
-+(r.after?'<div class="row"><b class="k">Depends on</b> '+r.after+'</div>':'')+cmdBox(r.cmd)+subs(r)+'</div>'}
+function part(name,list){list=list.filter(Boolean);if(!list.length)return '';return '<div class="part"><b class="k">'+name+'</b>'+list.map(x=>'<div>'+x+'</div>').join('')+'</div>'}
+function card(r,sub){return '<div class="card'+(sub?' sub':'')+(r.done?' done':'')+(r.tested?' tested':'')+'"><div class="top">'+(r.n?'<span class="num">#'+r.n+'</span>':'')+'<span class="id">'+r.id+'</span><span class="pl">'+r.title+'</span><span class="badge">'+r.state+'</span></div>'
++part('What is wrong?',[r.wrong])+part('What will change?',[r.change])+part('It is finished when',r.finished)+part('Not included',r.excluded)
++'<details class="tech"><summary>Technical details</summary><div class="row"><b class="k">Files</b> '+r.plugin+'</div>'+(sub?'':'<div class="row"><b class="k">Requirement</b> '+r.rule+'</div>')+'<div class="row"><b class="k">Today</b> '+r.bug+'</div><div class="row"><b class="k">Fix</b> '+r.fix+'</div><div class="row"><b class="k">Test live</b> '+r.data+'</div>'+(r.unit?'<div class="row"><b class="k">Unit test</b> '+r.unit+'</div>':'')
++(r.after?'<div class="row"><b class="k">Depends on</b> '+r.after+'</div>':'')+'</details>'+cmdBox(r.cmd)+subs(r)+'</div>'}
 function subs(r){if(!r.subs.length)return '';const done=l=>l.filter(x=>x.done).length;
 return '<details class="subs"><summary>Subtasks ('+r.subs.length+', '+done(r.subs)+' done)</summary>'+r.subs.map(x=>card(x,true)).join('')+'</details>'}
 function draw(){const t=q.value.toLowerCase();let last='',html='',n=0,d=0;
 for(const g of GROUPS){if(ph.value&&g.phase!==ph.value)continue;let cards='';
 for(const r of g.rows){if(st.value==='open'&&(r.done||r.tested))continue;if(st.value==='testing'&&!r.tested)continue;if(st.value==='done'&&!r.done)continue;
-if(t&&!(r.id+' '+r.plugin+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
+if(t&&!(r.id+' '+r.title+' '+r.plugin+' '+r.wrong+' '+r.change+' '+r.bug+' '+r.fix+' '+r.subs.map(x=>x.id+' '+x.plugin).join(' ')).toLowerCase().includes(t))continue;
 n++;if(r.done)d++;cards+=card(r,false)}
 if(!cards)continue;if(g.phase!==last){html+='<h2>'+g.phase+'</h2>';last=g.phase}
 html+='<details class="group"'+(t?' open':'')+'><summary>'+g.label+'</summary>'+cards+'</details>'}

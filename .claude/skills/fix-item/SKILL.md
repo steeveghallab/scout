@@ -60,6 +60,9 @@ the report when the item is not proven (step 8) follow this:
      site is called or read). A line whose **Test live** names a fetch the database makes useless gets
      its new cell proposed here; after the user's yes it is written in the item's file, in the main
      folder on `main` with the checks of `CLAUDE.md` rule 9.
+   - **Finished when** and **Not included**: the line's cells. An older line without them: both cells and a
+     plain title proposed here; after the user's yes they are written in the item's file, in the main folder on
+     `main` with the checks of `CLAUDE.md` rule 9.
    - **Side effects:** anything else that changes or can break, in words the user would notice
      without reading code (e.g. "you'll see fewer jobs from this website for this search, because …").
      `—` when there is none.
@@ -86,6 +89,7 @@ the report when the item is not proven (step 8) follow this:
 7. Make the change, then the cleanup of step 2. Both go in the item's commit.
 8. Test. `Done` = the unit test of step 5 passes, and the live test the line names, run again, has
    its "after" matching the After of Expected behavior.
+   Each point of **Finished when** is checked, and the report gives the result of each.
    Whenever a live test ran, check the Turso prod database got no test write (`testing.md` rule 7)
    before the report of step 9; without this check the item is not proven.
    When Test live and Unit test are both `—`: show the changed text; `Done` = the user's OK.

@@ -51,6 +51,9 @@ Every message that presents the item (step 3 below) starts with this section:
      plain words, with its ID (e.g. "done by P624"). The proposed work covers only what is left. `—` when there is nothing.
    - **Requirement**, **Today**, **Proposed fix**, **Expected behavior** (in words, no numbers),
      **Test live**, **Unit test**: the item's cells, explained.
+   - **Finished when** and **Not included**: the line's cells. An older line without them: both cells and a
+     plain title proposed here; after the user's yes they are written in the item's file, in the main folder on
+     `main` with the checks of `CLAUDE.md` rule 9.
    - **Side effects:** anything else that changes or can break.
    - With no backlog line for the site: the new line, every field filled as the `backlog`
      section's header says, Plugin `<site>`; `<ID>` = `P` + the highest number of
@@ -94,6 +97,7 @@ Every message that presents the item (step 3 below) starts with this section:
    `SG_test` as `testing.md` rules 5–12 say: `--refresh`, `max_jobs_per_source: 5` unless the case
    needs more) matches the After of **Expected behavior**; 2–3 saved jobs checked against the live page
    (`testing.md` rule 10). Not proven = not done: leave the item open.
+   Each point of **Finished when** is checked, and the report gives the result of each.
 11. **Report and push.** Report in plain words, facts only: what Scout now searches that it did not
     before; then the evidence (`testing.md` item 15): the command run, before → after job counts,
     the jobs compared. Propose the two commit messages: the site's, starting with the ID, and step

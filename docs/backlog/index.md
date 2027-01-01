@@ -10,6 +10,8 @@ fields:
 | **Today** | What it does now (bug) or what is missing (feature) |
 | **Proposed fix** | The change; adapted to the site and shown to the user before any change |
 | **Expected behavior** | Two parts in plain words, with no code names, both using the same real example: **Before**: what the user sees today. **After**: what the user sees once it works |
+| **Finished when** | The acceptance criteria, in plain words: a numbered list of what must be true, each point checked before the ticket is `Done`. Points separated by `<br>`. An older ticket gets this field and **Not included** when its work starts |
+| **Not included** | In plain words: what the reader could expect from the ticket and will not get. Points separated by `<br>` |
 | **Test live** | The check on real data, with its expected result. A fetch from a site (keyword or case, the test data it needs: keywords, places, languages, settings) only when neither the Turso database nor the unit test can show the case; else a read-only check of the Turso database, when the unit test is not enough; else `—` |
 | **Unit test** | The pytest test that proves it, only when needed (`—` when none) |
 | **Depends on** | Lines that must be `Done` first |
@@ -19,8 +21,11 @@ fields:
 Fix one line: `/fix-item <ID>` (e.g. `/fix-item P042`); a V line: `/build-item <ID>`; a ticket whose Proposed fix
 starts with "Check only.": `/grill <ID>`.
 
-Each item is one file, `docs/backlog/<folder>/<ID>.md`: `# ` and its title (Plugin: the start of Today), the table
-header, then its line with every field filled. An ID is in one folder only. The folder is the item's group:
+Each item is one file, `docs/backlog/<folder>/<ID>.md`: `# ` and its title (in plain words, what is
+wrong; in an older ticket, Plugin: the start of Today, until its work starts), the table
+header (the fields above, after `#` and `Issue`), then its line with every field filled. The page shows the title,
+**Expected behavior**, **Finished when** and **Not included** first, the other fields under "Technical details".
+An ID is in one folder only. The folder is the item's group:
 - a job website's folder: the items about that website only;
 - `outside-search`: jobs that have nothing to do with the search; `wrong-jobs`: a wrong place, work mode or language;
 - `jobs-page`: the site, its logins, its hosting; `how-we-work`: backlog, docs, skills, tests, tools;
