@@ -24,8 +24,10 @@ the push creates, those of the pushed commits, deleted files included. They run:
   src/ or scripts/. A file uses a module it imports (and each package above it), each module under the fixed
   start of a name it builds for importlib.import_module, and a code file whose name (a script: or its name
   without .py) a string of it holds when the file is a test or a script, and each .py file a glob or rglob of it
-  finds. A file that searches .py files in a folder its code does not tell, or imports a module by a name it does
-  not start, uses all code
+  finds. A test file that searches .py files in a folder its code does not tell, or a file that imports a module by
+  a name it does not start, uses all code
+- a module that code of src/ or scripts/ loads by such a built name (a plugin): the test files that use it without
+  that load or a folder search of src/ or scripts/, so not those that reach it only through the daily run
 - a test file, deleted ones included: itself and each test file that imports it, directly or through another test file
 - a file of tests/data/, or a file that is not Python outside tests/, src/ and scripts/: the test files that read
   it. A test file reads a path when it or code it uses names the path or one of its folders, or finds it with a glob
@@ -46,6 +48,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -141,6 +144,11 @@ class Uses(NamedTuple):
     paths: set[str] = frozenset()  # the paths it names, and each string that can be one
     globs: set[Glob] = frozenset()  # its folder searches
     unread: set[str] = frozenset()  # the paths a test file marks reads_no
+
+    def by_name(self) -> "Uses":
+        """Without what it loads by a built name or finds by a search of .py files."""
+        return self._replace(names={n for n in self.names if not n.endswith(".")},
+                             globs={g for g in self.globs if not g.pattern.endswith(".py")})
 
     def plus(self, other: "Uses") -> "Uses":
         """Both, without the reads_no paths: a mark counts for its own file only."""
@@ -342,7 +350,7 @@ def _uses(path: Path, rel: str) -> Uses:
                 folders = code.values(node.func.value) if isinstance(node.func, ast.Attribute) else None
                 globs |= {Glob(folder, str(arg.value), called == "rglob")
                           for folder in ([None] if folders is None else folders)}
-                everything |= folders is None and str(arg.value).endswith(".py")
+                everything |= folders is None and str(arg.value).endswith(".py") and rel.startswith("tests/")
             elif called in ("import_module", "__import__"):
                 ways = code._binding(arg)[1] if isinstance(arg, ast.Name) else [("value", arg)]
                 for way, value in ways or [("unknown", None)]:
@@ -408,10 +416,13 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
         return ["tests/"]
     code = {p.relative_to(folder).as_posix(): p for top in ("src", "scripts") for p in (folder / top).rglob("*.py")
             if "__pycache__" not in p.parts}
-    parsed: dict[str, Uses] = {}
-    used: dict[str, list[str]] = {}  # the code files each file uses
+    parsed = {rel: _uses(path, rel) for rel, path in code.items()}
+    starts = {n for uses in parsed.values() for n in uses.names if n.endswith(".")}
+    used: dict[tuple[str, bool], list[str]] = {}  # the code files each file uses
 
-    def closure(start: str) -> Uses:
+    @cache
+    def closure(start: str, by_name: bool = False) -> Uses:
+        """What start uses, directly or through other code; by_name: without the code's loads by a built name."""
         found = Uses()
         todo, seen = [start], set()
         while todo:
@@ -420,13 +431,17 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
                 continue
             seen.add(rel)
             if rel not in parsed:
-                parsed[rel] = uses = _uses(folder / rel, rel)
-                used[rel] = [p for p in code if _is_used(p, uses.names, uses.strings)]
-            found = found.plus(parsed[rel])
-            todo += used[rel]
+                parsed[rel] = _uses(folder / rel, rel)
+            uses = parsed[rel].by_name() if by_name and rel in code else parsed[rel]
+            if (rel, by_name) not in used:
+                used[rel, by_name] = [p for p in code if _is_used(p, uses.names, uses.strings)]
+            found = found.plus(uses)
+            todo += used[rel, by_name]
         return found._replace(unread=parsed[start].unread)
 
-    def affected(uses: Uses, path: str) -> bool:
+    def affected(start: str, path: str) -> bool:
+        plugin = bool(CODE.fullmatch(path)) and any(module_name(path).startswith(s) for s in starts)
+        uses = closure(start, plugin)
         if CODE.fullmatch(path):
             return (uses.everything or _is_used(path, uses.names, uses.strings)
                     or any(g.folder is not None and _finds(g, path) for g in uses.globs))
@@ -435,21 +450,19 @@ def tests_to_run(folder: Path, changed: list[str]) -> list[str]:
         return not any(_is_in(path, p) for p in uses.unread) and _reads(uses, path)
 
     conftest = "tests/conftest.py"
-    shared = closure(conftest) if (folder / conftest).exists() else Uses()
-    if conftest in changed or any(affected(shared, p) for p in changed):
+    if conftest in changed or (folder / conftest).exists() and any(affected(conftest, p) for p in changed):
         return ["tests/"]
     tests = sorted(p.relative_to(folder).as_posix() for p in (folder / "tests").rglob("test_*.py")
                    if "__pycache__" not in p.parts)
-    uses = {test: closure(test) for test in tests}
     others = [p for p in changed if not CODE.fullmatch(p) and not TEST.fullmatch(p)]
-    if any(not any(affected(uses[test], p) for test in tests) for p in others):
+    if any(not any(affected(test, p) for test in tests) for p in others):
         return ["tests/"]
-    run = {test for test in tests if test in changed or any(affected(uses[test], p) for p in changed)}
+    run = {test for test in tests if test in changed or any(affected(test, p) for p in changed)}
     todo = [p for p in changed if TEST.fullmatch(p)]
     seen = set(todo)
     while todo:  # the test files that import a changed one, then those that import these
         path = todo.pop()
-        importers = {test for test in tests if affected(uses[test], path)} - seen
+        importers = {test for test in tests if affected(test, path)} - seen
         seen |= importers
         run |= importers
         todo += importers

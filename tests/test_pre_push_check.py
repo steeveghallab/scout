@@ -272,7 +272,7 @@ def tree(tmp_path):
     (["src/pkg/b.py"], ["tests/test_a.py", "tests/test_b.py", "tests/test_rules.py"]),
     (["src/pkg/c.py"], ["tests/test_rules.py", "tests/test_s.py"]),
     (["scripts/s.py"], ["tests/test_s.py"]),
-    (["src/pkg/plugins/p1.py"], ["tests/test_loader.py", "tests/test_rules.py"]),
+    (["src/pkg/plugins/p1.py"], ["tests/test_rules.py"]),
     (["src/pkg/gone.py"], ["tests/test_rules.py"]),
     (["tests/test_none.py"], ["tests/test_none.py"]),
     (["tests/test_none.py", "src/pkg/c.py"], ["tests/test_none.py", "tests/test_rules.py", "tests/test_s.py"]),
@@ -283,7 +283,7 @@ def tree(tmp_path):
 ])
 def test_code_change_runs_tests_that_import_it(tree, changed, run):
     """D118: a changed .py file of src/ or scripts/ runs the test files that import it, directly or through other
-    code (a module loaded by a name built from a fixed start counts for each module under it); a script counts
+    code (not through code that can load every module of a folder, D160); a script counts
     when the test names its file; a test that reads every .py file of a folder runs on each change in it; a
     changed test runs itself; tests/conftest.py, loaded before every test, and the code it imports run every
     test."""
@@ -386,7 +386,7 @@ READERS = {
 @pytest.mark.parametrize("changed, run", [
     ("scripts/s.py", ["all_code", "any_folder", "page"]),
     ("src/base.py", ["all_code", "any_folder"]),
-    ("src/plugins/p1.py", ["all_code", "any_folder", "loader", "plugins"]),
+    ("src/plugins/p1.py", ["all_code", "any_folder", "plugins"]),
     ("tests/data/saved/a.json", ["samples"]),
     ("tests/data/towns.txt", None),
     ("tests/data/unread.txt", None),
@@ -404,6 +404,21 @@ def test_a_change_runs_only_the_tests_that_read_its_folder(tmp_path, changed, ru
         (tmp_path / path).write_text(text, encoding="utf-8")
     assert ppc.tests_to_run(tmp_path, [changed]) == (
         ["tests/"] if run is None else [f"tests/test_{name}.py" for name in run])
+
+
+def test_a_changed_plugin_runs_its_tests_and_the_shared_rules():
+    """D160: a changed plugin runs the test files that name it and those of the rules every plugin follows: no other
+    plugin's, none that reaches it only through the daily run, not this file. This file runs for
+    scripts/pre_push_check.py and the code it imports; the code every plugin uses runs every test."""
+    root = Path(__file__).parent.parent
+    name = "jobicy"  # the file's whole name in one string would make this file one of its tests
+    plugin = f"src/discovery/sources/passive/{name}.py"
+    run = ppc.tests_to_run(root, [plugin])
+    assert {"tests/test_jobicy.py", "tests/test_code_rules.py", "tests/test_raw_data_complete.py"} <= set(run)
+    assert not {"tests/test_indeed_es.py", "tests/test_daily.py", "tests/test_pre_push_check.py"} & set(run)
+    for changed in ("scripts/pre_push_check.py", "src/certificates.py"):
+        assert "tests/test_pre_push_check.py" in ppc.tests_to_run(root, [changed])
+    assert ppc.tests_to_run(root, [plugin, "src/fetch/base.py"]) == ["tests/"]
 
 
 def test_a_changed_index_runs_the_tests_of_the_whole_backlog():

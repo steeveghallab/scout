@@ -27,10 +27,11 @@ paths:
    all code changes are done, before the commit, `npm test` (in the root: `site/`'s tests) runs once
    when the change touches `site/`, or a file outside it that the site's code or tests read:
    `src/storage/db.py`, `config/profiles.yaml`. The pytest tests its changed files can affect run once, in the
-   hook of the branch's push (`scripts/pre_push_check.py`, its docstring); the whole suite runs by hand
-   only in finish-release step 5. A changed ticket of `docs/backlog/` runs no test: the same hook checks it
-   alone (`scripts/check_tickets.py`). Neither uses the network or an online database, and neither has a
-   failure other than one that names its open backlog item.
+   hook of the branch's push (`scripts/pre_push_check.py`, its docstring): for a changed plugin, those that name
+   it and those of the rules every plugin follows, not those that reach it only through the daily run. The whole
+   suite runs by hand only in finish-release step 5. A changed ticket of `docs/backlog/` runs no test: the same
+   hook checks it alone (`scripts/check_tickets.py`). Neither uses the network or an online database, and neither
+   has a failure other than one that names its open backlog item.
 4. **Short tests.** Every test, unit or live, is as short as its case allows: the smallest limits that
    show the case (seconds, pages, keywords, data) and no waiting before or between runs. A test that
    cannot run now is reported as it is; it is waited for only when the user asks.
