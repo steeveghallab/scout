@@ -406,11 +406,103 @@ def test_a_change_runs_only_the_tests_that_read_its_folder(tmp_path, changed, ru
         ["tests/"] if run is None else [f"tests/test_{name}.py" for name in run])
 
 
-def test_a_done_ticket_runs_only_the_tests_of_the_backlog():
-    """D140.2: a ticket's Done changes its item file: only the test file that reads the
-    repository's backlog runs."""
+def test_a_changed_index_runs_the_tests_of_the_whole_backlog():
+    """D140.2, D171: docs/backlog/index.md runs only the test file that reads the repository's whole backlog."""
     root = Path(__file__).parent.parent
-    assert ppc.tests_to_run(root, ["docs/backlog/how-we-work/D140.md"]) == ["tests/test_docs_consistency.py"]
+    assert ppc.tests_to_run(root, ["docs/backlog/index.md"]) == ["tests/test_docs_consistency.py"]
+
+
+INDEX = "# Backlog\n\n## Release 1.1: a\n\n- `x`\n\n## Done\n\n- `y`\n"
+FIELDS = ["#", "Issue", "Plugin", "Requirement", "Today", "Proposed fix", "Expected behavior", "Finished when",
+          "Not included", "Test live", "Unit test", "Depends on", "Release", "Status"]
+
+
+def ticket(iid="D1", without=None, **changed):
+    """The file of a correct open ticket, with the cells of `changed` (a space written _) and no column `without`."""
+    values = dict.fromkeys(FIELDS, "text") | {"#": "", "Issue": iid, "Release": "", "Status": "Open", "Depends on": ""}
+    values |= {name.replace("_", " "): value for name, value in changed.items()}
+    fields = [name for name in FIELDS if name != without]
+    return (f"# A title\n\n| {' | '.join(fields)} |\n|{'---|' * len(fields)}\n"
+            f"| {' | '.join(values[name] for name in fields)} |\n")
+
+
+@pytest.fixture
+def backlog(repo, monkeypatch):
+    """The clone with a pushed backlog: index.md, and x/D9, a wrong ticket no push of a case changes. `runs` of the
+    result: the files each run of the tests was chosen for."""
+    for path, text in {"docs/backlog/index.md": INDEX, "docs/requirements.md": "## 2. Search\n\n### R1 Places\n",
+                       "docs/backlog/x/D9.md": "wrong", "docs/backlog/y/D8.md": ticket("D8", Status="Done", Release="1.0")
+                       }.items():
+        commit(repo, path, text)
+    git(repo, "push", "-q", "origin", "main")
+    runs = []
+    monkeypatch.setattr(ppc, "tests_to_run", lambda folder, changed: runs.append(changed) or ["tests/test_a.py"])
+    return repo, runs
+
+
+def push(work):
+    return ppc.check("origin", "refs/heads/main", git(work, "rev-parse", "HEAD"))
+
+
+def test_a_push_of_tickets_checks_only_these_tickets(backlog):
+    """D171: a new, changed, closed or moved ticket is checked alone, and no test runs; the wrong x/D9, not
+    changed, is not read."""
+    work, runs = backlog
+    commit(work, "docs/backlog/x/D1.md", ticket())
+    commit(work, "docs/backlog/x/P3.md", ticket("P3", Requirement="§2, R1", Status="Done", Release="1.1"))
+    reason, _, line = push(work)
+    assert (reason, runs) == (None, [])
+    assert "D1, P3" in line and "Tests run: none" in line
+    git(work, "mv", "docs/backlog/x/P3.md", "docs/backlog/y/P3.md")
+    git(work, "commit", "-q", "-m", "move")
+    assert (push(work)[0], runs) == (None, [])
+    git(work, "rm", "-q", "docs/backlog/y/P3.md", "docs/backlog/y/D8.md")
+    git(work, "commit", "-q", "-m", "empty folder")
+    assert "its folder y holds no ticket" in push(work)[0]
+
+
+@pytest.mark.parametrize("path, text, said", [
+    ("x/D1.md", ticket(without="Today"), "its fields"),
+    ("x/D1.md", ticket(without="Not included"), "its fields"),
+    ("x/D1.md", ticket(Finished_when=""), "Finished when is empty"),
+    ("x/D1.md", ticket(Today=""), "Today is empty"),
+    ("x/D1.md", ticket().replace("| Open |", "|"), "cells"),
+    ("x/D1.md", ticket() + "more\n", "lines"),
+    ("x/D1.md", "", "lines"),
+    ("x/D1.md", ticket("D2"), "its Issue cell is D2"),
+    ("x/D8.md", ticket("D8"), "also in docs/backlog/y/D8.md"),
+    ("D1.md", ticket(), "not in a folder"),
+    ("z/D1.md", ticket(), "z is not in docs/backlog/index.md"),
+    ("y/D1.md", ticket(), "under Done"),
+    ("x/D1.md", ticket(Release="1.1"), "open, its Release is 1.1"),
+    ("x/D1.md", ticket(Status="Done"), "Done with no Release"),
+    ("x/D1.md", ticket(Status="Done", Release="soon"), "Release is soon"),
+    ("x/D1.md", ticket(Status="Finished"), "Status is Finished"),
+    ("x/D1.md", ticket(**{"#": "12"}), "# is 12"),
+    ("x/P1.md", ticket("P1", Requirement="R7"), "Requirement"),
+    ("x/P1.md", ticket("P1", Requirement="R1", Test_live="profile **SG_test**"), "Test live names a profile"),
+], ids=lambda value: value if len(value) < 50 else "")
+def test_a_wrong_ticket_refuses_the_push(backlog, path, text, said):
+    """D171: a push that holds a wrong ticket is refused, with the ticket and what is wrong; no test runs."""
+    work, runs = backlog
+    commit(work, f"docs/backlog/{path}", text)
+    reason = push(work)[0]
+    assert reason and Path(path).stem in reason and said in reason, reason
+    assert runs == []
+
+
+def test_a_push_of_code_and_tickets_tests_the_code_and_checks_the_tickets(backlog):
+    """D171: the tests are chosen for the other files; index.md is one of them, the whole backlog is then read."""
+    work, runs = backlog
+    commit(work, "docs/backlog/x/D1.md", ticket())
+    commit(work, "a.txt", "a")
+    assert push(work)[0] is None
+    commit(work, "docs/backlog/index.md", INDEX + "\n")
+    assert push(work)[0] is None
+    assert runs == [["a.txt"], ["a.txt", "docs/backlog/index.md"]]
+    commit(work, "docs/backlog/x/D1.md", ticket(Today=""))
+    assert "Today is empty" in push(work)[0]
+    assert len(runs) == 2
 
 
 def test_a_test_that_reads_a_path_it_marks_reads_no_fails(tmp_path):

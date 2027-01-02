@@ -7,7 +7,9 @@ every branch. It refuses the push, with the reason, when:
 - a pushed commit adds or changes config/secrets.yaml or a file in data/raw_jobs/*_test/ or
   data/raw_companies/*_test/
 - a pushed commit adds, changes or deletes a .py file in src/ or scripts/ and changes nothing in tests/
-- the tests its changed files can affect, run side by side with `pytest -q` (SIDE_BY_SIDE) on a checkout of the
+- a ticket of docs/backlog/ it adds or changes breaks a rule of scripts/check_tickets.py; only these tickets are
+  read, and no test runs for them
+- the tests its other changed files can affect, run side by side with `pytest -q` (SIDE_BY_SIDE) on a checkout of the
   pushed commit, have a failure whose message names no open item of docs/backlog/; a test file that
   already passed on the same files (the commit's tree) on this laptop does not run again, and none run after every
   test passed on them
@@ -50,9 +52,10 @@ from typing import NamedTuple
 import requests
 import yaml
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+sys.path[:0] = [str(Path(__file__).parent.parent / "src"), str(Path(__file__).parent)]
 
 from certificates import use_own_certificates  # noqa: E402
+from check_tickets import BACKLOG, INDEX, REQUIREMENTS, is_ticket, wrong_tickets  # noqa: E402
 
 SECRETS = "config/secrets.yaml"
 SETTINGS = "config/settings.yaml"
@@ -61,7 +64,6 @@ CODE = re.compile(r"(src|scripts)/.+\.py")
 TEST = re.compile(r"tests/(.+/)?(test_[^/]+|conftest)\.py")
 CODE_FOLDERS = ("src/", "scripts/", "tests/")
 SAMPLES = "tests/data/"
-BACKLOG = "docs/backlog"
 RELEASE = "refs/heads/release"
 ID = re.compile(r"[A-Z]+\d+(\.[A-Z]*\d+)*")
 VERCEL_USAGE = "https://api.vercel.com/v1/usage-metrics/query"  # the query `vercel usage` sends (not in the REST API docs)
@@ -467,6 +469,25 @@ def code_without_test(commits: list[str]) -> list[str]:
     return found
 
 
+def texts_at(sha: str, paths: list[str]) -> dict[str, str]:
+    """The text of each file of paths that commit sha holds, read by one git command."""
+    out = subprocess.run(["git", "cat-file", "--batch"], input="".join(f"{sha}:{path}\n" for path in paths).encode(),
+                         capture_output=True, check=True).stdout
+    found = {}
+    for path in paths:
+        head, _, out = out.partition(b"\n")
+        if not head.endswith(b" missing"):
+            size = int(head.split()[-1])
+            found[path], out = out[:size].decode("utf-8"), out[size + 1:]
+    return found
+
+
+def faults_of_tickets(local_sha: str, changed: list[str]) -> list[str]:
+    """What is wrong in the changed tickets, as the pushed commit holds them."""
+    files = [p for p in git("ls-tree", "-r", "-z", "--name-only", local_sha, "--", BACKLOG).split("\0") if is_ticket(p)]
+    return wrong_tickets(changed, files, texts_at(local_sha, [INDEX, REQUIREMENTS, *sorted({*changed} & {*files})]))
+
+
 def failing_tests(folder: Path, targets: list[str]) -> dict[str, str]:
     """Each failing test of `pytest <targets> -q` run in folder, on folder's own src/, with its failure message.
     pytest's report is written to folder/pytest_report.xml."""
@@ -540,8 +561,8 @@ def tests_run_line(run: list[str] | None) -> str:
 
 
 def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[str], str | None]:
-    """(the reason to refuse the push, None when it can go; the commits being pushed, oldest first; the line that
-    names the tests run, None when the push is refused before they run)."""
+    """(the reason to refuse the push, None when it can go; the commits being pushed, oldest first; the lines that
+    name the tickets checked and the tests run, None when the push is refused before the tests run)."""
     head = remote_head(remote, branch)
     if is_behind(head, local_sha):
         if branch != RELEASE:
@@ -561,12 +582,21 @@ def check(remote: str, branch: str, local_sha: str) -> tuple[str | None, list[st
     if untested:
         return ("Every code change needs its unit test. Each of these pushed commits changes code in src/ or "
                 "scripts/ and changes nothing in tests/:\n  " + "\n  ".join(untested)), commits, None
-    failing, run = tests_not_excused(local_sha, changed_paths(head, commits, local_sha))
+    paths = changed_paths(head, commits, local_sha)
+    tickets = [path for path in paths if is_ticket(path)]
+    wrong = faults_of_tickets(local_sha, tickets) if tickets else []
+    if wrong:
+        return "Wrong tickets in docs/backlog/:\n  " + "\n  ".join(wrong), commits, None
+    others = [path for path in paths if path not in tickets]
+    checked = f"Tickets checked: {', '.join(Path(path).stem for path in tickets)}.\n" if tickets else ""
+    if tickets and not others:
+        return None, commits, checked + "Tests run: none, only tickets changed."
+    failing, run = tests_not_excused(local_sha, others)
     if failing:
         return ("Failing tests whose message names no open item of docs/backlog/:\n"
                 + "\n".join(f"  {name}: {message.splitlines()[0] if message else ''}"
-                            for name, message in failing.items())), commits, tests_run_line(run)
-    return None, commits, tests_run_line(run)
+                            for name, message in failing.items())), commits, checked + tests_run_line(run)
+    return None, commits, checked + tests_run_line(run)
 
 
 def storage_lines() -> list[str]:

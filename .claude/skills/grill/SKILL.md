@@ -29,7 +29,7 @@ Check backlog item $ARGUMENTS. Change nothing in Scout except `docs/backlog/`. N
    the item's file, add at the end of **Proposed fix** each answer, with the choices
    refused and why; set its **Status** to `Done` and its **Release** to the number of the
    release that lists its folder in `docs/backlog/index.md`. Run
-   `python scripts/make_backlog_html.py` and `pytest tests/test_docs_consistency.py`. Show the tickets
+   `python scripts/make_backlog_html.py`. Show the tickets
    written and the commit message (`$ARGUMENTS: Done.`, naming each new ID).
 7. After the user's OK: the checks of `CLAUDE.md` rule 9,
    `python scripts/stage_backlog.py $ARGUMENTS <each new ID>`, `git diff --cached`, commit, `git push`.

@@ -123,6 +123,7 @@ SITE_LIMITS = {
 NOT_RUN_BY_HAND = {
     "block_secrets.py": "the body of the pre-commit hook git runs when config/secrets.yaml is staged",
     "pre_push_check.py": "the body of the pre-push hook git runs before every push",
+    "check_tickets.py": "the rules of a ticket, used by pre_push_check.py and tests/test_docs_consistency.py",
     "check_hooks.py": "the body of the pre-commit hook git runs on every commit",
 }
 
